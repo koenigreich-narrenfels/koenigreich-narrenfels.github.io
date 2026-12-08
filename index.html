@@ -1768,6 +1768,14 @@ if (LIVE) {
       const j = document.createElement('div'); j.textContent = 'Hier wohnt jemand, dessen Abos auf privat stehen. YouTube hält dann dicht: Nicht mal der Bürgermeister erfährt den Namen, und der fragt wirklich jeden. Nimm es also nicht persönlich, das Haus gehört trotzdem dir!';
       const s2 = document.createElement('small'); s2.textContent = 'Mit Namensschild einziehen? Schreib einen Kommentar unter ein Video, gern mit Wunschberuf.';
       card.replaceChildren(b, j, s2); card.style.display = 'block'; return; }
+    const rs = residentsOf(c.plot);
+    if (rs.length > 1) {   // shared house: every owner with job and move-in date
+      const b = document.createElement('b'); b.textContent = `${rs.length} Besitzer · ${rs[0].beruf ?? 'WG'}`;
+      const rows = rs.map(o => { const reg = stadt.register.find(e => e.name.toLowerCase() === o.name.toLowerCase()), d = document.createElement('div');
+        d.textContent = `${o.alias ? `${o.alias} (@${o.name})` : o.name} · ${o.beruf ?? 'ohne Beruf'} · seit ${reg?.seit ?? o.seit ?? '?'}`; return d; });
+      const s2 = document.createElement('small'); s2.textContent = 'Gleicher Beruf, gleiches Haus: bis zu 4 Leute wohnen hier zusammen.';
+      card.replaceChildren(b, ...rows, s2); card.style.display = 'block'; return;
+    }
     const b = document.createElement('b'); b.textContent = c.alias ? `${c.alias} (@${c.name})` : c.name;
     const j = document.createElement('div'); j.textContent = c.beruf ? `Beruf: ${c.beruf}` : 'Noch ohne Beruf – schreib ihn in die Kommentare!';
     const s2 = document.createElement('small'); const reg = stadt.register.find(e => e.name.toLowerCase() === c.name.toLowerCase());
