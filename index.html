@@ -275,7 +275,7 @@ camera.position.set(N / 2 + 70, 70, N / 2 + 70);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(devicePixelRatio);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // 3x phone screens cost 2.25x the pixels of 2x for no visible gain
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;   // soft, warm look
@@ -329,6 +329,19 @@ sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normal
 Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.75, bottom: -N * 0.75, far: 200 });
 scene.add(sun, sun.target);
 
+// Auto quality: if frames stay slow (weak GPU, many houses), first drop the AO pass, then render at 1x with a smaller shadow map.
+let qLevel = 0, qSum = 0, qN = 0, qLast = 0;
+function autoQuality(t) {
+  const now = performance.now(), ms = now - qLast; qLast = now;
+  if (FILM || t < 7 || document.hidden || ms > 250) return;   // intro, hidden tabs and hiccups say nothing about the GPU
+  qSum += ms; if (++qN < 120) return;
+  const avg = qSum / qN; qSum = qN = 0;
+  if (avg < 28 || qLevel > 1) return;
+  if (qLevel++ === 0) ao.enabled = false;
+  else { renderer.setPixelRatio(1); composer.setPixelRatio(1); sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  console.info('Followerstadt: Qualitaet reduziert, Stufe', qLevel, `(${avg.toFixed(0)} ms/Frame)`);
+}
+
 // Shared materials per color: thousands of tiles, few draw states.
 const matCache = new Map();
 const mat = c => { if (!matCache.has(c)) matCache.set(c, new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.85 })); return matCache.get(c); };
@@ -377,6 +390,49 @@ const roofMat = c => { if (!roofMatCache.has(c)) roofMatCache.set(c, new THREE.M
 const stripes = (a, b) => canvasTex(64, (x, S) => { for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? b : a; x.fillRect(i * S / 4, 0, S / 4, S); } });
 const awningMats = ['#e8473c', '#2f8fd8', '#3fae6a', '#f2a93b', '#e85d9e'].map(c => new THREE.MeshStandardMaterial({ map: stripes(c, '#fff7e8'), roughness: 0.8 }));
 const anim = { sway: [], clouds: [], smoke: [], spray: [] };   // subtle idle animations, driven in frame()
+
+// Performance: every box is its own draw call, and the scene is drawn three times (picture, shadow, AO).
+// mergeStatic bakes the static leaf meshes under `root` into one mesh per material + shadow flags.
+// skip(o) keeps an object and its subtree as they are (animated, swapped, toggled or picked parts).
+const _m4 = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _mv = new THREE.Vector3();
+function mergeStatic(root, skip = () => false) {
+  root.updateMatrixWorld(true); _inv.copy(root.matrixWorld).invert();
+  const buckets = new Map(), done = [];
+  (function walk(o) {
+    for (const c of o.children) {
+      if (skip(c)) continue;
+      if (c.isMesh && !c.isInstancedMesh && !c.isSkinnedMesh && !c.children.length && c.visible && c.layers.mask === 1 && !Array.isArray(c.material) && !c.material.transparent) {
+        const k = `${c.material.uuid}|${c.castShadow}|${c.receiveShadow}`;
+        if (!buckets.has(k)) buckets.set(k, []);
+        buckets.get(k).push(c); done.push(c);
+      } else walk(c);
+    }
+  })(root);
+  for (const list of buckets.values()) {
+    if (list.length < 2) { done.splice(done.indexOf(list[0]), 1); continue; }   // nothing to gain
+    let n = 0; const geos = list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; n += g.attributes.position.count; return g; });
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    let off = 0;
+    list.forEach((m, i) => {
+      const g = geos[i], p = g.attributes.position, nr = g.attributes.normal, u = g.attributes.uv;
+      _m4.multiplyMatrices(_inv, m.matrixWorld); _nm.getNormalMatrix(_m4);
+      for (let j = 0; j < p.count; j++, off++) {
+        _mv.fromBufferAttribute(p, j).applyMatrix4(_m4); pos.set([_mv.x, _mv.y, _mv.z], off * 3);
+        if (nr) { _mv.fromBufferAttribute(nr, j).applyMatrix3(_nm).normalize(); nor.set([_mv.x, _mv.y, _mv.z], off * 3); }
+        if (u) uv.set([u.getX(j), u.getY(j)], off * 2);
+      }
+      if (g !== m.geometry) g.dispose();
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.computeBoundingSphere();
+    const merged = new THREE.Mesh(geo, list[0].material);
+    merged.castShadow = list[0].castShadow; merged.receiveShadow = list[0].receiveShadow; merged.userData.merged = true;
+    root.add(merged);
+  }
+  for (const m of done) m.parent.remove(m);
+  return root;
+}
 const box = new THREE.BoxGeometry(1, 1, 1);
 
 const ground = new Float32Array(N * N);   // top surface height per tile
@@ -740,6 +796,12 @@ const hashName = s => { let h = 2166136261; for (const ch of s.toLowerCase()) h 
 // Same name -> same house, every time. Cosy cartoon houses: plinth, framed windows with shutters,
 // flower boxes, porch step, one of three roof shapes, sometimes a smoking chimney, a small garden.
 const SHUTTER = [0x3f7f5a, 0x4a6fa5, 0xb3463a, 0x6b4f7a, 0x8a5a36];
+// one draw call per material per house; the resident, label, pilot's plane and swaying/smoking parts stay separate
+function mergeHouse(grp) {
+  const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o)]), u = grp.userData;
+  if (u.res) mergeStatic(u.res);   // the figure on its own, so rebuildPlot can still swap it
+  return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || moving.has(o));
+}
 function buildHouse(name, vacant = false) {
   const r = mulberry32(hashName(name)), grp = new THREE.Group();
   const w = 1.1 + r() * 0.35, d = 1.0 + r() * 0.35, h = 0.8 + r() * 0.35;
@@ -814,7 +876,7 @@ function buildHouse(name, vacant = false) {
   const label = vacant ? nameLabel('Zu vermieten', '#8a8f86') : nameLabel(name); label.position.y = top + 0.9;
   grp.add(label);
   grp.userData = { label, h: top - 0.05, res };
-  return grp;
+  return mergeHouse(grp);
 }
 
 // Private subscribers: YouTube hides their names, so they get a modest house without a name in the edge quarter.
@@ -833,7 +895,7 @@ function buildAnonHouse() {
   grp.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   const label = nameLabel('Anonym', '#8a8f86'); label.position.y = h + 0.7; grp.add(label);
   grp.userData = { label, h: h + 0.1, anon: true };
-  return grp;
+  return mergeHouse(grp);
 }
 // ---- Workplaces: a resident's job gets a matching building. Front faces +z (the side the camera sees). ----
 // A canvas board; the text sits on the +z face (material index 4).
@@ -968,7 +1030,7 @@ function buildWorkplace(wk, name, wide) {
   res.scale.setScalar(PERSON_SCALE); res.position.set(front[0], 0, front[1]); grp.add(res);
   const label = nameLabel(name); label.position.y = top + 0.9; grp.add(label);
   grp.userData = { ...grp.userData, label, h: top - 0.05, work: wk.kind, res };
-  return grp;
+  return mergeHouse(grp);
 }
 // Puts the right building on a resident's plot; a fire station also takes a free neighbour plot in the same row.
 function applyWorkplace(c) {
@@ -1122,7 +1184,7 @@ function rebuildPlot(plot) {
       const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
       const off = (c.annex || rs[0].annex ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
       p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
-      house.add(p.grp);
+      house.add(mergeStatic(p.grp));
     });
   }
   relabel(rs[0]);
@@ -1289,6 +1351,8 @@ let saveTimer = 0;
 const loadLive = () => fetch('state.json?t=' + Date.now(), { cache: 'no-store' })   // the query defeats the host's CDN cache
   .then(r => r.ok ? r.json() : null).catch(() => null);
 const loadFile = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+// the static world (tiles, rocks, bushes, lamps, plaza) as a few merged meshes; groups, water and the fountain spray stay live
+{ const keep = new Set([...water, ...anim.spray, anim.pool]); mergeStatic(scene, o => !o.isMesh || keep.has(o)); }
 const saved = FILM || DEMO ? null : LIVE ? await loadLive()
   : ECHT ? await loadFile('data/stadt.json') ?? JSON.parse(localStorage.getItem(KEY) || 'null')
   : await loadFile('data/stadt-test.json') ?? await loadFile('data/stadt.json');   // sandbox: no test file yet = copy of the real town
@@ -1659,6 +1723,7 @@ const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
+  autoQuality(t);
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
