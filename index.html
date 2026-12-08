@@ -99,7 +99,6 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #dir li { padding: 7px 8px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
   #dir li:hover, #dir li.sel { background: #eef3ea; }
   #dir li span { color: #6b766a; font-size: 12px; white-space: nowrap; }
-  #dir li.wait { cursor: default; opacity: .75; } #dir li.wait:hover { background: none; }
   #dir li.wh { cursor: default; display: block; font-size: 12px; color: #8a5a00; background: #fff4d6; margin-top: 8px; }
   #dir .empty { padding: 10px 14px; color: #6b766a; }
   #dir.closed { bottom: auto; }
@@ -642,6 +641,49 @@ function person(shirt, hair) {
   grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return { grp, legs, arms, body, head };
 }
+// Dresses a resident for their job: hat, coat colour, a small prop. Unknown jobs keep their clothes.
+function dressFor(p, beruf) {
+  if (!beruf) return;
+  const G = THREE, g = p.grp, R = p.arms[1];
+  const M = (geo, c, x, y, z, par = g) => { const m = new G.Mesh(geo, mat(c)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+  const cloth = c => { p.body.material = smat(c); p.arms.forEach(a => { a.children[0].material = mat(c); }); };
+  const bald = () => g.children.forEach(m => { if (m.geometry && m.geometry.parameters && m.geometry.parameters.radius === 0.133) m.visible = false; });
+  const cap = (c, brim = true) => {   // domed cap + peak
+    bald(); M(new G.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), c, 0, 0.59, 0);
+    if (brim) M(new G.BoxGeometry(0.15, 0.014, 0.07), c, 0, 0.6, 0.14);
+  };
+  const chef = () => { bald(); M(new G.CylinderGeometry(0.1, 0.095, 0.05, 10), 0xffffff, 0, 0.62, 0); M(new G.SphereGeometry(0.11, 8, 6), 0xffffff, 0, 0.72, 0); };
+  const straw = () => { bald(); M(new G.CylinderGeometry(0.2, 0.2, 0.012, 12), 0xe3c77a, 0, 0.62, 0); M(new G.CylinderGeometry(0.1, 0.12, 0.09, 10), 0xe3c77a, 0, 0.67, 0); };
+  const apron = c => M(new G.BoxGeometry(0.17, 0.2, 0.03), c, 0, 0.27, 0.118);
+  const vest = c => M(new G.BoxGeometry(0.25, 0.17, 0.26), c, 0, 0.32, 0).scale.set(1, 1, 1);
+  const scope = () => { M(new G.TorusGeometry(0.07, 0.008, 4, 10), 0x333344, 0, 0.38, 0.1).rotation.x = Math.PI / 2.4; M(new G.SphereGeometry(0.018, 6, 4), 0xcccccc, 0, 0.3, 0.125); };
+  const wrench = () => { M(new G.BoxGeometry(0.02, 0.02, 0.16), 0x999999, 0, -0.2, 0.08, R); M(new G.BoxGeometry(0.06, 0.03, 0.03), 0x999999, 0, -0.2, 0.17, R); };
+  const hold = (geo, c, y = -0.2, z = 0.05) => M(geo, c, 0, y, z, R);
+  const headset = () => { M(new G.TorusGeometry(0.13, 0.012, 4, 12, Math.PI), 0x222222, 0, 0.55, 0).rotation.y = Math.PI / 2; M(new G.BoxGeometry(0.28, 0.04, 0.05), 0x222222, 0, 0.55, 0); M(new G.BoxGeometry(0.012, 0.012, 0.08), 0x222222, 0.1, 0.5, 0.08); };
+  const stripe = (c, y) => M(new G.BoxGeometry(0.28, 0.022, 0.28), c, 0, y, 0);
+
+  const rules = [
+    [/feuerwehr/, () => { cloth(0xb3262a); cap(0xcc2020, false); M(new G.BoxGeometry(0.1, 0.1, 0.014), 0xf2c01e, 0, 0.6, 0.134); M(new G.BoxGeometry(0.28, 0.02, 0.012), 0x1a1a1a, 0, 0.66, 0.1); stripe(0xf2c01e, 0.27); stripe(0x1a1a1a, 0.24); }],
+    [/polizi/, () => { cloth(0x1f2f5a); cap(0x2a4a9a); M(new G.BoxGeometry(0.03, 0.03, 0.01), 0xd9a930, 0, 0.64, 0.14); }],
+    [/pilot|flug/, () => { cloth(0xffffff); cap(0x16264a); M(new G.CylinderGeometry(0.02, 0.02, 0.01, 8), 0xd9a930, 0, 0.62, 0.137).rotation.x = Math.PI / 2; stripe(0xd9a930, 0.4); }],
+    [/zahnarzt|tierarzt|arzt|ärzt|aerzt|pfleg/, () => { cloth(0xffffff); scope(); }],
+    [/bäcker|baecker|konditor/, () => { cloth(0xffffff); chef(); }],
+    [/\bkoch|köchin|koechin/, () => { cloth(0xffffff); chef(); }],
+    [/nagel|kosmetik/, () => { apron(0xf08fb8); hold(new G.BoxGeometry(0.025, 0.04, 0.025), 0xe83e8c); }],
+    [/bauarbeit|maurer|hausbau|dachdecker|architekt|bauunternehm/, () => { cap(0xf2c01e); vest(0xe07b1f); }],
+    [/mechaniker|elektriker|klempner/, () => { cloth(0x2f5d9e); wrench(); }],
+    [/friseur|frisör|frisoer/, () => { M(new G.BoxGeometry(0.01, 0.01, 0.12), 0xbbbbbb, 0.01, -0.2, 0.06, R).rotation.y = 0.2; M(new G.BoxGeometry(0.01, 0.01, 0.12), 0xbbbbbb, -0.01, -0.2, 0.06, R).rotation.y = -0.2; apron(0x333333); }],
+    [/lehrer|erzieh/, () => { hold(new G.BoxGeometry(0.1, 0.03, 0.13), 0x9b3a2a, -0.2, 0.08); cloth(0x6a5a8a); }],
+    [/gärtner|gaertner|florist|bauer|bäuerin|landwirt/, () => { straw(); apron(0x4f9d4f); }],
+    [/postbote|postbot/, () => { cap(0xf2c01e); M(new G.BoxGeometry(0.1, 0.12, 0.05), 0x6b4a2f, 0.17, 0.2, 0); }],
+    [/musik|sänger|saenger/, () => { if (/gitar|musik/.test(beruf.toLowerCase())) { hold(new G.SphereGeometry(0.07, 8, 6), 0xb5651d, -0.15, 0.08).scale.set(1, 1, 0.4); hold(new G.BoxGeometry(0.02, 0.02, 0.2), 0x3a2a1e, -0.15, 0.2); } else { hold(new G.CylinderGeometry(0.012, 0.012, 0.09, 6), 0x222222); hold(new G.SphereGeometry(0.03, 6, 5), 0x888888, -0.15); } }],
+    [/gamer|stream|youtuber/, headset],
+    [/bademeister/, () => { cloth(0xcc2020); M(new G.BoxGeometry(0.04, 0.02, 0.025), 0xf2c01e, 0, 0.36, 0.12); }],
+    [/tätowier|taetowier|tattoo/, () => cloth(0x1a1a1a)],
+  ];
+  const job = beruf.toLowerCase();
+  for (const [re, fn] of rules) if (re.test(job)) { fn(); return; }
+}
 const PERSON_SCALE = 0.85;   // ~0.5 tiles tall; houses are sized against this
 
 // ---- Mayor: Buergermeister Kotzbrocken (choleric) ----
@@ -760,13 +802,13 @@ function buildHouse(name, vacant = false) {
   }
   grp.traverse(m => { if (m.isMesh && !m.material.transparent) { m.castShadow = true; m.receiveShadow = true; } });
   if (!vacant) {                                          // the resident, in front of the door
-    const res = person(pick(r, SHIRT), pick(r, HAIR)).grp;
+    var res = person(pick(r, SHIRT), pick(r, HAIR)).grp;
     res.scale.setScalar(PERSON_SCALE); res.position.set(w / 2 + 0.35, 0, d / 5 + 0.15); res.rotation.y = Math.PI / 4;
     grp.add(res);
   }
   const label = vacant ? nameLabel('Zu vermieten', '#8a8f86') : nameLabel(name); label.position.y = top + 0.9;
   grp.add(label);
-  grp.userData = { label, h: top - 0.05 };
+  grp.userData = { label, h: top - 0.05, res };
   return grp;
 }
 
@@ -912,7 +954,7 @@ function buildWorkplace(wk, name, wide) {
   const res = person(pick(r, SHIRT), pick(r, HAIR)).grp;
   res.scale.setScalar(PERSON_SCALE); res.position.set(front[0], 0, front[1]); grp.add(res);
   const label = nameLabel(name); label.position.y = top + 0.9; grp.add(label);
-  grp.userData = { ...grp.userData, label, h: top - 0.05, work: wk.kind };
+  grp.userData = { ...grp.userData, label, h: top - 0.05, work: wk.kind, res };
   return grp;
 }
 // Puts the right building on a resident's plot; a fire station also takes a free neighbour plot in the same row.
@@ -994,11 +1036,15 @@ function addCitizen(raw, animate = true) {
 function moveOut(name) {
   const i = stadt.citizens.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
   if (i < 0) return false;
-  const c = stadt.citizens.splice(i, 1)[0], plot = plots.find(p => p.id === c.plot);
-  if (c.annex) { const a = plots.find(p => p.id === c.annex); if (a?.owner === '#annex') a.owner = null; }
-  scene.remove(plot.house);
-  plot.house = buildHouse(c.name, true); plot.house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(plot.house);
-  plot.owner = null;
+  const c = stadt.citizens[i], plot = plots.find(p => p.id === c.plot);
+  if (residentsOf(plot.id).length > 1) { leavePlot(c); stadt.citizens.splice(i, 1); }   // flatmates stay, no vacancy
+  else {
+    stadt.citizens.splice(i, 1);
+    if (c.annex) { const a = plots.find(p => p.id === c.annex); if (a?.owner === '#annex') a.owner = null; }
+    scene.remove(plot.house);
+    plot.house = buildHouse(c.name, true); plot.house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(plot.house);
+    plot.owner = null;
+  }
   const reg = stadt.register.find(e => e.name.toLowerCase() === c.name.toLowerCase());
   if (reg) reg.bis = heute();
   changeGlueck(GLUECK.auszug);
@@ -1037,36 +1083,79 @@ function findJob(text) {
   return m ? m[1] : null;
 }
 let jobChanges = [];      // {name, beruf} since the last refresh
+// ---- Shared houses: residents with the same job live together, up to MAX_WG per house ----
+const MAX_WG = 4;
+const jobKey = b => b ? b.toLowerCase().replace(/(innen|in)$/, '') : null;   // Bäckerin and Bäcker share
+const residentsOf = id => stadt.citizens.filter(c => c.plot === id);
 function relabel(c) {
-  const house = plots.find(p => p.id === c.plot).house, { label, h } = house.userData;
+  const plot = plots.find(p => p.id === c.plot), rs = residentsOf(plot.id), house = plot.house, { label, h } = house.userData;
   house.remove(label);
-  const nl = nameLabel((c.alias ?? c.name) + (c.beruf ? ` · ${c.beruf}` : '')); nl.position.y = h + 0.95; house.add(nl); house.userData.label = nl;
+  const names = rs.map(o => o.alias ?? o.name).join(', ');
+  const nl = nameLabel(names + (rs[0].beruf ? ` · ${rs[0].beruf}` : '')); nl.position.y = h + 0.95; house.add(nl); house.userData.label = nl;
 }
-function setJob(c, beruf) { c.beruf = beruf; c.berufSeit = heute(); applyWorkplace(c); relabel(c); }
+// The building for the first resident's job, then every resident in front of it, dressed for the job.
+function rebuildPlot(plot) {
+  const rs = residentsOf(plot.id); if (!rs.length) return;
+  plot.owner = rs[0].name; applyWorkplace(rs[0]);
+  const house = plot.house, base = house.userData.res;
+  if (base) {
+    house.remove(base);
+    rs.forEach((c, i) => {
+      const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
+      const off = [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]][i];
+      p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
+      house.add(p.grp);
+    });
+  }
+  relabel(rs[0]);
+}
+// Leaves the current plot: the flatmates keep the house, or the plot is free again.
+function leavePlot(c) {
+  const old = plots.find(p => p.id === c.plot), rest = residentsOf(old.id).filter(o => o !== c);
+  c.plot = null;
+  if (c.annex) { if (rest.length) rest[0].annex = c.annex; else { const a = plots.find(p => p.id === c.annex); if (a?.owner === '#annex') a.owner = null; } c.annex = null; }
+  if (rest.length) rebuildPlot(old);
+  else { scene.remove(old.house); old.house = null; old.owner = null; }
+  return old;
+}
+function setJob(c, beruf) {
+  c.beruf = beruf; c.berufSeit = heute();
+  const key = jobKey(beruf);
+  // same job somewhere with room: move in there
+  const host = key && stadt.citizens.find(o => o !== c && o.plot !== c.plot && jobKey(o.beruf) === key && residentsOf(o.plot).length < MAX_WG);
+  if (host) {
+    const old = leavePlot(c), gi = greet.indexOf(old); c.plot = host.plot;
+    const plot = plots.find(p => p.id === host.plot); if (gi >= 0) greet[gi] = plot;   // the mayor greets at the shared house
+    rebuildPlot(plot); return;
+  }
+  // flatmates with another job: take an own house if one is free
+  if (residentsOf(c.plot).some(o => o !== c && jobKey(o.beruf) !== key)) {
+    const free = plots.find(p => !p.owner);
+    if (free) { leavePlot(c); free.owner = c.name; if (free.house) scene.remove(free.house); free.house = null; c.plot = free.id; }
+  }
+  rebuildPlot(plots.find(p => p.id === c.plot));
+}
 function setAlias(c, alias) { if (alias && c.alias !== alias) { c.alias = alias; relabel(c); } }
-// Each line "Name: text". Non-followers are logged but never change the town.
-// abos (from the sync): handles with a publicly visible subscription. A newcomer must be in it; else a job wish waits.
-function kommentarAbgleich(text, abos = null) {
-  const out = [], abo = abos && new Set(abos.map(a => a.toLowerCase()));
+// Each line "Name: text". Every commenter moves in once (no subscription check); a clear job wish comes with the house.
+// A second comment from the same person never builds a second house; it can only change the job.
+function kommentarAbgleich(text) {
+  const out = [];
   for (const line of text.split('\n')) {
     const m = line.trim().match(/^@?([^\s:]+)\s*:?\s+(.+)$/);
     if (!m) continue;
     const [, name, txt] = m, job = findJob(txt), alias = findAlias(txt);
     let c = stadt.citizens.find(x => x.name.toLowerCase() === name.toLowerCase()), status;
-    // no visible subscription: a job wish waits until the subscription shows (sync re-checks), anything else is ignored
-    if (!c && abo && !abo.has(name.toLowerCase())) {
-      status = job && !job.toLowerCase().startsWith('bürgermeister') ? `wartet: ${job}` : 'kein Abo sichtbar';
+    if (!c) {
+      const ok = job && !job.toLowerCase().startsWith('bürgermeister');   // nobody becomes mayor
+      if (addCitizen(name)) {
+        c = stadt.citizens.at(-1); setAlias(c, alias);
+        if (ok) { setJob(c, job); jobChanges.push({ name: c.name, beruf: job }); }
+        status = ok ? `eingezogen: ${job}` : 'eingezogen';
+      } else status = 'Stadt voll';
       stadt.kommentare.push({ name, text: txt, datum: heute(), status }); out.push(`${name}: ${status}`); continue;
     }
-    // a subscriber with a clear job moves in; unclear comments wait for review
-    if (!c && job && !job.toLowerCase().startsWith('bürgermeister')) {
-      if (addCitizen(name)) { c = stadt.citizens.at(-1); setAlias(c, alias); setJob(c, job); status = `eingezogen: ${job}`; jobChanges.push({ name: c.name, beruf: job }); }
-      else status = 'Stadt voll';
-      stadt.kommentare.push({ name, text: txt, datum: heute(), status }); out.push(`${name}: ${status}`); continue;
-    }
-    if (c) setAlias(c, alias);
-    if (!c) status = job ? 'abgelehnt (Bürgermeister)' : 'prüfen';
-    else if (!job) status = 'kein Beruf erkannt';
+    setAlias(c, alias);
+    if (!job) status = 'kein Beruf erkannt';
     else if (job.toLowerCase().startsWith('bürgermeister')) { status = 'abgelehnt (Bürgermeister)'; jobChanges.push({ name: c.name, beruf: null }); }
     else if (c.berufSeit === heute()) status = 'heute schon gewechselt';
     else if (c.beruf === job) status = 'hat den Beruf schon';
@@ -1101,7 +1190,7 @@ function abgleich(text) {
 // For connectors/sync.mjs: new followers only move in (never out: an API list is never complete), comments set jobs.
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
-  kommentare: (text, abos) => kommentarAbgleich(text, abos),
+  kommentare: text => kommentarAbgleich(text),
   stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck }),
   // subscriber count from the platform: everyone not known by name lives anonymously in the edge quarter
   abonnenten(count) { setAnonym(count - stadt.citizens.length); refresh(); return stadt.anon.length; },
@@ -1115,7 +1204,7 @@ window.townApi = {
   },
 };
 const workers = () => stadt.citizens.filter(c => c.beruf).length;
-const houses = () => stadt.citizens.length + stadt.anon.length;
+const houses = () => new Set(stadt.citizens.map(c => c.plot)).size + stadt.anon.length;   // a shared house counts once
 const steuernProTag = () => houses() * HAUSSTEUER + workers() * STEUER_PRO_ARBEITER;
 const mood = () => stadt.glueck / GLUECK_MAX;   // 0 = furious, 1 = happiest
 
@@ -1211,7 +1300,7 @@ function manniSay(text, afterMs = 0) {
 const readTime = s => Math.min(4200, Math.max(2200, 1200 + s.length * 45));
 function manniWorry() {
   const t = tier(), n = stadt.citizens.length;
-  manniSay(fill(pick(Math.random, MANNI[t]), { n: n + stadt.anon.length }), readTime(bubble.textContent));   // every house he built, anonymous ones too
+  manniSay(fill(pick(Math.random, MANNI[t]), { n: houses() }), readTime(bubble.textContent));   // every house he built, anonymous ones too
 }
 const tier = () => { const g = stadt.glueck; return stadt.citizens.length === 0 ? 0 : g < 2500 ? 1 : g < 6000 ? 2 : 3; };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
@@ -1662,9 +1751,9 @@ if (LIVE) {
   const card = document.createElement('div'); card.id = 'card'; document.body.append(card);
   const ids = saved?.ids ?? {};
   function showCard(c) {   // all values are set as text, never as markup
-    if (c.anon) { const b = document.createElement('b'); b.textContent = 'Anonymer Einwohner';
-      const j = document.createElement('div'); j.textContent = 'Abo auf privat – kein Name, nur ein bescheidenes Haus.';
-      const s2 = document.createElement('small'); s2.textContent = 'Kommentier deinen Wunschberuf, dann ziehst du mit Namen in die Stadt!';
+    if (c.anon) { const b = document.createElement('b'); b.textContent = 'Geheimer Einwohner 🕵️';
+      const j = document.createElement('div'); j.textContent = 'Hier wohnt jemand, dessen Abos auf privat stehen. YouTube hält dann dicht: Nicht mal der Bürgermeister erfährt den Namen, und der fragt wirklich jeden. Nimm es also nicht persönlich, das Haus gehört trotzdem dir!';
+      const s2 = document.createElement('small'); s2.textContent = 'Mit Namensschild einziehen? Schreib einen Kommentar unter ein Video, gern mit Wunschberuf.';
       card.replaceChildren(b, j, s2); card.style.display = 'block'; return; }
     const b = document.createElement('b'); b.textContent = c.alias ? `${c.alias} (@${c.name})` : c.name;
     const j = document.createElement('div'); j.textContent = c.beruf ? `Beruf: ${c.beruf}` : 'Noch ohne Beruf – schreib ihn in die Kommentare!';
@@ -1679,7 +1768,6 @@ if (LIVE) {
     showCard(c);
     for (const li of ul.children) li.classList.toggle('sel', li.dataset.name === c.name);
   }
-  let warte = saved?.warteliste ?? [];
   function list() {
     const f = q.value.trim().toLowerCase();
     const rows = stadt.citizens.filter(c => !f || c.name.toLowerCase().includes(f) || c.alias?.toLowerCase().includes(f));
@@ -1687,14 +1775,11 @@ if (LIVE) {
     ul.replaceChildren(...rows.map(c => { const li = document.createElement('li'); li.dataset.name = c.name;
       const n = document.createElement('div'); n.textContent = c.alias ?? c.name; const j = document.createElement('span'); j.textContent = c.beruf ?? '';
       li.append(n, j); li.onclick = () => focus(c); return li; }));
-    // waiting list: commenters whose subscription is not visible (private or missing)
-    const wl = warte.filter(w => !f || w.name.toLowerCase().includes(f));
-    if (wl.length) {
+    // private subscriptions: why some houses carry no name (nobody is left out on purpose)
+    if (stadt.anon.length && !f) {
       const wh = document.createElement('li'); wh.className = 'wh';
-      wh.textContent = `Warteliste (${wl.length}): Abo öffentlich machen, dann ziehst du ein!`; ul.append(wh);
-      for (const w of wl) { const li = document.createElement('li'); li.className = 'wait';
-        const n = document.createElement('div'); n.textContent = w.name; const j = document.createElement('span'); j.textContent = w.beruf ?? '';
-        li.append(n, j); ul.append(li); }
+      wh.textContent = `🕵️ ${stadt.anon.length} ${stadt.anon.length === 1 ? 'Haus' : 'Häuser'} ohne Namensschild: Da wohnen Abonnenten, deren Abos auf privat stehen. YouTube verrät uns dann keinen Namen, auch nicht für ein Haus. Kein böser Wille, nur Datenschutz! Wer kommentiert, bekommt sein Namensschild.`;
+      ul.append(wh);
     }
     empty.textContent = rows.length ? '' : stadt.citizens.length ? 'Niemand gefunden.' : 'Noch niemand eingezogen. Folg dem Kanal und du bekommst das erste Haus!';
   }
@@ -1727,7 +1812,7 @@ if (LIVE) {
     for (const n of st.names ?? []) addCitizen(n);
     for (const [n, beruf] of st.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c && c.beruf !== beruf) setJob(c, beruf); }
     for (const [n, al] of st.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
-    setAnonym(st.anonym ?? 0); warte = st.warteliste ?? [];
+    setAnonym(st.anonym ?? 0);
     Object.assign(stadt, { tag: st.tag ?? stadt.tag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck ?? stadt.glueck });
     refresh(); list(); volk(st); window.__setStand?.(st);
   }, 60000);
