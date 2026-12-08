@@ -741,6 +741,8 @@ function dressFor(p, beruf) {
     [/gamer|stream|youtuber/, headset],
     [/bademeister/, () => { cloth(0xcc2020); M(new G.BoxGeometry(0.04, 0.02, 0.025), 0xf2c01e, 0, 0.36, 0.12); }],
     [/tätowier|taetowier|tattoo/, () => cloth(0x1a1a1a)],
+    [/soldat|bundeswehr/, () => { cloth(0x56633d); cap(0x4b5a34, false); M(new G.BoxGeometry(0.06, 0.03, 0.01), 0x2b2b2b, 0.06, 0.38, 0.125); }],   // olive uniform, helmet, name tag
+    [/döner|doener|imbiss|kebab/, () => { cloth(0xffffff); apron(0xc0392b); hold(new G.ConeGeometry(0.04, 0.12, 8), 0xe8c27a, -0.2, 0.08).rotation.x = Math.PI; }],   // apron + a wrap in hand
   ];
   const job = beruf.toLowerCase();
   for (const [re, fn] of rules) if (re.test(job)) { fn(); return; }
@@ -800,7 +802,7 @@ const SHUTTER = [0x3f7f5a, 0x4a6fa5, 0xb3463a, 0x6b4f7a, 0x8a5a36];
 function mergeHouse(grp) {
   const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o)]), u = grp.userData;
   if (u.res) mergeStatic(u.res);   // the figure on its own, so rebuildPlot can still swap it
-  return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || moving.has(o));
+  return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || o === u.truck || moving.has(o));
 }
 function buildHouse(name, vacant = false) {
   const r = mulberry32(hashName(name)), grp = new THREE.Group();
@@ -908,7 +910,8 @@ function signBoard(text, bg, fg, w, h, font = 46) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), [side, side, side, side, new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.35 }), side]);
   m.castShadow = true; return m;
 }
-const SHOPS = [[/tierarzt|tierärzt|tierpfleg/i, 'Tierpraxis', '#4f9a6a'], [/bäck|konditor/i, 'Bäckerei', '#c98a3c'], [/polizi/i, 'Polizei', '#2f5fa8'],
+const SHOPS = [[/döner|doener|imbiss|kebab/i, 'Döner', '#c0392b'], [/soldat|bundeswehr/i, 'Bundeswehr', '#4b5d3a'],   // before 'verkäuf'
+  [/tierarzt|tierärzt|tierpfleg/i, 'Tierpraxis', '#4f9a6a'], [/bäck|konditor/i, 'Bäckerei', '#c98a3c'], [/polizi/i, 'Polizei', '#2f5fa8'],
   [/arzt|ärzt|pfleg|apothek|zahnarzt/i, 'Praxis', '#3aa0a0'], [/friseur/i, 'Friseur', '#8e52b0'], [/koch|köchin|kellner|barista|metzger/i, 'Bistro', '#d9553f'],
   [/mechanik|elektrik|klempner/i, 'Werkstatt', '#5b6470'], [/florist|gärtner/i, 'Blumen', '#3f9a5a'], [/lehrer|erzieher/i, 'Schule', '#d9a02b'],
   [/tätowier/i, 'Tattoo', '#2d2d2d'], [/bibliothek/i, 'Bücherei', '#7a5232'], [/verkäuf|kassier/i, 'Laden', '#e85d4a'], [/bademeister/i, 'Schwimmbad', '#2f8fd8']];
@@ -953,7 +956,7 @@ function buildWorkplace(wk, name, wide) {
     piece(new THREE.ConeGeometry(0.42, 0.35, 4), roofMat(0x5b6470), tx, 2.18, -0.1).rotation.y = Math.PI / 4;
     piece(box, 0xfff0b8, tx, 1.6, 0.16, 0.2, 0.22, 0.02);
     board = ['Feuerwehr', '#c63a2f', '#ffffff'];
-    const truck = new THREE.Group(); truck.position.set(wide ? 0.5 : 0.15, 0, d / 2 + 0.55); grp.add(truck);
+    const truck = new THREE.Group(); truck.position.set(wide ? 0.5 : 0.15, 0, d / 2 + 0.55); grp.add(truck); grp.userData.truck = truck;
     const tp = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); m.scale.set(sx, sy, sz); m.position.set(x, y, z); truck.add(m); return m; };
     tp(rbox, 0xd8302a, 0, 0.22, 0, 0.95, 0.26, 0.4);
     tp(rbox, 0xd8302a, 0.4, 0.34, 0, 0.26, 0.24, 0.38); tp(box, 0x9fd3e6, 0.53, 0.37, 0, 0.02, 0.13, 0.3);
@@ -1139,12 +1142,14 @@ const JOBS = ['Tischler', 'Schreiner', 'Bäcker', 'Konditor', 'Metzger', 'Koch',
   'Programmierer', 'Informatiker', 'Wissenschaftler', 'Erfinder', 'Detektiv', 'Richter', 'Anwalt', 'Banker', 'Postbote', 'Busfahrer',
   'Taxifahrer', 'Lokführer', 'Pilot', 'Kapitän', 'Astronaut', 'Hausmeister', 'Müllmann', 'Musiker', 'Sänger', 'Künstler', 'Schauspieler',
   'Feuerwehr', 'Nageldesigner', 'Kosmetiker', 'Tätowierer', 'Florist', 'Bademeister', 'Zahnarzt', 'Tierpfleger',
-  'Fotograf', 'Journalist', 'Streamer', 'Youtuber', 'Influencer', 'Gamer', 'Sportler', 'Fußballer', 'Trainer', 'Bürgermeister'];
+  'Soldat', 'Dönerverkäufer', 'Fotograf', 'Journalist', 'Streamer', 'Youtuber', 'Influencer', 'Gamer', 'Sportler', 'Fußballer', 'Trainer', 'Bürgermeister'];
 // "in einem Nagelstudio arbeiten": the workplace names the job.
 const WORKPLACE = { nagelstudio: 'Nageldesignerin', friseursalon: 'Friseurin', friseur: 'Friseurin', bäckerei: 'Bäcker', krankenhaus: 'Pfleger',
   feuerwehr: 'Feuerwehrmann', polizei: 'Polizist', schule: 'Lehrer', kita: 'Erzieher', kindergarten: 'Erzieher', zoo: 'Tierpfleger',
   restaurant: 'Koch', café: 'Barista', cafe: 'Barista', werkstatt: 'Mechaniker', apotheke: 'Apotheker', bank: 'Banker', blumenladen: 'Florist',
-  tattoostudio: 'Tätowierer', schwimmbad: 'Bademeister', supermarkt: 'Verkäufer', bibliothek: 'Bibliothekar', bauernhof: 'Bauer', tierarztpraxis: 'Tierarzt' };
+  tattoostudio: 'Tätowierer', schwimmbad: 'Bademeister', supermarkt: 'Verkäufer', bibliothek: 'Bibliothekar', bauernhof: 'Bauer', tierarztpraxis: 'Tierarzt',
+  dönerladen: 'Dönerverkäufer', döner: 'Dönerverkäufer', dönerbude: 'Dönerverkäufer', imbiss: 'Dönerverkäufer', kebab: 'Dönerverkäufer',
+  bundeswehr: 'Soldat', armee: 'Soldat', kaserne: 'Soldat', militär: 'Soldat' };
 // "Ich heiße Lia": the first name the resident wants on the house (the handle stays the id).
 function findAlias(text) {
   const m = text.match(/\bich\s+hei(?:ß|ss)e\s+([A-Za-zÄÖÜäöüß]{2,20})\b/i);
@@ -1153,6 +1158,12 @@ function findAlias(text) {
 // Finds the wished job: a known job word (also female -in forms), a known workplace, else the noun after "ein/eine/als ... sein/werden".
 // Returns null when unsure: the sync then holds the comment for review instead of guessing.
 function findJob(text) {
+  text = text.replace(/([A-Za-zÄÖÜäöüß]+)\s+laden\b/gi, '$1laden');   // "Döner laden" = "Dönerladen"
+  // a workplace word alone ("Bundeswehr") or with a verb ("will einen Dönerladen haben", "bei denn Döner laden arbeiten")
+  const words = text.toLowerCase().split(/[^a-z0-9äöüß-]+/).filter(Boolean);
+  if (words.length <= 3 || /\b(arbeiten|jobben|sein|werden|haben|eröffnen|aufmachen|betreiben|gehen)\b/i.test(text)) {
+    const w = words.find(x => WORKPLACE[x]); if (w) return WORKPLACE[w];
+  }
   const wp = text.match(/\b(?:in|im|bei)\s+(?:einem|einer|einen|der|dem|den)?\s*([A-Za-zÄÖÜäöüß-]{3,})\s+(?:arbeiten|jobben|sein)\b/i);
   if (wp && WORKPLACE[wp[1].toLowerCase()]) return WORKPLACE[wp[1].toLowerCase()];
   for (const tok of text.split(/[^\wäöüÄÖÜß-]+/)) {
@@ -1682,6 +1693,39 @@ addEventListener('resize', () => {
 
 // ---- Pilots: now and then a plane takes off from its hangar, loops round the world and lands again ----
 const FLIGHT_S = 38;                                  // one round trip in seconds
+// Fire truck patrol: now and then the station's truck leaves, drives once round the streets of its block and parks again.
+let patrol = null, nextPatrol = 20 + Math.random() * 30;
+const ROAD_Y = 0.04, TRUCK_SPEED = 1.6;
+const roadLine = v => T0 + 7 * Math.round((v - 0.5 - T0) / 7) + 0.5;   // nearest road centre line on that axis
+function truckStep(t, dt) {
+  if (!patrol) {
+    if (t < nextPatrol) return;
+    nextPatrol = t + 45 + Math.random() * 60;
+    const house = plots.map(p => p.house).find(h => h?.userData.truck && h.parent);
+    if (!house) return;
+    const truck = house.userData.truck, park = { pos: truck.position.clone(), rot: truck.rotation.y };
+    const start = truck.getWorldPosition(new THREE.Vector3());
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(house.quaternion);   // the station faces local +z
+    const along = Math.abs(fwd.x) > 0.5 ? 'x' : 'z', other = along === 'x' ? 'z' : 'x';
+    const pick7 = (v, dir) => { let r = roadLine(v); if ((r - v) * dir <= 0.2) r += 7 * dir; return Math.min(T1 + 0.5, Math.max(T0 + 0.5, r)); };
+    const a1 = pick7(start[along], Math.sign(fwd[along])), b0 = pick7(start[other], -1), b1 = pick7(start[other], 1);
+    const a2 = a1 - 7 * Math.sign(fwd[along]) * (a1 === T0 + 0.5 || a1 === T1 + 0.5 ? 1 : (Math.random() < 0.5 ? 1 : -1));
+    const P = (av, ov) => { const v = new THREE.Vector3(0, ROAD_Y, 0); v[along] = av; v[other] = ov; return v; };
+    const entry = P(a1, start[other]);
+    const path = [start.clone().setY(ROAD_Y), entry, P(a1, b1), P(a2, b1), P(a2, b0), P(a1, b0), entry, start.clone().setY(ROAD_Y)];
+    scene.attach(truck);
+    patrol = { truck, house, park, path, i: 1 };
+  }
+  const { truck, house, path } = patrol;
+  if (!house.parent) { scene.remove(truck); patrol = null; return; }   // the station was rebuilt meanwhile
+  const goal = path[patrol.i], d = goal.clone().sub(truck.position); d.y = 0;
+  const step = TRUCK_SPEED * dt;
+  if (d.length() > 0.001) truck.rotation.y = Math.atan2(-d.z, d.x);   // the cab is the truck's local +x
+  if (d.length() <= step) {
+    truck.position.copy(goal);
+    if (++patrol.i >= path.length) { house.add(truck); truck.position.copy(patrol.park.pos); truck.rotation.set(0, patrol.park.rot, 0); patrol = null; }
+  } else truck.position.add(d.setLength(step));
+}
 let flight = null, nextFlight = 25 + Math.random() * 40;
 function flightStep(t, dt) {
   if (!flight) {
@@ -1716,6 +1760,7 @@ function flightStep(t, dt) {
   }
 }
 
+window.__dbg.truck = () => { nextPatrol = 0; };   // console debugging: send the fire truck out now
 window.__dbg.fly = (t, dt = 0.05) => { if (!flight) nextFlight = Math.min(nextFlight, t); flightStep(t, dt); return !!flight; };   // console debugging
 window.__dbg.sfx = sfx;
 
@@ -1729,7 +1774,7 @@ function frame(skipRender) {
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) s.o.rotation.z = Math.sin(t * 1.2 + s.p) * 0.04;
-  if (!FILM) flightStep(t, dt);
+  if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0.12 + Math.min(1, Math.max(0, (camera.zoom - 1.5) / 5)) * 0.6);
   }
