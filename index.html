@@ -188,6 +188,10 @@ if (FILM) document.body.classList.add('film');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
 const LIVE = !!window.LIVE || new URLSearchParams(location.search).has('live');   // public read-only view: state from state.json, never saved
+// Only the sync opens the page with ?echt and writes the real town (data/stadt.json). A plain localhost visit is a
+// test sandbox: it starts from a copy of the real town and saves to data/stadt-test.json, so tests never reach the live site.
+const ECHT = new URLSearchParams(location.search).has('echt');
+const SAVE_URL = ECHT ? 'save' : 'save?city=test';
 if (LIVE) document.body.classList.add('live');
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const rr = (a, b) => a + Math.random() * (b - a);
@@ -1275,17 +1279,19 @@ function refresh() {
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]) });
   if (FILM || DEMO || LIVE) return;   // a recording or the public view never touches the real town data
-  localStorage.setItem(KEY, state);
+  if (ECHT) localStorage.setItem(KEY, state);
   clearTimeout(saveTimer);   // debounce: one file write per burst of changes
-  saveTimer = setTimeout(() => fetch('save', { method: 'POST', body: state }).catch(() => console.warn('Speichern in Datei fehlgeschlagen')), 400);
+  saveTimer = setTimeout(() => fetch(SAVE_URL, { method: 'POST', body: state }).catch(() => console.warn('Speichern in Datei fehlgeschlagen')), 400);
 }
 let saveTimer = 0;
 // shortcut: empty "Zu vermieten" houses are not restored after a reload; store plot ids once the town is persisted to a file.
 // The file on disk (data/stadt.json, written by server.py) wins over the browser copy.
 const loadLive = () => fetch('state.json?t=' + Date.now(), { cache: 'no-store' })   // the query defeats the host's CDN cache
   .then(r => r.ok ? r.json() : null).catch(() => null);
-const saved = FILM || DEMO ? null : LIVE ? await loadLive() : await fetch('data/stadt.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
-  ?? JSON.parse(localStorage.getItem(KEY) || 'null');
+const loadFile = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+const saved = FILM || DEMO ? null : LIVE ? await loadLive()
+  : ECHT ? await loadFile('data/stadt.json') ?? JSON.parse(localStorage.getItem(KEY) || 'null')
+  : await loadFile('data/stadt-test.json') ?? await loadFile('data/stadt.json');   // sandbox: no test file yet = copy of the real town
 if (saved) {
   for (const n of saved.names ?? []) addCitizen(n, false);
   for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
@@ -1562,6 +1568,8 @@ if (DEMO) setTimeout(() => {   // fill all 72 plots with test names so the full 
   n.value = '';
 }, 1500);
 if (new URLSearchParams(location.search).has('clean')) document.getElementById('test').style.display = 'none'; // recording mode
+if (!ECHT && !LIVE && !FILM && !DEMO) document.body.insertAdjacentHTML('beforeend',
+  '<div style="position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:50;background:#7c3aed;color:#fff;font:bold 13px system-ui;padding:5px 12px;border-radius:999px;pointer-events:none">🧪 TESTSTADT: speichert nur in data/stadt-test.json, die Live-Seite bleibt unberührt</div>');
 // stills (branding renders): no name labels, camera/mayor reachable from a script
 if (new URLSearchParams(location.search).has('still')) { labelPass.enabled = false; Object.assign(window, { __camera: camera, __controls: controls, __mayor: mayor, __manni: manni, __mid: mid }); }
 const TEST = ['lena', 'max_gamer', 'sophie.k', 'jonas', 'mia', 'ben2010', 'emma_art', 'paul', 'hannah', 'leon', 'lina', 'finn',
@@ -1596,9 +1604,9 @@ document.getElementById('listExport').onclick = () => {
 };
 // Test reset: the server keeps a backup of the old file before the register shrinks.
 document.getElementById('reset').onclick = async () => {
-  if (!confirm('Stadt komplett zurücksetzen? (Die alte Datei landet als Backup in data/backup/)')) return;
-  localStorage.removeItem(KEY);
-  await fetch('save', { method: 'POST', body: JSON.stringify({ tag: 0, kasse: 0, glueck: 0, neuHeute: 0, names: [], register: [], kommentare: [], jobs: [] }) }).catch(() => {});
+  if (!confirm(ECHT ? 'ECHTE Stadt komplett zurücksetzen? (Die alte Datei landet als Backup in data/backup/)' : 'Teststadt leeren? Die echte Stadt bleibt unberührt.')) return;
+  if (ECHT) localStorage.removeItem(KEY);
+  await fetch(SAVE_URL, { method: 'POST', body: JSON.stringify({ tag: 0, kasse: 0, glueck: 0, neuHeute: 0, names: [], register: [], kommentare: [], jobs: [] }) }).catch(() => {});
   location.reload();
 };
 
