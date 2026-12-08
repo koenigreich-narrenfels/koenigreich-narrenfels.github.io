@@ -1744,16 +1744,19 @@ function truckStep(t, dt) {
     const entry = P(a1, start[other]);
     const path = [start.clone().setY(ROAD_Y), entry, P(a1, b1), P(a2, b1), P(a2, b0), P(a1, b0), entry, start.clone().setY(ROAD_Y)];
     scene.attach(truck);
-    patrol = { truck, house, park, path, i: 1 };
+    // vehicles carry their driver's name while they are out (like the pilot's plane)
+    const plot = plots.find(p => p.house === house), crew = plot ? residentsOf(plot.id) : [];
+    const tag = nameLabel(crew.length ? crew.map(c => c.alias ?? c.name).join(', ') : 'Feuerwehr'); tag.position.y = 0.75; truck.add(tag);
+    patrol = { truck, house, park, path, i: 1, tag };
   }
   const { truck, house, path } = patrol;
-  if (!house.parent) { scene.remove(truck); patrol = null; return; }   // the station was rebuilt meanwhile
+  if (!house.parent) { scene.remove(truck); patrol = null; return; }   // the station was rebuilt meanwhile (the tag goes with the truck)
   const goal = path[patrol.i], d = goal.clone().sub(truck.position); d.y = 0;
   const step = TRUCK_SPEED * dt;
   if (d.length() > 0.001) truck.rotation.y = Math.atan2(-d.z, d.x);   // the cab is the truck's local +x
   if (d.length() <= step) {
     truck.position.copy(goal);
-    if (++patrol.i >= path.length) { house.add(truck); truck.position.copy(patrol.park.pos); truck.rotation.set(0, patrol.park.rot, 0); patrol = null; }
+    if (++patrol.i >= path.length) { truck.remove(patrol.tag); house.add(truck); truck.position.copy(patrol.park.pos); truck.rotation.set(0, patrol.park.rot, 0); patrol = null; }
   } else truck.position.add(d.setLength(step));
 }
 let flight = null, nextFlight = 25 + Math.random() * 40;
