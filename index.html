@@ -923,6 +923,7 @@ function workKind(beruf) {
   if (/pilot|flug|düsenjet/i.test(beruf)) return { kind: 'flug' };
   if (/hausbau|bauarbeit|maurer|dachdeck|architekt|bauunternehm/i.test(beruf)) return { kind: 'bau' };
   if (/soldat|bundeswehr/i.test(beruf)) return { kind: 'bw' };
+  if (/youtuber/i.test(beruf)) return { kind: 'yt' };
   const s = SHOPS.find(([re]) => re.test(beruf)); return s ? { kind: 'laden', sign: s[1], color: s[2] } : null;
 }
 function buildWorkplace(wk, name, wide) {
@@ -991,6 +992,45 @@ function buildWorkplace(wk, name, wide) {
     piece(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 6), 0xdddddd, w / 2 + 0.05, 0.45, -d / 2 + 0.1);
     piece(new THREE.ConeGeometry(0.07, 0.32, 8), 0xf28c28, w / 2 + 0.21, 0.82, -d / 2 + 0.1).rotation.z = Math.PI / 2;   // windsock
     front = [-0.55, d / 2 + 0.3];
+  } else if (wk.kind === 'yt') {       // YouTuber house on one plot: glass cube, purple tower with play button, dish, antenna, solar, ON AIR, sports car
+    const glass = 0x2b3550, frame = 0xf2f2f2, purple = 0x6c3fc4, neonP = glow(0xb04bff), neonC = glow(0x3de0ff);
+    const bx = -0.1, bz = -0.3, w = 1.3, d = 1.0, fl = 0.5;
+    piece(rbox, 0xb9b9b4, 0, 0.04, 0, 1.85, 0.08, 1.8);                                    // pad
+    piece(box, 0x7cbf4f, -0.62, 0.085, 0.35, 0.55, 0.02, 0.95);                            // lawn left
+    for (let y = 0; y < 2; y++) {                                                          // two glass floors in a white frame
+      const y0 = 0.08 + y * fl;
+      piece(box, frame, bx, y0 + 0.03, bz, w + 0.06, 0.06, d + 0.06);
+      piece(box, glass, bx, y0 + fl / 2 + 0.03, bz, w, fl - 0.06, d);
+      piece(box, y ? neonC : neonP, bx, y0 + fl - 0.02, bz + d / 2 + 0.005, w, 0.015, 0.01);   // neon strip under each ceiling
+      for (const x of [-0.55, -0.15, 0.25]) piece(box, frame, bx + x, y0 + fl / 2 + 0.03, bz + d / 2 + 0.006, 0.03, fl - 0.06, 0.012);   // mullions
+      for (const z of [-0.3, 0.1]) piece(box, frame, bx + w / 2 + 0.006, y0 + fl / 2 + 0.03, bz + z, 0.012, fl - 0.06, 0.03);
+      piece(box, 0xe85d4a, bx - 0.35, y0 + 0.18, bz + d / 2 - 0.15, 0.18, 0.1, 0.12);      // a desk/chair glimpse inside
+    }
+    top = 0.08 + 2 * fl;
+    piece(box, frame, bx, top + 0.03, bz, w + 0.1, 0.06, d + 0.1);                          // roof slab
+    piece(box, purple, 0.2, 0.08 + 0.6, bz + d / 2 + 0.06, 0.36, 1.2, 0.16);               // purple tower at the front
+    piece(rbox, 0xe62117, 0.2, 0.86, bz + d / 2 + 0.15, 0.26, 0.18, 0.04);                 // play button
+    piece(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 3), 0xffffff, 0.21, 0.86, bz + d / 2 + 0.175).rotation.set(Math.PI / 2, 0, -Math.PI / 2);
+    piece(box, 0xd8d8d8, 0.55, 0.58, bz + d / 2 + 0.16, 0.42, 0.04, 0.3);                  // balcony with neon edge
+    piece(box, neonC, 0.55, 0.6, bz + d / 2 + 0.31, 0.42, 0.015, 0.012);
+    const yt = signBoard('YOUTUBER HAUS', '#d9302a', '#ffffff', 0.85, 0.2, 54); yt.position.set(bx - 0.2, top + 0.2, bz + d / 2 + 0.02); yt.rotation.x = -0.25; grp.add(yt);
+    piece(new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), 0xf4f4f4, bx - 0.25, top + 0.28, bz - 0.15).rotation.set(-0.9, 0.6, 0);   // satellite dish
+    piece(new THREE.CylinderGeometry(0.02, 0.03, 0.2, 6), 0xbbbbbb, bx - 0.25, top + 0.15, bz - 0.15);
+    for (const [lx, lz] of [[-0.06, -0.06], [0.06, -0.06], [0, 0.07]]) piece(new THREE.CylinderGeometry(0.006, 0.012, 0.55, 4), 0x555555, bx + 0.2 + lx, top + 0.33, bz - 0.25 + lz);   // antenna mast
+    for (const y of [0.2, 0.35, 0.5]) piece(box, 0x555555, bx + 0.2, top + y, bz - 0.25, 0.1, 0.01, 0.01);
+    for (let i = 0; i < 3; i++) piece(box, 0x22305a, bx + 0.42, top + 0.1, bz - 0.25 + i * 0.2, 0.3, 0.02, 0.17).rotation.z = 0.35;   // solar panels
+    const air = signBoard('ON AIR', '#c0392b', '#ffffff', 0.3, 0.11, 70); air.position.set(bx + 0.45, top + 0.17, bz + 0.3); grp.add(air);
+    const car = [-0.52, 0.62];                                                             // red sports car in the drive
+    piece(rbox, 0xe02a24, car[0], 0.15, car[1], 0.5, 0.11, 0.25);
+    piece(rbox, 0x1e2a3a, car[0] + 0.02, 0.23, car[1], 0.24, 0.08, 0.21);
+    for (const x of [-0.16, 0.16]) for (const z of [-0.12, 0.12]) piece(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10), 0x1a1a1a, car[0] + x, 0.1, car[1] + z).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 6; i++) piece(box, 0xffffff, -0.88, 0.17, -0.25 + i * 0.22, 0.04, 0.18, 0.04);   // white fence on the lawn side
+    piece(box, 0xffffff, -0.88, 0.22, 0.3, 0.02, 0.03, 1.15);
+    piece(new THREE.CylinderGeometry(0.03, 0.04, 0.25, 6), 0x7a5232, -0.7, 0.2, -0.05); piece(new THREE.IcosahedronGeometry(0.16, 1), 0x4f9d4f, -0.7, 0.42, -0.05);   // tree
+    for (const [x, y, z, s0] of [[0.18, 0.13, 0.42, 0.13], [0.33, 0.12, 0.45, 0.11], [0.25, 0.24, 0.43, 0.1]]) piece(box, 0xc89a5c, x, y, z, s0, s0 * 0.8, s0);   // parcels
+    for (const a of [0, 2.1, 4.2]) piece(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 4), 0x333333, 0.62 + Math.cos(a) * 0.05, 0.2, 0.68 + Math.sin(a) * 0.05);   // camera on a tripod
+    piece(box, 0x1a1a1a, 0.62, 0.37, 0.68, 0.1, 0.07, 0.07);
+    front = [-0.15, 0.68]; top = 1.25;
   } else if (wk.kind === 'bw') {       // Bundeswehr post on one plot: camo hut with porch, flag, sandbags, barrier, antenna
     const olive = 0x7d8c52, dark = 0x4f5c35, sand = 0xa39867, w = 1.1, d = 0.9, h = 0.74, hx = -0.1, hz = -0.2;
     piece(rbox, 0x8e9089, 0, 0.04, 0, 1.8, 0.08, 1.75);                                   // concrete pad
