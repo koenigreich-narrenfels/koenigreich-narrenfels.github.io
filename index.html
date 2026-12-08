@@ -1263,7 +1263,7 @@ function refresh() {
   document.getElementById('stats').textContent = `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
   document.getElementById('money').innerHTML =
     `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Taler</b> · Steuern: ${steuernProTag()}/Tag · ` +
-    `Laune ${stadt.glueck.toLocaleString('de-DE')} / ${GLUECK_MAX.toLocaleString('de-DE')} ` +
+    `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Bürgermeister Kotzbrocken:${stadt.glueck.toLocaleString('de-DE')} / ${GLUECK_MAX.toLocaleString('de-DE')} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🏛️ Rathaus gebaut!'
       : ` · 🏛️ Ziel Rathaus: ${Math.floor(stadt.kasse).toLocaleString('de-DE')} / ${RATHAUS_ZIEL.toLocaleString('de-DE')} ` +
