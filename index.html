@@ -1934,7 +1934,8 @@ if (LIVE) {
     if (!stand) { upd.textContent = 'Folg dem Kanal und zieh ein!'; return; }
     const s = `Stand: ${new Date(stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
     const rest = naechste ? Math.round((Date.parse(naechste) - Date.now()) / 1000) : null;
-    upd.textContent = rest == null ? s : rest > 0 ? `${s} · Nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : `${s} · Update kommt gleich …`;
+    upd.textContent = rest == null ? s : rest > 3600 ? `${s} · Nachtruhe 🌙 Nächstes Update um ${new Date(naechste).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
+      : rest > 0 ? `${s} · Nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : `${s} · Update kommt gleich …`;
   };
   window.__setStand = st => { stand = st.stand ?? stand; naechste = st.naechste ?? naechste; tick(); };
   tick(); setInterval(tick, 1000);
