@@ -741,7 +741,8 @@ function dressFor(p, beruf) {
     [/gamer|stream|youtuber/, headset],
     [/bademeister/, () => { cloth(0xcc2020); M(new G.BoxGeometry(0.04, 0.02, 0.025), 0xf2c01e, 0, 0.36, 0.12); }],
     [/tätowier|taetowier|tattoo/, () => cloth(0x1a1a1a)],
-    [/soldat|bundeswehr/, () => { cloth(0x56633d); cap(0x4b5a34, false); M(new G.BoxGeometry(0.06, 0.03, 0.01), 0x2b2b2b, 0.06, 0.38, 0.125); }],   // olive uniform, helmet, name tag
+    [/soldat|bundeswehr/, () => { cloth(0x5b6b3a); bald(); M(new G.CylinderGeometry(0.135, 0.13, 0.045, 12), 0x2e5a2a, 0.02, 0.6, 0).rotation.z = 0.25;   // camo uniform + green beret
+      for (const [x, y, z, c] of [[0.05, 0.36, 0.125, 0x3f4a28], [-0.06, 0.24, 0.125, 0x7a7148], [0.13, 0.28, 0, 0x3f4a28], [-0.13, 0.33, 0.03, 0x7a7148]]) M(new G.BoxGeometry(x && Math.abs(x) > 0.1 ? 0.01 : 0.08, 0.06, Math.abs(x) > 0.1 ? 0.08 : 0.01), c, x, y, z); }],
     [/döner|doener|imbiss|kebab/, () => { cloth(0xffffff); apron(0xc0392b); hold(new G.ConeGeometry(0.04, 0.12, 8), 0xe8c27a, -0.2, 0.08).rotation.x = Math.PI; }],   // apron + a wrap in hand
   ];
   const job = beruf.toLowerCase();
@@ -910,7 +911,7 @@ function signBoard(text, bg, fg, w, h, font = 46) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), [side, side, side, side, new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.35 }), side]);
   m.castShadow = true; return m;
 }
-const SHOPS = [[/döner|doener|imbiss|kebab/i, 'Döner', '#c0392b'], [/soldat|bundeswehr/i, 'Bundeswehr', '#4b5d3a'],   // before 'verkäuf'
+const SHOPS = [[/döner|doener|imbiss|kebab/i, 'Döner', '#c0392b'],   // before 'verkäuf'
   [/tierarzt|tierärzt|tierpfleg/i, 'Tierpraxis', '#4f9a6a'], [/bäck|konditor/i, 'Bäckerei', '#c98a3c'], [/polizi/i, 'Polizei', '#2f5fa8'],
   [/arzt|ärzt|pfleg|apothek|zahnarzt/i, 'Praxis', '#3aa0a0'], [/friseur/i, 'Friseur', '#8e52b0'], [/koch|köchin|kellner|barista|metzger/i, 'Bistro', '#d9553f'],
   [/mechanik|elektrik|klempner/i, 'Werkstatt', '#5b6470'], [/florist|gärtner/i, 'Blumen', '#3f9a5a'], [/lehrer|erzieher/i, 'Schule', '#d9a02b'],
@@ -921,6 +922,7 @@ function workKind(beruf) {
   if (/feuerwehr/i.test(beruf)) return { kind: 'feuer' };
   if (/pilot|flug|düsenjet/i.test(beruf)) return { kind: 'flug' };
   if (/hausbau|bauarbeit|maurer|dachdeck|architekt|bauunternehm/i.test(beruf)) return { kind: 'bau' };
+  if (/soldat|bundeswehr/i.test(beruf)) return { kind: 'bw' };
   const s = SHOPS.find(([re]) => re.test(beruf)); return s ? { kind: 'laden', sign: s[1], color: s[2] } : null;
 }
 function buildWorkplace(wk, name, wide) {
@@ -989,6 +991,34 @@ function buildWorkplace(wk, name, wide) {
     piece(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 6), 0xdddddd, w / 2 + 0.05, 0.45, -d / 2 + 0.1);
     piece(new THREE.ConeGeometry(0.07, 0.32, 8), 0xf28c28, w / 2 + 0.21, 0.82, -d / 2 + 0.1).rotation.z = Math.PI / 2;   // windsock
     front = [-0.55, d / 2 + 0.3];
+  } else if (wk.kind === 'bw') {       // Bundeswehr post on one plot: camo hut with porch, flag, sandbags, barrier, antenna
+    const olive = 0x7d8c52, dark = 0x4f5c35, sand = 0xa39867, w = 1.1, d = 0.9, h = 0.74, hx = -0.1, hz = -0.2;
+    piece(rbox, 0x8e9089, 0, 0.04, 0, 1.8, 0.08, 1.75);                                   // concrete pad
+    piece(box, olive, hx, 0.08 + h / 2, hz, w, h, d);                                     // hut
+    for (const [x, y, z, sx, sy, sz, c] of [[-0.4, 0.5, 0.255, 0.3, 0.14, 0.01, dark], [0.1, 0.25, 0.255, 0.22, 0.12, 0.01, sand], [0.3, 0.55, 0.255, 0.18, 0.1, 0.01, dark],
+      [0.455, 0.3, -0.45, 0.01, 0.16, 0.3, dark], [0.455, 0.55, 0.0, 0.01, 0.1, 0.22, sand], [0.455, 0.22, 0.05, 0.01, 0.1, 0.16, dark]]) piece(box, c, x, y, z, sx, sy, sz);   // camo patches
+    top = 0.08 + h;
+    const roof = piece(new THREE.CylinderGeometry(0.36, 0.36, w + 0.55, 3), roofMat(0x66753f), hx + 0.27, top + 0.09, hz, 1.75, 0.75, 0.5);   // low camo gable   // overhangs to +x as a porch
+    roof.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ');
+    for (const z of [hz - 0.38, hz + 0.38]) piece(box, 0x3a3a32, hx + w / 2 + 0.45, 0.45, z, 0.05, 0.78, 0.05);   // porch posts
+    piece(box, 0x6f7368, -0.05, 0.3, hz + d / 2 + 0.005, 0.24, 0.42, 0.02);               // door
+    piece(box, 0x9fc1d0, -0.42, 0.44, hz + d / 2 + 0.005, 0.22, 0.16, 0.02);              // window
+    const sign = signBoard('BUNDESWEHR', '#f0f0f0', '#222222', 0.62, 0.13, 56); sign.position.set(hx + 0.12, 0.66, hz + d / 2 + 0.03); grp.add(sign);   // over the door, facing the street
+    piece(box, 0xffffff, 0.39, 0.66, hz + d / 2 + 0.012, 0.12, 0.12, 0.01); piece(box, 0x111111, 0.39, 0.66, hz + d / 2 + 0.02, 0.1, 0.03, 0.01); piece(box, 0x111111, 0.39, 0.66, hz + d / 2 + 0.02, 0.03, 0.1, 0.01);   // cross emblem
+    piece(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 4), 0x555555, hx, top + 0.5, hz);   // antenna
+    for (const y of [0.38, 0.48]) piece(box, 0x555555, hx, top + y, hz, 0.12, 0.01, 0.01);
+    const fx = -0.78, fz = 0.05;                                                          // flag
+    piece(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 6), 0xbbbbbb, fx, 0.7, fz);
+    [0x111111, 0xdd0000, 0xffce00].forEach((c, i) => piece(box, c, fx + 0.17, 1.28 - i * 0.07, fz, 0.32, 0.07, 0.01));
+    const bag = (x, z, rot = 0) => { for (let k = 0; k < 2; k++) piece(rbox, 0xc8b48a, x, 0.12 + k * 0.07, z, 0.17, 0.07, 0.09).rotation.y = rot; };
+    for (let i = 0; i < 4; i++) bag(-0.75 + i * 0.17, hz + d / 2 + 0.2);                  // sandbag wall left of the door
+    for (let i = 0; i < 4; i++) bag(0.78, -0.55 + i * 0.17, Math.PI / 2);                 // and along the porch
+    for (let i = 0; i < 3; i++) bag(0.25 + i * 0.17, 0.72);
+    piece(box, 0x777777, -0.05, 0.17, 0.8, 0.06, 0.26, 0.06);                             // barrier post + red/white boom
+    for (let i = 0; i < 6; i++) piece(box, i % 2 ? 0xffffff : 0xd8302a, -0.12 - i * 0.1, 0.26, 0.8, 0.1, 0.035, 0.035);
+    piece(box, 0x777777, -0.68, 0.12, 0.8, 0.03, 0.18, 0.08);
+    piece(new THREE.ConeGeometry(0.06, 0.16, 3), 0xd8302a, 0.62, 0.16, 0.55);             // warning sign
+    front = [-0.45, 0.62]; top = 1.05;
   } else if (wk.kind === 'bau') {      // building firm: half-built house with scaffolding, crane, brick stack
     const w = 1.2, d = 1.0; top = 1.2;
     piece(rbox, 0xb9afa0, 0, 0.04, 0, w + 0.3, 0.08, d + 0.2);
