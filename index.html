@@ -74,8 +74,8 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 </script>
 <script type="importmap">
 { "imports": {
-  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
 <style>
@@ -1140,7 +1140,8 @@ function refresh() {
 let saveTimer = 0;
 // shortcut: empty "Zu vermieten" houses are not restored after a reload; store plot ids once the town is persisted to a file.
 // The file on disk (data/stadt.json, written by server.py) wins over the browser copy.
-const loadLive = () => fetch('state.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+const loadLive = () => fetch('state.json?t=' + Date.now(), { cache: 'no-store' })   // the query defeats the host's CDN cache
+  .then(r => r.ok ? r.json() : null).catch(() => null);
 const saved = FILM || DEMO ? null : LIVE ? await loadLive() : await fetch('data/stadt.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
   ?? JSON.parse(localStorage.getItem(KEY) || 'null');
 if (saved) {
@@ -1634,7 +1635,16 @@ if (LIVE) {
     const b = document.createElement('button'); b.textContent = label; b.disabled = !ready; if (id === CITY.id) b.className = 'on'; tabs.append(b);
   }
   const upd = document.createElement('small');
-  upd.textContent = saved?.stand ? `Stand: ${new Date(saved.stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}` : 'Folg dem Kanal und zieh ein!';
+  // last update and a countdown to the next one (the sync runs every 30 minutes and writes `naechste`)
+  let stand = saved?.stand, naechste = saved?.naechste;
+  const tick = () => {
+    if (!stand) { upd.textContent = 'Folg dem Kanal und zieh ein!'; return; }
+    const s = `Stand: ${new Date(stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
+    const rest = naechste ? Math.round((Date.parse(naechste) - Date.now()) / 1000) : null;
+    upd.textContent = rest == null ? s : rest > 0 ? `${s} · Nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : `${s} · Update kommt gleich …`;
+  };
+  window.__setStand = st => { stand = st.stand ?? stand; naechste = st.naechste ?? naechste; tick(); };
+  tick(); setInterval(tick, 1000);
   const sub = document.createElement('a'); sub.className = 'sub'; sub.textContent = 'Abonnieren = einziehen';
   sub.href = CITY.channel + '?sub_confirmation=1'; sub.target = '_blank'; sub.rel = 'noopener';
   brand.append(tabs, sub, upd); document.body.append(brand);
@@ -1719,7 +1729,7 @@ if (LIVE) {
     for (const [n, al] of st.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
     setAnonym(st.anonym ?? 0); warte = st.warteliste ?? [];
     Object.assign(stadt, { tag: st.tag ?? stadt.tag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck ?? stadt.glueck });
-    refresh(); list(); volk(st);
+    refresh(); list(); volk(st); window.__setStand?.(st);
   }, 60000);
 
   // ---- Das Volk entscheidet: comment feed and community vote (data from state.json, built by connectors/sync.mjs) ----
