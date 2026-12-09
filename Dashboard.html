@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tubetal Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1218; --card:#181d26; --line:#262d3a; --txt:#e8ecf2; --mut:#8b95a7; --ok:#3ecf74; --bad:#ff5b5b; --run:#f3b33d; --acc:#e62117; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:18px 28px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; } header h1 span { color:var(--acc); }
+  header .sp { flex:1; }
+  a.btn { color:var(--txt); text-decoration:none; background:var(--card); border:1px solid var(--line); padding:7px 12px; border-radius:8px; font-size:13px; }
+  a.btn:hover { border-color:var(--mut); } a.btn.pri { background:var(--acc); border-color:var(--acc); }
+  main { padding:22px 28px; display:grid; gap:18px; grid-template-columns: repeat(12, 1fr); max-width:1400px; margin:auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; min-width:0; }
+  .card h2 { margin:0 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); font-weight:600; }
+  .kpis { grid-column: span 12; display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .kpi small { color:var(--mut); font-size:12px; } .kpi b { display:block; font-size:28px; margin-top:2px; font-variant-numeric: tabular-nums; }
+  .kpi i { font-style:normal; color:var(--mut); font-size:12px; }
+  .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; }
+  @media (max-width: 1000px) { .s4,.s5,.s7,.s8 { grid-column: span 12; } }
+  table { width:100%; border-collapse:collapse; } td, th { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--mut); font-weight:500; font-size:12px; } tr:last-child td { border-bottom:0; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+  .ok { background:var(--ok); } .bad { background:var(--bad); } .run { background:var(--run); }
+  .strip { display:flex; gap:3px; margin-bottom:12px; } .strip a { flex:1; height:26px; border-radius:3px; }
+  .mut { color:var(--mut); } .scroll { max-height:420px; overflow:auto; }
+  input { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--txt); padding:7px 10px; border-radius:8px; margin-bottom:10px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; background:#232a36; font-size:12px; }
+  .err { color:var(--bad); }
+  .day { border-bottom:1px solid var(--line); padding:12px 2px; } .day:last-child { border-bottom:0; }
+  .day h3 { margin:0 0 6px; font-size:15px; } .day h3 span { color:var(--mut); font-weight:400; font-size:12px; margin-left:8px; }
+  .snap { display:flex; gap:18px; flex-wrap:wrap; color:var(--mut); font-size:13px; margin-bottom:6px; } .snap b { color:var(--txt); }
+  .up { color:var(--ok); } .down { color:var(--bad); }
+  .ev { margin:3px 0; } .ev em { font-style:normal; color:var(--mut); }
+  footer { text-align:center; color:var(--mut); font-size:12px; padding:10px 0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tube<span>tal</span> Dashboard</h1>
+  <span class="mut" id="upd">lädt …</span>
+  <span class="sp"></span>
+  <a class="btn pri" href="https://tubetalstadt.github.io/tubetal/" target="_blank">Live-Seite</a>
+  <a class="btn" href="https://github.com/tubetalstadt/tubetal/actions/workflows/update.yml" target="_blank">Update jetzt starten</a>
+  <a class="btn" href="https://github.com/tubetalstadt/tubetal/actions" target="_blank">Alle Läufe</a>
+  <a class="btn" href="https://github.com/tubetalstadt/tubetal/settings/secrets/actions" target="_blank">Schlüssel</a>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card s7">
+    <h2>Updates (letzte 30 Läufe)</h2>
+    <div class="strip" id="strip"></div>
+    <table><thead><tr><th>Status</th><th>Start</th><th>Dauer</th><th>Auslöser</th></tr></thead><tbody id="runs"></tbody></table>
+  </section>
+
+  <section class="card s5">
+    <h2>Abstimmung</h2>
+    <div id="vote" class="mut">–</div>
+  </section>
+
+  <section class="card s12">
+    <h2>Protokoll – was jeden Tag passiert ist</h2>
+    <div id="log" class="scroll" style="max-height:520px"></div>
+  </section>
+
+  <section class="card s7">
+    <h2>Einwohner</h2>
+    <input id="q" placeholder="Name oder Beruf suchen …">
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Beruf</th><th>Seit</th><th>ID</th></tr></thead><tbody id="res"></tbody></table></div>
+  </section>
+
+  <section class="card s5">
+    <h2>Neueste Kommentare</h2>
+    <div class="scroll"><table><tbody id="com"></tbody></table></div>
+  </section>
+</main>
+<footer>Öffentliche Daten von tubetalstadt.github.io und GitHub · lädt jede Minute neu · private Daten (Prüfliste, Entscheidungen) bleiben verschlüsselt</footer>
+
+<script>
+const REPO = 'tubetalstadt/tubetal';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const dt = s => s ? new Date(s).toLocaleString('de-DE', { dateStyle:'short', timeStyle:'short' }) : '–';
+const num = n => (n ?? 0).toLocaleString('de-DE');
+let state = null, nextAt = null;
+
+async function load() {
+  try {
+    const [st, rr] = await Promise.all([
+      fetch('https://tubetalstadt.github.io/tubetal/state.json?t=' + Date.now()).then(r => r.json()),
+      fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/runs?per_page=30`).then(r => r.json()),
+    ]);
+    state = st; nextAt = Date.parse(st.naechste);
+    renderState(st); renderLog(st.protokoll ?? []); renderRuns(rr.workflow_runs ?? []);
+  } catch (e) { $('upd').innerHTML = `<span class="err">Laden fehlgeschlagen: ${esc(e.message)}</span>`; }
+}
+
+function renderState(s) {
+  const jobs = Object.fromEntries((s.jobs ?? []).map(([n, b]) => [n, b]));
+  const kpis = [
+    ['Einwohner', s.names.length, 'mit Namensschild'],
+    ['Anonyme Häuser', s.anonym, 'private Abos'],
+    ['Abonnenten gesamt', s.names.length + (s.anonym ?? 0), 'Einwohner + anonym'],
+    ['Mit Beruf', Object.keys(jobs).length, 'von ' + s.names.length],
+    ['Kasse', num(s.kasse) + ' T', 'Taler'],
+    ['Laune', num(s.glueck), 'von 10.000'],
+    ['Tag', s.tag, 'Stadtalter'],
+  ];
+  $('kpis').innerHTML = kpis.map(([l, v, i]) => `<div class="kpi"><small>${l}</small><b>${v}</b><i>${i}</i></div>`).join('');
+  const seit = Object.fromEntries((s.register ?? []).map(r => [r.name, r.seit]));
+  const alias = Object.fromEntries(s.alias ?? []);
+  const rows = s.names.map(n => ({ n, b: jobs[n] ?? '', seit: seit[n] ?? '', id: s.ids?.[n] ?? '', a: alias[n] }));
+  const draw = () => {
+    const q = $('q').value.toLowerCase();
+    $('res').innerHTML = rows.filter(r => !q || (r.n + ' ' + r.b + ' ' + (r.a ?? '')).toLowerCase().includes(q))
+      .map(r => `<tr><td>${esc(r.n)}${r.a ? ` <span class="mut">(${esc(r.a)})</span>` : ''}</td><td>${r.b ? `<span class="pill">${esc(r.b)}</span>` : '<span class="mut">–</span>'}</td><td>${esc(r.seit)}</td><td class="mut">${esc(r.id)}</td></tr>`).join('')
+      || '<tr><td class="mut" colspan="4">Niemand gefunden.</td></tr>';
+  };
+  $('q').oninput = draw; draw();
+  $('com').innerHTML = (s.kommentare ?? []).slice(0, 40).map(c =>
+    `<tr><td><b>${esc(c.name)}</b> <span class="mut">· ${dt(c.at)}${c.likes ? ' · 👍 ' + c.likes : ''}</span><br>${esc(c.text)}</td></tr>`).join('')
+    || '<tr><td class="mut">Noch keine Kommentare.</td></tr>';
+  const v = s.abstimmung;
+  $('vote').innerHTML = !v?.aktuell ? 'Keine laufende Abstimmung.' :
+    `<b>${esc(v.aktuell.title)}</b><br><span class="mut">endet ${dt(v.aktuell.ende)}</span>
+     <table>${(v.aktuell.top ?? []).map((t, i) => `<tr><td>${i + 1}.</td><td>${esc(t.text)}<br><span class="mut">${esc(t.name)}</span></td><td>👍 ${t.likes}</td></tr>`).join('') || '<tr><td class="mut">Noch keine Vorschläge.</td></tr>'}</table>`
+    + ((v.chronik ?? []).length ? `<h2 style="margin-top:16px">Frühere Gewinner</h2><table>${v.chronik.map(c => `<tr><td>${esc(c.title)}<br><span class="mut">${esc(c.name)}: ${esc(c.text)}</span></td><td>👍 ${c.likes}</td></tr>`).join('')}</table>` : '');
+}
+
+function renderLog(days) {
+  const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const delta = (a, b) => a == null || b == null || a === b ? '' : ` <span class="${a > b ? 'up' : 'down'}">${a > b ? '+' : ''}${num(a - b)}</span>`;
+  $('log').innerHTML = days.map((d, i) => {
+    const prev = days.slice(i + 1).find(x => x.einwohner != null) ?? {};
+    const snap = d.einwohner == null ? '<div class="snap">Kein Tagesstand gespeichert (vor dem Cloud-Update).</div>' :
+      `<div class="snap"><span>Einwohner <b>${d.einwohner}</b>${delta(d.einwohner, prev.einwohner)}</span><span>Anonym <b>${d.anonym}</b>${delta(d.anonym, prev.anonym)}</span>
+       <span>Kasse <b>${num(d.kasse)} T</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(d.glueck)}</b>${delta(d.glueck, prev.glueck)}</span><span>Updates <b>${d.updates}</b></span></div>`;
+    const ev = [];
+    if (d.eingezogen?.length) ev.push(`🏠 <em>Eingezogen (${d.eingezogen.length}):</em> ${d.eingezogen.map(esc).join(', ')}`);
+    if (d.ausgezogen?.length) ev.push(`📦 <em>Ausgezogen (${d.ausgezogen.length}):</em> ${d.ausgezogen.map(esc).join(', ')}`);
+    if (d.berufe?.length) ev.push(`🔨 <em>Neue Berufe (${d.berufe.length}):</em> ${d.berufe.map(([n, b]) => esc(n) + ' → ' + esc(b)).join(', ')}`);
+    if (d.kommentare) ev.push(`💬 <em>Kommentare:</em> ${d.kommentare}`);
+    return `<div class="day"><h3>${wd(d.datum)}${i === 0 ? '<span>heute</span>' : ''}</h3>${snap}${ev.map(e => `<div class="ev">${e}</div>`).join('') || '<div class="ev mut">Keine Ereignisse.</div>'}</div>`;
+  }).join('') || '<span class="mut">Das Protokoll startet mit dem nächsten Update.</span>';
+}
+
+function renderRuns(runs) {
+  const cls = r => r.status !== 'completed' ? 'run' : r.conclusion === 'success' ? 'ok' : 'bad';
+  const word = r => r.status !== 'completed' ? 'läuft' : r.conclusion === 'success' ? 'OK' : 'Fehler';
+  const dur = r => r.status === 'completed' ? Math.round((Date.parse(r.updated_at) - Date.parse(r.run_started_at)) / 1000) + ' s' : '…';
+  $('strip').innerHTML = [...runs].reverse().map(r => `<a class="${cls(r)}" href="${r.html_url}" target="_blank" title="${dt(r.run_started_at)} · ${word(r)}"></a>`).join('');
+  $('runs').innerHTML = runs.slice(0, 10).map(r => `<tr><td><span class="dot ${cls(r)}"></span><a href="${r.html_url}" target="_blank" style="color:inherit">${word(r)}</a></td><td>${dt(r.run_started_at)}</td><td>${dur(r)}</td><td class="mut">${r.event === 'schedule' ? 'stündlich' : 'manuell'}</td></tr>`).join('')
+    || '<tr><td class="mut" colspan="4">Noch keine Läufe.</td></tr>';
+}
+
+function tick() {
+  if (!state) return;
+  const rest = Math.round((nextAt - Date.now()) / 1000);
+  $('upd').textContent = `Stand: ${dt(state.stand)} · ` + (rest > 0 ? `nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : 'Update kommt gleich …');
+}
+load(); setInterval(load, 60000); setInterval(tick, 1000);
+</script>
+</body>
+</html>

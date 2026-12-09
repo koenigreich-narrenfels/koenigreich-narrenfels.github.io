@@ -8,6 +8,8 @@ mkdirSync(site, { recursive: true });
 const page = readFileSync(new URL('index.html', root), 'utf8');
 if (!page.includes('<head>')) throw new Error('index.html has no <head>');
 writeFileSync(new URL('index.html', site), page.replace('<head>', '<head>\n<script>window.LIVE = true;</script>'));
+// Dashboard: live view of the town data (fetches state.json and the Actions runs from this repo)
+copyFileSync(new URL('Dashboard.html', root), new URL('Dashboard.html', site));
 
 // Public snapshot: only what the site shows. Comments are public YouTube comments, shown unmoderated: name, text, likes, date.
 // Town comments (stadt.kommentare, job requests) stay private.
