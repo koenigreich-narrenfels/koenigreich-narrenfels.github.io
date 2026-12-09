@@ -61,6 +61,23 @@ const next = new Date(Date.parse(state.stand ?? new Date().toISOString()));
 next.setUTCMinutes(30, 0, 0); if (next <= new Date(Date.parse(state.stand ?? next))) next.setUTCHours(next.getUTCHours() + 1);
 if (Date.parse(state.stand ?? 0) > next - 5 * 60e3) next.setUTCHours(next.getUTCHours() + 1);   // a run a few minutes late still points at the next slot
 state.naechste = next.toISOString();
+// Daily log (Berlin days): one snapshot per day, updated by every run, kept privately in connectors/state/tageslog.json;
+// the site gets it with the day's events derived from public data (who moved in/out, new jobs, comment count).
+if (!sample) {
+  const day = d => d && new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+  const logFile = new URL('connectors/state/tageslog.json', root);
+  const log = existsSync(logFile) ? JSON.parse(readFileSync(logFile, 'utf8')) : {};
+  const today = day(state.stand ?? Date.now());
+  log[today] = { einwohner: state.names.length, anonym: state.anonym, kasse: state.kasse, glueck: state.glueck, tag: state.tag,
+    updates: (log[today]?.updates ?? 0) + 1, letztes: state.stand };
+  writeFileSync(logFile, JSON.stringify(log, null, 1));
+  const days = [...new Set([...Object.keys(log), ...state.register.flatMap(r => [r.seit, r.bis]).filter(Boolean)])].sort().reverse();
+  state.protokoll = days.slice(0, 60).map(d => ({ datum: d, ...(log[d] ?? {}),
+    eingezogen: state.register.filter(r => r.seit === d).map(r => r.name),
+    ausgezogen: state.register.filter(r => r.bis === d).map(r => r.name),
+    berufe: state.jobs.filter(j => j[2] === d).map(([n, b]) => [n, b]),
+    kommentare: state.kommentare.filter(c => day(c.at) === d).length }));
+}
 writeFileSync(new URL('state.json', site), JSON.stringify(state));
 // sounds: the web formats only (flac masters stay out of the site)
 mkdirSync(new URL('sfx/', site), { recursive: true });
