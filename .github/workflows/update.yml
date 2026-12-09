@@ -1,7 +1,7 @@
 # Tubetal update: every hour, day and night, without the owner's PC.
 # Code + encrypted town state live on the branch "quelle"; the built site is published to this branch (main, GitHub Pages).
 # Secrets (Settings > Secrets and variables > Actions): FS_YOUTUBE_APIKEY, FS_YOUTUBE_CLIENTID, FS_YOUTUBE_CLIENTSECRET,
-# FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY. They reach the scripts only as environment variables and are never printed.
+# FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY, TUBETAL_WISH_KEY (owner wishes from the dashboard, see live/wishes.mjs). They reach the scripts only as environment variables and are never printed.
 name: Tubetal Update
 on:
   schedule:
@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: tubetal-update
   cancel-in-progress: false
@@ -38,6 +39,12 @@ jobs:
         env:
           TUBETAL_STATE_KEY: ${{ secrets.TUBETAL_STATE_KEY }}
         run: node live/cloud-state.mjs unpack
+      - name: Read owner wishes
+        working-directory: src
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TUBETAL_WISH_KEY: ${{ secrets.TUBETAL_WISH_KEY }}
+        run: node live/wishes.mjs fetch
       - name: Sync with YouTube and rebuild
         working-directory: src
         env:
@@ -51,6 +58,12 @@ jobs:
       - name: Publish site
         working-directory: src
         run: node live/deploy.mjs
+      - name: Close applied wishes
+        working-directory: src
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TUBETAL_WISH_KEY: ${{ secrets.TUBETAL_WISH_KEY }}
+        run: node live/wishes.mjs close
       - name: Save state
         working-directory: src
         env:
