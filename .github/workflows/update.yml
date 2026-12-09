@@ -1,0 +1,63 @@
+# Tubetal update: every hour, day and night, without the owner's PC.
+# Code + encrypted town state live on the branch "quelle"; the built site is published to this branch (main, GitHub Pages).
+# Secrets (Settings > Secrets and variables > Actions): FS_YOUTUBE_APIKEY, FS_YOUTUBE_CLIENTID, FS_YOUTUBE_CLIENTSECRET,
+# FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY. They reach the scripts only as environment variables and are never printed.
+name: Tubetal Update
+on:
+  schedule:
+    - cron: '30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tubetal-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Code and state (branch quelle)
+        uses: actions/checkout@v4
+        with:
+          ref: quelle
+          path: src
+      - name: Published site (branch main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: src/live/pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install playwright-core
+        working-directory: src
+        run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - name: Unpack state
+        working-directory: src
+        env:
+          TUBETAL_STATE_KEY: ${{ secrets.TUBETAL_STATE_KEY }}
+        run: node live/cloud-state.mjs unpack
+      - name: Sync with YouTube and rebuild
+        working-directory: src
+        env:
+          FS_YOUTUBE_APIKEY: ${{ secrets.FS_YOUTUBE_APIKEY }}
+          FS_YOUTUBE_CLIENTID: ${{ secrets.FS_YOUTUBE_CLIENTID }}
+          FS_YOUTUBE_CLIENTSECRET: ${{ secrets.FS_YOUTUBE_CLIENTSECRET }}
+          FS_YOUTUBE_REFRESHTOKEN: ${{ secrets.FS_YOUTUBE_REFRESHTOKEN }}
+          FS_BROWSER_CHANNEL: chrome
+          PYTHON: python3
+        run: node connectors/sync.mjs
+      - name: Publish site
+        working-directory: src
+        run: node live/deploy.mjs
+      - name: Save state
+        working-directory: src
+        env:
+          TUBETAL_STATE_KEY: ${{ secrets.TUBETAL_STATE_KEY }}
+        run: |
+          node live/cloud-state.mjs pack
+          git add cloud/state.enc
+          if git diff --cached --quiet; then echo "state unchanged"; exit 0; fi
+          git -c user.name=Tubetal -c user.email=tubetal@users.noreply.github.com commit -q -m "State $(date -u +%FT%TZ)"
+          git push -q origin quelle
