@@ -926,17 +926,50 @@ function workKind(beruf) {
   if (/hausbau|bauarbeit|maurer|dachdeck|architekt|bauunternehm/i.test(beruf)) return { kind: 'bau' };
   if (/soldat|bundeswehr/i.test(beruf)) return { kind: 'bw' };
   if (/youtuber/i.test(beruf)) return { kind: 'yt' };
-  if (/pc[- ]?(bau|werk|assembl|unternehm)|computerbau/i.test(beruf)) return { kind: 'pc' };
+  if (/pc[- ]?(bau|werk|assembl|unternehm|händl|laden|geschäft)|computer/i.test(beruf)) return { kind: 'pc' };
+  if (/mechanik|kfz|werkstatt/i.test(beruf)) return { kind: 'werk' };
   if (/autohänd|autohaend|autohaus/i.test(beruf)) return { kind: 'auto' };
   if (/e-?sport|progamer|pro-gamer/i.test(beruf)) return { kind: 'esport' };
   const s = SHOPS.find(([re]) => re.test(beruf)); return s ? { kind: 'laden', sign: s[1], color: s[2] } : null;
 }
-function buildWorkplace(wk, name, wide) {
+function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (one per worker, max 4)
   const r = mulberry32(hashName(name)), grp = new THREE.Group();
   const piece = (geo, color, x, y, z, sx = 1, sy = 1, sz = 1) => {
     const m = new THREE.Mesh(geo, typeof color === 'number' ? smat(color) : color); m.scale.set(sx, sy, sz); m.position.set(x, y, z); grp.add(m); return m;
   };
   let top = 1, front = [0.55, 0.75], board = null;   // roof height, where the resident stands, the roof sign [text, bg, fg]
+  const NATIVE = wk.kind === 'auto' || wk.kind === 'werk' || wk.kind === 'pc';   // drawn for 1-4 plots by their own branch
+  const wide = n >= 2 && (wk.kind === 'feuer' || wk.kind === 'laden');          // these two have their own two-plot version
+  // local plot cells (tile units): 1 = one plot, 2 = a pair along x, 3/4 = a 2x2 block (back pair = building, front = yard)
+  const cellsL = [[[0, 0]], [[-1, 0], [1, 0]], [[-1, -1], [1, -1], [-1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]]][n - 1];
+  const zb = n >= 3 ? -1 : 0, zmin = n >= 3 ? -1.95 : -0.95, zmax = n >= 3 ? 1.95 : 0.95, xs = n >= 2 ? 1.95 : 0.95;
+  const pad = (x, z, c) => piece(rbox, c, x, 0.04, z, n >= 2 ? 2.02 : 1.85, 0.08, n >= 3 ? 2.02 : 1.85);
+  const wheel = new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10);
+  const sub = (x, y, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; grp.add(g);
+    g.p = (geo, c, px, py, pz, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); g.add(m); return m; }; return g; };
+  const car = (x, z, c, ry = 0, y = 0) => { const g = sub(x, y, z, ry);   // nose along local +x
+    g.p(rbox, c, 0, 0.14, 0, 0.46, 0.1, 0.24); g.p(rbox, 0x1e2a3a, -0.02, 0.22, 0, 0.24, 0.08, 0.21);
+    for (const a of [-0.15, 0.15]) for (const b of [-0.11, 0.11]) g.p(wheel, 0x1a1a1a, a, 0.09, b).rotation.x = Math.PI / 2; return g; };
+  const van = (x, z, c, ry = 0) => { const g = sub(x, 0, z, ry);
+    g.p(rbox, c, -0.08, 0.25, 0, 0.5, 0.32, 0.27); g.p(rbox, c, 0.26, 0.19, 0, 0.2, 0.2, 0.26); g.p(box, 0x1e2a3a, 0.36, 0.24, 0, 0.01, 0.1, 0.22);
+    g.p(box, 0x3d7dd8, -0.08, 0.27, 0.137, 0.2, 0.1, 0.005);                                     // logo on the side
+    for (const a of [-0.22, 0.24]) for (const b of [-0.12, 0.12]) g.p(wheel, 0x1a1a1a, a, 0.07, b).rotation.x = Math.PI / 2; return g; };
+  const npc = (x, z, shirt, ry = 0, job = null) => { const pp = person(shirt, pick(r, HAIR)); if (job) dressFor(pp, job);
+    pp.grp.scale.setScalar(PERSON_SCALE); pp.grp.position.set(x, 0, z); pp.grp.rotation.y = ry; grp.add(pp.grp); return pp; };
+  const fence = (x0, z0, x1, z1, c = 0x8a8f96) => { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.max(2, Math.round(L / 0.3));
+    for (let i = 0; i <= k; i++) piece(box, c, x0 + (x1 - x0) * i / k, 0.17, z0 + (z1 - z0) * i / k, 0.03, 0.2, 0.03);
+    for (const y of [0.12, 0.25]) piece(box, c, (x0 + x1) / 2, y, (z0 + z1) / 2, L, 0.02, 0.015).rotation.y = -Math.atan2(z1 - z0, x1 - x0); };
+  const lines = (x, z, k, step, len) => { for (let i = 0; i <= k; i++) piece(box, 0xffffff, x + i * step, 0.085, z, 0.02, 0.005, len); };
+  const tires = (x, z, k = 4) => { for (let i = 0; i < k; i++) piece(new THREE.TorusGeometry(0.06, 0.028, 6, 12), 0x1c1c1c, x, 0.11 + i * 0.055, z).rotation.x = Math.PI / 2; };
+  const barrel = (x, z, c) => piece(new THREE.CylinderGeometry(0.055, 0.055, 0.15, 10), c, x, 0.155, z);
+  const tree = (x, z) => { piece(new THREE.CylinderGeometry(0.03, 0.04, 0.25, 6), 0x7a5232, x, 0.2, z); piece(new THREE.IcosahedronGeometry(0.17, 0), 0x4f9d4f, x, 0.43, z); };
+  const flag = (x, z, text, bg) => { piece(new THREE.CylinderGeometry(0.012, 0.012, 0.72, 5), 0x555555, x, 0.44, z);
+    const f = signBoard(text, bg, '#ffffff', 0.46, 0.13, 46); f.position.set(x + 0.075, 0.55, z); f.rotation.set(0, Math.PI / 4, Math.PI / 2); grp.add(f); };
+  const bunting = (x0, z0, x1, z1, y = 0.8) => { for (const [x, z] of [[x0, z0], [x1, z1]]) piece(new THREE.CylinderGeometry(0.012, 0.012, y, 5), 0xdddddd, x, y / 2 + 0.08, z);
+    const L = Math.hypot(x1 - x0, z1 - z0), k = Math.round(L / 0.14);
+    piece(box, 0x555555, (x0 + x1) / 2, y + 0.07, (z0 + z1) / 2, L, 0.006, 0.006).rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+    for (let i = 1; i < k; i++) piece(new THREE.ConeGeometry(0.035, 0.08, 3), [0xe02a24, 0xf2c01e, 0x3d7dd8, 0x4fb06a, 0xf28c28][i % 5], x0 + (x1 - x0) * i / k, y + 0.02, z0 + (z1 - z0) * i / k).rotation.x = Math.PI; };
+  const sideFence = (gap = 1.2) => { fence(-xs, zmin, -xs, zmax); fence(xs, zmin, xs, zmax); fence(-xs, zmin, xs, zmin); fence(-xs, zmax, -gap, zmax); fence(gap, zmax, xs, zmax); };
   if (wk.kind === 'nagel') {           // pink nail studio: shop window, striped awning, a giant nail polish bottle on the roof
     const w = 1.4, d = 1.15, h = 0.95; top = 0.1 + h;
     piece(rbox, 0xb9afa0, 0, 0.05, 0, w + 0.1, 0.12, d + 0.1);
@@ -1036,41 +1069,133 @@ function buildWorkplace(wk, name, wide) {
     for (const a of [0, 2.1, 4.2]) piece(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 4), 0x333333, 0.62 + Math.cos(a) * 0.05, 0.2, 0.68 + Math.sin(a) * 0.05);   // camera on a tripod
     piece(box, 0x1a1a1a, 0.62, 0.37, 0.68, 0.1, 0.07, 0.07);
     front = [-0.15, 0.68]; top = 1.25;
-  } else if (wk.kind === 'pc') {       // PC assembly company: blue tech hall, giant RGB tower on the roof, monitors in the window, parts boxes
-    const w = 1.4, d = 1.0, h = 0.8, hz = -0.25;
-    piece(rbox, 0xb9b9b4, 0, 0.04, 0, 1.8, 0.08, 1.75);
-    piece(rbox, 0x2c3e66, 0, 0.08 + h / 2, hz, w, h, d);
-    top = 0.08 + h;
-    piece(box, 0xe6e9ef, 0, top + 0.03, hz, w + 0.08, 0.06, d + 0.08);
-    piece(box, 0x9fd3e6, -0.3, 0.4, hz + d / 2 + 0.01, 0.62, 0.42, 0.02);                  // shop window
-    for (const [x, c] of [[-0.45, 0x3de0ff], [-0.15, 0xb04bff]]) piece(box, glow(c), x, 0.4, hz + d / 2 + 0.025, 0.22, 0.15, 0.01);   // monitors
-    piece(box, 0x1b1b22, 0.4, 0.31, hz + d / 2 + 0.01, 0.26, 0.44, 0.02);                  // door
-    const tx = 0.3, tz = hz - 0.1;                                                          // giant PC tower with RGB fans
-    piece(rbox, 0x1b1b22, tx, top + 0.34, tz, 0.34, 0.62, 0.5);
-    piece(box, 0x3a4a66, tx, top + 0.34, tz + 0.255, 0.28, 0.56, 0.01);
-    for (let i = 0; i < 3; i++) piece(new THREE.CylinderGeometry(0.075, 0.075, 0.015, 14), glow([0xff3d6e, 0x3de0ff, 0x7dff6a][i]), tx, top + 0.15 + i * 0.18, tz + 0.265).rotation.x = Math.PI / 2;
-    const pcs = signBoard('PC ASSEMBLY', '#2f6fd8', '#ffffff', 0.8, 0.2, 52); pcs.position.set(-0.3, top + 0.18, hz + d / 2 + 0.02); pcs.rotation.x = -0.25; grp.add(pcs);
-    piece(box, 0x8a6a42, 0.6, 0.1, 0.5, 0.42, 0.03, 0.32);                                  // pallet with parts boxes
-    for (const [x, y, z, s0] of [[0.52, 0.18, 0.48, 0.14], [0.69, 0.17, 0.52, 0.12], [0.6, 0.3, 0.49, 0.11]]) piece(box, 0xc89a5c, x, y, z, s0, s0 * 0.8, s0);
-    front = [-0.2, 0.62];
-  } else if (wk.kind === 'auto') {     // car dealership: glass showroom, cars on the forecourt, flags
-    const w = 1.5, d = 0.85, h = 0.7, hz = -0.42;
-    piece(rbox, 0x9a9a96, 0, 0.04, 0, 1.85, 0.08, 1.8);                                    // forecourt
-    piece(box, 0x2b3550, 0, 0.08 + h / 2, hz, w, h, d);                                     // glass showroom
-    top = 0.08 + h;
-    piece(box, 0xf2f2f2, 0, top + 0.04, hz, w + 0.1, 0.08, d + 0.1);
-    for (const x of [-0.5, 0, 0.5]) piece(box, 0xf2f2f2, x, 0.08 + h / 2, hz + d / 2 + 0.006, 0.03, h, 0.012);   // mullions
-    piece(box, glow(0x3de0ff), 0, top - 0.04, hz + d / 2 + 0.01, w, 0.015, 0.01);
-    const ah = signBoard('AUTOHAUS', '#1f4fa0', '#ffffff', 0.8, 0.2, 60); ah.position.set(0, top + 0.2, hz + d / 2 + 0.02); ah.rotation.x = -0.25; grp.add(ah);
-    const car = (x, z, c, ry) => {
-      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; grp.add(g);
-      const cp = (geo, col, px, py, pz) => { const m = new THREE.Mesh(geo, smat(col)); m.position.set(px, py, pz); g.add(m); return m; };
-      cp(rbox, c, 0, 0.14, 0).scale.set(0.46, 0.1, 0.24); cp(rbox, 0x1e2a3a, -0.02, 0.22, 0).scale.set(0.24, 0.08, 0.21);
-      for (const a of [-0.15, 0.15]) for (const b of [-0.11, 0.11]) cp(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10), 0x1a1a1a, a, 0.09, b).rotation.x = Math.PI / 2;
-    };
-    car(-0.5, 0.3, 0xe02a24, 0.4); car(0.05, 0.5, 0xf2c01e, 0.4); car(0.62, 0.32, 0xf2f2f2, 0.4);
-    for (const [x, c] of [[-0.85, 0xe02a24], [0.85, 0x2f5fa8]]) { piece(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), 0xdddddd, x, 0.5, 0.78); piece(box, c, x + (x < 0 ? 0.08 : -0.08), 0.82, 0.78, 0.15, 0.22, 0.01); }   // flags
-    front = [0.35, 0.1];
+  } else if (wk.kind === 'auto') {     // car dealer after the template: glass showroom with cars inside, service garage, car lot, bunting, fence, sports car on a ramp
+    for (const [x, z] of cellsL) pad(x, z, 0xb7b9bb);
+    const big = n >= 2, sw = big ? 1.9 : 1.05, sd = big ? 0.9 : 0.72, sh = big ? 0.85 : 0.7, sx = big ? -0.75 : -0.2, sz = zb - (big ? 0.45 : 0.4);
+    const glassM = new THREE.MeshStandardMaterial({ color: 0xa9d6ea, transparent: true, opacity: 0.32, roughness: 0.1 });
+    piece(box, 0xd8dade, sx, 0.09, sz, sw, 0.02, sd);                                            // showroom floor
+    const inside = big ? 3 : 1;
+    for (let i = 0; i < inside; i++) car(sx - sw / 2 + (i + 0.5) * sw / inside, sz, [0xf2c01e, 0x3d7dd8, 0xe02a24][i], 0.5);   // cars behind the glass
+    piece(box, glassM, sx, 0.08 + sh / 2, sz, sw, sh, sd);
+    for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) piece(box, 0xf2f2f2, sx + px * sw / 2, 0.08 + sh / 2, sz + pz * sd / 2, 0.04, sh, 0.04);
+    for (let i = 1; i < inside + 1; i++) piece(box, 0xf2f2f2, sx - sw / 2 + i * sw / (inside + 1), 0.08 + sh / 2, sz + sd / 2, 0.02, sh, 0.02);   // mullions
+    top = 0.08 + sh;
+    piece(box, 0xe9e9e9, sx, top + 0.04, sz, sw + 0.1, 0.08, sd + 0.1);                          // roof slab
+    piece(box, 0x9aa0a6, sx + sw / 4, top + 0.13, sz - 0.12, 0.22, 0.1, 0.16);                   // AC unit
+    const ah = signBoard('AUTOHÄNDLER', '#ffffff', '#c0392b', Math.min(1.5, sw * 0.85), 0.22, 54); ah.position.set(sx, top + 0.22, sz + sd / 2 - 0.02); ah.rotation.x = -0.2; grp.add(ah);
+    const pal = [0xf2c01e, 0xdcdcdc, 0xe0445a, 0x3d7dd8, 0xf28c28, 0xf2f2f2, 0x4fb06a, 0xb0462e];
+    let ci = 0; const row = (x0, z, k) => { lines(x0 - 0.2, z, k, 0.4, 0.5); for (let i = 0; i < k; i++) car(x0 + i * 0.4, z, pal[ci++ % pal.length], Math.PI / 2); };
+    const ramp = (x, z) => { piece(box, 0x8a8f96, x, 0.12, z, 0.62, 0.06, 0.36); piece(box, 0x6b6f75, x - 0.38, 0.1, z, 0.16, 0.02, 0.3).rotation.z = 0.25;
+      car(x, z, 0xd8231f, 0, 0.07); flag(x - 0.25, z + 0.3, 'NEUWAGEN', '#c0392b'); };
+    if (!big) { car(-0.5, 0.45, pal[0], 0.3); car(0.4, 0.5, pal[2], 0.3); bunting(-0.85, 0.85, 0.85, 0.85, 0.6); }
+    else {
+      const gx = 1.2, gz = zb - 0.5;                                                             // service garage with tyre rack
+      piece(rbox, 0xeee4c8, gx, 0.08 + 0.29, gz, 0.95, 0.58, 0.75); piece(box, 0x2f5fa8, gx, 0.69, gz, 1.0, 0.05, 0.8);
+      piece(box, 0x8a8f96, gx - 0.15, 0.3, gz + 0.38, 0.4, 0.42, 0.02); piece(box, 0x9fd3e6, gx + 0.28, 0.42, gz + 0.38, 0.22, 0.18, 0.02);
+      tires(gx + 0.38, gz + 0.5, 3); tires(gx + 0.25, gz + 0.52, 2);
+      npc(gx - 0.15, gz + 0.62, 0x2f5d9e, 0.3, 'Mechaniker');
+      row(-1.6, zb + 0.45, 6);
+      if (n === 2) ramp(1.35, zb + 0.55);
+      if (n >= 3) { row(-1.75, 0.6, 4); if (n === 3) ramp(-1.05, 1.4); else row(-1.75, 1.4, 4); }
+      if (n >= 4) { ramp(1.05, 0.7); row(0.35, 1.45, 4); }
+      sideFence(); bunting(-xs + 0.05, zmax - 0.05, -1.25, zmax - 0.05); bunting(1.25, zmax - 0.05, xs - 0.05, zmax - 0.05); bunting(sx - sw / 2, sz + sd / 2 + 0.05, sx + sw / 2, sz + sd / 2 + 0.05, sh + 0.1);
+      const fb = signBoard('AUTOHÄNDLER', '#ffffff', '#c0392b', 0.5, 0.13, 40); fb.position.set(-xs + 0.32, 0.2, zmax + 0.02); grp.add(fb);
+      npc(-0.6, zb + 0.82, 0x3d7dd8, 0.6);                                                       // customer
+      if (n >= 3) npc(-0.3, 1.0, 0xe85d9e, -0.4);                                                // buyer
+    }
+    front = [sx + 0.35, sz + sd / 2 + 0.22];
+  } else if (wk.kind === 'werk') {     // car workshop after the template: corrugated hall with roller doors, office, lift with a raised car, tyres, barrels, tow truck, fence
+    for (const [x, z] of cellsL) pad(x, z, 0xa9a9a6);
+    const big = n >= 2, hw = big ? 2.2 : 1.3, hd = big ? 1.0 : 0.85, hh = 0.72, hx = big ? -0.6 : -0.15, hz = zb - 0.42;
+    piece(rbox, 0xa0523a, hx, 0.08 + 0.13, hz, hw, 0.26, hd);                                   // brick base
+    piece(box, 0xb4b8bc, hx, 0.34 + (hh - 0.26) / 2, hz, hw - 0.02, hh - 0.26, hd - 0.02);      // corrugated upper wall
+    for (let i = 0; i < Math.round(hw / 0.14); i++) piece(box, 0x9ea3a8, hx - hw / 2 + 0.07 + i * 0.14, 0.34 + (hh - 0.26) / 2, hz + hd / 2, 0.02, hh - 0.26, 0.012);
+    for (let i = 0; i < 4; i++) piece(box, 0x5b6470, hx - hw / 2 - 0.006, 0.52, hz - hd / 2 + 0.2 + i * 0.16, 0.012, 0.1, 0.12);   // side windows
+    top = 0.08 + hh;
+    const roof = piece(new THREE.CylinderGeometry(0.47, 0.47, hw + 0.14, 3), roofMat(0x8d9399), hx, top + 0.2, hz, (hd * 1.15) / 0.81, 0.85, 1);
+    roof.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ');
+    const doors = big ? [hx - 0.5, hx + 0.45] : [hx + 0.1];
+    for (const x of doors) { piece(box, 0x3a3f46, x, 0.36, hz + hd / 2 + 0.006, 0.62, 0.55, 0.02); piece(box, 0xc9ccd0, x, 0.6, hz + hd / 2 + 0.012, 0.62, 0.1, 0.03); }
+    const ws = signBoard('WERKSTATT', '#f3ead8', '#7a2b1f', 0.95, 0.22, 56); ws.position.set(hx, top + 0.3, hz + hd * 0.3); ws.rotation.x = -0.74; grp.add(ws);
+    const toolbox = (x, z) => { piece(box, 0xc0392b, x, 0.17, z, 0.14, 0.16, 0.09); piece(box, 0x222222, x, 0.26, z, 0.1, 0.02, 0.05); };
+    if (!big) { tires(-0.75, 0.45); tires(-0.6, 0.62, 3); barrel(-0.4, 0.62, 0xc0392b); barrel(-0.28, 0.7, 0x2f5fa8); car(0.45, 0.55, 0x3d7dd8, 0.3); toolbox(0.05, 0.35); }
+    else {
+      car(doors[1], hz + hd / 2 - 0.05, 0xe02a24, Math.PI / 2);                                  // a car half in the second bay
+      const ox = 1.25, oz = zb - 0.5;                                                            // service office
+      piece(rbox, 0xe6dcc0, ox, 0.38, oz, 0.85, 0.6, 0.75); piece(box, 0x5b6066, ox, 0.71, oz, 0.9, 0.05, 0.8);
+      for (const x of [-0.15, 0.15]) piece(box, 0xd8dade, ox + x, 0.8, oz - 0.1, 0.18, 0.12, 0.18);   // AC units
+      piece(box, 0x9fd3e6, ox + 0.15, 0.45, oz + 0.38, 0.3, 0.22, 0.02); piece(box, 0x6b4a2f, ox - 0.22, 0.33, oz + 0.38, 0.2, 0.42, 0.02);
+      const sv = signBoard('SERVICE', '#ffffff', '#2f5fa8', 0.4, 0.1, 60); sv.position.set(ox, 0.62, oz + 0.39); grp.add(sv);
+      tires(-1.7, zb + 0.25); tires(-1.55, zb + 0.25); tires(-1.7, zb + 0.45, 3); barrel(-1.65, zb + 0.75, 0xc0392b); barrel(-1.5, zb + 0.8, 0x2f5fa8); barrel(-1.38, zb + 0.75, 0xd9a02b);
+      const lx = 0.05, lz = zb + 0.5;                                                            // car lift with a raised car
+      for (const s0 of [-1, 1]) { piece(box, 0x2f5fa8, lx, 0.36, lz + s0 * 0.2, 0.06, 0.56, 0.06); piece(box, 0x2f5fa8, lx, 0.3, lz + s0 * 0.12, 0.4, 0.03, 0.03); }
+      car(lx, lz, 0xe02a24, 0, 0.22);
+      piece(box, 0xc0392b, -0.75, 0.13, zb + 0.6, 0.3, 0.04, 0.05); piece(box, 0xc0392b, -0.85, 0.3, zb + 0.6, 0.04, 0.36, 0.04); piece(box, 0xc0392b, -0.72, 0.46, zb + 0.6, 0.3, 0.03, 0.03);   // engine crane
+      toolbox(0.55, zb + 0.55); car(1.45, zb + 0.55, 0x3d7dd8, 0.4); npc(1.2, zb + 0.78, 0xd9a02b, 0.5);   // customer at an open bonnet
+      if (n >= 3) {                                                                              // tow truck with a wreck on the bed
+        const t = sub(-1.0, 0, 1.0, 0);
+        t.p(rbox, 0xf2c01e, 0.4, 0.22, 0, 0.26, 0.28, 0.27); t.p(box, 0x1e2a3a, 0.535, 0.27, 0, 0.01, 0.1, 0.22); t.p(box, 0xf28c28, 0.4, 0.38, 0, 0.08, 0.03, 0.2);
+        t.p(box, 0xf2c01e, -0.12, 0.16, 0, 0.8, 0.06, 0.3); for (const a of [-0.35, 0.05, 0.4]) for (const b of [-0.14, 0.14]) t.p(wheel, 0x1a1a1a, a, 0.07, b).rotation.x = Math.PI / 2;
+        car(-1.12, 1.0, 0xb9a98a, 0, 0.13); npc(-0.35, 1.25, 0xf28c28, -0.6);
+      }
+      if (n >= 4) {                                                                              // parking + ramps, compressor, bins
+        lines(0.25, 1.4, 3, 0.45, 0.5); for (const [i, c] of [[0, 0xe02a24], [1, 0x3d7dd8], [2, 0xf2f2f2]]) car(0.47 + i * 0.45, 1.4, c, Math.PI / 2);
+        for (const x of [0.6, 0.85]) piece(box, 0x8a8f96, x, 0.13, 0.55, 0.16, 0.04, 0.5).rotation.x = 0.12;
+        piece(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10), 0x2f8fd8, 1.55, 0.2, 0.55).rotation.z = Math.PI / 2; piece(box, 0x3f9a5a, 1.7, 0.2, 0.9, 0.16, 0.22, 0.16);
+      }
+      sideFence(); const kf = signBoard('KFZ-WERKSTATT', '#ffffff', '#2d2d2d', 0.6, 0.13, 40); kf.position.set(xs - 0.38, 0.2, zmax + 0.02); grp.add(kf);
+    }
+    front = [hx + (big ? -0.2 : 0.15) + (big ? 0 : 0.1), hz + hd / 2 + 0.25];
+  } else if (wk.kind === 'pc') {       // computer shop after the template: open-top cut-away with desks, monitors, PC towers, shelves, service counter; sign tower, flags, van, garden
+    for (const [x, z] of cellsL) pad(x, z, 0xcbb89a);
+    const big = n >= 2, sw = big ? 2.3 : 1.4, sd = big ? 1.25 : 1.0, sh = 0.5, sx = big ? -0.7 : -0.12, sz = zb - (big ? 0.3 : 0.25);
+    const wallC = 0xdfe2e6, glassC = 0x2b3550, x0 = sx - sw / 2, x1 = sx + sw / 2, z0 = sz - sd / 2, z1 = sz + sd / 2;
+    piece(box, 0x4a4d57, sx, 0.09, sz, sw, 0.02, sd);                                           // dark floor
+    piece(box, wallC, sx, 0.08 + sh / 2, z0, sw, sh, 0.06); piece(box, wallC, x0, 0.08 + sh / 2, sz, 0.06, sh, sd);   // solid back + left walls
+    piece(box, glassC, sx - 0.17, 0.27, z1, sw - 0.34, 0.36, 0.03); piece(box, glassC, x1, 0.27, sz, 0.03, 0.36, sd);  // low glass front + right
+    for (const [a, b] of [[x0, z1], [x1, z1], [x1, z0], [x1 - 0.34, z1]]) piece(box, wallC, a, 0.08 + sh / 2, b, 0.06, sh, 0.06);
+    piece(box, glow(0xb04bff), sx, 0.08 + sh - 0.02, z0 + 0.035, sw - 0.1, 0.02, 0.01); piece(box, glow(0x3de0ff), x0 + 0.035, 0.08 + sh - 0.02, sz, 0.01, 0.02, sd - 0.1);   // neon
+    for (let i = 0; i < (big ? 4 : 2); i++) piece(box, glow([0x8a5cff, 0x3de0ff][i % 2]), x0 + 0.3 + i * 0.4, 0.28, z1 + 0.02, 0.14, 0.2, 0.01);   // posters
+    const desk = (x, z) => { piece(box, 0xe8e2d6, x, 0.17, z, 0.36, 0.1, 0.18); for (const d of [-0.09, 0.09]) { piece(box, 0x1b1b22, x + d, 0.27, z - 0.05, 0.13, 0.09, 0.015); piece(box, glow(0x3de0ff), x + d, 0.27, z - 0.04, 0.11, 0.07, 0.005); }
+      piece(box, 0x1b1b22, x, 0.15, z + 0.17, 0.1, 0.12, 0.08); };
+    const dk = big ? [[-0.55, -0.05], [-0.05, -0.05], [-0.55, 0.3], [-0.05, 0.3]] : [[-0.2, 0.0], [0.25, 0.25]];
+    for (const [dx, dz] of dk) desk(sx + dx, sz + dz);
+    for (let i = 0; i < (big ? 6 : 3); i++) { piece(box, 0x1b1b22, x0 + 0.5 + i * 0.16, 0.18, z0 + 0.1, 0.09, 0.18, 0.12); piece(box, glow([0xff3d6e, 0x7dff6a, 0x3de0ff][i % 3]), x0 + 0.5 + i * 0.16, 0.18, z0 + 0.165, 0.02, 0.14, 0.005); }   // PC towers
+    piece(box, 0x6b6f78, x0 + 0.08, 0.25, sz + 0.05, 0.08, 0.32, sd * 0.55);                      // shelf with boxes
+    for (let i = 0; i < 4; i++) piece(box, [0xc89a5c, 0x3d7dd8, 0xe85d4a, 0x9b59b6][i], x0 + 0.1, 0.16 + (i % 2) * 0.12, sz - 0.12 + Math.floor(i / 2) * 0.24, 0.07, 0.08, 0.14);
+    if (big) { piece(box, 0xf2f2f2, x1 - 0.32, 0.16, sz + 0.1, 0.16, 0.14, 0.5); piece(box, glow(0x3de0ff), x1 - 0.34, 0.28, sz + 0.1, 0.01, 0.08, 0.12);   // service counter
+      const sv = signBoard('SERVICE', '#1f2d4a', '#ffffff', 0.4, 0.1, 60); sv.position.set(x1 + 0.02, 0.08 + sh + 0.06, sz); sv.rotation.y = Math.PI / 2; grp.add(sv); }
+    const hw = signBoard('PC & HARDWARE', '#1f2d4a', '#ffffff', Math.min(0.9, sw * 0.5), 0.13, 50); hw.position.set(sx + sw * 0.15, 0.08 + sh + 0.07, z0 + 0.03); grp.add(hw);
+    const tx = x0 + 0.38, tz = z0 + 0.25;                                                          // sign tower with roof fan
+    piece(box, 0x6f747c, tx, 0.08 + sh + 0.17, tz, 0.72, 0.34, 0.46);
+    for (const [px, pz, ry] of [[0, 0.24, 0], [0.37, 0, Math.PI / 2]]) { const cs = signBoard('COMPUTER GESCHÄFT', '#1f2d4a', '#ffffff', ry ? 0.44 : 0.68, 0.26, 34); cs.position.set(tx + px, 0.08 + sh + 0.17, tz + pz); cs.rotation.y = ry; grp.add(cs); }
+    piece(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 12), 0x9aa0a6, tx, 0.08 + sh + 0.37, tz);
+    top = 0.08 + sh + 0.34;
+    flag(x0 + 0.05, z1 + 0.4, 'SALE', '#c0392b'); flag(x1 - 0.7, z1 + 0.45, 'GAMING PC', '#6c3fc4');
+    piece(box, 0x222222, x1 - 0.95, 0.25, z1 + 0.32, 0.18, 0.34, 0.05); piece(box, glow(0x8a5cff), x1 - 0.95, 0.27, z1 + 0.35, 0.14, 0.26, 0.01);   // display stand
+    barrel(x1 - 0.55, z1 + 0.55, 0x9aa0a6); barrel(x1 - 0.42, z1 + 0.55, 0x3a3a3a);                 // bins
+    npc(x1 - 0.2, z1 + 0.42, 0x3d7dd8, 0.4);                                                       // salesman
+    const boxes = (x, z) => { for (const [dx, dy, dz, s0] of [[0, 0.14, 0, 0.14], [0.15, 0.13, 0.04, 0.12], [0.07, 0.27, 0.02, 0.12], [0.02, 0.13, 0.16, 0.12]]) piece(box, 0xc89a5c, x + dx, dy, z + dz, s0, s0 * 0.85, s0); };
+    if (!big) boxes(0.6, 0.45);
+    else {
+      piece(box, 0x55585c, 1.3, 0.085, zb, 1.15, 0.012, 1.75); lines(0.85, zb + 0.35, 2, 0.45, 0.6);   // parking with the delivery van
+      van(1.32, zb - 0.25, 0xf4f4f4, -Math.PI / 2); boxes(0.85, zb + 0.55);
+      npc(1.15, zb + 0.6, 0x2f5fa8, -0.3, 'Postbote'); piece(box, 0x444444, 1.28, 0.12, zb + 0.62, 0.12, 0.02, 0.12); piece(box, 0xc89a5c, 1.28, 0.2, zb + 0.62, 0.1, 0.12, 0.1);   // supplier with hand truck
+      npc(-1.75, zb + 0.75, 0xe85d4a, 0.3);                                                       // customer
+    }
+    if (n >= 3) {                                                                                  // garden: fence, bench, planters, trees
+      const gx = -1, gz = 1; piece(box, 0xd8cdb6, gx, 0.085, gz, 1.0, 0.01, 1.4);
+      fence(gx - 0.85, gz - 0.85, gx - 0.85, gz + 0.85, 0x3a3a3a); fence(gx - 0.85, gz + 0.85, gx + 0.85, gz + 0.85, 0x3a3a3a); fence(gx + 0.85, gz + 0.3, gx + 0.85, gz + 0.85, 0x3a3a3a);
+      piece(box, 0x8a5a36, gx + 0.05, 0.16, gz - 0.5, 0.45, 0.04, 0.14); piece(box, 0x8a5a36, gx + 0.05, 0.24, gz - 0.56, 0.45, 0.12, 0.03);   // bench
+      for (const [px, pz] of [[-0.55, 0], [-0.55, 0.45], [0.4, 0.55]]) { piece(box, 0x8a5a36, gx + px, 0.13, gz + pz, 0.3, 0.1, 0.16); piece(box, 0x4f9d4f, gx + px, 0.2, gz + pz, 0.26, 0.06, 0.12); }
+      tree(gx + 0.55, gz - 0.45); tree(gx - 0.1, gz + 0.55); npc(gx + 0.6, gz + 0.05, 0x4fb06a, 0.8);   // visitor
+    }
+    if (n >= 4) {                                                                                  // more parking, a gamer with headset
+      piece(box, 0x55585c, 1, 0.085, 1, 1.75, 0.012, 1.5); lines(0.3, 1.3, 3, 0.45, 0.6);
+      for (const [i, c] of [[0, 0xe02a24], [1, 0x3d7dd8], [2, 0xf2c01e]]) car(0.52 + i * 0.45, 1.3, c, Math.PI / 2);
+      npc(0.6, 0.45, 0xe85d4a, 0.2, 'Gamer');
+    }
+    front = [x1 - 0.17, z1 + 0.28];
   } else if (wk.kind === 'esport') {   // e-sport gaming house: dark block with neon lines, LED screen, giant controller and trophy on the roof
     const w = 1.3, d = 1.0, h = 0.85, hz = -0.25;
     piece(rbox, 0xb9b9b4, 0, 0.04, 0, 1.8, 0.08, 1.75);
@@ -1153,8 +1278,24 @@ function buildWorkplace(wk, name, wide) {
     ss.position.set(0, top + 0.36, 0.34); ss.rotation.x = -0.74; grp.add(ss);
     top += 0.45;
   }
+  let boardAt = [0, 0];
+  if (n >= 2 && !NATIVE) {
+    const sx = wide ? 0 : -1, sz = n >= 3 ? -1 : 0;   // the building moves onto its back-left plot; wide ones already span the pair
+    for (const ch of grp.children) { ch.position.x += sx; ch.position.z += sz; }
+    front = [front[0] + sx, front[1] + sz]; boardAt = [sx, sz];
+    if (!wide) {                                       // annex hall on the second plot
+      const ax = 1, az = sz; pad(ax, az, 0xb9afa0); const c = pick(r, WALL);
+      piece(rbox, c, ax, 0.38, az - 0.25, 1.3, 0.6, 0.9); piece(box, 0xf2f2f2, ax, 0.71, az - 0.25, 1.36, 0.05, 0.96);
+      piece(box, 0x6b4a2f, ax - 0.35, 0.3, az + 0.205, 0.24, 0.42, 0.02); piece(box, 0xfff0b8, ax + 0.22, 0.44, az + 0.205, 0.5, 0.26, 0.02);
+    }
+    for (const [x, z] of cellsL.filter(([, z]) => z > 0)) {   // yard on the front plots
+      pad(x, z, 0xc9c2b0); tree(x - 0.6, z - 0.55); tree(x + 0.6, z + 0.6);
+      piece(box, 0x8a5a36, x, 0.16, z - 0.1, 0.45, 0.04, 0.14); piece(box, 0x8a5a36, x, 0.24, z - 0.16, 0.45, 0.12, 0.03);
+      for (const dx of [-0.45, 0.45]) { piece(box, 0x8a5a36, x + dx, 0.13, z + 0.35, 0.3, 0.1, 0.16); piece(box, 0x4f9d4f, x + dx, 0.2, z + 0.35, 0.26, 0.06, 0.12); }
+    }
+  }
   // big roof sign turned to the camera, like the plaza sign, so it reads from afar and over neighbours (shops: on the roof slope instead)
-  if (board) { const sb = signBoard(board[0], board[1], board[2], 1.3, 0.32, 70); sb.position.set(0, top + 0.24, 0); sb.rotation.y = Math.PI / 4; grp.add(sb); }
+  if (board) { const sb = signBoard(board[0], board[1], board[2], 1.3, 0.32, 70); sb.position.set(boardAt[0], top + 0.24, boardAt[1]); sb.rotation.y = Math.PI / 4; grp.add(sb); }
   top += 0.4;
   grp.traverse(m => { if (m.isMesh && !m.material.transparent) { m.castShadow = true; m.receiveShadow = true; } });
   const res = person(pick(r, SHIRT), pick(r, HAIR)).grp;
@@ -1163,23 +1304,48 @@ function buildWorkplace(wk, name, wide) {
   grp.userData = { ...grp.userData, label, h: top - 0.05, work: wk.kind, res };
   return mergeHouse(grp);
 }
-// Puts the right building on a resident's plot; a fire station also takes a free neighbour plot in the same row.
+// Workplaces grow: one plot per worker with the same job (max MAX_WG = 4, then the next worker opens a new building).
+// Local cells (tile units) per size; the 2x2 block is one town block corner. A fire station always takes two plots.
+const SHAPES = { 1: [[0, 0]], 2: [[-1, 0], [1, 0]], 3: [[-1, -1], [1, -1], [-1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]] };
+const plotAt = (x, z) => plots.find(p => p.x === x && p.z === z);
+function annexIds(c) { return c.annex == null ? [] : [].concat(c.annex); }
+function releaseAnnex(c) { for (const id of annexIds(c)) { const a = plots.find(p => p.id === id); if (a?.owner === '#annex') a.owner = null; } c.annex = null; }
+// n plots in shape: first a placement that keeps the current plot, else the free spot nearest the plaza; front to +z, then +x, -x, -z
+function placeWorkplace(host, n, mine) {
+  const shape = SHAPES[n], ok = p => p && (!p.owner || mine.has(p.id));
+  for (const p of [host, ...plots.filter(q => q !== host)]) for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+    if (n === 1 && turn) continue;
+    const cs = Math.round(Math.cos(turn)), sn = Math.round(Math.sin(turn)), rot = ([x, z]) => [x * cs + z * sn, -x * sn + z * cs];
+    for (const k of shape) {
+      const [kx, kz] = rot(k), ox = p.x + 1 - kx, oz = p.z + 1 - kz;   // origin = this plot's centre minus the rotated cell offset
+      const cells = shape.map(sc => { const [x, z] = rot(sc); return plotAt(ox + x - 1, oz + z - 1); });
+      if (cells.every(ok)) return { ox, oz, turn, cells };
+    }
+  }
+  return null;
+}
 function applyWorkplace(c) {
-  const plot = plots.find(p => p.id === c.plot), wk = workKind(c.beruf);
-  if (c.annex) { const a = plots.find(p => p.id === c.annex); if (a && a.owner === '#annex') a.owner = null; c.annex = null; }
-  let cx0 = plot.x + 1, cz0 = plot.z + 1, turn = 0;
-  if (wk?.kind === 'feuer' || (wk?.kind === 'laden' && residentsOf(plot.id).length >= 2)) {   // fire station or shared shop: two plots
-    // a free neighbour in the same row, else the one behind/in front (then the building turns to face +x)
-    const a = plots.find(p => !p.owner && p.z === plot.z && Math.abs(p.x - plot.x) === 2)
-      ?? plots.find(p => !p.owner && p.x === plot.x && Math.abs(p.z - plot.z) === 2);
-    if (a) {
-      a.owner = '#annex'; if (a.house) { scene.remove(a.house); a.house = null; } c.annex = a.id;
-      cx0 = (plot.x + a.x) / 2 + 1; cz0 = (plot.z + a.z) / 2 + 1; if (a.x === plot.x) turn = Math.PI / 2;
+  let plot = plots.find(p => p.id === c.plot); const wk = workKind(c.beruf), rs = residentsOf(plot.id);
+  const mine = new Set([plot.id, ...annexIds(c)]); releaseAnnex(c);
+  let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
+  if (wk) {
+    const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
+    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, m, mine); if (pl) n = m; }   // no room anywhere: a smaller building
+    if (pl) {
+      if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
+        const to = pl.cells[0]; scene.remove(plot.house); plot.house = null; plot.owner = null;
+        if (to.house) { scene.remove(to.house); to.house = null; }
+        for (const o of rs) o.plot = to.id; to.owner = rs[0].name;
+        const gi = greet.indexOf(plot); if (gi >= 0) greet[gi] = to; plot = to;
+      }
+      const ann = pl.cells.filter(q => q !== plot);
+      for (const a of ann) { a.owner = '#annex'; if (a.house) { scene.remove(a.house); a.house = null; } }
+      c.annex = ann.length ? ann.map(a => a.id) : null; ox = pl.ox; oz = pl.oz; turn = pl.turn;
     }
   }
   scene.remove(plot.house);
-  plot.house = wk ? buildWorkplace(wk, c.name, !!c.annex) : buildHouse(c.name);
-  plot.house.position.set(cx0, 0.05, cz0); plot.house.rotation.y = turn; scene.add(plot.house);
+  plot.house = wk ? buildWorkplace(wk, c.name, n) : buildHouse(c.name);
+  plot.house.position.set(ox, 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
 }
 
 // "Pappnasen-Gasse": a street sign at the edge quarter, next to the first anonymous house, on its road side.
@@ -1251,7 +1417,7 @@ function moveOut(name) {
   if (residentsOf(plot.id).length > 1) { leavePlot(c); stadt.citizens.splice(i, 1); }   // flatmates stay, no vacancy
   else {
     stadt.citizens.splice(i, 1);
-    if (c.annex) { const a = plots.find(p => p.id === c.annex); if (a?.owner === '#annex') a.owner = null; }
+    releaseAnnex(c);
     scene.remove(plot.house);
     plot.house = buildHouse(c.name, true); plot.house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(plot.house);
     plot.owner = null;
@@ -1316,12 +1482,13 @@ function relabel(c) {
 function rebuildPlot(plot) {
   const rs = residentsOf(plot.id); if (!rs.length) return;
   plot.owner = rs[0].name; applyWorkplace(rs[0]);
+  plot = plots.find(p => p.id === rs[0].plot);   // the workplace may have moved
   const house = plot.house, base = house.userData.res;
   if (base) {
     house.remove(base);
     rs.forEach((c, i) => {
       const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
-      const off = (c.annex || rs[0].annex ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
+      const off = (annexIds(rs[0]).length ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
       p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
       house.add(mergeStatic(p.grp));
     });
@@ -1332,7 +1499,7 @@ function rebuildPlot(plot) {
 function leavePlot(c) {
   const old = plots.find(p => p.id === c.plot), rest = residentsOf(old.id).filter(o => o !== c);
   c.plot = null;
-  if (c.annex) { if (rest.length) rest[0].annex = c.annex; else { const a = plots.find(p => p.id === c.annex); if (a?.owner === '#annex') a.owner = null; } c.annex = null; }
+  if (c.annex != null) { if (rest.length) { rest[0].annex = c.annex; c.annex = null; } else releaseAnnex(c); }
   if (rest.length) rebuildPlot(old);
   else { scene.remove(old.house); old.house = null; old.owner = null; }
   return old;
