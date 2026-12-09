@@ -738,7 +738,9 @@ function dressFor(p, beruf) {
     [/gärtner|gaertner|florist|bauer|bäuerin|landwirt/, () => { straw(); apron(0x4f9d4f); }],
     [/postbote|postbot/, () => { cap(0xf2c01e); M(new G.BoxGeometry(0.1, 0.12, 0.05), 0x6b4a2f, 0.17, 0.2, 0); }],
     [/musik|sänger|saenger/, () => { if (/gitar|musik/.test(beruf.toLowerCase())) { hold(new G.SphereGeometry(0.07, 8, 6), 0xb5651d, -0.15, 0.08).scale.set(1, 1, 0.4); hold(new G.BoxGeometry(0.02, 0.02, 0.2), 0x3a2a1e, -0.15, 0.2); } else { hold(new G.CylinderGeometry(0.012, 0.012, 0.09, 6), 0x222222); hold(new G.SphereGeometry(0.03, 6, 5), 0x888888, -0.15); } }],
-    [/gamer|stream|youtuber/, headset],
+    [/gamer|stream|youtuber|e-?sport/, headset],
+    [/autohänd|autohaend/, () => { cloth(0x2d3440); M(new G.BoxGeometry(0.03, 0.14, 0.01), 0xc0392b, 0, 0.33, 0.125); }],   // suit + red tie
+    [/pc[- ]?(bau|werk|assembl|unternehm)/, () => { cloth(0x2f6fd8); hold(new G.BoxGeometry(0.1, 0.01, 0.07), 0x2f8a4a); }],   // holds a circuit board
     [/bademeister/, () => { cloth(0xcc2020); M(new G.BoxGeometry(0.04, 0.02, 0.025), 0xf2c01e, 0, 0.36, 0.12); }],
     [/tätowier|taetowier|tattoo/, () => cloth(0x1a1a1a)],
     [/soldat|bundeswehr/, () => { cloth(0x5b6b3a); bald(); M(new G.CylinderGeometry(0.135, 0.13, 0.045, 12), 0x2e5a2a, 0.02, 0.6, 0).rotation.z = 0.25;   // camo uniform + green beret
@@ -924,6 +926,9 @@ function workKind(beruf) {
   if (/hausbau|bauarbeit|maurer|dachdeck|architekt|bauunternehm/i.test(beruf)) return { kind: 'bau' };
   if (/soldat|bundeswehr/i.test(beruf)) return { kind: 'bw' };
   if (/youtuber/i.test(beruf)) return { kind: 'yt' };
+  if (/pc[- ]?(bau|werk|assembl|unternehm)|computerbau/i.test(beruf)) return { kind: 'pc' };
+  if (/autohänd|autohaend|autohaus/i.test(beruf)) return { kind: 'auto' };
+  if (/e-?sport|progamer|pro-gamer/i.test(beruf)) return { kind: 'esport' };
   const s = SHOPS.find(([re]) => re.test(beruf)); return s ? { kind: 'laden', sign: s[1], color: s[2] } : null;
 }
 function buildWorkplace(wk, name, wide) {
@@ -1031,6 +1036,59 @@ function buildWorkplace(wk, name, wide) {
     for (const a of [0, 2.1, 4.2]) piece(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 4), 0x333333, 0.62 + Math.cos(a) * 0.05, 0.2, 0.68 + Math.sin(a) * 0.05);   // camera on a tripod
     piece(box, 0x1a1a1a, 0.62, 0.37, 0.68, 0.1, 0.07, 0.07);
     front = [-0.15, 0.68]; top = 1.25;
+  } else if (wk.kind === 'pc') {       // PC assembly company: blue tech hall, giant RGB tower on the roof, monitors in the window, parts boxes
+    const w = 1.4, d = 1.0, h = 0.8, hz = -0.25;
+    piece(rbox, 0xb9b9b4, 0, 0.04, 0, 1.8, 0.08, 1.75);
+    piece(rbox, 0x2c3e66, 0, 0.08 + h / 2, hz, w, h, d);
+    top = 0.08 + h;
+    piece(box, 0xe6e9ef, 0, top + 0.03, hz, w + 0.08, 0.06, d + 0.08);
+    piece(box, 0x9fd3e6, -0.3, 0.4, hz + d / 2 + 0.01, 0.62, 0.42, 0.02);                  // shop window
+    for (const [x, c] of [[-0.45, 0x3de0ff], [-0.15, 0xb04bff]]) piece(box, glow(c), x, 0.4, hz + d / 2 + 0.025, 0.22, 0.15, 0.01);   // monitors
+    piece(box, 0x1b1b22, 0.4, 0.31, hz + d / 2 + 0.01, 0.26, 0.44, 0.02);                  // door
+    const tx = 0.3, tz = hz - 0.1;                                                          // giant PC tower with RGB fans
+    piece(rbox, 0x1b1b22, tx, top + 0.34, tz, 0.34, 0.62, 0.5);
+    piece(box, 0x3a4a66, tx, top + 0.34, tz + 0.255, 0.28, 0.56, 0.01);
+    for (let i = 0; i < 3; i++) piece(new THREE.CylinderGeometry(0.075, 0.075, 0.015, 14), glow([0xff3d6e, 0x3de0ff, 0x7dff6a][i]), tx, top + 0.15 + i * 0.18, tz + 0.265).rotation.x = Math.PI / 2;
+    const pcs = signBoard('PC ASSEMBLY', '#2f6fd8', '#ffffff', 0.8, 0.2, 52); pcs.position.set(-0.3, top + 0.18, hz + d / 2 + 0.02); pcs.rotation.x = -0.25; grp.add(pcs);
+    piece(box, 0x8a6a42, 0.6, 0.1, 0.5, 0.42, 0.03, 0.32);                                  // pallet with parts boxes
+    for (const [x, y, z, s0] of [[0.52, 0.18, 0.48, 0.14], [0.69, 0.17, 0.52, 0.12], [0.6, 0.3, 0.49, 0.11]]) piece(box, 0xc89a5c, x, y, z, s0, s0 * 0.8, s0);
+    front = [-0.2, 0.62];
+  } else if (wk.kind === 'auto') {     // car dealership: glass showroom, cars on the forecourt, flags
+    const w = 1.5, d = 0.85, h = 0.7, hz = -0.42;
+    piece(rbox, 0x9a9a96, 0, 0.04, 0, 1.85, 0.08, 1.8);                                    // forecourt
+    piece(box, 0x2b3550, 0, 0.08 + h / 2, hz, w, h, d);                                     // glass showroom
+    top = 0.08 + h;
+    piece(box, 0xf2f2f2, 0, top + 0.04, hz, w + 0.1, 0.08, d + 0.1);
+    for (const x of [-0.5, 0, 0.5]) piece(box, 0xf2f2f2, x, 0.08 + h / 2, hz + d / 2 + 0.006, 0.03, h, 0.012);   // mullions
+    piece(box, glow(0x3de0ff), 0, top - 0.04, hz + d / 2 + 0.01, w, 0.015, 0.01);
+    const ah = signBoard('AUTOHAUS', '#1f4fa0', '#ffffff', 0.8, 0.2, 60); ah.position.set(0, top + 0.2, hz + d / 2 + 0.02); ah.rotation.x = -0.25; grp.add(ah);
+    const car = (x, z, c, ry) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; grp.add(g);
+      const cp = (geo, col, px, py, pz) => { const m = new THREE.Mesh(geo, smat(col)); m.position.set(px, py, pz); g.add(m); return m; };
+      cp(rbox, c, 0, 0.14, 0).scale.set(0.46, 0.1, 0.24); cp(rbox, 0x1e2a3a, -0.02, 0.22, 0).scale.set(0.24, 0.08, 0.21);
+      for (const a of [-0.15, 0.15]) for (const b of [-0.11, 0.11]) cp(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10), 0x1a1a1a, a, 0.09, b).rotation.x = Math.PI / 2;
+    };
+    car(-0.5, 0.3, 0xe02a24, 0.4); car(0.05, 0.5, 0xf2c01e, 0.4); car(0.62, 0.32, 0xf2f2f2, 0.4);
+    for (const [x, c] of [[-0.85, 0xe02a24], [0.85, 0x2f5fa8]]) { piece(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), 0xdddddd, x, 0.5, 0.78); piece(box, c, x + (x < 0 ? 0.08 : -0.08), 0.82, 0.78, 0.15, 0.22, 0.01); }   // flags
+    front = [0.35, 0.1];
+  } else if (wk.kind === 'esport') {   // e-sport gaming house: dark block with neon lines, LED screen, giant controller and trophy on the roof
+    const w = 1.3, d = 1.0, h = 0.85, hz = -0.25;
+    piece(rbox, 0xb9b9b4, 0, 0.04, 0, 1.8, 0.08, 1.75);
+    piece(rbox, 0x23202e, 0, 0.08 + h / 2, hz, w, h, d);
+    top = 0.08 + h;
+    piece(box, 0x16141d, 0, top + 0.03, hz, w + 0.08, 0.06, d + 0.08);
+    for (const y of [0.12, top - 0.03]) piece(box, glow(0xb04bff), 0, y, hz + d / 2 + 0.01, w, 0.02, 0.01);   // neon lines
+    piece(box, glow(0x3de0ff), -0.25, 0.48, hz + d / 2 + 0.01, 0.62, 0.3, 0.02);            // LED screen
+    piece(box, 0x16141d, 0.4, 0.31, hz + d / 2 + 0.01, 0.26, 0.44, 0.02);                  // door
+    const es = signBoard('E-SPORT', '#6c3fc4', '#ffffff', 0.7, 0.2, 64); es.position.set(-0.25, top + 0.18, hz + d / 2 + 0.02); es.rotation.x = -0.25; grp.add(es);
+    const cx = 0.3, cz = hz - 0.1;                                                          // giant controller
+    piece(rbox, 0x2a2a33, cx, top + 0.14, cz, 0.42, 0.1, 0.24);
+    for (const sx of [-1, 1]) piece(new THREE.SphereGeometry(0.1, 10, 8), 0x2a2a33, cx + sx * 0.19, top + 0.12, cz + 0.06, 1, 0.8, 1);
+    for (const [x, c] of [[0.08, 0x7dff6a], [0.13, 0xff3d6e]]) piece(new THREE.SphereGeometry(0.03, 8, 6), glow(c), cx + x, top + 0.21, cz);
+    piece(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 10), 0x3a2a1e, -0.35, top + 0.09, cz);   // trophy
+    piece(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6), 0xf2c01e, -0.35, top + 0.18, cz);
+    piece(new THREE.CylinderGeometry(0.12, 0.04, 0.17, 12), 0xf2c01e, -0.35, top + 0.32, cz);
+    front = [-0.2, 0.62];
   } else if (wk.kind === 'bw') {       // Bundeswehr post on one plot: camo hut with porch, flag, sandbags, barrier, antenna
     const olive = 0x7d8c52, dark = 0x4f5c35, sand = 0xa39867, w = 1.1, d = 0.9, h = 0.74, hx = -0.1, hz = -0.2;
     piece(rbox, 0x8e9089, 0, 0.04, 0, 1.8, 0.08, 1.75);                                   // concrete pad
@@ -1212,13 +1270,13 @@ const JOBS = ['Tischler', 'Schreiner', 'Bäcker', 'Konditor', 'Metzger', 'Koch',
   'Programmierer', 'Informatiker', 'Wissenschaftler', 'Erfinder', 'Detektiv', 'Richter', 'Anwalt', 'Banker', 'Postbote', 'Busfahrer',
   'Taxifahrer', 'Lokführer', 'Pilot', 'Kapitän', 'Astronaut', 'Hausmeister', 'Müllmann', 'Musiker', 'Sänger', 'Künstler', 'Schauspieler',
   'Feuerwehr', 'Nageldesigner', 'Kosmetiker', 'Tätowierer', 'Florist', 'Bademeister', 'Zahnarzt', 'Tierpfleger',
-  'Soldat', 'Dönerverkäufer', 'Fotograf', 'Journalist', 'Streamer', 'Youtuber', 'Influencer', 'Gamer', 'Sportler', 'Fußballer', 'Trainer', 'Bürgermeister'];
+  'Soldat', 'Dönerverkäufer', 'Autohändler', 'E-Sportler', 'Esportler', 'PC-Bauer', 'Fotograf', 'Journalist', 'Streamer', 'Youtuber', 'Influencer', 'Gamer', 'Sportler', 'Fußballer', 'Trainer', 'Bürgermeister'];
 // "in einem Nagelstudio arbeiten": the workplace names the job.
 const WORKPLACE = { nagelstudio: 'Nageldesignerin', friseursalon: 'Friseurin', friseur: 'Friseurin', bäckerei: 'Bäcker', krankenhaus: 'Pfleger',
   feuerwehr: 'Feuerwehrmann', polizei: 'Polizist', schule: 'Lehrer', kita: 'Erzieher', kindergarten: 'Erzieher', zoo: 'Tierpfleger',
   restaurant: 'Koch', café: 'Barista', cafe: 'Barista', werkstatt: 'Mechaniker', apotheke: 'Apotheker', bank: 'Banker', blumenladen: 'Florist',
   tattoostudio: 'Tätowierer', schwimmbad: 'Bademeister', supermarkt: 'Verkäufer', bibliothek: 'Bibliothekar', bauernhof: 'Bauer', tierarztpraxis: 'Tierarzt',
-  dönerladen: 'Dönerverkäufer', döner: 'Dönerverkäufer', dönerbude: 'Dönerverkäufer', imbiss: 'Dönerverkäufer', kebab: 'Dönerverkäufer',
+  autohaus: 'Autohändler', dönerladen: 'Dönerverkäufer', döner: 'Dönerverkäufer', dönerbude: 'Dönerverkäufer', imbiss: 'Dönerverkäufer', kebab: 'Dönerverkäufer',
   bundeswehr: 'Soldat', armee: 'Soldat', kaserne: 'Soldat', militär: 'Soldat' };
 // "Ich heiße Lia": the first name the resident wants on the house (the handle stays the id).
 function findAlias(text) {
@@ -1352,7 +1410,8 @@ function abgleich(text) {
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
   kommentare: text => kommentarAbgleich(text),
-  stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck }),
+  stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck,
+    jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
   // subscriber count from the platform: everyone not known by name lives anonymously in the edge quarter
   abonnenten(count) { setAnonym(count - stadt.citizens.length); refresh(); return stadt.anon.length; },
   // a reviewed comment the owner approved: moves in with the given job
