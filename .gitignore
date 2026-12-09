@@ -1,0 +1,13 @@
+# private: only cloud/state.enc (encrypted) carries the town state
+data/
+connectors/state/
+connectors/inbox/
+connectors/config.json
+connectors/sperrliste.json
+connectors/secrets.json
+connectors/state-key.txt
+*token*
+*.env
+live/pages/
+live/site/
+node_modules/
