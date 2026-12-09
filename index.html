@@ -66,7 +66,9 @@
   #stat { position: absolute; left: 6vw; right: 6vw; top: 16vh; display: flex; flex-direction: column; gap: 2vw; z-index: 2; }
   #stat div { background: rgba(15,18,24,.8); color: #fff; padding: 2vw 4vw; border-radius: 2vw; border-left: 1.6vw solid #d4a83a; }
   #stat small { display: block; font: 700 3.6vw system-ui; color: #ffd98a; } #stat b { font: 900 7.5vw system-ui; }
-  body.cine #endcard { font-size: 6vw; z-index: 3; } body.cine #endcard small { font-size: 4vw; }
+  #link { position: absolute; left: 6vw; right: 6vw; top: 20vh; padding: 3vw 4vw; background: rgba(15,18,24,.85); border-radius: 2vw; border-left: 1.6vw solid #e62117; color: #fff; text-align: center; opacity: 0; z-index: 2; }
+  #link small { display: block; font: 800 3.6vw system-ui; letter-spacing: .14em; color: #ff6a5e; } #link b { font: 900 4.8vw system-ui; white-space: nowrap; }
+  body.cine #endcard { font-size: 6vw; z-index: 3; } body.cine #endcard small { font-size: 4vw; } #endcard .url { display: none; } body.cine #endcard .url { display: block; }
   /* VideoHub film: same look as the 540x960 @2x recording, at a 1080x1920 viewport */
   body.vh #hud { top: 128px; padding: 20px 40px; border-radius: 28px; }
   body.vh #hud h1 { font-size: 44px; gap: 16px; }
@@ -158,7 +160,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <div id="hud"><p id="realm">Königreich Narrenfels</p><h1><i class="yt"></i>Tubetal</h1><p id="stats"></p><p id="money"></p></div>
 <div id="bubble"></div>
 <div id="bubble2"></div>
-<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small></div>
+<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small><small class="url">tubetalstadt.github.io/tubetal</small></div>
 <div id="list" hidden>
   <b>Follower-Liste abgleichen</b>
   <small>Komplette aktuelle Follower-Liste einfügen (ein Name pro Zeile). Neue ziehen ein, fehlende ziehen aus.</small>
@@ -1930,22 +1932,23 @@ function animateMayor(t, now, dt) {
   mayor.rotation.y += angDiff(mayor.rotation.y, M.yaw) * Math.min(1, dt * 8);
 
   const gx = Math.min(N - 1, Math.max(0, Math.floor(mayor.position.x))), gz = Math.min(N - 1, Math.max(0, Math.floor(mayor.position.z)));
-  const stomp = M.mode === 'rant' ? Math.abs(Math.sin(t * 11)) * 0.06 * anger : 0;
+  const calmTalk = M.mode === 'rant' && M.calm;   // talking calmly: faces the camera, red face, no stomping, no steam
+  const stomp = M.mode === 'rant' && !calmTalk ? Math.abs(Math.sin(t * 11)) * 0.06 * anger : 0;
   const hop = walking ? Math.abs(Math.sin(t * 9)) * (0.015 + m * 0.05) : 0;   // happier = bouncier walk
   mayor.position.y = ground[gx * N + gz] + stomp + hop;
 
   const swing = walking ? Math.sin(t * 9) * 0.7 : 0;
-  K.legs.forEach((l, i) => l.rotation.x = M.mode === 'rant' ? Math.sin(t * 11 + i * Math.PI) * 0.4 * anger : (i ? swing : -swing));
-  const fists = M.mode === 'rant' || anger > 0.7;
+  K.legs.forEach((l, i) => l.rotation.x = M.mode === 'rant' && !calmTalk ? Math.sin(t * 11 + i * Math.PI) * 0.4 * anger : (i ? swing : -swing));
+  const fists = !calmTalk && (M.mode === 'rant' || anger > 0.7);
   K.arms.forEach((a, i) => {
-    a.rotation.x = fists ? -2.4 + Math.sin(t * 24 + i * 2) * 0.5 : (i ? -swing : swing) * 0.8;
+    a.rotation.x = calmTalk ? (i ? -0.15 : -0.55 + Math.sin(t * 3.2) * 0.25) : fists ? -2.4 + Math.sin(t * 24 + i * 2) * 0.5 : (i ? -swing : swing) * 0.8;
     a.rotation.z = (i ? -1 : 1) * (fists ? 0.3 : 0.12);
   });
   faceMat.color.setHex(SKIN).lerp(new THREE.Color(0xe0442e), anger);
   steam.forEach((p, i) => {
     const k = (t * 0.9 + i / 3) % 1;
     p.position.set((i - 1) * 0.06, 0.9 + k * 0.35, 0); p.scale.setScalar(0.6 + k);
-    p.material.opacity = anger > 0.45 ? (1 - k) * 0.85 : 0;
+    p.material.opacity = anger > 0.45 && !calmTalk ? (1 - k) * 0.85 : 0;
   });
   K.head.getWorldPosition(_v); _v.y += 0.75; _v.project(camera);
   placeBubble(bubble, _v);
@@ -2040,7 +2043,7 @@ addEventListener('resize', () => {
 });
 
 // ---- Pilots: now and then a plane takes off from its hangar, loops round the world and lands again ----
-const FLIGHT_S = 38;                                  // one round trip in seconds
+const FLIGHT_S = CINE ? 16 : 38;                                  // one round trip in seconds
 // Fire truck patrol: now and then the station's truck leaves, drives once round the streets of its block and parks again.
 let patrol = null, nextPatrol = 20 + Math.random() * 30;
 const ROAD_Y = 0.04, TRUCK_SPEED = 1.6;
@@ -2077,13 +2080,13 @@ function truckStep(t, dt) {
     if (++patrol.i >= path.length) { truck.remove(patrol.tag); house.add(truck); truck.position.copy(patrol.park.pos); truck.rotation.set(0, patrol.park.rot, 0); patrol = null; }
   } else truck.position.add(d.setLength(step));
 }
-let flight = null, nextFlight = 25 + Math.random() * 40;
+let flight = null, nextFlight = CINE ? Infinity : 25 + Math.random() * 40;
 function flightStep(t, dt) {
   if (!flight) {
     if (t < nextFlight) return;
     const homes = plots.filter(p => p.house?.userData.plane && p.house.userData.plane.parent === p.house);
     if (!homes.length) { nextFlight = t + 60; return; }
-    const house = homes[Math.floor(Math.random() * homes.length)].house, plane = house.userData.plane;
+    const house = CINE ? houseObj('PaulleKaiser') : homes[Math.floor(Math.random() * homes.length)].house, plane = house.userData.plane;
     const local = { p: plane.position.clone(), r: plane.rotation.clone() };
     scene.attach(plane);                               // fly in world space; parked pose is restored on landing
     const home = plane.position.clone(), c = new THREE.Vector3(N / 2, 0, N / 2), R = N * 0.42, a0 = Math.atan2(home.z - c.z, home.x - c.x);
@@ -2094,7 +2097,7 @@ function flightStep(t, dt) {
     const pilot = stadt.citizens.find(c => plots.find(p => p.id === c.plot)?.house === house);
     const tag = nameLabel(pilot ? (pilot.alias ?? pilot.name) : 'Pilot'); tag.position.y = 0.75; plane.add(tag);
     plane.userData.flame.visible = true;
-    flight = { house, plane, local, tag, tagScale: tag.scale.clone(), curve: new THREE.CatmullRomCurve3(pts), t0: t };
+    flight = { house, plane, local, tag, tagScale: tag.scale.clone(), curve: new THREE.CatmullRomCurve3(pts), t0: CINE ? nextFlight : t };
     return;
   }
   const { plane, curve, house, local } = flight, k = Math.min(1, Math.max(0, (t - flight.t0) / FLIGHT_S));
@@ -2165,9 +2168,12 @@ const CINE_TEXT = ['Tag null in Tubetal. Dreizehn Leute sind freiwillig hergezog
   'Hanol, Ivett, Harjit und ralli. Ohne Job.', 'Arbeitslos am ersten Tag. Das nenn ich Tempo.',
   'Und hinten die Pappnasen-Gasse. Sieben Häuser, kein einziger Name. Private Abos. YouTube schweigt wie ein Grab.',
   'Kommentier, dann kriegst du ein Namensschild!',
-  'Kasse: 1.300 Taler. Abos: von 10 auf 21. Meine Laune: 1.950 von 10.000. Für meine Verhältnisse: Euphorie.',
+  'Kasse: 1.300 Taler. Abos: von 0 auf 21. Meine Laune: 1.950 von 10.000. Für meine Verhältnisse: Euphorie.',
   'Also: FOLGT! Schreibt euren Traumjob in die Kommentare. Sonst landet ihr in der Pappnasen-Gasse.',
+  'Und wer mir live beim Leiden zuschauen will: Tubetal gibt’s auch im Netz. Link in der Beschreibung.',
   'Bitte. Sonst explodiert er.'];
+// seconds into a line where the mayor stops talking calmly and blows up (lines not listed: calm, red face only)
+const CINE_RAGE = { 0: 4.75, 3: 3.9, 16: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i) => ({ ...c, text: CINE_TEXT[i] })) : [
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -2218,6 +2224,7 @@ function filmStep(t, dt) {
     if (!bubble.classList.contains('on') || !bubble.textContent.endsWith(cue.text)) say(cue.text, 1);
     sayUntil = (cue.s + cue.d + 0.15) * 1000; bubble2.classList.remove('on'); manniUntil = 0;
     M.mode = 'rant'; M.until = sayUntil; anger = 1;
+    M.calm = CINE && t - cue.s < (CINE_RAGE[CUES.indexOf(cue)] ?? Infinity);   // cinematic film: he only blows up on the marked words
   } else if (cue?.who === 'M') {
     bubble2.innerHTML = `<small>HANDWERKER MANNI</small>${cue.text}`; bubble2.classList.add('on');
     manniUntil = (cue.s + cue.d + 0.15) * 1000; sayUntil = 0; bubble.classList.remove('on');
@@ -2257,14 +2264,17 @@ function filmStep(t, dt) {
 // the shot), field of view fov. Azimuth 0 = camera on the +z side. `rel` turns az with the subject's own rotation.
 const cineUI = document.createElement('div'); cineUI.id = 'cine';
 cineUI.innerHTML = '<div id="ttl"><b>TAG 0</b><small>Tubetal · 08.12.</small></div><div id="lt"><b></b><small></small></div>' +
-  '<div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
+  '<div id="link"><small>LIVE ANSEHEN</small><b>tubetalstadt.github.io/tubetal</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
 if (CINE) document.body.append(cineUI);
 const cz$ = id => cineUI.querySelector(id);
 const citizen = n => stadt.citizens.find(c => c.name.toLowerCase() === n.toLowerCase());
 const _box = new THREE.Box3(), _c = new THREE.Vector3(), _sz = new THREE.Vector3();
 const houseObj = n => plots.find(p => p.id === citizen(n)?.plot)?.house;
 function frameObj(o) { _box.setFromObject(o); _box.getCenter(_c); _box.getSize(_sz); return { x: _c.x, y: _c.y, z: _c.z, r: Math.max(_sz.x, _sz.z, _sz.y), rot: o.rotation.y }; }
-const H_ = n => () => frameObj(houseObj(n));
+const resT = n => () => { const h = houseObj(n), r = h.userData.res; _c.copy(r.position); h.localToWorld(_c);   // the resident in front of the house
+  return { x: _c.x, y: _c.y + 0.35, z: _c.z, r: 1, rot: h.rotation.y }; };
+const planeT = () => { houseObj('PaulleKaiser').userData.plane.getWorldPosition(_c); return { x: _c.x, y: _c.y + 0.1, z: _c.z, r: 1, rot: 0 }; };
+const H_ = n => () => { const f = frameObj(houseObj(n)); f.y -= f.r * 0.28; return f; };
 const anonHouses = () => stadt.anon.map(id => plots.find(p => p.id === id)?.house).filter(Boolean);
 const gasseT = () => { const g = gasse.position; return { x: g.x, y: 1.4, z: g.z, r: 2, rot: gasse.rotation.y }; };
 const anonT = () => { const hs = anonHouses().map(frameObj), n = hs.length || 1;
@@ -2282,29 +2292,49 @@ const CINE_PLAN = [
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
   { lt: ['GamingOnline220', 'Feuerwehr · Feuerwache'], shots: [SH(0, H_('GamingOnline220'), [2.2, 1.8], [30, 5], [34, 26], 36, true), SH(3.9, KH, [1.6, 1.4], [300, 292], [-14, -12], 30)] },
-  { lt: ['PaulleKaiser', 'Pilot · Flugschule'], shots: [SH(0, H_('PaulleKaiser'), [2.2, 1.6], [120, 40], [30, 16], 38, true), SH(5.2, H_('PaulleKaiser'), [0.9, 0.75], [10, 0], [4, 8], 34, true)] },
+  { lt: ['PaulleKaiser', 'Pilot · Flugschule'], fly: 1.4, shots: [SH(0, resT('PaulleKaiser'), [2.8, 2.3], [-25, -40], [16, 12], 36, true),
+      SH(2.9, planeT, [5, 7], [250, 215], [10, 16], 40), SH(5.0, planeT, [8, 7], [140, 175], [-12, -4], 42)] },
   { lt: ['Pickpock', 'Hausbauer · Baustelle'], shots: [SH(0, H_('Pickpock-xt1xb'), [1.8, 2.4], [-60, -20], [-2, 14], 36, true)] },
   { lt: ['Lina & Jara', 'Bäckerei'], shots: [SH(0, H_('anitalehmann4878'), [3.2, 2.6], [70, 30], [24, 18], 34, true)] },
   { shots: [SH(0, H_('anitalehmann4878'), [2.0, 1.3], [5, 0], [8, 6], 32, true), SH(2.4, KH, [1.5, 1.2], [140, 150], [-16, -12], 28)] },
   { lt: ['Lokman', 'Dönerverkäufer · Dönerladen'], shots: [SH(0, H_('EsraKör-b9w'), [1.9, 1.5], [-30, 20], [6, 12], 34, true)] },
-  { lt: ['DieLandrate', 'Soldat · Bundeswehr'], shots: [SH(0, H_('DieLandrate'), [2.2, 1.8], [80, 20], [20, 6], 36, true), SH(4.3, KH, [2.2, 1.5], [250, 245], [0, -6], 30)] },
+  { lt: ['DieLandrate', 'Soldat · Bundeswehr'], shots: [SH(0, H_('DieLandrate'), [2.7, 2.3], [190, 160], [38, 30], 36, true), SH(4.3, KH, [2.2, 1.5], [250, 245], [0, -6], 30)] },
   { lt: ['King_crash', 'Youtuber · YouTuber-Haus'], shots: [SH(0, H_('King_crash-g8w'), [1.8, 2.3], [-50, 50], [10, 22], 36, true)] },
   { lt: ['Hanol · Ivett · Harjit · ralli', 'ohne Job'], shots: [SH(0, H_('Hanol381'), [2.6, 2.4], [20, 30], [16, 16], 34, true),
       SH(0.75, H_('ivetttoth4512'), [2.6, 2.4], [-20, -10], [16, 16], 34, true), SH(1.5, H_('HarjitkaurHundal-w6h'), [2.6, 2.4], [30, 40], [14, 14], 34, true),
-      SH(2.25, H_('ralli1704'), [2.6, 2.4], [-10, 0], [16, 16], 34, true), SH(3.0, townT, [1.4, 1.55], [100, 110], [55, 58], 34)] },
+      SH(2.25, H_('ralli1704'), [3.0, 2.8], [95, 110], [40, 38], 34, true), SH(3.0, townT, [1.4, 1.55], [100, 110], [55, 58], 34)] },
   { shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30)] },
   { mark: gasseMark, lt: ['Pappnasen-Gasse', '7 Häuser · private Abos'], shots: [SH(0, anonT, [1.6, 1.25], [200, 250], [26, 20], 36),
       SH(2.55, gasseT, [2.6, 2.2], [-20, 10], [2, 6], 30, true), SH(5.6, anonT, [1.1, 1.3], [300, 330], [9, 14], 38)] },
   { shots: [SH(0, MH, [2.2, 1.9], [120, 110], [-4, 0], 32)] },
   { mark: plazaMark, shots: [SH(0, townT, [2.1, 1.8], [20, 70], [48, 34], 32)] },
-  { shots: [SH(0, KH, [3.0, 1.15], [180, 185], [-18, -14], 30), SH(4.3, KH, [1.2, 1.0], [150, 140], [-22, -24], 26)] },
+  { shots: [SH(0, KH, [2.3, 1.3], [30, 40], [-6, -4], 30), SH(4.3, KH, [1.2, 1.0], [40, 50], [-18, -20], 26)] },
+  { link: true, shots: [SH(0, townT, [1.9, 1.55], [250, 300], [42, 32], 34)] },
   { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.7, duoT, [4, 7], [190, 200], [10, 24], 34)] },
 ];
-const STATS = [[0, 'Kasse', '1.300 Taler'], [2.75, 'Abos', '10 → 21'], [5.85, 'Laune Kotzbrocken', '1.950 / 10.000 😠']];
+const STATS = [[0, 'Kasse', '1.300 Taler'], [2.8, 'Abos', '0 → 21'], [6.0, 'Laune Kotzbrocken', '1.950 / 10.000 😠']];
 let cineShot = null, cineCue = -1;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const ease = k => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k;
+const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _dir = new THREE.Vector3();
+function blocked(g, azDeg, elDeg, dist) {   // anything (except the two actors) between the face and the lens?
+  const a = THREE.MathUtils.degToRad(azDeg), e = THREE.MathUtils.degToRad(elDeg);
+  _o.set(g.x, g.y, g.z); _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  _ray.set(_o, _dir); _ray.far = dist + 0.2;
+  return _ray.intersectObjects(scene.children, true).some(h => h.object.visible && !h.object.isSprite && h.distance > 0.35 &&
+    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id));
+}
+function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of the move a free view
+  const d0 = Array.isArray(sh.d) ? Math.max(...sh.d) : sh.d;
+  for (const da of [0, 25, -25, 50, -50, 75, -75, 100, -100, 135, -135, 180])
+    if (!blocked(g, sh.az[0] + da, sh.el[0], d0) && !blocked(g, sh.az[1] + da, sh.el[1], d0)) return da;
+  return 0;
+}
 function cineStep(t, dt) {
+  // the jet: takes off on its cue; a render worker that starts mid-flight joins it in the air (fixed start time)
+  const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = CUES[fi].s + CINE_PLAN[fi].fly;
+  if (!flight && t >= f0 && t < f0 + FLIGHT_S) { nextFlight = f0; flightStep(t, 0); }
+  if (flight) flightStep(t, dt); else nextFlight = Infinity;
   const now = performance.now();
   // the mayor stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = now + 1e9; }
@@ -2320,12 +2350,13 @@ function cineStep(t, dt) {
   const next = plan.shots[si + 1], o1 = next ? next.o : (CUES[ci + 1] ? CUES[ci + 1].s - cue.s : FILM_END - cue.s);
   const k = ease(Math.min(1, Math.max(0, (rt - sh.o) / Math.max(0.1, o1 - sh.o))));
   const g = sh.tgt(), dist = (Array.isArray(sh.d) ? lerp(sh.d[0], sh.d[1], k) : sh.d) * (sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT ? 1 : g.r);
-  const az = THREE.MathUtils.degToRad(lerp(sh.az[0], sh.az[1], k)) + (sh.rel ? g.rot : 0), el = THREE.MathUtils.degToRad(lerp(sh.el[0], sh.el[1], k));
+  if (sh._da === undefined) sh._da = (sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT) ? clearAz(sh, g) : 0;
+  const az = THREE.MathUtils.degToRad(lerp(sh.az[0], sh.az[1], k) + sh._da) + (sh.rel ? g.rot : 0), el = THREE.MathUtils.degToRad(lerp(sh.el[0], sh.el[1], k));
   const bob = Math.sin(t * 0.9) * 0.015 * dist;   // a breath of handheld
   camPos.set(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist + bob), g.z + Math.cos(az) * Math.cos(el) * dist);
   camLook.set(g.x, g.y, g.z);
   const cut = sh !== cineShot; cineShot = sh;
-  const f = cut ? 1 : 1 - Math.exp(-dt * 7);
+  const f = cut || sh.tgt === planeT ? 1 : 1 - Math.exp(-dt * 7);   // the jet is fast: lock onto it
   camera.position.lerp(camPos, f); camAt.x = lerp(camAt.x, camLook.x, f); camAt.y = lerp(camAt.y, camLook.y, f); camAt.z = lerp(camAt.z, camLook.z, f);
   if (cut) { camera.position.copy(camPos); camAt.x = camLook.x; camAt.y = camLook.y; camAt.z = camLook.z; }
   camera.fov = sh.fov; camera.updateProjectionMatrix(); camera.lookAt(camAt.x, camAt.y, camAt.z);
@@ -2341,6 +2372,7 @@ function cineStep(t, dt) {
   const st = ci === 15 ? STATS.filter(x => rt >= x[0]) : [];
   cz$('#stat').replaceChildren(...st.map(([, a, b]) => { const d = document.createElement('div'); const s1 = document.createElement('small'), s2 = document.createElement('b');
     s1.textContent = a; s2.textContent = b; d.append(s1, s2); return d; }));
+  cz$('#link').style.opacity = plan.link ? Math.min(1, Math.max(0, (rt - 0.2) / 0.4)) : 0;
   document.getElementById('endcard').style.opacity = Math.max(0, Math.min(1, (t - (FILM_END - 3.2)) / 0.5));
 }
 
@@ -2359,8 +2391,7 @@ if (LIVE) {
     if (!stand) { upd.textContent = 'Folg dem Kanal und zieh ein!'; return; }
     const s = `Stand: ${new Date(stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
     const rest = naechste ? Math.round((Date.parse(naechste) - Date.now()) / 1000) : null;
-    upd.textContent = rest == null ? s : rest > 2 * 3600 ? `${s} · Nachtruhe 🌙 Nächstes Update um ${new Date(naechste).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
-      : rest > 0 ? `${s} · Nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : `${s} · Update kommt gleich …`;
+    upd.textContent = rest == null ? s : rest > 0 ? `${s} · Nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : `${s} · Update kommt gleich …`;
   };
   window.__setStand = st => { stand = st.stand ?? stand; naechste = st.naechste ?? naechste; tick(); };
   tick(); setInterval(tick, 1000);
@@ -2524,7 +2555,7 @@ if (FILM) {
     anger = snap.anger; sayUntil = 0; manniUntil = 0; last = 0; pops.length = 0;
     camera.zoom = snap.zoom; camAt.x = camAt.z = N / 2; camAt.y = 0.3; shotIdx = -1;
     if (demoHouse) scene.remove(demoHouse); demoHouse = null; demoJob = '';
-    marks.forEach(m => scene.remove(m)); marks = []; cineShot = null; cineCue = -1;
+    marks.forEach(m => scene.remove(m)); marks = []; cineShot = null; cineCue = -1; if (flight) flightStep(1e9, 0); nextFlight = CINE ? Infinity : nextFlight;
     bubble.classList.remove('on'); bubble2.classList.remove('on');
   }
   window.renderOut = t => {
