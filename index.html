@@ -2194,13 +2194,13 @@ if (LIVE) {
     const b = document.createElement('button'); b.textContent = label; b.disabled = !ready; if (id === CITY.id) b.className = 'on'; tabs.append(b);
   }
   const upd = document.createElement('small');
-  // last update and a countdown to the next one (the sync runs every 30 minutes and writes `naechste`)
+  // last update and a countdown to the next one (the sync runs hourly and writes `naechste`)
   let stand = saved?.stand, naechste = saved?.naechste;
   const tick = () => {
     if (!stand) { upd.textContent = 'Folg dem Kanal und zieh ein!'; return; }
     const s = `Stand: ${new Date(stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
     const rest = naechste ? Math.round((Date.parse(naechste) - Date.now()) / 1000) : null;
-    upd.textContent = rest == null ? s : rest > 3600 ? `${s} · Nachtruhe 🌙 Nächstes Update um ${new Date(naechste).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
+    upd.textContent = rest == null ? s : rest > 2 * 3600 ? `${s} · Nachtruhe 🌙 Nächstes Update um ${new Date(naechste).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
       : rest > 0 ? `${s} · Nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : `${s} · Update kommt gleich …`;
   };
   window.__setStand = st => { stand = st.stand ?? stand; naechste = st.naechste ?? naechste; tick(); };
