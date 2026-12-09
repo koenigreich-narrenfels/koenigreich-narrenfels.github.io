@@ -18,7 +18,7 @@ if (!existsSync(join(Q, '.git'))) throw new Error('live/quelle is missing (git -
 // code that the cloud needs; everything private travels only inside cloud/state.enc
 const CODE = ['index.html', 'server.py', 'package.json', 'connectors/sync.mjs', 'connectors/ids.mjs', 'connectors/abstimmung.mjs',
   'connectors/sperre.mjs', 'connectors/youtube-auth.mjs', 'connectors/secrets.example.json', 'connectors/README.md', 'connectors/SPEC.md',
-  'connectors/adapters', 'live/build.mjs', 'live/deploy.mjs', 'live/cloud-state.mjs', 'live/cloud.mjs', 'live/wishes.mjs', 'vendor'];
+  'connectors/adapters', 'live/build.mjs', 'live/deploy.mjs', 'live/cloud-state.mjs', 'live/cloud.mjs', 'vendor'];
 const lastStateCommit = () => git('log', '-1', '--format=%H', 'origin/quelle', '--', 'cloud/state.enc');
 
 const cmd = process.argv[2], init = cmd === 'init';
