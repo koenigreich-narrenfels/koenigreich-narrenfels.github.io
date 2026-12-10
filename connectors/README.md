@@ -145,3 +145,10 @@ Only comments that clearly propose an event (party, disaster, invasion, "es soll
 - Repo secrets: `FS_YOUTUBE_APIKEY`, `FS_YOUTUBE_CLIENTID`, `FS_YOUTUBE_CLIENTSECRET`, `FS_YOUTUBE_REFRESHTOKEN`, `TUBETAL_STATE_KEY`.
 - The cloud is the master of the town state. On this PC: `node live/cloud.mjs pull` before working on the town (decisions in state/entscheidungen-youtube.json, code changes), then `node live/cloud.mjs push` (code + state; refuses if the cloud changed the state since the pull).
 - `live/quelle` = git worktree of `live/pages` on branch `quelle`.
+
+## Instagram -> Instad (since 2026-12-10, this PC only)
+- No Meta app (owner decision). `instagram-auto.mjs` opens Instagram headless in a private Edge profile (`%USERPROFILE%\.followerstadt\instagram-profil`), runs `instagram-lesen.js` on the notification panel (filters "Neue Follower" and "Kommentare"), writes `inbox/instagram-lesung.json`, then runs `sync.mjs --only instagram` (Instad: `instad.html` -> `data/stadt-instagram.json`; YouTube, vote and site build are skipped).
+- Windows task "Instad Instagram Update" runs `instagram-auto.cmd` every hour. Log: `state/instagram-auto.log`.
+- Logged out (log shows "not logged in"): `node connectors/instagram-auto.mjs --login`, then log in in the Edge window.
+- Move-in day: `state/instagram-tage.json` = [{ tag, ab }] (add one entry per new day reel); result `state/einzuege-instagram.md`.
+- Risk accepted by the owner: automated reading breaks Instagram's terms and can restrict the account.

@@ -12,6 +12,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import * as youtube from './adapters/youtube.mjs';
 import * as instagram from './adapters/instagram.mjs';
+import * as instagramBrowser from './adapters/instagram-browser.mjs';
 import * as tiktok from './adapters/tiktok.mjs';
 import * as inbox from './adapters/inbox.mjs';
 import { assignIds } from './ids.mjs';
@@ -21,8 +22,12 @@ import { applyBlocklist } from './sperre.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..');
 const STATE_DIR = join(HERE, 'state'), LOG = join(STATE_DIR, 'sync.log');
 const ADAPTERS = { youtube, instagram, tiktok };
-const CITIES_BUILT = ['youtube'];   // Instagram and TikTok towns do not exist yet: their data waits in state/pending-<p>.json
+const CITIES_BUILT = ['youtube', 'instagram'];   // the TikTok town does not exist yet: its data waits in state/pending-tiktok.json
+// town page + its save file per city (Instad = Instagram, since 2026-12-10)
+const TOWNS = { youtube: ['index.html', 'stadt.json'], instagram: ['instad.html', 'stadt-instagram.json'] };
 const DRY = process.argv.includes('--dry-run');
+// --only <platform>: this PC runs Instagram alone (browser reader); YouTube stays with the cloud update
+const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 const PORT = Number(process.env.FOLLOWERSTADT_SYNC_PORT || 8793);
 
 const readJson = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
@@ -44,7 +49,9 @@ function loadSecrets() {
 
 async function collectAll(config, secrets) {
   const out = {};
-  for (const [p, a] of Object.entries(ADAPTERS)) {
+  for (const [p, a0] of Object.entries(ADAPTERS)) {
+    if (ONLY && p !== ONLY) continue;
+    const a = p === 'instagram' && ONLY === 'instagram' ? instagramBrowser : a0;   // the browser reader runs only on this PC, never in the cloud
     const api = await a.collect({ config, secrets });
     const box = await inbox.collect({ platform: p });
     log(`[${p}] api: ${api.ok ? 'ok' : api.error}` + (api.followerCount != null ? `, ${api.followerCount} followers` : '') +
@@ -106,6 +113,22 @@ function reportBlocked(p, blocked) {
   writeFileSync(join(STATE_DIR, `gesperrt-${p}.md`), md.join('\n') + '\n');
 }
 
+// Move-in day per resident (Instagram): Tag N = the episode reel online when they followed or commented.
+// Episodes: state/<p>-tage.json = [{ tag, ab: ISO post time }] (add one per new day reel). First sighting wins.
+function recordDays(p, data, batch) {
+  const tage = readJson(join(STATE_DIR, `${p}-tage.json`), []);
+  if (!tage.length) return;
+  const f = join(STATE_DIR, `${p}-einzuege.json`), ein = readJson(f, {});
+  const tagOf = (at) => tage.filter(t => !at || t.ab <= at).at(-1)?.tag ?? tage[0].tag;
+  const seen = [...data.followers.map(x => [x.handle, x.at, 'folgt']), ...batch.map(c => [c.name, c.at, 'kommentiert'])];
+  for (const [name, at, wie] of seen) if (name && !ein[name]) ein[name] = { seit: at ?? new Date().toISOString(), tag: tagOf(at), wie };
+  writeJson(f, ein);
+  const byTag = {};
+  for (const [n, e] of Object.entries(ein)) (byTag[e.tag] ??= []).push(`- ${n} (${e.wie}, ${e.seit.slice(0, 16).replace('T', ' ')} UTC)`);
+  const md = [`# Einzüge ${p}`, '', ...Object.keys(byTag).sort((a, b) => a - b).flatMap(t => [`## Tag ${t} (${byTag[t].length})`, ...byTag[t].sort(), ''])];
+  writeFileSync(join(STATE_DIR, `einzuege-${p}.md`), md.join(String.fromCharCode(10)));
+}
+
 async function waitFor(fn, ms, what) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { try { if (await fn()) return; } catch {} await new Promise(r => setTimeout(r, 250)); }
@@ -113,8 +136,9 @@ async function waitFor(fn, ms, what) {
 }
 
 // Runs the town page headless against its own server (on PORT), applies names and comments, waits for the save.
-async function applyToTown(names, kommentare, abonnenten = null, freigaben = []) {
-  const stateFile = join(ROOT, 'data', 'stadt.json');
+async function applyToTown(city, names, kommentare, abonnenten = null, freigaben = []) {
+  const [townPage, saveFile] = TOWNS[city];
+  const stateFile = join(ROOT, 'data', saveFile);
   const before = existsSync(stateFile) ? statSync(stateFile).mtimeMs : 0;
   const require = createRequire(import.meta.url);
   // this PC: vendored copy + system Edge (the Windows task cannot see %APPDATA% installs made inside the Claude app, MSIX-virtualized);
@@ -129,7 +153,7 @@ async function applyToTown(names, kommentare, abonnenten = null, freigaben = [])
     await waitFor(async () => (await fetch(`http://127.0.0.1:${PORT}/index.html`)).ok, 15000, 'server');
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
     page.on('dialog', d => d.dismiss());   // a confirm() means "no"
-    await page.goto(`http://127.0.0.1:${PORT}/index.html?echt`);   // ?echt: the real town; a plain visit is the test sandbox
+    await page.goto(`http://127.0.0.1:${PORT}/${townPage}?echt`);   // ?echt: the real town; a plain visit is the test sandbox
     await page.waitForFunction('window.townApi', null, { timeout: 30000 });
     const r = { einzug: null, kommentare: '' };
     if (names.length) r.einzug = await page.evaluate(n => window.townApi.einziehen(n), names);
@@ -142,7 +166,7 @@ async function applyToTown(names, kommentare, abonnenten = null, freigaben = [])
     await waitFor(() => existsSync(stateFile) && statSync(stateFile).mtimeMs > before &&
       (readJson(stateFile, {}).names?.length ?? -1) === r.stand.einwohner && (readJson(stateFile, {}).anonym ?? 0) === r.stand.anonym &&
       (readJson(stateFile, {}).jobs ?? []).map(([n, b]) => `${n}=${b}`).join('|') === r.stand.jobs,   // the load-time save has the same counts, so jobs must match too
-      10000, 'save to data/stadt.json');
+      10000, `save to data/${saveFile}`);
     return r;
   } finally { server?.kill(); await browser.close().catch(() => {}); }
 }
@@ -167,18 +191,18 @@ async function main() {
       }
       continue;
     }
-    // owner decisions: state/entscheidungen-<p>.json = [{ id, beruf, alias? } | { id, ablehnen: true } | { name, beruf, alias? }]
+    // owner decisions: state/entscheidungen-<p>.json = [{ id, beruf, alias? } | { id, ablehnen: true } | { name, beruf?, alias? }]
     const pruefFile = join(STATE_DIR, `pruefen-${p}.json`), pruef = readJson(pruefFile, {});
     const entFile = join(STATE_DIR, `entscheidungen-${p}.json`), ent = readJson(entFile, []);
     const freigaben = ent.filter(e => pruef[e.id] && e.beruf).map(e => ({ name: pruef[e.id].name, beruf: e.beruf, alias: e.alias }))
-      .concat(ent.filter(e => !e.id && e.name && e.beruf).map(e => ({ name: e.name, beruf: e.beruf, alias: e.alias })));   // owner sets a job for a resident by name
+      .concat(ent.filter(e => !e.id && e.name && (e.beruf || e.alias)).map(e => ({ name: e.name, beruf: e.beruf ?? null, alias: e.alias })));   // owner sets a job and/or alias for a resident by name
     const countFile = join(STATE_DIR, `${p}-abonnenten.json`), lastCount = readJson(countFile, null);
     const countChanged = data.followerCount != null && data.followerCount !== lastCount;
     if (!prep.names.length && !prep.kommentare.length && !freigaben.length && !countChanged && !ent.length) { log(`[${p}] nothing new`); continue; }
     log(`[${p}] to apply: ${prep.names.length} names, ${prep.kommentare.length} comments, ${freigaben.length} approvals, subscribers ${data.followerCount}`);
     if (DRY) { prep.kommentare.forEach(k => log(`  ${k}`)); continue; }
     assignIds(p, prep.names);
-    const r = await applyToTown(prep.names, prep.kommentare, data.followerCount ?? null, freigaben);
+    const r = await applyToTown(config.city?.[p] ?? p, prep.names, prep.kommentare, data.followerCount ?? null, freigaben);
     log(`[${p}] town: ${JSON.stringify(r.einzug)} ${r.kommentare.replace(/\n/g, ' | ')} ${r.freigaben.join(' | ')} -> ${JSON.stringify(r.stand)}`);
     // comments the town could not judge wait for the owner (result lines follow the input lines in order)
     const res = r.kommentare.split('\n');
@@ -192,10 +216,11 @@ async function main() {
     for (const c of prep.fresh) prep.seen.add(c.id);
     writeJson(prep.seenFile, [...prep.seen]); writeJson(join(STATE_DIR, `${p}-channels.json`), prep.channels);
     inbox.archiveInbox(p);
+    recordDays(p, data, prep.batch);
     changed = true;
   }
-  if (all.youtube && feedAndVote(all.youtube, config)) { log('[youtube] comment feed or vote changed'); changed = true; }
-  if (!DRY) {
+  if (!ONLY && all.youtube && feedAndVote(all.youtube, config)) { log('[youtube] comment feed or vote changed'); changed = true; }
+  if (!DRY && !ONLY) {
     execFileSync(process.execPath, [join(ROOT, 'live', 'build.mjs')], { stdio: 'inherit' });
     writeJson(join(STATE_DIR, 'last-sync.json'), { at: new Date().toISOString(), changed });
   }
