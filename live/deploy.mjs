@@ -6,7 +6,8 @@ import { fileURLToPath } from 'url';
 
 const site = fileURLToPath(new URL('site/', import.meta.url));
 const pages = fileURLToPath(new URL('pages/', import.meta.url));
-const KEEP = new Set(['.git', '.gitignore', '.nojekyll', '.github']);   // .github: the update workflow lives on the Pages branch
+const KEEP = new Set(['.git', '.gitignore', '.nojekyll', '.github', 'instad']);   // .github: the update workflow lives on the Pages branch;
+// instad: built only on this PC (node live/build.mjs --city instagram), so the cloud run must not delete it
 const git = (...a) => execFileSync('git', ['-C', pages, ...a], { encoding: 'utf8' }).trim();
 
 if (!existsSync(pages + '.git')) throw new Error('live/pages is not a git checkout');

@@ -159,7 +159,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <div id="hud"><p id="realm">Königreich Narrenfels</p><h1><i class="yt"></i>Tubetal</h1><p id="stats"></p><p id="money"></p></div>
 <div id="bubble"></div>
 <div id="bubble2"></div>
-<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small><small class="url">tubetalstadt.github.io/tubetal</small></div>
+<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small><small class="url">koenigreich-narrenfels.github.io/tubetal</small></div>
 <div id="list" hidden>
   <b>Follower-Liste abgleichen</b>
   <small>Komplette aktuelle Follower-Liste einfügen (ein Name pro Zeile). Neue ziehen ein, fehlende ziehen aus.</small>
@@ -2263,7 +2263,7 @@ function filmStep(t, dt) {
 // the shot), field of view fov. Azimuth 0 = camera on the +z side. `rel` turns az with the subject's own rotation.
 const cineUI = document.createElement('div'); cineUI.id = 'cine';
 cineUI.innerHTML = '<div id="ttl"><b>TAG 0</b><small>Tubetal · 08.12.</small></div><div id="lt"><b></b><small></small></div>' +
-  '<div id="link"><small>LIVE ANSEHEN</small><b>tubetalstadt.github.io/tubetal</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
+  '<div id="link"><small>LIVE ANSEHEN</small><b>koenigreich-narrenfels.github.io/tubetal</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
 if (CINE) document.body.append(cineUI);
 const cz$ = id => cineUI.querySelector(id);
 const citizen = n => stadt.citizens.find(c => c.name.toLowerCase() === n.toLowerCase());
@@ -2378,10 +2378,11 @@ function cineStep(t, dt) {
 // ---- Public live view: directory, click a house, find yourself ----
 if (LIVE) {
   const brand = document.createElement('div'); brand.id = 'brand';
-  const bt = document.createElement('b'); bt.textContent = 'Followerstadt Live'; brand.append(bt);
+  const bt = document.createElement('a'); bt.href = '../'; bt.textContent = '🏰 Königreich Narrenfels'; bt.style.cssText = 'color:inherit;text-decoration:none;font-weight:700'; brand.append(bt);   // realm start page
   const tabs = document.createElement('div'); tabs.className = 'tabs';
-  for (const [id, label, ready] of [['youtube', 'YouTube · Tubetal', true], ['instagram', 'Instagram · bald', false], ['tiktok', 'TikTok · bald', false]]) {
+  for (const [id, label, ready] of [['youtube', 'YouTube · Tubetal', true], ['instagram', 'Instagram · Instad', true], ['tiktok', 'TikTok · bald', false]]) {
     const b = document.createElement('button'); b.textContent = label; b.disabled = !ready; if (id === CITY.id) b.className = 'on'; tabs.append(b);
+    const ziel = { youtube: '../tubetal/', instagram: '../instad/' }[id]; if (ready && id !== CITY.id) b.onclick = () => { location.href = ziel; };   // switch town
   }
   const upd = document.createElement('small');
   // last update and a countdown to the next one (the sync runs hourly and writes `naechste`)

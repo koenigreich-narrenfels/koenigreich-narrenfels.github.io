@@ -1,21 +1,33 @@
 // Builds the public live site into live/site/: the town page in read-only mode plus a public state snapshot.
 // The town page (../index.html) stays the single source. Run: node live/build.mjs [--sample]
 //   --sample  fills the snapshot with 24 made-up residents, only to look at the site; never published.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, copyFileSync, cpSync } from 'fs';
-const root = new URL('../', import.meta.url), site = new URL('site/', import.meta.url);
+//   --city instagram  builds Instad (instad.html, data/stadt-instagram.json) into site/instad/ instead (this PC only:
+//                     the cloud has no Instad state; deploy.mjs keeps the published instad/ folder untouched).
+// Site layout (Königreich Narrenfels, since 2026-12-10): site/index.html = realm start page (koenigreich.html),
+// site/tubetal/ = Tubetal (YouTube), site/instad/ = Instad (Instagram).
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, copyFileSync, cpSync, rmSync } from 'fs';
+const CITY = process.argv.includes('--city') ? process.argv[process.argv.indexOf('--city') + 1] : 'youtube';
+const TOWN = { youtube: { page: 'index.html', data: 'data/stadt.json', dir: 'tubetal' },
+  instagram: { page: 'instad.html', data: 'data/stadt-instagram.json', dir: 'instad' } }[CITY];
+if (!TOWN) throw new Error(`unknown city ${CITY}`);
+const root = new URL('../', import.meta.url), siteRoot = new URL('site/', import.meta.url), site = new URL(`site/${TOWN.dir}/`, import.meta.url);
+mkdirSync(siteRoot, { recursive: true });
+// files of the old single-town layout at the site root would be published next to the start page: remove them
+for (const f of readdirSync(siteRoot)) if (!['tubetal', 'instad'].includes(f)) rmSync(new URL(f, siteRoot), { recursive: true, force: true });
+copyFileSync(new URL('koenigreich.html', root), new URL('index.html', siteRoot));
 mkdirSync(site, { recursive: true });
 
-const page = readFileSync(new URL('index.html', root), 'utf8');
-if (!page.includes('<head>')) throw new Error('index.html has no <head>');
+const page = readFileSync(new URL(TOWN.page, root), 'utf8');
+if (!page.includes('<head>')) throw new Error(`${TOWN.page} has no <head>`);
 writeFileSync(new URL('index.html', site), page.replace('<head>', '<head>\n<script>window.LIVE = true;</script>'));
 // Dashboard: live view of the town data (fetches state.json and the Actions runs from this repo)
-copyFileSync(new URL('Dashboard.html', root), new URL('Dashboard.html', site));
+if (CITY === 'youtube') copyFileSync(new URL('Dashboard.html', root), new URL('Dashboard.html', site));
 
 // Public snapshot: only what the site shows. Comments are public YouTube comments, shown unmoderated: name, text, likes, date.
 // Town comments (stadt.kommentare, job requests) stay private.
 export function publicState(stadt, ids = {}, stand = new Date().toISOString(), { kommentare = [], abstimmung = null } = {}) {
   return {
-    stand, stadt: 'youtube', tag: stadt.tag ?? 0, kasse: stadt.kasse ?? 0, glueck: stadt.glueck ?? 0,
+    stand, stadt: CITY, tag: stadt.tag ?? 0, kasse: stadt.kasse ?? 0, glueck: stadt.glueck ?? 0,
     names: stadt.names ?? [], jobs: stadt.jobs ?? [], anonym: stadt.anonym ?? 0, alias: stadt.alias ?? [],
     register: (stadt.register ?? []).map(({ name, seit, bis }) => ({ name, seit, bis })),
     ids,
@@ -51,23 +63,23 @@ if (sample) {
       },
     });
 } else {
-  const stadtFile = new URL('data/stadt.json', root), idsFile = new URL('connectors/state/ids.json', root);
+  const stadtFile = new URL(TOWN.data, root), idsFile = new URL('connectors/state/ids.json', root);
   const stadt = JSON.parse(readFileSync(stadtFile, 'utf8'));
   const idsAll = existsSync(idsFile) ? JSON.parse(readFileSync(idsFile, 'utf8')) : {};
   const st = f => { const u = new URL(`connectors/state/${f}`, root); return existsSync(u) ? JSON.parse(readFileSync(u, 'utf8')) : undefined; };
-  state = publicState(stadt, idsAll.youtube ?? {}, undefined, { kommentare: st('kommentare-youtube.json'), abstimmung: st('abstimmung-youtube.json') });
+  state = publicState(stadt, idsAll[CITY] ?? {}, undefined, { kommentare: st(`kommentare-${CITY}.json`), abstimmung: st(`abstimmung-${CITY}.json`) });
 }
 // when the next scheduled sync is due; the page counts down to it
 // The GitHub Actions workflow runs every 10 minutes at hh:05, hh:15 … hh:55, day and night (GitHub may start it late or skip one).
 const SLOT = 10 * 60e3, OFF = 5 * 60e3, t = Date.parse(state.stand ?? new Date().toISOString());
 let next = Math.ceil((t - OFF) / SLOT) * SLOT + OFF;
 if (next - t < 3 * 60e3) next += SLOT;   // a run a few minutes late still points at the next slot
-state.naechste = new Date(next).toISOString();
+state.naechste = CITY === 'youtube' ? new Date(next).toISOString() : null;   // Instad is updated by hand with each day reel
 // Daily log (Berlin days): one snapshot per day, updated by every run, kept privately in connectors/state/tageslog.json;
 // the site gets it with the day's events derived from public data (who moved in/out, new jobs, comment count).
 if (!sample) {
   const day = d => d && new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
-  const logFile = new URL('connectors/state/tageslog.json', root);
+  const logFile = new URL(`connectors/state/tageslog${CITY === 'youtube' ? '' : '-' + CITY}.json`, root);
   const log = existsSync(logFile) ? JSON.parse(readFileSync(logFile, 'utf8')) : {};
   const today = day(state.stand ?? Date.now());
   log[today] = { einwohner: state.names.length, anonym: state.anonym, kasse: state.kasse, glueck: state.glueck, tag: state.tag,
@@ -89,4 +101,4 @@ cpSync(new URL('vendor/', root), new URL('vendor/', site), { recursive: true });
 // background music (normalized mp3, 128k)
 mkdirSync(new URL('sfx/musik/', site), { recursive: true });
 for (const f of readdirSync(new URL('sfx/musik/', root))) if (f.endsWith('.mp3')) copyFileSync(new URL(`sfx/musik/${f}`, root), new URL(`sfx/musik/${f}`, site));
-console.log(`live/site built: ${state.names.length} residents${sample ? ' (SAMPLE, do not publish)' : ''}`);
+console.log(`live/site/${TOWN.dir} built: ${state.names.length} residents${sample ? ' (SAMPLE, do not publish)' : ''}`);

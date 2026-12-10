@@ -92,7 +92,7 @@ Only comments that clearly propose an event (party, disaster, invasion, "es soll
 
 ### Public website (GitHub Pages)
 
-- Public URL: https://tubetalstadt.github.io/tubetal/ (account `tubetalstadt`, repo `tubetal`, branch `main`, root).
+- Public URL (since 2026-12-10, realm site): https://koenigreich-narrenfels.github.io/ = start page (koenigreich.html), /tubetal/ = Tubetal, /instad/ = Instad (account `koenigreich-narrenfels`, repo `koenigreich-narrenfels.github.io`, branch `main`, root). The old URL tubetalstadt.github.io/tubetal/ is gone.
 - Automatic: Windows Task Scheduler task "Tubetal Update" runs `live/update.cmd` hourly at hh:30: `connectors/sync.mjs` (YouTube data, rebuild) then `live/deploy.mjs` (mirror `live/site` into `live/pages`, commit, push). Log: `live/update.log`. Needs the PC on and the cached GitHub login (Git Credential Manager).
 - The page reads `state.json` every 60 s (cache-busted) and applies newcomers, jobs, comments and the vote without a reload; it shows a countdown to `naechste` (stand + `SYNC_MINUTES`, default 30).
 - three.js is vendored in `vendor/three` from the npm package three@0.160.0 (sha512 DLU8lc0z…uDhng==); no CDN at runtime.
@@ -140,7 +140,7 @@ Only comments that clearly propose an event (party, disaster, invasion, "es soll
 
 ## Cloud update (GitHub Actions, since 2026-12-09)
 
-- Workflow `.github/workflows/update.yml` on branch `main` of tubetalstadt/tubetal runs every 10 minutes at hh:05, hh:15 … hh:55, day and night (no night pause; since 10.12., was hourly at hh:30, which GitHub ran only every ~2 h). The live page and Dashboard.html reload state.json every minute.
+- Workflow `.github/workflows/update.yml` on branch `main` of koenigreich-narrenfels/koenigreich-narrenfels.github.io runs every 10 minutes at hh:05, hh:15 … hh:55, day and night (no night pause; since 10.12., was hourly at hh:30, which GitHub ran only every ~2 h). The live page and Dashboard.html reload state.json every minute.
 - Branch `quelle` holds the code and `cloud/state.enc`: the private town state (data/stadt.json, connectors/state, config, blocklist, inbox), AES-256-GCM encrypted. Key: repo secret `TUBETAL_STATE_KEY`, locally `connectors/state-key.txt` (never published).
 - Repo secrets: `FS_YOUTUBE_APIKEY`, `FS_YOUTUBE_CLIENTID`, `FS_YOUTUBE_CLIENTSECRET`, `FS_YOUTUBE_REFRESHTOKEN`, `TUBETAL_STATE_KEY`.
 - The cloud is the master of the town state. On this PC: `node live/cloud.mjs pull` before working on the town (decisions in state/entscheidungen-youtube.json, code changes), then `node live/cloud.mjs push` (code + state; refuses if the cloud changed the state since the pull).
