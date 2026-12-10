@@ -418,7 +418,7 @@ const roofMatCache = new Map();
 const roofMat = c => { if (!roofMatCache.has(c)) roofMatCache.set(c, new THREE.MeshStandardMaterial({ color: c, map: roofTex, roughness: 0.85, flatShading: true })); return roofMatCache.get(c); };
 const stripes = (a, b) => canvasTex(64, (x, S) => { for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? b : a; x.fillRect(i * S / 4, 0, S / 4, S); } });
 const awningMats = ['#a8322d', '#3b5d8a', '#5a7a3a', '#c9962e', '#7a4a6a'].map(c => new THREE.MeshStandardMaterial({ map: stripes(c, '#efe4cc'), roughness: 0.9 }));   // woven wool, earthy dyes
-const anim = { sway: [], clouds: [], smoke: [], spray: [] };   // subtle idle animations, driven in frame()
+const anim = { sway: [], clouds: [], smoke: [], spray: [], chop: [] };   // subtle idle animations, driven in frame()
 
 // Performance: every box is its own draw call, and the scene is drawn three times (picture, shadow, AO).
 // mergeStatic bakes the static leaf meshes under `root` into one mesh per material + shadow flags.
@@ -900,9 +900,30 @@ const hashName = s => { let h = 2166136261; for (const ch of s.toLowerCase()) h 
 const SHUTTER = [0x3f7f5a, 0x4a6fa5, 0xb3463a, 0x6b4f7a, 0x8a5a36];
 // one draw call per material per house; the resident, label, pilot's plane and swaying/smoking parts stay separate
 function mergeHouse(grp) {
-  const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o)]), u = grp.userData;
+  const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o), ...anim.chop.map(s => s.root)]), u = grp.userData;
   if (u.res) mergeStatic(u.res);   // the figure on its own, so rebuildPlot can still swap it
   return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || o === u.truck || moving.has(o));
+}
+// Carved dragon head on a gable end: a neck rising from the ridge, leaning outward (+z * out), open jaw, glowing eyes,
+// horns and a red mane. Every longhouse and hall gets one on each gable (the promise in the town intro).
+const DRAGON_WOOD = 0x5a3c24;
+function dragonHead(parent, x, y, z, out = 1, s = 1, wood = DRAGON_WOOD, eyeC = 0xffb030) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = out > 0 ? 0 : Math.PI; g.scale.setScalar(s); parent.add(g);
+  const P = (geo, c, px, py, pz, sx, sy, sz, rx = 0) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); m.rotation.x = rx; g.add(m); return m; };
+  P(box, wood, 0, 0.13, 0.03, 0.075, 0.3, 0.075, 0.3);                    // lower neck
+  P(box, wood, 0, 0.3, 0.12, 0.068, 0.18, 0.068, 0.85);                   // upper neck, curving out
+  P(rbox, wood, 0, 0.38, 0.23, 0.1, 0.1, 0.16);                           // skull
+  P(box, wood, 0, 0.375, 0.34, 0.075, 0.055, 0.13);                       // snout
+  P(box, 0xb3262a, 0, 0.405, 0.4, 0.08, 0.03, 0.03);                      // red nose ridge
+  P(box, wood, 0, 0.315, 0.31, 0.065, 0.026, 0.14, 0.38);                 // open lower jaw
+  P(box, 0xb3262a, 0, 0.335, 0.35, 0.02, 0.012, 0.09, 0.22);              // tongue
+  for (const k of [-1, 1]) {
+    P(new THREE.SphereGeometry(0.02, 6, 5), glow(eyeC), k * 0.05, 0.405, 0.27, 1, 1, 1);
+    P(new THREE.ConeGeometry(0.02, 0.12, 5), 0xf2ede0, k * 0.035, 0.45, 0.18, 1, 1, 1, -0.75);   // horns sweep back
+    P(new THREE.ConeGeometry(0.01, 0.035, 4), 0xf2ede0, k * 0.025, 0.34, 0.38, 1, 1, 1, Math.PI); // fangs
+  }
+  for (let i = 0; i < 3; i++) P(new THREE.ConeGeometry(0.022, 0.07, 4), 0xb3262a, 0, 0.12 + i * 0.09, -0.02 + i * 0.05, 1, 1, 1, -0.55);   // mane fins
+  return g;
 }
 // Viking longhouse: same name -> same house. Dark plank walls on a stone plinth, a steep roof of turf, thatch or
 // shingles reaching low, crossed dragon heads on both gables, painted round shields, a smoke hole on the ridge.
@@ -933,9 +954,9 @@ function buildHouse(name, vacant = false) {
   }
   // crossed dragon heads on both gable ends
   const ridgeY = top + rh * 0.78;
-  for (const s of [-1, 1]) for (const side of [-1, 1]) {
-    const b = piece(box, dark, side * 0.07, ridgeY + 0.08, s * (d / 2 + 0.1), 0.035, 0.34, 0.035); b.rotation.z = side * 0.6;
-    piece(new THREE.ConeGeometry(0.035, 0.1, 5), smat(0xb3262a), side * 0.17, ridgeY + 0.22, s * (d / 2 + 0.1)).rotation.z = -side * 1.2;   // dragon snout
+  for (const s of [-1, 1]) {
+    for (const side of [-1, 1]) piece(box, dark, side * 0.12, ridgeY - 0.05, s * (d / 2 + 0.1), 0.035, 0.3, 0.03).rotation.z = side * 0.95;   // barge boards
+    dragonHead(grp, 0, ridgeY - 0.04, s * (d / 2 + 0.08), s, 0.78);
   }
   // smoke hole on the ridge; inhabited houses smoke
   piece(box, dark, 0, ridgeY + 0.02, -d * 0.15, 0.16, 0.06, 0.16);
@@ -1021,11 +1042,18 @@ function signBoard(text, bg, fg, w, h, font = 46, back = false, res = 512) {
 }
 const SHOPS = [[/döner|doener|imbiss|kebab/i, 'Döner', '#c0392b'],   // before 'verkäuf'
   [/tierarzt|tierärzt|tierpfleg/i, 'Tierpraxis', '#4f9a6a'], [/bäck|konditor/i, 'Bäckerei', '#c98a3c'], [/polizi/i, 'Polizei', '#2f5fa8'],
-  [/arzt|ärzt|pfleg|apothek|zahnarzt/i, 'Praxis', '#3aa0a0'], [/friseur/i, 'Friseur', '#8e52b0'], [/koch|köchin|kellner|barista|metzger/i, 'Bistro', '#d9553f'],
+  [/arzt|ärzt|pfleg|apothek|zahnarzt/i, 'Praxis', '#3aa0a0'], [/friseur/i, 'Friseur', '#8e52b0'], [/koch|köchin|kellner|barista|metzger/i, 'Kochhaus', '#d9553f'],
   [/mechanik|elektrik|klempner/i, 'Werkstatt', '#5b6470'], [/florist|gärtner/i, 'Blumen', '#3f9a5a'], [/lehrer|erzieher/i, 'Schule', '#d9a02b'],
   [/tätowier/i, 'Tattoo', '#2d2d2d'], [/bibliothek/i, 'Bücherei', '#7a5232'], [/verkäuf|kassier/i, 'Laden', '#e85d4a'], [/bademeister/i, 'Schwimmbad', '#2f8fd8']];
+// Instad's own Norse trades, drawn after the style pictures (Desktop/Tubetal/Gebäude stile/Instad). Order matters: Bordell before Wirt.
+const VIKING_JOBS = [[/wikinger ?(nr|nummer|no)\.? ?1/i, 'nr1'], [/bordell|freudenhaus/i, 'bordell'], [/schäfer|schaefer|hirte/i, 'schaefer'],
+  [/boot|schiff/i, 'boot'], [/brau|taverne|wirt|^met/i, 'brau'], [/kommandant|häuptling|anführer/i, 'kommandant'], [/krieger|wache|wächter/i, 'krieger'],
+  [/schaman|druide|seher|heiler/i, 'schamane'], [/schmied/i, 'schmied'], [/holzfäll|holzfaell|förster/i, 'holz'],
+  [/zimmer(mann|ei|er)|tischler|schreiner/i, 'zimmer']];
+const VK = new Set(VIKING_JOBS.map(v => v[1]));   // these grow as one building: 2+ workers -> the same building, scaled up on a 2x2 block
 function workKind(beruf) {
   if (!beruf) return null;
+  const vk = VIKING_JOBS.find(([re]) => re.test(beruf)); if (vk) return { kind: vk[1] };
   if (/nagel|kosmetik/i.test(beruf)) return { kind: 'nagel' };
   if (/feuerwehr/i.test(beruf)) return { kind: 'feuer' };
   if (/pilot|flug|düsenjet/i.test(beruf)) return { kind: 'flug' };
@@ -1047,7 +1075,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     const m = new THREE.Mesh(geo, typeof color === 'number' ? smat(color) : color); m.scale.set(sx, sy, sz); m.position.set(x, y, z); grp.add(m); return m;
   };
   let top = 1, front = [0.55, 0.75], board = null, bp = [0, 0];   // roof height, where the resident stands, the roof sign [text, bg, fg], sign position
-  const NATIVE = wk.kind === 'auto' || wk.kind === 'werk' || wk.kind === 'pc';   // drawn for 1-4 plots by their own branch
+  const NATIVE = wk.kind === 'auto' || wk.kind === 'werk' || wk.kind === 'pc' || VK.has(wk.kind);   // drawn for 1-4 plots by their own branch
   const wide = n >= 2 && (wk.kind === 'feuer' || wk.kind === 'laden');          // these two have their own two-plot version
   // local plot cells (tile units): 1 = one plot, 2 = a pair along x, 3/4 = a 2x2 block (back pair = building, front = yard)
   const cellsL = [[[0, 0]], [[-1, 0], [1, 0]], [[-1, -1], [1, -1], [-1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]]][n - 1];
@@ -1097,9 +1125,10 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     if (kind === 'turf') for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, tz = (r() - 0.5) * d * 0.8;
       g.p(new THREE.IcosahedronGeometry(0.055, 0), 0x7fae55, s * w * 0.3, y + rh * 0.58, tz); if (r() < 0.4) g.p(flowerGeo, C.flower[i % 5], s * w * 0.3, y + rh * 0.64, tz + 0.04); }
     return y + rh - 0.02; };
-  const dragons = (g, d, ridge) => { for (const s of [-1, 1]) for (const k of [-1, 1]) {   // crossed dragon-head beams on both gables
-    g.p(box, WP_DARK, k * 0.05, ridge + 0.08, s * (d / 2 + 0.14), 0.035, 0.4, 0.035).rotation.z = k * 0.7;
-    g.p(SNOUT, WP_RED, -k * 0.13, ridge + 0.27, s * (d / 2 + 0.14)).rotation.z = k * 1.2; } };
+  let dragonWood = DRAGON_WOOD, dragonEye = 0xffb030;   // Wikinger Nr. 1 gets golden heads
+  const dragons = (g, d, ridge) => { for (const s of [-1, 1]) {   // barge boards and a carved dragon head on both gables
+    for (const k of [-1, 1]) g.p(box, WP_DARK, k * 0.12, ridge - 0.05, s * (d / 2 + 0.12), 0.035, 0.32, 0.03).rotation.z = k * 0.95;
+    dragonHead(g, 0, ridge - 0.04, s * (d / 2 + 0.1), s, 0.72, dragonWood, dragonEye); } };
   const hall = (g, w, d, h, o = {}) => {
     const rh = o.rh || 0.58, [rc, rk] = o.roof || pick(r, ROOFS), t = 0.1 + h, dz = -d / 6, pl = o.plank || pick(r, PLANK);
     g.p(rbox, WP_STONE, 0, 0.05, 0, w + 0.14, 0.12, d + 0.14);                      // granite plinth
@@ -1273,6 +1302,218 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     for (let i = 0; i < 3; i++) piece(box, 0xc9a26b, -0.6, 0.1 + i * 0.05, 0.62, 0.5, 0.04, 0.16);                                    // plank stack
     for (const s of [-1, 1]) piece(box, WP_DARK, 0.4 + s * 0.2, 0.14, 0.65, 0.04, 0.28, 0.04); piece(box, 0xc9a26b, 0.4, 0.3, 0.65, 0.5, 0.03, 0.12);   // sawhorse with a plank
     front = [0.05, 0.75];
+  } else if (VK.has(wk.kind)) {        // Instad trades after the style pictures; drawn for one plot, scaled up as a whole below for 2+ workers
+    const K = wk.kind, GRASS = 0x86a85a;
+    piece(rbox, GRASS, 0, 0.04, 0, 1.85, 0.08, 1.85);                                              // grassy yard
+    const path = (x0, z0, x1, z1, wdt = 0.22) => piece(box, WP_DIRT, (x0 + x1) / 2, 0.085, (z0 + z1) / 2, Math.abs(x1 - x0) + wdt, 0.012, Math.abs(z1 - z0) + wdt);
+    const puffM = () => new THREE.MeshStandardMaterial({ color: 0xe8e8e8, transparent: true, opacity: 0.8, flatShading: true });
+    const smokeAt = (x, y, z) => { for (let i = 0; i < 3; i++) { const o = piece(new THREE.IcosahedronGeometry(0.06, 0), puffM(), x, y, z); anim.smoke.push({ o, x, y, z, p: i / 3 }); } };
+    const chimney = (x, z, base, hgt = 0.3) => { piece(rbox, 0x8f8c86, x, base + hgt / 2, z, 0.13, hgt, 0.13); piece(box, 0x6b6b6b, x, base + hgt + 0.02, z, 0.16, 0.04, 0.16); smokeAt(x, base + hgt + 0.08, z); };
+    const fire = (x, z) => { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; piece(new THREE.IcosahedronGeometry(0.032, 0), 0x8f8c86, x + Math.cos(a) * 0.1, 0.1, z + Math.sin(a) * 0.1); }
+      for (const k of [-1, 1]) piece(cyl(0.016, 0.016, 0.17, 5), 0x6b4a2f, x, 0.11, z).rotation.set(0, k * 0.8, Math.PI / 2);
+      piece(new THREE.ConeGeometry(0.05, 0.14, 6), glow(0xff7a2d), x, 0.18, z); piece(new THREE.ConeGeometry(0.025, 0.08, 5), glow(0xffd060), x, 0.16, z); };
+    const torchPost = (x, z, c = 0xffa64d) => { piece(cyl(0.015, 0.02, 0.42, 5), WP_DARK, x, 0.29, z); piece(cyl(0.035, 0.02, 0.06, 6), 0x4a4a4a, x, 0.52, z); piece(TORCH, glow(c), x, 0.57, z); };
+    const stakes = (x0, z0, x1, z1, hgt = 0.34) => { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.round(L / 0.08));
+      for (let i = 0; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, z = z0 + (z1 - z0) * i / k, hh = hgt * (0.88 + r() * 0.24);
+        piece(cyl(0.034, 0.036, hh, 6), 0x7a5434, x, 0.08 + hh / 2, z); piece(new THREE.ConeGeometry(0.034, 0.08, 6), 0x8a6240, x, 0.12 + hh, z); } };
+    const table = (x, z, ry = 0, mugs = false) => { const t = sub(x, 0.08, z, ry); t.p(box, WP_WOOD, 0, 0.15, 0, 0.42, 0.03, 0.16);
+      for (const a of [-1, 1]) { t.p(box, WP_DARK, a * 0.16, 0.075, 0, 0.03, 0.15, 0.12); t.p(box, 0x7a5434, 0, 0.09, a * 0.17, 0.42, 0.025, 0.07); for (const b of [-1, 1]) t.p(box, WP_DARK, b * 0.17, 0.04, a * 0.17, 0.025, 0.08, 0.025); }
+      if (mugs) for (let i = 0; i < 3; i++) { t.p(cyl(0.022, 0.02, 0.05, 8), 0x8a5a36, -0.12 + i * 0.12, 0.19, (i % 2 - 0.5) * 0.06); t.p(cyl(0.02, 0.02, 0.008, 8), 0xf2ede0, -0.12 + i * 0.12, 0.218, (i % 2 - 0.5) * 0.06); } return t; };
+    const lyingBarrel = (x, y, z) => { piece(cyl(0.07, 0.07, 0.16, 10), WP_WOOD, x, y, z).rotation.x = Math.PI / 2;
+      for (const s of [-1, 1]) piece(new THREE.TorusGeometry(0.071, 0.008, 4, 12), 0x555555, x, y, z + s * 0.05); };
+    const logPile = (x, z, len = 0.5, rows = 3, ry = 0) => { const g = sub(x, 0.08, z, ry); let y = 0.045;   // logs along x, end grain to the camera
+      for (let row = rows; row >= 1; row--, y += 0.075) for (let i = 0; i < row; i++) { g.p(cyl(0.04, 0.04, len, 7), 0x9a6a3e, 0, y, (i - (row - 1) / 2) * 0.085).rotation.z = Math.PI / 2;
+        for (const s of [-1, 1]) g.p(cyl(0.034, 0.034, 0.004, 7), 0xd9b57a, s * (len / 2 + 0.002), y, (i - (row - 1) / 2) * 0.085).rotation.z = Math.PI / 2; } return g; };
+    const sawhorse = (x, z, ry = 0) => { const g = sub(x, 0.08, z, ry); for (const s of [-1, 1]) for (const k of [-1, 1]) g.p(box, WP_DARK, s * 0.12, 0.09, k * 0.04, 0.025, 0.2, 0.025).rotation.x = k * 0.35;
+      g.p(box, 0x7a5434, 0, 0.18, 0, 0.34, 0.03, 0.04); g.p(cyl(0.035, 0.035, 0.42, 7), 0xc9a26b, 0, 0.23, 0).rotation.z = Math.PI / 2; };
+    const bench = (x, z, ry = 0, plank = true) => { const g = sub(x, 0.08, z, ry); g.p(box, 0x7a5434, 0, 0.16, 0, 0.5, 0.035, 0.2); for (const s of [-1, 1]) g.p(box, WP_DARK, s * 0.2, 0.075, 0, 0.035, 0.15, 0.17);
+      if (plank) for (let i = 0; i < 3; i++) g.p(box, 0xd9b57a, 0, 0.19 + i * 0.022, 0.02 - i * 0.01, 0.44, 0.018, 0.1); return g; };
+    const bush = (x, z, s = 1) => { piece(new THREE.IcosahedronGeometry(0.09 * s, 0), 0x4f8a3a, x, 0.12, z); piece(new THREE.IcosahedronGeometry(0.06 * s, 0), 0x5f9a45, x + 0.06 * s, 0.15, z + 0.03); };
+    const rock = (x, z, s = 1) => piece(new THREE.IcosahedronGeometry(0.06 * s, 0), 0x9a9890, x, 0.1, z, 1.2, 0.7, 1);
+    const target = (x, z, ry = 0) => { const g = sub(x, 0.08, z, ry); for (const s of [-1, 1]) g.p(box, WP_DARK, s * 0.07, 0.12, -0.03, 0.025, 0.24, 0.025).rotation.x = 0.25;
+      [[0.11, 0xd9b75a], [0.085, WP_CREAM], [0.06, WP_RED], [0.03, WP_CREAM], [0.012, WP_RED]].forEach(([rad, c], i) => g.p(cyl(rad, rad, 0.03, 14), c, 0, 0.2, 0.01 + i * 0.004).rotation.x = Math.PI / 2 - 0.25); };
+    const spearRack = (x, z, ry = 0) => { const g = sub(x, 0.08, z, ry); for (const s of [-1, 1]) g.p(box, WP_DARK, s * 0.2, 0.15, 0, 0.03, 0.3, 0.03); g.p(box, WP_WOOD, 0, 0.26, 0, 0.44, 0.03, 0.04);
+      for (let i = 0; i < 4; i++) { g.p(cyl(0.008, 0.008, 0.42, 4), 0x8a6240, -0.15 + i * 0.1, 0.21, -0.02).rotation.x = -0.15; g.p(new THREE.ConeGeometry(0.018, 0.06, 4), 0xc0c4c8, -0.15 + i * 0.1, 0.44, -0.05); }
+      for (const s of [-1, 1]) { g.p(DISC, pick(r, SHIELD), s * 0.13, 0.12, 0.06).rotation.x = Math.PI / 2 - 0.3; g.p(BOSS, 0xb0b0b0, s * 0.13, 0.13, 0.075); } };
+    const birch = (x, z) => { piece(cyl(0.025, 0.032, 0.55, 6), 0xeeeae0, x, 0.35, z); for (let i = 0; i < 3; i++) piece(box, 0x2a2a2a, x, 0.2 + i * 0.13, z + 0.03, 0.03, 0.012, 0.005);
+      for (const [dx, dy, dz, s] of [[0, 0.7, 0, 0.18], [0.1, 0.6, 0.05, 0.13], [-0.09, 0.62, -0.04, 0.13]]) piece(new THREE.IcosahedronGeometry(s, 0), 0x8fbf55, x + dx, dy, z + dz); };
+    const longship = (x, z, ry, len = 1.05) => { const s = sub(x, 0.08, z, ry);   // hull along +x, dragon prow at +x
+      s.p(box, 0x5e3f28, 0, 0.06, 0, len * 0.8, 0.05, 0.08);                                  // keel
+      s.p(rbox, 0x8a6240, 0, 0.14, 0, len * 0.6, 0.13, 0.27);                                 // hull
+      for (const k of [-1, 1]) {
+        s.p(box, 0x6e4a2e, 0, 0.2, k * 0.137, len * 0.58, 0.035, 0.015); s.p(box, 0x5e3f28, 0, 0.12, k * 0.13, len * 0.56, 0.03, 0.015);   // strakes
+        const e = s.p(new THREE.ConeGeometry(0.135, len * 0.24, 4), 0x8a6240, k * len * 0.41, 0.16, 0, 1, 1, 0.72); e.rotation.z = -k * Math.PI / 2;   // tapered bow and stern
+        for (let i = 0; i < 5; i++) { const sx = (i - 2) * len * 0.11; s.p(DISC, pick(r, SHIELD), sx, 0.22, k * 0.15).rotation.x = Math.PI / 2; s.p(BOSS, 0xb0b0b0, sx, 0.22, k * 0.162); }   // shield row
+      }
+      s.p(box, 0x6e4a2e, len * 0.5, 0.3, 0, 0.05, 0.3, 0.05).rotation.z = -0.35;                 // prow post
+      const pr = new THREE.Group(); pr.position.set(len * 0.55, 0.36, 0); pr.rotation.y = Math.PI / 2; s.add(pr); dragonHead(pr, 0, 0, 0, 1, 0.6);
+      s.p(new THREE.TorusGeometry(0.07, 0.02, 5, 10, Math.PI * 1.4), 0x6e4a2e, -len * 0.52, 0.36, 0);   // curled stern
+      s.p(cyl(0.015, 0.02, 0.75, 6), 0x7a5434, 0, 0.55, 0); s.p(box, 0x7a5434, 0, 0.82, 0, 0.03, 0.03, 0.5);   // mast and yard
+      for (const k of [-1, 1]) s.p(box, 0xd9c7a0, k * len * 0.2, 0.55, 0, 0.006, 0.006, 0.6).rotation.z = k * 0.62;   // stays
+      return s; };
+    const sheep = (x, z, ry) => { const s = sub(x, 0.08, z, ry);
+      s.p(rbox, 0xf0ece0, 0, 0.12, 0, 0.17, 0.11, 0.11); s.p(new THREE.IcosahedronGeometry(0.06, 0), 0xf8f4ea, 0.02, 0.17, 0);
+      s.p(box, 0x2a2a2a, 0.1, 0.16, 0, 0.06, 0.065, 0.055); for (const k of [-1, 1]) s.p(box, 0x2a2a2a, 0.09, 0.18, k * 0.04, 0.02, 0.012, 0.035);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) s.p(box, 0x2a2a2a, a * 0.05, 0.035, b * 0.035, 0.02, 0.07, 0.02); };
+    const hayBale = (x, z, y = 0.15, ry = 0) => { piece(rbox, 0xd9b75a, x, y, z, 0.18, 0.12, 0.12).rotation.y = ry; piece(box, 0xb08a3a, x, y, z, 0.185, 0.125, 0.012).rotation.y = ry; };
+    const hayStack = (x, z) => { piece(cyl(0.12, 0.15, 0.17, 10), 0xd9b75a, x, 0.165, z); piece(new THREE.ConeGeometry(0.13, 0.15, 10), 0xcfa84e, x, 0.32, z); };
+    const tub = (x, z) => { piece(cyl(0.17, 0.16, 0.16, 14), 0x7a5434, x, 0.16, z); for (const y of [0.11, 0.21]) piece(new THREE.TorusGeometry(0.168, 0.01, 4, 16), 0x555555, x, y, z).rotation.x = Math.PI / 2;
+      piece(cyl(0.15, 0.15, 0.01, 14), 0x5ab4e0, x, 0.235, z); smokeAt(x, 0.27, z); };
+    const deck = (x, z, w, d) => { piece(box, 0x8a6240, x, 0.1, z, w, 0.04, d); for (let i = 1; i < Math.round(w / 0.1); i++) piece(box, 0x6e4a2e, x - w / 2 + i * 0.1, 0.122, z, 0.008, 0.004, d); };
+
+    if (K === 'schaefer') {              // Schäferei: moss-roofed longhouse with a chimney, hay shed, sheep pen, vegetable garden, tent and fire
+      const gx = -0.42, gz = -0.4, g = sub(gx, 0.08, gz); top = hall(g, 0.78, 0.95, 0.5, { roof: [0x6f8a4a, 'turf'], shields: 0 }) + 0.08; board = bd('Schäferei'); bp = [gx, gz];
+      chimney(gx + 0.18, gz - 0.2, top - 0.34, 0.3);
+      shed(0.45, -0.52, 0.6, 0.55, { roof: [0x5a4636, 'shingle'], ph: 0.42, rh: 0.4 });
+      hayBale(0.3, -0.58); hayBale(0.5, -0.58); hayBale(0.4, -0.58, 0.27); hayBale(0.62, -0.4, 0.15, 0.4); hayStack(0.8, -0.05);
+      fenceW(0.08, 0.05, 0.9, 0.05); fenceW(0.9, 0.05, 0.9, 0.9); fenceW(0.4, 0.9, 0.9, 0.9); fenceW(0.08, 0.05, 0.08, 0.9);   // sheep pen, gate at front left
+      [[0.3, 0.25, 0.4], [0.55, 0.22, -0.8], [0.75, 0.45, 2.2], [0.35, 0.58, 1.2], [0.62, 0.7, -0.3], [0.22, 0.78, 2.8], [0.5, 0.42, 1.7]].forEach(([x, z, ry]) => sheep(x, z, ry));
+      piece(box, 0x7a5434, 0.72, 0.13, 0.15, 0.3, 0.07, 0.08); piece(box, 0xb8d070, 0.72, 0.17, 0.15, 0.26, 0.01, 0.05);   // feeding trough
+      piece(box, 0x6b4a2f, -0.6, 0.1, 0.58, 0.55, 0.04, 0.5);                                                            // vegetable garden
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) piece(new THREE.IcosahedronGeometry(0.035, 0), [0x4f9a3a, 0x6fae45][(i + j) % 2], -0.8 + i * 0.13, 0.15, 0.4 + j * 0.12);
+      fenceW(-0.9, 0.3, -0.3, 0.3); fenceW(-0.9, 0.3, -0.9, 0.88); fenceW(-0.9, 0.88, -0.3, 0.88);
+      const tp = sub(-0.12, 0.08, 0.2); tp.p(new THREE.ConeGeometry(0.15, 0.34, 7), 0xd8c9a0, 0, 0.17, 0); tp.p(box, 0x3a2a1e, 0.08, 0.08, 0.1, 0.01, 0.14, 0.07).rotation.y = 0.9;
+      for (let i = 0; i < 3; i++) tp.p(cyl(0.008, 0.008, 0.12, 4), WP_DARK, Math.cos(i * 2.1) * 0.02, 0.38, Math.sin(i * 2.1) * 0.02);
+      fire(-0.15, 0.6); bush(-0.85, -0.85); bush(0.85, -0.85, 0.8); rock(-0.2, 0.88);
+      path(0.08, -0.2, 0.08, 0.9, 0.12); front = [0.15, -0.15];
+    } else if (K === 'boot') {           // Bootsbauerei: workshop hall, longship on the slipway into the water, pier, rowboat, timber
+      piece(box, 0xd9c48a, 0.42, 0.085, 0.42, 1.06, 0.012, 1.06);                                                   // sandy shore
+      piece(box, 0x3d86c0, 0.5, 0.095, 0.55, 0.88, 0.012, 0.78); piece(box, 0x6fb3e0, 0.5, 0.1, 0.55, 0.74, 0.004, 0.64);   // water inlet
+      const gx = -0.45, gz = -0.45, g = sub(gx, 0.08, gz); top = hall(g, 0.8, 0.88, 0.52, { roof: [0x5a4636, 'shingle'], shields: 1 }) + 0.08; board = bd('Bootsbauer'); bp = [gx, gz];
+      chimney(gx - 0.15, gz + 0.15, top - 0.3, 0.28); forge(gx + 0.55, gz + 0.25);
+      for (const k of [-1, 1]) piece(box, 0x6e4a2e, 0.28, 0.1, 0.42 + k * 0.08, 1.1, 0.03, 0.04).rotation.y = 0.25;   // slipway rails
+      longship(0.36, 0.45, 0.25, 1.3);
+      deck(0.86, 0.5, 0.14, 0.75); for (const z of [0.2, 0.8]) piece(cyl(0.02, 0.02, 0.16, 6), 0x5e3f28, 0.93, 0.06, z);   // pier
+      const rb = sub(0.6, 0.1, 0.85, 0.1); rb.p(rbox, 0x8a6240, 0, 0.04, 0, 0.3, 0.06, 0.12); rb.p(box, 0x6e4a2e, 0, 0.07, 0, 0.03, 0.02, 0.11); rb.p(box, 0x6e4a2e, 0.08, 0.07, 0, 0.03, 0.02, 0.11);   // rowboat
+      logPile(-0.68, 0.25, 0.45, 3); logPile(-0.6, 0.72, 0.5, 2, 0.3); sawhorse(-0.25, 0.12, 0.3); bench(-0.15, 0.88, 0);
+      for (let i = 0; i < 3; i++) piece(box, 0xc9a26b, -0.82, 0.11 + i * 0.022, -0.82 + i * 0.01, 0.12, 0.018, 0.4);   // plank stack
+      front = [0.12, -0.05];
+    } else if (K === 'brau') {           // Brauerei mit Taverne: thatched tavern hall, open brew house with copper kettle, barrels, beer garden
+      const gx = -0.48, gz = -0.35, g = sub(gx, 0.08, gz); top = hall(g, 0.78, 1.0, 0.52, { roof: [0xc9a55a, 'thatch'], shields: 1 }) + 0.08; board = bd('Brauerei'); bp = [gx, gz];
+      chimney(gx - 0.15, gz + 0.22, top - 0.3, 0.26);
+      const bh = shed(0.5, -0.5, 0.72, 0.6, { roof: [0x5a4636, 'shingle'], ph: 0.5, rh: 0.42 });
+      piece(cyl(0.13, 0.11, 0.2, 12), 0xb87333, 0.42, 0.3, -0.28); piece(cyl(0.12, 0.12, 0.012, 12), 0xd9a066, 0.42, 0.405, -0.28); piece(box, glow(0xff7a2d), 0.42, 0.15, -0.28, 0.2, 0.04, 0.2); smokeAt(0.42, 0.45, -0.28);   // copper kettle over the fire
+      chimney(0.68, -0.62, bh.ridge - 0.2, 0.22);
+      for (let i = 0; i < 3; i++) lyingBarrel(0.48 + i * 0.15, 0.16, 0.0); for (let i = 0; i < 2; i++) lyingBarrel(0.555 + i * 0.15, 0.29, 0.0);   // barrel pyramid
+      barrelW(0.85, -0.2); barrelW(0.85, 0.15);
+      table(-0.55, 0.42, 0.2, true); table(-0.2, 0.75, -0.3, true); fire(0.1, 0.38);
+      for (let i = 0; i < 3; i++) pine(0.42 + i * 0.17, 0.62, 0.45); stakes(0.33, 0.48, 0.85, 0.48, 0.14);   // young pines in a fenced bed
+      cartP(0.6, 0.85, 0x8a5a36, 0.1); torchPost(-0.1, 0.88); torchPost(-0.9, 0.88);
+      fenceW(-0.92, 0.95, -0.25, 0.95); fenceW(-0.92, -0.9, -0.92, 0.95); path(0.0, -0.3, 0.0, 0.95); front = [0.08, -0.12];
+    } else if (K === 'krieger' || K === 'kommandant') {   // Außenposten: two-storey watchtower with gallery, palisade ring, targets, spears, fire
+      const big = K === 'kommandant', tx = big ? -0.35 : -0.05, tz = -0.18, t = sub(tx, 0.08, tz); bp = [tx, tz]; board = bd(big ? 'Kommandantur' : 'Außenposten');
+      t.p(rbox, 0x8f8c86, 0, 0.08, 0, 0.62, 0.16, 0.62);
+      t.p(rbox, PLANK[1], 0, 0.42, 0, 0.5, 0.52, 0.5); for (let i = 0; i < 5; i++) t.p(box, 0x5e3f28, 0, 0.2 + i * 0.1, 0.252, 0.5, 0.012, 0.006);   // log walls
+      t.p(box, WP_DARK, 0.252, 0.32, 0, 0.012, 0.36, 0.2); t.p(TORCH, glow(0xffa64d), 0.27, 0.58, 0.16);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) t.p(box, WP_DARK, a * 0.27, 0.66, b * 0.27, 0.07, 1.2, 0.07);   // corner posts
+      t.p(box, 0x7a5434, 0, 0.72, 0, 0.8, 0.05, 0.8);                                                                   // gallery floor
+      for (const a of [-1, 1]) { t.p(box, 0x6e4a2e, 0, 0.88, a * 0.39, 0.8, 0.03, 0.03); t.p(box, 0x6e4a2e, a * 0.39, 0.88, 0, 0.03, 0.03, 0.8);
+        for (let i = -3; i <= 3; i++) { t.p(box, 0x6e4a2e, i * 0.115, 0.81, a * 0.39, 0.02, 0.15, 0.02); t.p(box, 0x6e4a2e, a * 0.39, 0.81, i * 0.115, 0.02, 0.15, 0.02); } }
+      t.p(rbox, PLANK[0], 0, 0.98, 0, 0.44, 0.42, 0.44); t.p(box, 0x1b1b22, 0, 1.0, 0.222, 0.16, 0.08, 0.01); t.p(box, 0x1b1b22, 0.222, 1.0, 0, 0.01, 0.08, 0.16);
+      for (const s of [-1, 1]) t.p(TORCH, glow(0xffa64d), s * 0.36, 0.98, 0.36);
+      const rt = roofOf(t, 0.5, 0.55, 1.19, 0.42, 'shingle', 0x4a3a30); dragons(t, 0.55, rt);
+      t.p(cyl(0.012, 0.012, 0.4, 5), WP_DARK, 0.2, rt - 0.05, 0.36); t.p(box, big ? WP_GOLD : WP_RED, 0.31, rt + 0.08, 0.36, 0.2, 0.12, 0.01);   // flag on the gallery corner, clear of the roof sign
+      for (let i = 0; i < 6; i++) t.p(box, 0x7a5434, 0.44, 0.1 + i * 0.11, 0.27 - i * 0.07, 0.15, 0.03, 0.08);         // outside stair
+      t.p(box, WP_DARK, 0.52, 0.42, 0.09, 0.02, 0.02, 0.72).rotation.x = 1.06;
+      top = rt + 0.08;
+      stakes(-0.9, -0.9, 0.9, -0.9); stakes(-0.9, -0.9, -0.9, 0.9); stakes(0.9, -0.9, 0.9, 0.9); stakes(-0.9, 0.9, -0.22, 0.9); stakes(0.22, 0.9, 0.9, 0.9);   // palisade, gate front
+      for (const s of [-1, 1]) { piece(cyl(0.05, 0.05, 0.6, 6), 0x5e3f28, s * 0.22, 0.38, 0.9); piece(TORCH, glow(0xffa64d), s * 0.22, 0.72, 0.9); }
+      piece(box, 0x5e3f28, 0, 0.62, 0.9, 0.5, 0.05, 0.05);
+      target(-0.62, 0.5, 0.3); target(-0.62, -0.2, 0.7); spearRack(0.55, 0.55, -0.3); fire(0.2, 0.5); logPile(0.6, -0.6, 0.4, 2);
+      for (const [x, z] of [[-0.25, 0.7], [0.65, 0.15]]) { piece(box, 0x8a6240, x, 0.15, z, 0.14, 0.14, 0.14); piece(box, WP_DARK, x, 0.15, z, 0.145, 0.02, 0.145); }   // crates
+      if (big) {                         // the commander also gets a war hall with a training dummy and a war horn
+        const hg = sub(0.5, 0.08, -0.45); hall(hg, 0.6, 0.7, 0.46, { plank: 0x8a3a2e, shields: 2, rh: 0.48 }); bannerW(0.1, 0.25, WP_GOLD); bannerW(0.95, -0.05, WP_RED);
+        const dm = sub(-0.25, 0.08, 0.45); dm.p(box, WP_DARK, 0, 0.2, 0, 0.03, 0.4, 0.03); dm.p(box, WP_DARK, 0, 0.32, 0, 0.3, 0.03, 0.03); dm.p(rbox, 0xd9b75a, 0, 0.3, 0, 0.14, 0.18, 0.1); dm.p(new THREE.SphereGeometry(0.06, 8, 6), 0xd9b75a, 0, 0.45, 0);
+        piece(new THREE.ConeGeometry(0.06, 0.34, 8), 0xc9a55a, 0.15, 0.32, 0.15).rotation.z = 1.2; piece(box, WP_DARK, 0.15, 0.22, 0.15, 0.03, 0.12, 0.03);
+      }
+      front = [big ? -0.15 : 0.3, 0.2];
+    } else if (K === 'schamane') {       // Schamanenhütte: mossy hut with skull and antlers, standing stones, cauldron, glowing pond, herb rack, totem
+      const gx = -0.35, gz = -0.4, g = sub(gx, 0.08, gz); top = hall(g, 0.72, 0.85, 0.48, { roof: [0x5f8c42, 'turf'], plank: 0x5e3f28, shields: 0 }) + 0.08; board = bd('Schamane'); bp = [gx, gz];
+      chimney(gx + 0.15, gz + 0.12, top - 0.32, 0.28);
+      const sk = sub(gx + 0.39, 0.62, gz + 0.12); sk.p(new THREE.SphereGeometry(0.06, 8, 6), WP_CREAM, 0, 0, 0, 0.7, 1, 1); for (const k of [-1, 1]) sk.p(box, 0x1b1b22, 0.04, 0.01, k * 0.022, 0.01, 0.02, 0.02);   // skull above the door
+      for (const k of [-1, 1]) { sk.p(cyl(0.008, 0.01, 0.2, 4), 0xe8dcc0, 0, 0.1, k * 0.07).rotation.x = k * 0.6; sk.p(cyl(0.006, 0.008, 0.08, 4), 0xe8dcc0, 0, 0.14, k * 0.1).rotation.x = -k * 0.3; }   // antlers
+      for (const [x, z, h] of [[-0.85, 0.15, 0.42], [-0.7, 0.55, 0.34], [-0.35, 0.82, 0.48], [-0.9, -0.3, 0.3]]) { piece(rbox, 0x9a9890, x, 0.08 + h / 2, z, 0.12, h, 0.09).rotation.y = x * 2; piece(box, 0x3a7a6a, x, 0.08 + h * 0.6, z + 0.046, 0.02, h * 0.4, 0.004).rotation.y = x * 2; }   // standing stones with runes
+      const tri = sub(0.05, 0.08, 0.38); for (let i = 0; i < 3; i++) tri.p(box, WP_DARK, Math.cos(i * 2.1) * 0.1, 0.2, Math.sin(i * 2.1) * 0.1, 0.02, 0.42, 0.02).rotation.set(Math.sin(i * 2.1) * 0.25, 0, -Math.cos(i * 2.1) * 0.25);
+      tri.p(new THREE.SphereGeometry(0.1, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x2a2a2a, 0, 0.2, 0); tri.p(cyl(0.09, 0.09, 0.01, 12), glow(0x6fe08a), 0, 0.2, 0);   // cauldron with a green brew
+      fire(0.05, 0.38); smokeAt(0.05, 0.3, 0.38);
+      const pond = [0.6, 0.45]; piece(cyl(0.2, 0.2, 0.012, 14), glow(0x3fbfa0), pond[0], 0.09, pond[1]);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; piece(new THREE.IcosahedronGeometry(0.04, 0), 0x8f8c86, pond[0] + Math.cos(a) * 0.22, 0.1, pond[1] + Math.sin(a) * 0.22); }
+      const hr = sub(0.55, 0.08, -0.45); for (const s of [-1, 1]) hr.p(box, WP_DARK, s * 0.2, 0.2, 0, 0.03, 0.4, 0.03); hr.p(box, WP_DARK, 0, 0.39, 0, 0.44, 0.02, 0.02);
+      for (let i = 0; i < 5; i++) hr.p(new THREE.ConeGeometry(0.025, 0.1, 5), [0x6f9a4a, 0x8a7a3a, 0x9a5a8a][i % 3], -0.16 + i * 0.08, 0.33, 0).rotation.x = Math.PI;   // drying herbs
+      const tt = sub(0.35, 0.08, -0.02); tt.p(cyl(0.05, 0.06, 0.6, 6), 0x7a5434, 0, 0.3, 0); [[0.12, WP_RED], [0.3, 0x2f5d9e], [0.48, WP_GOLD]].forEach(([y, c]) => { tt.p(box, c, 0, y, 0.05, 0.08, 0.06, 0.02); tt.p(box, 0x1b1b22, 0, y + 0.01, 0.062, 0.05, 0.012, 0.005); });   // totem
+      tt.p(box, 0x7a5434, 0, 0.5, 0, 0.26, 0.03, 0.04);
+      birch(-0.8, -0.82); birch(0.85, -0.85); bush(0.85, 0.85); bush(-0.1, 0.9, 0.8);
+      fenceW(0.2, 0.95, 0.92, 0.95); fenceW(0.92, -0.1, 0.92, 0.95); path(-0.1, -0.2, -0.1, 0.95, 0.14); front = [0.25, 0.7];
+    } else if (K === 'bordell') {        // Bordell: three crossing longhouses with dragon gables, steaming hot tubs on decks, red lanterns
+      const roofT = [0xb8934c, 'thatch'];
+      const m = sub(-0.15, 0.08, -0.3); top = hall(m, 0.66, 1.05, 0.52, { roof: roofT, shields: 2 }) + 0.08; board = bd('Bordell'); bp = [-0.15, -0.3];
+      hall(sub(-0.15, 0.08, 0.15, Math.PI / 2), 0.6, 0.95, 0.5, { roof: roofT, shields: 1, door: false });
+      hall(sub(0.45, 0.08, -0.45, Math.PI / 2), 0.5, 0.6, 0.46, { roof: [0xc9a55a, 'thatch'], shields: 1, door: false, rh: 0.5 });
+      chimney(-0.3, -0.55, top - 0.34, 0.26);
+      deck(-0.62, -0.55, 0.5, 0.5); tub(-0.62, -0.55); deck(0.6, 0.2, 0.55, 0.42); tub(0.55, 0.2); deck(0.25, 0.62, 0.4, 0.35); tub(0.25, 0.62);
+      piece(box, 0x7a5434, 0.32, 0.12, 0.2, 0.32, 0.06, 0.5);                                                              // porch with steps
+      for (let i = 0; i < 3; i++) piece(box, 0x8a6240, 0.52 + i * 0.05, 0.1 - i * 0.012, 0.2, 0.05, 0.03, 0.4);
+      table(-0.6, 0.6, 0.3, true); bench(0.75, -0.75, 0.3, false);
+      fenceW(-0.92, 0.95, -0.25, 0.95); fenceW(0.25, 0.95, 0.92, 0.95); fenceW(-0.92, -0.92, -0.92, 0.95); fenceW(0.92, -0.92, 0.92, 0.95);
+      for (const s of [-1, 1]) { piece(box, WP_DARK, s * 0.25, 0.35, 0.95, 0.05, 0.55, 0.05); piece(new THREE.SphereGeometry(0.045, 8, 6), glow(0xff4a6a), s * 0.25, 0.66, 0.95); }   // red lanterns at the gate
+      piece(box, WP_DARK, 0, 0.6, 0.95, 0.56, 0.05, 0.05); for (const [x, z] of [[-0.85, 0.2], [0.85, -0.3], [-0.4, 0.85]]) torchPost(x, z, 0xff6a5a);
+      path(0, 0.3, 0, 0.95, 0.16); front = [0.1, 0.45];
+    } else if (K === 'schmied') {        // Schmiede: hall plus an open smithy with a glowing forge, anvil, quench barrel, grindstone, weapon rack, ore and coal
+      const gx = -0.45, gz = -0.42, g = sub(gx, 0.08, gz); top = hall(g, 0.78, 0.92, 0.52, { roof: [0x4a3a30, 'shingle'], shields: 3 }) + 0.08; board = bd('Schmiede'); bp = [gx, gz];
+      const sm = shed(0.45, -0.45, 0.7, 0.62, { roof: [0x5a4636, 'shingle'], ph: 0.48, rh: 0.42 });
+      forge(0.4, -0.3); chimney(0.4, -0.66, sm.ridge - 0.25, 0.28); smokeAt(0.4, 0.4, -0.3);
+      anvil(0.3, 0.05); anvil(-0.1, 0.25); barrelW(0.6, 0.1, 0x6b4a2f, true);
+      const gs = sub(0.65, 0.08, 0.45, 0.4); for (const s of [-1, 1]) gs.p(box, WP_DARK, 0, 0.1, s * 0.07, 0.03, 0.2, 0.03);   // grindstone
+      gs.p(cyl(0.11, 0.11, 0.05, 14), 0xa8a49a, 0, 0.2, 0).rotation.x = Math.PI / 2; gs.p(box, WP_DARK, 0.1, 0.2, 0.09, 0.12, 0.02, 0.02);
+      const wr = sub(-0.6, 0.08, 0.45, 0.2); for (const s of [-1, 1]) wr.p(box, WP_DARK, s * 0.22, 0.17, 0, 0.03, 0.34, 0.03); wr.p(box, WP_WOOD, 0, 0.3, 0, 0.48, 0.03, 0.04);
+      for (let i = 0; i < 3; i++) { wr.p(box, 0xc0c4c8, -0.14 + i * 0.07, 0.2, 0.025, 0.02, 0.22, 0.006); wr.p(box, WP_GOLD, -0.14 + i * 0.07, 0.31, 0.025, 0.06, 0.015, 0.015); }   // swords
+      for (let i = 0; i < 2; i++) { wr.p(box, 0x8a6240, 0.08 + i * 0.09, 0.18, 0.025, 0.015, 0.28, 0.015); wr.p(box, 0xb8bcc4, 0.1 + i * 0.09, 0.28, 0.03, 0.05, 0.06, 0.008); }   // axes
+      for (let i = 0; i < 7; i++) { piece(new THREE.IcosahedronGeometry(0.05, 0), 0x8a5a4a, -0.2 + (i % 4) * 0.07, 0.11 + Math.floor(i / 4) * 0.05, 0.72); piece(new THREE.IcosahedronGeometry(0.045, 0), 0x1b1b1f, 0.15 + (i % 4) * 0.065, 0.1 + Math.floor(i / 4) * 0.045, 0.75); }   // ore and coal
+      logPile(-0.8, -0.1, 0.35, 2, Math.PI / 2); fenceW(-0.92, 0.95, -0.35, 0.95); fenceW(0.35, 0.95, 0.92, 0.95); path(0.0, -0.2, 0.0, 0.95, 0.14);
+      front = [0.12, 0.05];
+    } else if (K === 'zimmer') {         // Zimmerei: big shingled hall, lean-to with plank stacks, log stacks, workbenches, sawhorse, timber frame, fence
+      const gx = -0.28, gz = -0.38, g = sub(gx, 0.08, gz); top = hall(g, 0.9, 0.95, 0.54, { roof: [0x5a4636, 'shingle'], shields: 1 }) + 0.08; board = bd('Zimmerei'); bp = [gx, gz];
+      chimney(gx + 0.2, gz - 0.2, top - 0.34, 0.3);
+      shed(0.62, -0.3, 0.45, 0.7, { roof: [0xb8934c, 'thatch'], ph: 0.42, rh: 0.36 });
+      for (let i = 0; i < 4; i++) piece(box, 0xc9a26b, 0.62, 0.12 + i * 0.024, -0.3, 0.32, 0.02, 0.55);
+      logPile(-0.75, -0.05, 0.45, 3, Math.PI / 2); logPile(-0.65, 0.62, 0.5, 2);
+      bench(0.05, 0.45, 0.2); bench(0.45, 0.62, -0.25); sawhorse(-0.25, 0.25, 0.4);
+      const fr = sub(0.75, 0.08, 0.3); for (const s of [-1, 1]) { fr.p(box, 0xa8794a, 0, 0.18, s * 0.12, 0.03, 0.36, 0.03); for (const k of [-1, 1]) fr.p(box, 0xc9a26b, k * 0.07, 0.42, s * 0.12, 0.2, 0.025, 0.025).rotation.z = -k * 0.75; }
+      fr.p(box, 0xc9a26b, 0, 0.5, 0, 0.025, 0.025, 0.3);                                                               // A-frame of a roof truss
+      fenceW(-0.92, 0.95, -0.25, 0.95); fenceW(0.25, 0.95, 0.92, 0.95); fenceW(-0.92, -0.92, -0.92, 0.95); fenceW(0.92, 0.1, 0.92, 0.95);
+      pine(-0.82, -0.82, 0.8); pine(0.84, -0.84, 0.7); path(0.0, -0.1, 0.0, 0.95, 0.15); front = [0.2, 0.0];
+    } else if (K === 'holz') {           // Holzfällerhütte: log cabin among pines, stumps, chopping block, log piles and cart; the woodcutter chops a tree
+      const gx = -0.45, gz = -0.45, g = sub(gx, 0.08, gz); top = hall(g, 0.66, 0.75, 0.46, { roof: [0x6f9a4a, 'turf'], plank: 0x7a5434, shields: 0 }) + 0.08; board = bd('Holzfäller'); bp = [gx, gz];
+      for (let i = 0; i < 4; i++) g.p(cyl(0.03, 0.03, 0.74, 6), 0x8a6240, 0.34, 0.16 + i * 0.1, 0).rotation.x = Math.PI / 2;   // round logs on the long wall
+      chimney(gx - 0.12, gz + 0.1, top - 0.32, 0.26);
+      for (const [x, z, s] of [[-0.85, 0.2, 0.9], [-0.82, 0.6, 1], [0.0, -0.85, 0.85], [0.4, -0.82, 1.05], [0.85, -0.6, 0.9], [0.85, -0.1, 0.8]]) pine(x, z, s);
+      for (const [x, z] of [[-0.45, 0.4], [0.2, -0.45], [-0.15, 0.82]]) { piece(cyl(0.06, 0.07, 0.08, 8), 0x7a5434, x, 0.12, z); piece(cyl(0.055, 0.055, 0.005, 8), 0xd9b57a, x, 0.163, z); }   // stumps
+      piece(cyl(0.08, 0.09, 0.12, 8), 0x7a5434, 0.1, 0.14, 0.25); piece(box, 0x8a6240, 0.12, 0.25, 0.27, 0.015, 0.015, 0.16).rotation.x = 0.7; piece(box, 0xb8bcc4, 0.12, 0.22, 0.33, 0.012, 0.06, 0.05);   // chopping block with an axe
+      logPile(0.5, 0.05, 0.5, 3); logPile(-0.25, 0.08, 0.4, 2, Math.PI / 2);
+      const cart = cartP(0.0, 0.62, 0x9a6a3e, -0.2); for (let i = 0; i < 3; i++) cart.p(cyl(0.035, 0.035, 0.42, 6), 0x9a6a3e, -0.03, 0.33 + (i === 2 ? 0.06 : 0), (i - 1) * 0.07 * (i === 2 ? 0 : 1)).rotation.z = Math.PI / 2;
+      const felled = [0.72, 0.62]; pine(felled[0], felled[1], 1.1); piece(box, 0xd9b57a, felled[0] - 0.035, 0.2, felled[1], 0.012, 0.05, 0.05);   // the tree being felled, with a notch
+      const wc = person(0x4a6a3a, 0x6b3a1e); wc.grp.scale.setScalar(PERSON_SCALE); wc.grp.position.set(felled[0] - 0.3, 0.08, felled[1] - 0.05); wc.grp.rotation.y = Math.PI / 2;
+      for (const a of wc.arms) { const ax = new THREE.Group(); ax.position.y = -0.2; a.add(ax);
+        const h = new THREE.Mesh(box, smat(0x8a6240)); h.scale.set(0.025, 0.025, 0.3); h.position.z = 0.12; ax.add(h); }
+      const blade = new THREE.Mesh(box, smat(0xb8bcc4)); blade.scale.set(0.02, 0.09, 0.07); blade.position.set(0, -0.2, 0.28); wc.arms[1].add(blade);
+      grp.add(wc.grp); anim.chop.push({ root: wc.grp, arms: wc.arms, p: r() * 6 });
+      path(0.0, -0.1, 0.0, 0.95, 0.14); front = [0.2, -0.15];
+    } else {                             // Wikinger Nr. 1: golden dragon heads, gold-shielded hall, honour podium with a golden drinking horn, banners, torches
+      dragonWood = 0xd4a017; dragonEye = 0xff3030;
+      const gx = -0.35, gz = -0.35, g = sub(gx, 0.08, gz); top = hall(g, 0.85, 1.0, 0.56, { roof: [0x4a3a30, 'shingle'], plank: 0x6e2a22, shields: 3, rh: 0.64 }) + 0.08; board = bd('Wikinger Nr. 1'); bp = [gx, gz];
+      dragonWood = DRAGON_WOOD; dragonEye = 0xffb030;
+      chimney(gx - 0.18, gz + 0.2, top - 0.36, 0.3);
+      const pd = sub(0.42, 0.08, 0.42); pd.p(cyl(0.26, 0.28, 0.08, 10), 0x8f8c86, 0, 0.04, 0); pd.p(cyl(0.18, 0.2, 0.08, 10), 0x9a9890, 0, 0.12, 0); pd.p(cyl(0.1, 0.12, 0.12, 10), WP_GOLD, 0, 0.22, 0);   // honour podium
+      const horn = pd.p(new THREE.ConeGeometry(0.05, 0.26, 10, 1, true), smat(WP_GOLD), 0, 0.38, 0); horn.rotation.z = 0.5; pd.p(new THREE.TorusGeometry(0.05, 0.01, 4, 12), WP_GOLD, -0.06, 0.49, 0).rotation.x = Math.PI / 2;
+      pd.p(new THREE.SphereGeometry(0.04, 8, 6), glow(0xffd060), 0, 0.3, 0);
+      for (const [x, z] of [[0.05, 0.15], [0.8, 0.15], [0.05, 0.8], [0.8, 0.8]]) torchPost(x, z);
+      bannerW(-0.85, 0.6, WP_GOLD, 0.9); bannerW(-0.55, 0.85, WP_RED, 0.9); runeStone(0.75, -0.55, 0.5);
+      fenceW(-0.92, 0.95, -0.3, 0.95); fenceW(0.92, -0.92, 0.92, 0.95); path(-0.05, -0.15, 0.42, 0.42, 0.15); front = [0.15, 0.25];
+    }
+    if (n >= 2) {                        // the same yard, bigger: scaled as a whole onto the 2x2 block
+      const S = 1.9, hold = new THREE.Group(); hold.scale.setScalar(S); for (const ch of [...grp.children]) hold.add(ch); grp.add(hold);
+      top *= S; front = [front[0] * S, front[1] * S]; bp = [bp[0] * S, bp[1] * S];
+    }
   } else {                             // Marktfrau/Händler: market hall with an open front counter on the +x side, goods, barrels, cloth in the job's colour
     const col = new THREE.Color(wk.color).getHex(), hw = 1.0, hd = wide ? 2.7 : 1.2, hz = wide ? -0.1 : -0.05, cl = wide ? 0.9 : 0.7;
     const g = wide ? sub(0, 0, hz, -Math.PI / 2) : sub(-0.2, 0, hz);
@@ -1316,9 +1557,10 @@ const plotAt = (x, z) => plots.find(p => p.x === x && p.z === z);
 function annexIds(c) { return c.annex == null ? [] : [].concat(c.annex); }
 function releaseAnnex(c) { for (const id of annexIds(c)) { const a = plots.find(p => p.id === id); if (a?.owner === '#annex') a.owner = null; } c.annex = null; }
 // n plots in shape: first a placement that keeps the current plot, else the free spot nearest the plaza; front to +z, then +x, -x, -z
-function placeWorkplace(host, n, mine) {
+function placeWorkplace(host, n, mine, harbour = false) {   // harbour: boat builders take the free spot nearest the fjord
   const shape = SHAPES[n], ok = p => p && (!p.owner || mine.has(p.id));
-  for (const p of [host, ...plots.filter(q => q !== host)]) for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+  const order = harbour ? plots.slice().sort((a, b) => fjordDist(a.x + 1, a.z + 1) - fjordDist(b.x + 1, b.z + 1)) : [host, ...plots.filter(q => q !== host)];
+  for (const p of order) for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
     if (n === 1 && turn) continue;
     const cs = Math.round(Math.cos(turn)), sn = Math.round(Math.sin(turn)), rot = ([x, z]) => [x * cs + z * sn, -x * sn + z * cs];
     for (const k of shape) {
@@ -1335,7 +1577,8 @@ function applyWorkplace(c) {
   let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
   if (wk) {
     const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
-    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, m, mine); if (pl) n = m; }   // no room anywhere: a smaller building
+    const shapeOf = m => VK.has(wk.kind) && m >= 2 ? 4 : m;   // Norse trades: 2+ workers -> the same yard, scaled up on a 2x2 block
+    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, shapeOf(m), mine, wk.kind === 'boot'); if (pl) n = shapeOf(m); }   // no room anywhere: a smaller building
     if (pl) {
       if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
         const to = pl.cells[0]; scene.remove(plot.house); plot.house = null; plot.owner = null;
@@ -1475,7 +1718,7 @@ function findJob(text) {
 let jobChanges = [];      // {name, beruf} since the last refresh
 // ---- Shared houses: residents with the same job live together, up to MAX_WG per house ----
 const MAX_WG = 4;
-const jobKey = b => b ? b.toLowerCase().replace(/(innen|in)$/, '') : null;   // Bäckerin and Bäcker share
+const jobKey = b => b ? b.toLowerCase().replace(/^ehren/, '').replace(/(innen|in)$/, '') : null;   // Bäckerin and Bäcker share, Ehrenkrieger guards with the Krieger
 const residentsOf = id => stadt.citizens.filter(c => c.plot === id);
 function relabel(c) {
   const plot = plots.find(p => p.id === c.plot), rs = residentsOf(plot.id), house = plot.house, { label, h } = house.userData;
@@ -2101,6 +2344,23 @@ window.__dbg.sfx = sfx;
 
 const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
+// A Krieger walks the ring road round the village as a patrol (only while the town has one).
+const guard = person(0x6b4a2f, 0x3a2a1e);
+{ const hm = new THREE.Mesh(new THREE.SphereGeometry(0.138, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), smat(0x9a9a9a)); hm.position.y = 0.57; guard.grp.add(hm);
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 5), smat(0x8a6240)); sp.position.set(0, -0.05, 0); guard.arms[1].add(sp);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 4), smat(0xc0c4c8)); tip.position.set(0, 0.39, 0); guard.arms[1].add(tip);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 14), smat(0xb3262a)); sh.rotation.z = Math.PI / 2; sh.position.set(-0.04, -0.12, 0); guard.arms[0].add(sh);
+  guard.grp.scale.setScalar(PERSON_SCALE); guard.grp.visible = false; guard.grp.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(guard.grp); }
+let patrolOn = false, patrolCheck = -1;
+function patrolStep(t) {
+  if (t - patrolCheck > 1 || t < patrolCheck) { patrolCheck = t; patrolOn = stadt.citizens.some(c => workKind(c.beruf)?.kind === 'krieger'); }
+  guard.grp.visible = patrolOn; if (!patrolOn) return;
+  const a = ROADS[0], b = ROADS[3], side = b - a, s = (t * 0.55) % (side * 4), i = Math.floor(s / side), k = s % side;
+  const [x, z, ry] = [[a + k, a, Math.PI / 2], [b, a + k, 0], [b - k, b, -Math.PI / 2], [a, b - k, Math.PI]][i];
+  guard.grp.position.set(x, ground[Math.floor(x) * N + Math.floor(z)] + 0.06, z); guard.grp.rotation.y = ry;
+  guard.legs.forEach((l, j) => l.rotation.x = Math.sin(t * 7 + j * Math.PI) * 0.5);
+  guard.arms[1].rotation.x = -0.25; guard.arms[0].rotation.x = Math.sin(t * 7) * 0.3;
+}
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
@@ -2109,6 +2369,8 @@ function frame(skipRender) {
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) s.o.rotation.z = Math.sin(t * 1.2 + s.p) * 0.04;
+  for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
+  patrolStep(t);
   if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
