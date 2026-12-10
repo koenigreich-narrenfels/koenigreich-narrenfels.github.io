@@ -223,7 +223,8 @@ const CITY = { id: 'instagram', name: 'Instad', realm: 'Königreich Narrenfels',
   channel: 'https://www.instagram.com/koenigreich_narrenfels_instad/' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const CINE = FILM === 'tag0' || FILM === 'tag1';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG1 = FILM === 'tag1';   // Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
@@ -383,6 +384,10 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.75, bottom: -N * 0.75, far: 200 });
 scene.add(sun, sun.target);
+if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO, the render time does
+  renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1;
+  ao.updateGtaoMaterial({ samples: 8 }); ao.blendIntensity = 0.6;
+}
 
 // Auto quality: if frames stay slow (weak GPU, many houses), first drop the AO pass, then render at 1x with a smaller shadow map.
 let qLevel = 0, qSum = 0, qN = 0, qLast = 0;
@@ -2136,7 +2141,7 @@ const fogLayers = [[0.45, 0.97, 1.0], [2.2, 0.55, 1.6]].map(([y, a, sc]) => {
   m.rotation.x = -Math.PI / 2; m.position.set(N / 2, y, N / 2); m.renderOrder = 5; m.frustumCulled = false; scene.add(m); return m;
 });
 
-const saved = FILM || DEMO ? null : LIVE ? await loadLive()
+const saved = TAG1 ? await loadFile('video/instad-tag1/stadt.json') : FILM || DEMO ? null : LIVE ? await loadLive()
   : ECHT ? await loadFile('data/stadt-instagram.json') ?? JSON.parse(localStorage.getItem(KEY) || 'null')
   : await loadFile('data/stadt-instagram-test.json') ?? await loadFile('data/stadt-instagram.json');   // sandbox: no test file yet = copy of the real town
 if (saved) {
@@ -2396,7 +2401,7 @@ function animateManni(t, now, dt) {
   const last = crumbs[crumbs.length - 1], md = last ? Math.hypot(mayor.position.x - last.x, mayor.position.z - last.z) : 1;
   if (md > 2.5) crumbs.length = 0;                                  // the mayor was moved (film, reset): start a new trail
   if (md > 0.15) { crumbs.push({ x: mayor.position.x, z: mayor.position.z }); if (crumbs.length > 80) crumbs.shift(); }
-  const { x: tx, z: tz } = trailPoint(1.0);
+  const { x: tx, z: tz } = CINE ? { x: mayor.position.x - 0.9, z: mayor.position.z - 0.7 } : trailPoint(1.0);   // film: his mark beside the Jarl, never inside him
   const dx = tx - manni.position.x, dz = tz - manni.position.z, dist = Math.hypot(dx, dz);
   const moving = dist > 0.08 && !(FILM && talking);   // in the film he stops to talk to the camera
   if (moving) {
@@ -2635,7 +2640,7 @@ function frame(skipRender) {
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) s.o.rotation.z = Math.sin(t * 1.2 + s.p) * 0.04;
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
-  patrolStep(t); if (!FILM) cartStep(t, dt);
+  patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1) t1Cart(t);
   if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
@@ -2661,13 +2666,17 @@ function frame(skipRender) {
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
   if (NOFX) { renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; const bg = scene.background; scene.background = null; renderer.render(scene, labelCam); scene.background = bg; renderer.autoClear = true; }
-  else composer.render();
+  else { if (TAG1) t1Cull(); composer.render(); if (TAG1) t1Hud(); }
 }
 
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
-const CINE_T = CINE ? await loadFile('video/instad-tag0/cues.json') : null;
-const CINE_TEXT = ['Instad. Mein Dorf. Und keiner wohnt hier. KEINER!', 'Chef, die Leute müssen nur folgen. Dann ziehen sie ein!',
+const CINE_T = CINE ? await loadFile(`video/instad-${FILM}/cues.json`) : null;
+const CINE_TEXT = TAG1 ? ['Wer mir folgt, kriegt ein Langhaus in meinem Dorf! Einundzwanzig sind schon da.',
+  'Einer will ein Langschiff. Um die Nachbarn zu erleichtern. Die Werft steht schon am Hafen!',
+  'Und einer nennt sich Wikinger Nummer eins. Goldene Drachen. Größer als meine Halle!',
+  'Schäfer, Brauer, Schmied, Schamane, Krieger, Holzfäller!', 'Du willst auch einen Beruf? Folg mir und schreib ihn in die Kommentare.',
+  'Zwei haben nur kommentiert. Ohne Follow. Raus aus meinem Dorf!', 'Bitte folgt. Sonst wirft er mich auch noch raus.'] : ['Instad. Mein Dorf. Und keiner wohnt hier. KEINER!', 'Chef, die Leute müssen nur folgen. Dann ziehen sie ein!',
   'Zweiundsiebzig Hofstellen. Null Wikinger. Null Silberlinge. Ich bin Jarl von Gras.',
   'Jeder Follower kriegt ein eigenes Langhaus. Mit Drachenkopf auf dem Dach!',
   'Und mir bringt jeder hundert Silberlinge. Das ist kein Tribut. Das ist … Willkommensgeld.',
@@ -2676,7 +2685,7 @@ const CINE_TEXT = ['Instad. Mein Dorf. Und keiner wohnt hier. KEINER!', 'Chef, d
   'Schick das jemandem, der noch auf TikTok festsitzt. Den retten wir mit dem Langschiff!',
   'Also: Folgt! Der Erste kriegt das Haus am Feuer. Der Rest kriegt Nebel.'];
 // seconds into a line where the Jarl stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = { 0: 3.2, 2: 5.6, 9: 0 };
+const CINE_RAGE = TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i, a) => ({ ...c, s: i ? c.s : 0, d: i === a.length - 1 ? CINE_T.end - c.s : i ? c.d : c.s + c.d, text: CINE_TEXT[i] })) : [   // first line from 0, last to the end: the Jarl faces the lens on the loop frames
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -2768,7 +2777,7 @@ function filmStep(t, dt) {
 const cineUI = document.createElement('div'); cineUI.id = 'cine';
 cineUI.innerHTML = '<div id="ttl"><b>TAG 0</b><small>Instad · 09.12.</small></div><div id="lt"><b></b><small></small></div>' +
   '<div id="sign"></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
-if (CINE) document.body.append(cineUI);
+if (CINE && !TAG1) document.body.append(cineUI);
 const cz$ = id => cineUI.querySelector(id);
 const citizen = n => stadt.citizens.find(c => c.name.toLowerCase() === n.toLowerCase());
 const _box = new THREE.Box3(), _c = new THREE.Vector3(), _sz = new THREE.Vector3();
@@ -2798,7 +2807,36 @@ const shipT = () => ({ x: HARBOUR.x, y: 0.7, z: HARBOUR.z, r: 3.2, rot: HARBOUR.
 const DEMO_JOBS = [['Feuerwehrmann', 'Löschtrupp', 'Feuerwehr'], ['Mechaniker', 'Wagnerei', 'Mechaniker'], ['E-Sportler', 'Axtwurf-Halle', 'E-Sport']];
 let demoHalls = [];
 const hallT = i => () => { const h = demoHalls[i]; if (!h) return plot0T(); const f = frameObj(h); f.y -= f.r * 0.06; return f; };   // aim at the roof: the hall sits below the job name
-const CINE_PLAN = [
+// ---- Tag-1 short (?film=tag1): today's village, its own shot list; overlays are drawn on the WebGL canvas (t1Hud) ----
+// Free plots nearest the fire: the first gets the hook longhouse "DEIN NAME", the second shows the house of the one who
+// only commented (noe_meyer_123 moved out; empty houses are not restored on load, so the film builds it here).
+const t1Free = TAG1 ? plots.filter(isFree).sort((a, b) => Math.hypot(a.x - mid, a.z - mid) - Math.hypot(b.x - mid, b.z - mid)) : [];
+const t1Plot = t1Free[0] ?? plots[0];
+const t1Vacant = TAG1 && t1Free[1] ? (() => { const p = t1Free[1], h = buildHouse('noe_meyer_123', true); h.position.set(p.x + 1, 0.05, p.z + 1); scene.add(h); return h; })() : null;
+const T1_HOUSE = 0.25;   // seconds into line 1 when the hook house pops up (video/instad-tag1-mix.py HOUSE_POP)
+const demoT = () => ({ x: t1Plot.x + 1, y: 1.0, z: t1Plot.z + 1, r: 3, rot: 0 });   // the whole house in shot, below the hook text
+const siteT = k => () => { const h = plots.find(p => p.site === k && p.house)?.house;   // a trade out at its site (yard, outpost, clearing)
+  if (h) { const f = frameObj(h); f.y -= f.r * 0.2; return f; } const s = SITES[k]; return { x: s.x, y: 0.6, z: s.z, r: 4, rot: 0 }; };
+const cartT = () => { const p = oxCart.g.position, y = SITES.boot;   // rot: from the yard to the cart, so az 0 frames the cart with the yard behind it
+  return { x: (p.x + y.x) / 2, y: 0.45, z: (p.z + y.z) / 2, r: 2.4, rot: Math.atan2(p.x - y.x, p.z - y.z) }; };   // midway: cart and yard both in shot
+const vacantT = () => { if (!t1Vacant) return villageT(); const f = frameObj(t1Vacant); f.y -= f.r * 0.2; return f; };
+const T1_PLAN = !TAG1 ? null : [
+  { mark: plazaMark, stats: [[3.5, 'Einwohner', '21 · alle Follower']], shots: [SH(0, demoT, [3.4, 2.7], [20, 45], [26, 18], 34), SH(3.3, villageT, [1.6, 1.3], [200, 235], [40, 30], 32)] },
+  { card: [0.1, 3.7, 'ps_9_44', 'Ich möchte ein Langschiff bauen um wir die Nachbar Länder von ihnen Besitztümer erleichtern können…'],
+    shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(1.9, cartT, [4.2, 3.6], [160, 200], [55, 46], 36, true),
+      SH(3.9, shipT, [3.0, 2.4], [120, 160], [30, 22], 36, true, ['ps_9_44 & m.thormann36', 'Bootsbauer · Werft am Hafen'])] },
+  { card: [0.1, 2.8, 'goth_hunter_hb', 'Vikinger nr1'], shots: [SH(0, KH, [2.2, 1.8], [30, 45], [-8, -4], 30),
+      SH(2.8, H_('goth_hunter_hb'), [2.1, 1.6], [-20, 15], [26, 18], 34, true, ['goth_hunter_hb', 'Wikinger Nr. 1 · goldene Halle']),
+      SH(4.9, KH, [1.4, 1.1], [40, 50], [-16, -18], 26)] },
+  { shots: [[H_('aston.cle'), 'aston.cle', 'Schäfer'], [H_('061_ette.k'), '061_ette.k', 'Brauer'], [H_('noahderaffe32'), 'noahderaffe32 & lechboby', 'Schmiede'],
+      [H_('koopmannpaul'), 'koopmannpaul', 'Schamane'], [siteT('krieger'), 'mr_shotgun84', 'Krieger · Außenposten'], [siteT('holz'), 'kidkoex_fotografie_', 'Holzfäller']]
+      .map(([tg, a, b], i) => SH(i * 0.6, tg, [2.5, 2.1], [-25 + i * 14, 5 + i * 10], [28, 22], 34, true, [a, b])) },
+  { sign: ['FOLGEN', '+ KOMMENTAR', '= DEIN BERUF'], shots: [SH(0, KH, [2.3, 1.7], [330, 320], [-6, -4], 30)] },
+  { shots: [SH(0, vacantT, [2.8, 2.2], [20, 40], [20, 14], 34, true, ['jerome.klst05 · noe_meyer_123', 'nur Kommentar, kein Follow → raus']),
+      SH(3.9, KH, [1.3, 1.0], [40, 50], [-16, -18], 26)] },
+  { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.0, duoT, [4, 6], [190, 200], [10, 22], 34)] },
+];
+const CINE_PLAN = TAG1 ? T1_PLAN : [
   { mark: plazaMark, sign: 'WER ZIEHT ALS<br>ERSTES EIN?', shots: [SH(0, villageT, [2.5, 2.2], [195, 215], [42, 36], 34), SH(2.4, KH, [2.4, 2.0], [200, 215], [-8, -5], 32)] },
   { sign: 'FOLGEN = EINZIEHEN', shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.3, duoT, [3.2, 2.8], [180, 195], [8, 12], 34)] },
   { stats: [[0.3, 'Einwohner', '0'], [2.4, 'Silberlinge', '0']], shots: [SH(0, villageT, [1.1, 2.0], [200, 250], [22, 46], 34)] },
@@ -2843,8 +2881,12 @@ function cineDemo(t) {
   if (gone) cineDemoClear();
 }
 function cineDemoClear() { if (demoHouse) scene.remove(demoHouse); demoHouse = null; demoHalls.forEach(h => h && scene.remove(h)); demoHalls = []; }
+function t1Demo(t) {   // the hook: a longhouse for "DEIN NAME" pops up on the free plot by the fire
+  if (!demoHouse && t >= CUES[0].s + T1_HOUSE) { demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
+    demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse); }
+}
 function cineStep(t, dt) {
-  cineDemo(t);
+  if (TAG1) t1Demo(t); else cineDemo(t);
   // the Jarl stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = performance.now() + 1e9; }
   const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s));   // before the first line: its establishing shot (negative o)
@@ -2888,6 +2930,133 @@ function cineStep(t, dt) {
     s1.textContent = a; s2.textContent = b; d.append(s1, s2); return d; }));
   cz$('#stat').style.top = plan.sign ? '34vh' : '16vh';
   document.getElementById('endcard').style.opacity = 0;
+  if (TAG1) t1State = { t, ci, rt, cue, plan, sh, si };   // drawn on the canvas after the 3D picture (t1Hud)
+}
+
+// ---- Tag-1 film: the ox cart rolls to the yard, off-shot houses are hidden, overlays are drawn on the WebGL canvas ----
+function t1Cart(t) {   // only in the yard line: loaded, on the last stretch of the trail towards the boat yard
+  const c = CUES[1], tr = SITES.boot?.trail, on = !!tr && tr.length > 2 && t >= c.s - 0.5 && t < c.s + c.d + 0.5;
+  oxCart.g.visible = on; if (!on) return;
+  const pts = tr.slice(1, 8).reverse(), u = Math.min(pts.length - 1.001, Math.max(0, (t - c.s + 0.5) * 0.9)), i = Math.floor(u), k = u - i;
+  const a = pts[i], b = pts[i + 1], g = oxCart.g; oxCart.logs.visible = true;
+  g.position.set(a.x + (b.x - a.x) * k, 0, a.z + (b.z - a.z) * k); g.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
+  g.position.y = ground[Math.floor(g.position.x) * N + Math.floor(g.position.z)] + 0.02;
+  oxCart.ox.forEach((l, j) => l.rotation.z = Math.sin(t * 6 + j * Math.PI / 2) * 0.35);
+  oxCart.driver.legs.forEach((l, j) => l.rotation.x = Math.sin(t * 6 + j * Math.PI) * 0.5);
+}
+// Hiding matters for the shadow pass, which otherwise draws every house each frame. Only houses and halls are culled
+// (static); a house stays visible when its bounding sphere, grown by SHADOW_M, touches the view and does not block the subject.
+let t1State = null, cullList = null;
+const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere(), SHADOW_M = 4;
+const _seg = [new THREE.Vector3(), new THREE.Vector3()], _ln = new THREE.Line3(), _cp = new THREE.Vector3();
+function blocksView(sp) {
+  if (Math.hypot(sp.center.x - _seg[0].x, sp.center.z - _seg[0].z) < 1.2) return false;
+  for (const p of _seg) { _ln.set(camera.position, p); const k = _ln.closestPointToPointParameter(sp.center, true);
+    if (k < 0.85 && _ln.at(k, _cp).distanceTo(sp.center) < sp.radius * 0.8) return true; }
+  return false;
+}
+function t1Cull() {
+  if (!cullList) cullList = [...plots.map(p => p.house), t1Vacant].filter(Boolean).map(o => {
+    const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : { o, s: b.getBoundingSphere(new THREE.Sphere()) }; }).filter(Boolean);
+  camera.updateMatrixWorld(); _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
+  const sh = t1State?.sh, face = sh && (sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT);
+  const g = sh && !face && sh.tgt !== villageT ? sh.tgt() : null;
+  if (g) { _seg[0].set(g.x, g.y, g.z); _seg[1].set(g.x, 0.4, g.z); }
+  for (const e of cullList) e.o.visible = _fr.intersectsSphere(_sp.set(e.s.center, e.s.radius + SHADOW_M)) && !(g && blocksView(e.s));
+}
+const hudCv = document.createElement('canvas'), hud = hudCv.getContext('2d');
+const hudTex = new THREE.CanvasTexture(hudCv); hudTex.colorSpace = THREE.SRGBColorSpace;
+const hudScene = new THREE.Scene(), hudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+hudScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })));
+const _proj = new THREE.Vector3();
+function wrapText(text, maxW) {   // greedy word wrap at the current font
+  const out = []; let line = '';
+  for (const w of text.split(' ')) { const tryL = line ? line + ' ' + w : w; if (hud.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; }
+  if (line) out.push(line); return out;
+}
+function rrect(x, y, w, h, r) { hud.beginPath(); hud.roundRect(x, y, w, h, r); }
+function outlined(text, x, y, fill, stroke = '#000', lw = 14) { hud.lineJoin = 'round'; hud.lineWidth = lw; hud.strokeStyle = stroke; hud.strokeText(text, x, y); hud.fillStyle = fill; hud.fillText(text, x, y); }
+function signOver(pos, text, a, fg = '#2d3a2e', edge = '#b3262a') {   // a white name sign over a point in the world
+  _proj.set(pos.x, pos.y, pos.z).project(camera); if (_proj.z >= 1 || a <= 0) return;
+  const W = 1080, H = 1920, x = (_proj.x + 1) / 2 * W, y = Math.max(700, (1 - _proj.y) / 2 * H);
+  hud.globalAlpha = a; hud.font = '900 56px system-ui'; const tw = hud.measureText(text).width + 64;
+  rrect(x - tw / 2, y - 62, tw, 88, 22); hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = edge; hud.stroke();
+  hud.fillStyle = fg; hud.fillText(text, x, y + 2); hud.globalAlpha = 1;
+}
+function t1Hud() {
+  const W = 1080, H = 1920, bw = renderer.domElement.width, bh = renderer.domElement.height;
+  if (hudCv.width !== bw || hudCv.height !== bh) { hudCv.width = bw; hudCv.height = bh; }
+  hud.setTransform(bw / W, 0, 0, bh / H, 0, 0); hud.clearRect(0, 0, W, H);
+  const S = t1State; if (!S) return;
+  const { t, ci, rt, cue, plan, sh, si } = S;
+  // vignette and letterbox bars
+  const vg = hud.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.42)'); hud.fillStyle = vg; hud.fillRect(0, 0, W, H);
+  hud.fillStyle = '#000'; hud.fillRect(0, 0, W, 134); hud.fillRect(0, H - 134, W, 134);
+  hud.textAlign = 'center'; hud.textBaseline = 'alphabetic';
+  // the hook: on screen from frame 0, no fade-in, while the new longhouse is in shot
+  if (ci === 0 && sh.tgt === demoT) {
+    const o1 = plan.shots[1].o; hud.globalAlpha = Math.min(1, (o1 - rt) / 0.25);
+    hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
+    hud.font = '900 92px system-ui'; outlined('DEIN EIGENES', W / 2, 440, '#ffe08a', '#000', 18); outlined('LANGHAUS', W / 2, 545, '#ffe08a', '#000', 18);
+    const a = hud.globalAlpha; hud.globalAlpha = 1;
+    if (demoHouse) signOver({ x: t1Plot.x + 1, y: 1.9, z: t1Plot.z + 1 }, 'DEIN NAME', a * Math.min(1, Math.max(0, (rt - T1_HOUSE - 0.3) / 0.3)));
+  }
+  // the house of the one who only commented
+  if (ci === 5 && sh.tgt === vacantT && t1Vacant) signOver({ x: t1Vacant.position.x, y: 1.9, z: t1Vacant.position.z }, 'ZU VERMIETEN',
+    Math.min(1, Math.max(0, (rt - 0.3) / 0.3), (plan.shots[1].o - rt) / 0.2), '#8a3a2a', '#8a8f86');
+  // lower third per shot
+  const lt = sh.lt;
+  if (lt) {
+    const o1 = plan.shots[si + 1]?.o ?? cue.d + 0.1, a = Math.min(1, (rt - sh.o) / 0.15, (o1 - rt) / 0.15);
+    if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'left';
+      let f1 = 76; do hud.font = `900 ${f1}px system-ui`; while (hud.measureText(lt[0]).width > W - 230 && --f1 > 40);
+      const w1 = hud.measureText(lt[0]).width; hud.font = '600 45px system-ui'; const w2 = hud.measureText(lt[1]).width;
+      const bx = 65, by = 230, bwid = Math.max(w1, w2) + 90; hud.fillStyle = 'rgba(15,18,24,.8)'; hud.fillRect(bx, by, bwid, 170);
+      hud.fillStyle = '#d4a83a'; hud.fillRect(bx, by, 17, 170);
+      hud.font = `900 ${f1}px system-ui`; hud.fillStyle = '#fff'; hud.fillText(lt[0], bx + 50, by + 88);
+      hud.font = '600 45px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText(lt[1], bx + 50, by + 146);
+      hud.textAlign = 'center'; hud.globalAlpha = 1; }
+  }
+  // comment card: what the follower wrote, Instagram style, wrapped
+  if (plan.card) { const [c0, c1, who, text] = plan.card, a = Math.min(1, (rt - c0) / 0.2, (c1 - rt) / 0.2);
+    if (a > 0) { hud.globalAlpha = a; hud.font = '800 44px system-ui'; const lines = wrapText(`„${text}“`, W - 180 - 190).slice(0, 5);
+      const y0 = 430 + (1 - Math.min(1, (rt - c0) / 0.25)) * 40, ch = 120 + lines.length * 56;
+      rrect(90, y0, W - 180, ch, 30); hud.fillStyle = '#fff'; hud.fill();
+      const gr = hud.createLinearGradient(126, y0 + 36, 214, y0 + 124); gr.addColorStop(0, '#feda75'); gr.addColorStop(0.5, '#d62976'); gr.addColorStop(1, '#4f5bd5');
+      hud.beginPath(); hud.arc(170, y0 + 80, 44, 0, Math.PI * 2); hud.fillStyle = gr; hud.fill();
+      hud.font = '900 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText(who[0].toUpperCase(), 170, y0 + 97);
+      hud.textAlign = 'left'; hud.font = '700 36px system-ui'; hud.fillStyle = '#606060'; hud.fillText(who, 240, y0 + 68);
+      hud.font = '800 44px system-ui'; hud.fillStyle = '#0f0f0f'; lines.forEach((l, i) => hud.fillText(l, 240, y0 + 136 + i * 56));
+      hud.textAlign = 'center'; hud.globalAlpha = 1; } }
+  // stat card
+  if (plan.stats) plan.stats.filter(x => rt >= x[0]).forEach(([o, a, b], i) => {
+    hud.globalAlpha = Math.min(1, (rt - o) / 0.25); const y0 = 300 + i * 200; hud.textAlign = 'left';
+    rrect(65, y0, W - 130, 180, 22); hud.fillStyle = 'rgba(15,18,24,.82)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(65, y0, 17, 180);
+    hud.font = '700 40px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText(a, 115, y0 + 62);
+    hud.font = '900 84px system-ui'; hud.fillStyle = '#fff'; hud.fillText(b, 115, y0 + 150); hud.textAlign = 'center'; hud.globalAlpha = 1; });
+  // call to action: stacked signs
+  if (plan.sign) { hud.globalAlpha = Math.min(1, rt / 0.25, (cue.d + 0.1 - rt) / 0.2); hud.font = '900 84px system-ui';
+    plan.sign.forEach((txt, i) => { const k = Math.min(1, Math.max(0, (rt - i * 0.35) / 0.2)); if (!k) return; const y = 330 + i * 150, tw = hud.measureText(txt).width + 88;
+      hud.save(); hud.translate(W / 2, y - 40); hud.scale(k, k); hud.translate(-W / 2, -(y - 40));
+      rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
+      hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); hud.restore(); });
+    hud.globalAlpha = 1; }
+  // subtitles
+  const sp = t < FILM_END - 2.2 && CUES.find(c => t >= c.s && t < Math.min(c.s + c.d + 0.1, CUES[CUES.indexOf(c) + 1]?.s ?? c.s + 4.2));
+  if (sp) { hud.font = '800 61px system-ui'; const lines = wrapText(sp.text, W - 120), y1 = H - 250 - (lines.length - 1) * 76;
+    hud.font = '800 35px system-ui'; outlined(sp.who === 'K' ? 'JARL BRÜLLBART' : 'KNECHT OLAF', W / 2, y1 - 82, sp.who === 'K' ? '#ff6a5e' : '#ffb04a', '#000', 9);
+    hud.font = '800 61px system-ui'; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
+  // end card
+  const ek = Math.max(0, Math.min(1, (t - (FILM_END - 2.2)) / 0.4));
+  if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
+    hud.font = '900 60px system-ui';
+    for (const [txt, y] of [['FOLGEN = EIGENES LANGHAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
+      rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
+      hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
+    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io/instad', W / 2, 1120); hud.globalAlpha = 1; }
+  hudTex.needsUpdate = true;
+  renderer.autoClear = false; renderer.render(hudScene, hudCam); renderer.autoClear = true;
 }
 
 // ---- Public live view: directory, click a house, find yourself ----
@@ -3023,17 +3192,18 @@ if (LIVE) {
   }
   const ro = new ResizeObserver(layoutPhone); for (const e of [hudEl, brand, dir]) ro.observe(e);
   addEventListener('resize', layoutPhone); setTimeout(layoutPhone, 0); window.__layoutPhone = layoutPhone;
-  // first visit: a short welcome, with the note that Instad updates once a day for now
-  if (!localStorage.getItem('instad-willkommen-v1')) {
+  // every visit: a short welcome, with the note that Instad updates once a day for now
+  {
     const w = el('div'); w.id = 'welcome'; const box = el('div');
     const ok = el('button', null, 'Los geht’s!');
     box.append(el('h2', null, 'Willkommen in Instad! ⚔️'),
       el('p', null, 'Instad ist das Wikingerdorf im Königreich Narrenfels. Jeder Follower bekommt hier sein eigenes Langhaus, mit Namensschild und Drachenkopf auf dem Dach.'),
       el('p', null, 'Schreib deinen Wunschberuf in die Kommentare, dann baut Knecht Olaf dir die passende Werkstatt. Wichtig: Nur wer folgt, zieht ein. Ein Kommentar ohne Follow bringt kein Haus. Tipp auf ein Haus, um zu sehen, wer dort wohnt.'),
+      el('p', 'note', 'Neu eingezogen, aber nicht im neuesten Reel? Keine Sorge: Die Reels werden vorher gedreht. Dein Haus steht trotzdem schon hier.'),
       el('p', 'note', 'Hinweis: Aus technischen Gründen wird Instad zurzeit nur einmal am Tag aktualisiert. Neue Follower und Kommentare tauchen also erst beim nächsten Update auf.'),
       ok);
     w.append(box); document.body.append(w);
-    const close = () => { localStorage.setItem('instad-willkommen-v1', '1'); w.remove(); };
+    const close = () => w.remove();
     ok.onclick = close; w.onclick = e => { if (e.target === w) close(); };
   }
   const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
@@ -3075,7 +3245,7 @@ if (FILM) {
     btn.style.cssText = 'position:fixed;inset:auto 0 40% 0;margin:auto;width:260px;padding:16px;font:700 20px system-ui;border:0;border-radius:14px;background:#e62117;color:#fff;z-index:9;cursor:pointer';
     document.body.append(btn); frame();
     btn.onclick = () => {
-      btn.remove(); const audio = new Audio(CINE ? 'video/instad-tag0/mix.wav' : 'video/start_audio.wav'); audio.play().catch(() => {});
+      btn.remove(); const audio = new Audio(CINE ? `video/instad-${FILM}/mix.wav` : 'video/start_audio.wav'); audio.play().catch(() => {});
       const t0 = Date.now();
       renderer.setAnimationLoop(() => { window.__vt = Math.min(Date.now() - t0, FILM_END * 1000); frame(); });
     };
