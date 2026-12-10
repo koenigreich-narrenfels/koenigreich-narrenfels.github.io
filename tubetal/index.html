@@ -153,13 +153,25 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #volk .done { margin-top: 10px; padding: 8px; border-radius: 10px; background: #e9f3ff; font-size: 13px; }
   #volk .empty { color: #6b766a; padding: 4px 0; }
   #volk a.mit { display: block; margin-top: 8px; text-align: center; padding: 7px; border-radius: 999px; background: #e62117; color: #fff; font: 700 13px system-ui; text-decoration: none; }
-  @media (max-width: 700px) {
+  @media (max-width: 700px) {   /* phone: HUD, realm bar and vote panel stacked (tops set in layoutPhone), list at the bottom */
     #volk { top: 196px; bottom: auto; left: 8px; right: 8px; width: auto; max-height: 34vh; }
-    body.live #hud { top: 8px; width: calc(100% - 16px); box-sizing: border-box; white-space: normal; padding: 8px 10px; }
-    body.live #hud h1 { font-size: 18px; } body.live #hud p { font-size: 12px; }
-    #brand { top: 104px; left: 8px; max-width: none; padding: 6px 10px; } #brand b { display: none; }
+    #volk header { padding: 6px 8px; } #volk header button { padding: 4px 9px; font-size: 12px; }
+    body.live #hud { top: 8px; width: calc(100% - 16px); box-sizing: border-box; white-space: normal; padding: 6px 10px; border-radius: 12px; }
+    body.live #hud #realm { display: none; }
+    body.live #hud h1 { font-size: 17px; } body.live #hud h1 .yt { width: 22px; height: 15px; }
+    body.live #hud p { font-size: 12px; margin-top: 1px; } body.live .bar { width: 44px; height: 7px; }
+    #brand { top: 104px; left: 8px; right: 8px; max-width: none; padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } #brand b { display: none; }
+    #brand .tabs { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 100%; } #brand .tabs button { white-space: nowrap; font-size: 12px; padding: 4px 9px; }
+    #brand a.sub { margin: 0; padding: 5px 12px; font-size: 12px; flex: 0 0 auto; } #brand small { margin: 0; font-size: 11px; flex: 1 1 0; min-width: 0; }
     #dir { top: auto; height: 42vh; left: 8px; right: 8px; width: auto; bottom: 8px; } #dir.closed { height: auto; bottom: 8px; }
-    #card { bottom: 64px; } }
+    #dir header { padding: 9px 12px; }
+    #ton { left: auto; right: 54px; transform: none; padding: 6px 11px; font-size: 12px; box-shadow: none; }
+    #card { bottom: 64px; max-width: calc(100% - 40px); } }
+  #welcome { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(20,26,22,.55); padding: 16px; box-sizing: border-box; }
+  #welcome > div { max-width: 380px; background: #fffaf0; border: 4px solid #5e3d24; border-radius: 18px; padding: 18px 20px 16px; font: 15px/1.45 system-ui; color: #2d3a2e; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #welcome h2 { margin: 0 0 8px; font-size: 21px; } #welcome p { margin: 0 0 10px; }
+  #welcome .note { background: #fff1c9; border-left: 4px solid #d4a83a; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+  #welcome button { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 0; border-radius: 999px; background: #b3262a; color: #fff; font: 700 15px system-ui; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -886,6 +898,10 @@ function mergeHouse(grp) {
   if (u.res) mergeStatic(u.res);   // the figure on its own, so rebuildPlot can still swap it
   return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || o === u.truck || moving.has(o));
 }
+// House wishes from comments the owner approved (keys: channel names in lower case).
+// wall: wall colour; stable: a horse stable with paddock on the neighbouring plot (reserved like a workplace annex).
+const HOUSE_WISH = { 'lina-p8y5s': { wall: 0xffffff, stable: true } };   // 10.12.: "weißes Haus mit Pferdestall nebenan"
+const wishOf = name => HOUSE_WISH[name.toLowerCase()];
 function buildHouse(name, vacant = false) {
   const r = mulberry32(hashName(name)), grp = new THREE.Group();
   const w = 1.1 + r() * 0.35, d = 1.0 + r() * 0.35, h = 0.8 + r() * 0.35;
@@ -893,7 +909,7 @@ function buildHouse(name, vacant = false) {
     const m = new THREE.Mesh(geo, typeof color === 'number' ? mat(color) : color); m.scale.set(sx, sy, sz); m.position.set(x, y, z); grp.add(m); return m;
   };
   piece(rbox, smat(0xb9afa0), 0, 0.05, 0, w + 0.1, 0.12, d + 0.1);                  // stone plinth
-  const timber = r() < 0.3, wallC = timber ? 0xf6ead0 : pick(r, WALL);
+  const wish = vacant ? null : wishOf(name), timber = r() < 0.3 && !wish?.wall, wallC = wish?.wall ?? (timber ? 0xf6ead0 : pick(r, WALL));
   piece(rbox, smat(wallC), 0, 0.1 + h / 2, 0, w, h, d);                               // walls (rounded edges)
   if (timber) {                     // half-timbered: dark beams on the two visible faces
     const beam = smat(0x6b4a2f);
@@ -1408,10 +1424,11 @@ function placeWorkplace(host, n, mine) {
 }
 function applyWorkplace(c) {
   let plot = plots.find(p => p.id === c.plot); const wk = workKind(c.beruf), rs = residentsOf(plot.id);
+  const stable = !wk && !!wishOf(c.name)?.stable;   // a house plus a horse stable on the next plot
   const mine = new Set([plot.id, ...annexIds(c)]); releaseAnnex(c);
   let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
-  if (wk) {
-    const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
+  if (wk || stable) {
+    const want = stable ? 2 : Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
     let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, m, mine); if (pl) n = m; }   // no room anywhere: a smaller building
     if (pl) {
       if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
@@ -1427,7 +1444,57 @@ function applyWorkplace(c) {
   }
   scene.remove(plot.house);
   plot.house = wk ? buildWorkplace(wk, c.name, n) : buildHouse(c.name);
+  if (stable && n === 2) {   // the house stays on its own plot, the stable sits on the reserved one next to it
+    const a = plots.find(q => q.id === c.annex[0]), st = buildStable(c.name); st.position.set(a.x - plot.x, 0, a.z - plot.z); plot.house.add(st);
+    ox = plot.x + 1; oz = plot.z + 1; turn = 0;
+  }
   plot.house.position.set(ox, 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
+}
+// Horse stable with a paddock and a horse that grazes in it (one 2x2 plot, open side towards +x)
+const horses = [];
+function buildStable(name) {
+  const g = new THREE.Group(), wood = smat(0x9b4a32), trim = smat(0xf4efe2), dark = smat(0x5a3a22);
+  const put = (geo, m, x, y, z, sx, sy, sz, parent = g) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+  // barn at the back (-x half): three walls, a gable roof, hay inside
+  put(box, wood, -0.62, 0.3, 0, 0.06, 0.6, 1.1); put(box, wood, -0.36, 0.3, -0.52, 0.56, 0.6, 0.06); put(box, wood, -0.36, 0.3, 0.52, 0.56, 0.6, 0.06);
+  for (const z of [-0.52, 0.52]) put(box, trim, -0.08, 0.3, z, 0.05, 0.62, 0.08);
+  const roof = put(new THREE.CylinderGeometry(0.42, 0.42, 1.24, 3), dark, -0.36, 0.78, 0, 1.05, 1, 1); roof.rotation.x = -Math.PI / 2; roof.rotation.z = Math.PI / 2;
+  put(rbox, smat(0xe2c46a), -0.44, 0.1, -0.22, 0.26, 0.18, 0.2); put(rbox, smat(0xe2c46a), -0.44, 0.1, 0.12, 0.26, 0.18, 0.2);   // hay bales
+  // paddock fence around the front (+x half)
+  const fence = smat(0xf4efe2), x0 = -0.05, x1 = 0.88, z0 = -0.85, z1 = 0.85;
+  for (let x = x0; x <= x1 + 1e-6; x += 0.31) for (const z of [z0, z1]) put(box, fence, x, 0.14, z, 0.04, 0.28, 0.04);
+  for (let z = z0; z <= z1 + 1e-6; z += 0.34) put(box, fence, x1, 0.14, z, 0.04, 0.28, 0.04);
+  for (const y of [0.13, 0.24]) { for (const z of [z0, z1]) put(box, fence, (x0 + x1) / 2, y, z, x1 - x0, 0.025, 0.025); put(box, fence, x1, y, 0, 0.025, 0.025, z1 - z0); }
+  // the horse: brown with a dark mane, nose along +x
+  const hg = new THREE.Group(); g.add(hg);
+  const coat = smat(0x8b5a2b), mane = smat(0x2e2219), legs = [];
+  put(rbox, coat, 0, 0.3, 0, 0.36, 0.15, 0.13, hg);
+  for (const [lx, lz] of [[0.13, 0.045], [0.13, -0.045], [-0.13, 0.045], [-0.13, -0.045]]) {
+    const hip = new THREE.Group(); hip.position.set(lx, 0.26, lz); hg.add(hip); legs.push(hip);
+    put(box, coat, 0, -0.11, 0, 0.04, 0.22, 0.04, hip); put(box, mane, 0, -0.215, 0, 0.045, 0.03, 0.045, hip);
+  }
+  const neck = new THREE.Group(); neck.position.set(0.16, 0.34, 0); hg.add(neck);
+  put(box, coat, 0.04, 0.08, 0, 0.07, 0.18, 0.07, neck).rotation.z = -0.45;
+  put(box, mane, 0.01, 0.1, 0, 0.03, 0.18, 0.075, neck).rotation.z = -0.45;
+  const head = put(rbox, coat, 0.12, 0.17, 0, 0.16, 0.07, 0.07, neck); head.rotation.z = -0.35;
+  for (const ez of [-0.022, 0.022]) put(box, coat, 0.07, 0.24, ez, 0.02, 0.05, 0.02, neck);   // ears
+  const tail = new THREE.Group(); tail.position.set(-0.18, 0.33, 0); hg.add(tail);
+  put(box, mane, -0.02, -0.08, 0, 0.035, 0.18, 0.035, tail).rotation.z = 0.3;
+  horses.push({ hg, legs, neck, tail, p: hashName(name) % 7 });
+  return g;
+}
+function horseStep(t) {   // a slow round in the paddock, stopping now and then to graze (pure function of time)
+  for (const h of horses) {
+    if (!h.hg.parent?.parent?.parent) continue;   // stable no longer in the scene
+    const k = t / 9 + h.p, n = Math.floor(k), f = k - n, walking = f < 0.45;
+    const a = (n + Math.min(f / 0.45, 1)) * 1.3;   // angle along the round
+    h.hg.position.set(0.42 + Math.cos(a) * 0.25, 0, Math.sin(a) * 0.5);
+    h.hg.rotation.y = -a - Math.PI / 2;            // tangent of the round
+    const step = walking ? Math.sin(t * 7) * 0.4 : 0;
+    h.legs.forEach((l, i) => { l.rotation.z = i % 3 ? step : -step; });
+    h.neck.rotation.z = walking ? 0 : -0.9 - Math.sin(t * 1.3) * 0.08;   // head down to the grass
+    h.tail.rotation.x = Math.sin(t * 2.4 + h.p) * 0.35;
+  }
 }
 
 // "Pappnasen-Gasse": a street sign at the edge quarter, next to the first anonymous house, on its road side.
@@ -1484,6 +1551,7 @@ function addCitizen(raw, animate = true) {
   if (animate) { house.scale.setScalar(0.001); pops.push({ obj: house, t0: performance.now() }); arrivals.push(name); greet.push(plot); }
   scene.add(house);
   stadt.citizens.push({ name, plot: plot.id, beruf: null, seit: heute() });
+  if (wishOf(name)?.stable) { const c = stadt.citizens.at(-1); applyWorkplace(c); if (animate) { plot.house.scale.setScalar(0.001); pops.push({ obj: plot.house, t0: performance.now() }); } }
   const reg = stadt.register.find(e => e.name.toLowerCase() === name.toLowerCase());
   if (reg) reg.bis = null; else stadt.register.push({ name, seit: heute(), bis: null });   // a returning follower keeps the entry
   stadt.kasse += KAPITAL_PRO_EINWOHNER;
@@ -1716,8 +1784,13 @@ function refresh() {
   const a = stadt.anon.length, n = stadt.citizens.length + a, m = mood();
   checkRathaus(); refreshedOnce = true;
   const ziel = Math.min(1, stadt.kasse / RATHAUS_ZIEL);
-  document.getElementById('stats').textContent = `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
-  document.getElementById('money').innerHTML =
+  const small = innerWidth < 700;
+  document.getElementById('stats').textContent = small ? `Tag ${stadt.tag} · ${n} Einwohner · ${plots.filter(p => !p.owner).length} frei` : `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
+  if (small) document.getElementById('money').innerHTML =
+    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> (+${steuernProTag()}/Tag) · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
+    `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
+    (rathaus ? ' · 🏛️ Rathaus steht!' : ` · 🏛️ <span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
+  else document.getElementById('money').innerHTML =
     `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Taler</b> · Steuern: ${steuernProTag()}/Tag · ` +
     `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Bürgermeister Kotzbrocken:${stadt.glueck.toLocaleString('de-DE')} / ${GLUECK_MAX.toLocaleString('de-DE')} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
@@ -1775,6 +1848,7 @@ if (CINE) {
 // Karlito's tractor (green, red rims, after the reference in Desktop/Tubetal/Tubetal/Gebäude stile/Trecker.webp):
 // ploughs the field lane by lane. Its place is a pure function of time, so live view and films agree.
 // Shown while a resident works as a farmer; the label carries that resident's name.
+const HAND_W = 4;   // tiles at the west end of the field worked by hand
 const tractor = new THREE.Group(); tractor.visible = false; scene.add(tractor);
 const tractorWheels = [];
 {
@@ -1803,7 +1877,8 @@ const tractorWheels = [];
 }
 // The route: four lanes along x, joined by turns at the field ends, rounded twice (Chaikin), closed loop
 const tractorRoute = (() => {
-  const xa = FIELD.x0 + 0.75, xb = FIELD.x1 + 0.25, zs = [0.38, 1.03, 1.68, 2.33].map(d => FIELD.z0 + d * (FIELD.z1 - FIELD.z0 + 1) / 3);
+  // the west strip (HAND_W tiles) belongs to the farmers on foot
+  const xa = FIELD.x0 + HAND_W + 0.75, xb = FIELD.x1 + 0.25, zs = [0.38, 1.03, 1.68, 2.33].map(d => FIELD.z0 + d * (FIELD.z1 - FIELD.z0 + 1) / 3);
   let p = [[xa, zs[0]], [xb, zs[0]], [xb, zs[1]], [xa, zs[1]], [xa, zs[2]], [xb, zs[2]], [xb, zs[3]], [xa, zs[3]]];
   for (let k = 0; k < 2; k++) p = p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]]; });
   const len = [0]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; len.push(len[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
@@ -1823,13 +1898,45 @@ function tractorStep(t) {
   tractor.rotation.y = Math.atan2(-(f[1] - b[1]), f[0] - b[0]);
   for (const w of tractorWheels) w.rotation.z = -s / w.userData.r;
 }
-function updateTractor() {   // who drives: the first farmer in town
-  const c = stadt.citizens.find(x => /landwirt|^bauer|^bäuerin|farmer/i.test(x.beruf ?? ''));
+// Farmers after the first work the west strip by hand: walk a furrow, stop, hoe, walk on. Pure function of time.
+const fieldHands = [];   // { name, p, hoe }
+function buildFieldHand(c, i) {
+  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
+  const hoe = new THREE.Group(); hoe.position.set(0, 0.36, 0.06); p.grp.add(hoe);   // swings with the arms
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), smat(0x8a6a44)); stick.position.set(0, -0.2, 0.12); stick.rotation.x = 0.5; hoe.add(stick);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.07), smat(0x8f949a)); blade.position.set(0, -0.44, 0.27); hoe.add(blade);
+  p.grp.scale.setScalar(PERSON_SCALE); scene.add(p.grp);
+  const l = nameLabel(c.alias ?? c.name); l.position.y = 0.95; p.grp.add(l);
+  return { name: c.alias ?? c.name, p, hoe, i };
+}
+function handStep(t) {
+  const x0 = FIELD.x0 + 0.4, L = HAND_W - 0.8, rows = FIELD.z1 - FIELD.z0 + 1;
+  for (const h of fieldHands) {
+    const k = t / 5 + h.i * 1.7, n = Math.floor(k), f = k - n, walking = f < 0.55;
+    const d = (n + Math.min(f / 0.55, 1)) * 0.7 + h.i * 1.3, w = d % (2 * L), fwd = w < L;   // triangle wave along the furrow
+    const z = FIELD.z0 + (h.i % rows) + 0.5 + Math.sin(h.i * 2.1) * 0.2;
+    h.p.grp.position.set(x0 + (fwd ? w : 2 * L - w), FIELD_Y + 0.04, z);
+    h.p.grp.rotation.y = fwd ? Math.PI / 2 : -Math.PI / 2;
+    const leg = walking ? Math.sin(t * 9) * 0.5 : 0;
+    h.p.legs[0].rotation.x = leg; h.p.legs[1].rotation.x = -leg;
+    const swing = walking ? -0.5 : -0.4 - Math.abs(Math.sin(t * 3.2 + h.i)) * 1.1;   // up, then down into the soil
+    h.p.arms.forEach(a => { a.rotation.x = swing; }); h.hoe.rotation.x = swing + 0.5;
+  }
+}
+function updateTractor() {   // the first farmer drives the tractor, up to three more work by hand
+  const farmers = stadt.citizens.filter(x => /landwirt|^bauer|^bäuerin|farmer/i.test(x.beruf ?? ''));
+  const hands = farmers.slice(1, 4).map(c => c.alias ?? c.name);
+  if (hands.join('|') !== fieldHands.map(h => h.name).join('|')) {
+    for (const h of fieldHands.splice(0)) scene.remove(h.p.grp);
+    farmers.slice(1, 4).forEach((c, i) => fieldHands.push(buildFieldHand(c, i)));
+  }
+  const c = farmers[0];
   tractor.visible = !!c; if (!c) return;
   const name = c.alias ?? c.name; if (tractor.userData.name === name) return;
   if (tractor.userData.label) tractor.remove(tractor.userData.label);
   const l = nameLabel(name); l.position.y = 0.95; tractor.add(l); tractor.userData.label = l; tractor.userData.name = name;
 }
+window.__dbg.town = () => ({ plots, stadt });   // console debugging
 window.__dbg.tractor = () => ({ visible: tractor.visible, at: tractor.position.toArray().map(v => +v.toFixed(2)), loop: +(tractorRoute.total / TRACTOR_SPEED).toFixed(1) });
 
 const saved = CINE ? await loadFile(`video/${FILM}-stadt.json`) : FILM || DEMO ? null : LIVE ? await loadLive()
@@ -2251,7 +2358,7 @@ function frame(skipRender) {
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0.12 + Math.min(1, Math.max(0, (camera.zoom - 1.5) / 5)) * 0.6);
   }
   anim.foliage(t);
-  tractorStep(t);
+  tractorStep(t); handStep(t); horseStep(t);
   for (const c of anim.clouds) { c.position.x += dt * 0.6; if (c.position.x > N + 12) c.position.x = -12; }
   for (const s of anim.smoke) {
     const k = (t * 0.35 + s.p) % 1;
@@ -2540,7 +2647,7 @@ function blocksView(sp) {   // the sphere cuts a sight line camera -> subject, s
 }
 function t1Cull() {
   if (!cullList) {   // once: the town is static during the film (the hook house is added later and never hidden)
-    const live = new Set([mayor, manni, tractor, sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool]);
+    const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool]);
     cullList = scene.children.filter(o => !o.isLight && !live.has(o)).map(o => {
       const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : { o, s: b.getBoundingSphere(new THREE.Sphere()) };
     }).filter(e => e && e.s.radius < 20);   // big merged ground meshes are always in shot
@@ -2638,17 +2745,18 @@ function t1Hud() {
 
 // ---- Public live view: directory, click a house, find yourself ----
 if (LIVE) {
-  // first visit: a short welcome that explains how to move in (shown once per browser)
-  if (!localStorage.getItem('tubetal-willkommen-v1')) {
+  // every visit: a short welcome that explains how to move in
+  {
     const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const w = mk('div'); w.id = 'welcome'; const box = mk('div'), ok = mk('button', null, 'Los geht’s!');
     box.append(mk('h2', null, 'Willkommen in Tubetal! 🏘️'),
       mk('p', null, 'Tubetal ist die YouTube-Stadt im Königreich Narrenfels. Jeder, der dem Kanal folgt, bekommt hier sein eigenes Haus mit Namensschild.'),
       mk('p', null, 'Schreib deinen Traumjob in die Kommentare, dann baut Handwerker Manni dir das passende Gebäude. Wer privat folgt, landet ohne Namen in der Pappnasen-Gasse.'),
-      mk('p', 'note', 'Bürgermeister Kotzbrocken freut sich auf dich. Sagt er zumindest.'),
+      mk('p', 'note', 'Neu eingezogen, aber nicht im neuesten Video? Keine Sorge: Die Videos werden vorher gedreht. Dein Haus steht trotzdem schon hier.'),
+      mk('p', null, 'Bürgermeister Kotzbrocken freut sich auf dich. Sagt er zumindest.'),
       ok);
     w.append(box); document.body.append(w);
-    const close = () => { localStorage.setItem('tubetal-willkommen-v1', '1'); w.remove(); };
+    const close = () => w.remove();
     ok.onclick = close; w.onclick = e => { if (e.target === w) close(); };
   }
   const brand = document.createElement('div'); brand.id = 'brand';
@@ -2771,6 +2879,16 @@ if (LIVE) {
   tV.onclick = () => { vTab = 'v'; volk(vData); }; tK.onclick = () => { vTab = 'k'; volk(vData); };
   vt.onclick = () => { vk.classList.toggle('closed'); vt.textContent = vk.classList.contains('closed') ? '+' : '–'; };
   if (innerWidth < 700) vt.click();
+  const hudEl = document.getElementById('hud');
+  function layoutPhone() {   // phone: realm bar right under the HUD, vote panel under it, sound button above the list
+    const tb = document.getElementById('ton');
+    if (innerWidth >= 700) { brand.style.top = vk.style.top = ''; if (tb) tb.style.bottom = ''; return; }
+    const hb = hudEl.getBoundingClientRect().bottom; brand.style.top = `${hb + 6}px`;
+    vk.style.top = `${brand.getBoundingClientRect().bottom + 6}px`;
+    if (tb) tb.style.bottom = `${innerHeight - dir.getBoundingClientRect().top + 8}px`;
+  }
+  const ro = new ResizeObserver(layoutPhone); for (const e of [hudEl, brand, dir]) ro.observe(e);
+  addEventListener('resize', layoutPhone); setTimeout(layoutPhone, 0); window.__layoutPhone = layoutPhone;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
   const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
