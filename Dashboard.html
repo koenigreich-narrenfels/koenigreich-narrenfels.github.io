@@ -164,7 +164,7 @@ function renderLog(days) {
     const prev = days.slice(i + 1).find(x => x.einwohner != null) ?? {};
     const snap = d.einwohner == null ? '<div class="snap">Kein Tagesstand gespeichert (vor dem Cloud-Update).</div>' :
       `<div class="snap"><span>Einwohner <b>${d.einwohner}</b>${delta(d.einwohner, prev.einwohner)}</span><span>Anonym <b>${d.anonym}</b>${delta(d.anonym, prev.anonym)}</span>
-       <span>Kasse <b>${num(d.kasse)} T</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(d.glueck)}</b>${delta(d.glueck, prev.glueck)}</span><span>Updates <b>${d.updates}</b></span></div>`;
+       <span>Kasse <b>${num(d.kasse)} ${CITIES[city].geld}</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(d.glueck)}</b>${delta(d.glueck, prev.glueck)}</span><span>Updates <b>${d.updates}</b></span></div>`;
     const ev = [];
     if (d.tag != null && city === 'instad') ev.push(`📅 <em>Stadttag:</em> Tag ${esc(d.tag)}`);
     if (d.eingezogen?.length) ev.push(`🏠 <em>Eingezogen (${d.eingezogen.length}):</em> ${d.eingezogen.map(esc).join(', ')}`);

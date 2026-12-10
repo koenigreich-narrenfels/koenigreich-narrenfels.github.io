@@ -101,7 +101,8 @@ mkdirSync(new URL('sfx/', site), { recursive: true });
 for (const f of readdirSync(new URL('sfx/', root))) if (/\.(ogg|mp3)$/.test(f)) copyFileSync(new URL(`sfx/${f}`, root), new URL(`sfx/${f}`, site));
 // three.js, vendored from the npm package three@0.160.0 (no CDN at runtime)
 cpSync(new URL('vendor/', root), new URL('vendor/', site), { recursive: true });
-// background music (normalized mp3, 128k)
+// background music (normalized mp3, 128k); Instad has its own Nordic set in sfx/musik-instad/
 mkdirSync(new URL('sfx/musik/', site), { recursive: true });
 for (const f of readdirSync(new URL('sfx/musik/', root))) if (f.endsWith('.mp3')) copyFileSync(new URL(`sfx/musik/${f}`, root), new URL(`sfx/musik/${f}`, site));
+for (const d of ['musik-instad'].filter(d => existsSync(new URL(`sfx/${d}/`, root)))) { mkdirSync(new URL(`sfx/${d}/`, site), { recursive: true }); for (const f of readdirSync(new URL(`sfx/${d}/`, root))) if (f.endsWith('.mp3')) copyFileSync(new URL(`sfx/${d}/${f}`, root), new URL(`sfx/${d}/${f}`, site)); }
 console.log(`live/site/${TOWN.dir} built: ${state.names.length} residents${sample ? ' (SAMPLE, do not publish)' : ''}`);
