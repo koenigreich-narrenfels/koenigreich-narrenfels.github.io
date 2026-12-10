@@ -152,13 +152,25 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #volk .done { margin-top: 10px; padding: 8px; border-radius: 10px; background: #e9f3ff; font-size: 13px; }
   #volk .empty { color: #6b766a; padding: 4px 0; }
   #volk a.mit { display: block; margin-top: 8px; text-align: center; padding: 7px; border-radius: 999px; background: #e62117; color: #fff; font: 700 13px system-ui; text-decoration: none; }
-  @media (max-width: 700px) {
+  @media (max-width: 700px) {   /* phone: HUD, realm bar and vote panel stacked (tops set in layoutPhone), list at the bottom */
     #volk { top: 196px; bottom: auto; left: 8px; right: 8px; width: auto; max-height: 34vh; }
-    body.live #hud { top: 8px; width: calc(100% - 16px); box-sizing: border-box; white-space: normal; padding: 8px 10px; }
-    body.live #hud h1 { font-size: 18px; } body.live #hud p { font-size: 12px; }
-    #brand { top: 104px; left: 8px; max-width: none; padding: 6px 10px; } #brand b { display: none; }
+    #volk header { padding: 6px 8px; } #volk header button { padding: 4px 9px; font-size: 12px; }
+    body.live #hud { top: 8px; width: calc(100% - 16px); box-sizing: border-box; white-space: normal; padding: 6px 10px; border-radius: 12px; }
+    body.live #hud #realm { display: none; }
+    body.live #hud h1 { font-size: 17px; } body.live #hud h1 .ig { width: 18px; height: 18px; } body.live #hud h1 .ig::after { inset: 4px; border-width: 2px; }
+    body.live #hud p { font-size: 12px; margin-top: 1px; } body.live .bar { width: 44px; height: 7px; }
+    #brand { top: 104px; left: 8px; right: 8px; max-width: none; padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } #brand b { display: none; }
+    #brand .tabs { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 100%; } #brand .tabs button { white-space: nowrap; font-size: 12px; padding: 4px 9px; }
+    #brand a.sub { margin: 0; padding: 5px 12px; font-size: 12px; flex: 0 0 auto; } #brand small { margin: 0; font-size: 11px; flex: 1 1 0; min-width: 0; }
     #dir { top: auto; height: 42vh; left: 8px; right: 8px; width: auto; bottom: 8px; } #dir.closed { height: auto; bottom: 8px; }
-    #card { bottom: 64px; } }
+    #dir header { padding: 9px 12px; }
+    #ton { left: auto; right: 54px; transform: none; padding: 6px 11px; font-size: 12px; box-shadow: none; }
+    #card { bottom: 64px; max-width: calc(100% - 40px); } }
+  #welcome { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(20,26,22,.55); padding: 16px; box-sizing: border-box; }
+  #welcome > div { max-width: 380px; background: #fffaf0; border: 4px solid #5e3d24; border-radius: 18px; padding: 18px 20px 16px; font: 15px/1.45 system-ui; color: #2d3a2e; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #welcome h2 { margin: 0 0 8px; font-size: 21px; } #welcome p { margin: 0 0 10px; }
+  #welcome .note { background: #fff1c9; border-left: 4px solid #d4a83a; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+  #welcome button { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 0; border-radius: 999px; background: #b3262a; color: #fff; font: 700 15px system-ui; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -2045,8 +2057,14 @@ function refresh() {
   const a = stadt.anon.length, n = stadt.citizens.length + a, m = mood();
   checkRathaus(); refreshedOnce = true;
   const ziel = Math.min(1, stadt.kasse / RATHAUS_ZIEL);
-  document.getElementById('stats').textContent = `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(isFree).length} freie Grundstücke`;
-  document.getElementById('money').innerHTML =
+  const small = innerWidth < 700;
+  document.getElementById('stats').textContent = small ? `Tag ${stadt.tag} · ${n} Einwohner · ${plots.filter(isFree).length} frei`
+    : `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(isFree).length} freie Grundstücke`;
+  if (small) document.getElementById('money').innerHTML =
+    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> (+${steuernProTag()}/Tag) · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
+    `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
+    (rathaus ? ' · 🍺 Methalle steht!' : ` · 🍺 <span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
+  else document.getElementById('money').innerHTML =
     `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Silberlinge</b> · Steuern: ${steuernProTag()}/Tag · ` +
     `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Jarl Brüllbart:${stadt.glueck.toLocaleString('de-DE')} / ${GLUECK_MAX.toLocaleString('de-DE')} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
@@ -2270,14 +2288,17 @@ function route(from, to) {
 }
 function nextGoal() {
   const from = { x: mayor.position.x, z: mayor.position.z };
+  while (greet.length && greet[0].site) greet.shift();   // outside sites lie beyond the roads: no visit
   if (greet.length) {
     const p = greet.shift(), hx = p.x + 1, hz = p.z + 1, nx = nearestRoad(hx), nz = nearestRoad(hz);
     return route(from, Math.abs(nx - hx) < Math.abs(nz - hz) ? { x: nx, z: hz } : { x: hx, z: nz });
   }
   const r = Math.random();
-  if (r < 0.3) {                               // stroll across the plaza
-    const p = { x: rr(mid + 1.3, mid + 6.7), z: rr(mid + 1.3, mid + 6.7) };
-    return [...route(from, { x: mid + 0.5, z: p.z }), p];
+  if (r < 0.3) {                               // onto the plaza: a free lane from one road to a spot by the fire (no stall, bench or table in the way)
+    const [entry, spot] = pick(Math.random, [
+      [{ x: mid + 0.5, z: mid + 3.0 }, { x: mid + 1.9, z: mid + 3.0 }], [{ x: mid + 3.5, z: mid + 0.5 }, { x: mid + 3.5, z: mid + 1.5 }],
+      [{ x: mid + 2.5, z: mid + 7.5 }, { x: mid + 2.5, z: mid + 6.4 }], [{ x: mid + 7.5, z: mid + 2.6 }, { x: mid + 6.3, z: mid + 2.6 }]]);
+    return [...route(from, entry), spot];
   }
   const L = pick(Math.random, ROADS), o = rr(ROADS[0], ROADS[3]);
   return route(from, r < 0.65 ? { x: L, z: o } : { x: o, z: L });
@@ -2343,14 +2364,25 @@ function animateMayor(t, now, dt) {
 }
 
 // Manni trails the mayor; when he talks he grabs his helmet and trembles, otherwise he hammers.
-const mv = { yaw: Math.PI / 4 };
+const mv = { yaw: Math.PI / 4 }, crumbs = [];
+function trailPoint(back) {   // the point `back` units behind the mayor along the way he walked
+  let px = mayor.position.x, pz = mayor.position.z, left = back;
+  for (let i = crumbs.length - 1; i >= 0; i--) {
+    const c = crumbs[i], d = Math.hypot(c.x - px, c.z - pz);
+    if (d >= left) return { x: px + (c.x - px) / d * left, z: pz + (c.z - pz) / d * left };
+    left -= d; px = c.x; pz = c.z;
+  }
+  return { x: px, z: pz };
+}
 function animateManni(t, now, dt) {
   if (now > manniUntil) bubble2.classList.remove('on');
   const talking = now < manniUntil;
-  const back = mayor.rotation.y + Math.PI, tx = mayor.position.x + Math.sin(back) * 1.1 + Math.cos(back) * 0.6,
-        tz = mayor.position.z + Math.cos(back) * 1.1 - Math.sin(back) * 0.6;
+  const last = crumbs[crumbs.length - 1], md = last ? Math.hypot(mayor.position.x - last.x, mayor.position.z - last.z) : 1;
+  if (md > 2.5) crumbs.length = 0;                                  // the mayor was moved (film, reset): start a new trail
+  if (md > 0.15) { crumbs.push({ x: mayor.position.x, z: mayor.position.z }); if (crumbs.length > 80) crumbs.shift(); }
+  const { x: tx, z: tz } = trailPoint(1.0);
   const dx = tx - manni.position.x, dz = tz - manni.position.z, dist = Math.hypot(dx, dz);
-  const moving = dist > 0.35 && !(FILM && talking);   // in the film he stops to talk to the camera
+  const moving = dist > 0.08 && !(FILM && talking);   // in the film he stops to talk to the camera
   if (moving) {
     const step = Math.min(dist, (1.2 + dist * 0.8) * dt);
     manni.position.x += dx / dist * step; manni.position.z += dz / dist * step;
@@ -2965,6 +2997,29 @@ if (LIVE) {
   vt.onclick = () => { vk.classList.toggle('closed'); vt.textContent = vk.classList.contains('closed') ? '+' : '–'; };
   if (innerWidth < 700) vt.click();
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const hudEl = document.getElementById('hud');
+  function layoutPhone() {
+    const tb = document.getElementById('ton');
+    if (innerWidth >= 700) { brand.style.top = vk.style.top = ''; if (tb) tb.style.bottom = ''; return; }
+    const hb = hudEl.getBoundingClientRect().bottom; brand.style.top = `${hb + 6}px`;
+    vk.style.top = `${brand.getBoundingClientRect().bottom + 6}px`;
+    if (tb) tb.style.bottom = `${innerHeight - dir.getBoundingClientRect().top + 8}px`;
+  }
+  const ro = new ResizeObserver(layoutPhone); for (const e of [hudEl, brand, dir]) ro.observe(e);
+  addEventListener('resize', layoutPhone); setTimeout(layoutPhone, 0); window.__layoutPhone = layoutPhone;
+  // first visit: a short welcome, with the note that Instad updates once a day for now
+  if (!localStorage.getItem('instad-willkommen-v1')) {
+    const w = el('div'); w.id = 'welcome'; const box = el('div');
+    const ok = el('button', null, 'Los geht’s!');
+    box.append(el('h2', null, 'Willkommen in Instad! ⚔️'),
+      el('p', null, 'Instad ist das Wikingerdorf im Königreich Narrenfels. Jeder Follower bekommt hier sein eigenes Langhaus, mit Namensschild und Drachenkopf auf dem Dach.'),
+      el('p', null, 'Schreib deinen Wunschberuf in die Kommentare, dann baut Knecht Olaf dir die passende Werkstatt. Tipp auf ein Haus, um zu sehen, wer dort wohnt.'),
+      el('p', 'note', 'Hinweis: Aus technischen Gründen wird Instad zurzeit nur einmal am Tag aktualisiert. Neue Follower und Kommentare tauchen also erst beim nächsten Update auf.'),
+      ok);
+    w.append(box); document.body.append(w);
+    const close = () => { localStorage.setItem('instad-willkommen-v1', '1'); w.remove(); };
+    ok.onclick = close; w.onclick = e => { if (e.target === w) close(); };
+  }
   const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
   const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
     w.append(el('span', '', c.name), el('span', 'likes', `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
@@ -3044,7 +3099,7 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
   const tb = document.createElement('button'); tb.id = 'ton';
   const show = () => { tb.textContent = sfx.on ? '🔊 Ton an' : localStorage.getItem('instad-ton') === '1' ? '🔊 Klick für Ton' : '🔇 Ton aus'; tb.classList.toggle('on', sfx.on); };   // browsers start sound only after a click, also after a reload
   tb.onclick = async () => { const v = !sfx.on; await sfx.set(v); show(); sfx.play('klick', 0.6); };
-  document.body.append(tb); show();
+  document.body.append(tb); show(); window.__layoutPhone?.();
   if (localStorage.getItem('instad-ton') === '1')   // remembered: switch on with the first click anywhere
     addEventListener('pointerdown', e => { if (e.target !== tb && !sfx.on) sfx.set(true).then(show); }, { once: true });
 }   // daily taxes, also when the page stays open past midnight
