@@ -15,8 +15,17 @@ if (!existsSync(pages + '.git')) throw new Error('live/pages is not a git checko
 const bad = f => /secret|token|\.env$/i.test(f);
 for (const f of readdirSync(site, { recursive: true })) if (bad(String(f))) throw new Error(`refusing to publish ${f}`);
 
-for (const f of readdirSync(pages)) if (!KEEP.has(f)) rmSync(pages + f, { recursive: true, force: true });   // files removed from the site go too
-cpSync(site, pages, { recursive: true });
+const ONLY_INSTAD = process.argv.includes('--city') && process.argv[process.argv.indexOf('--city') + 1] === 'instagram';
+if (ONLY_INSTAD) {
+  // this PC, Instad only: take the cloud's latest Tubetal first, then replace just instad/ and the start page
+  git('pull', '-q', '--rebase', 'origin', 'main');
+  rmSync(pages + 'instad', { recursive: true, force: true });
+  cpSync(site + 'instad', pages + 'instad', { recursive: true });
+  cpSync(site + 'index.html', pages + 'index.html');
+} else {
+  for (const f of readdirSync(pages)) if (!KEEP.has(f)) rmSync(pages + f, { recursive: true, force: true });   // files removed from the site go too
+  cpSync(site, pages, { recursive: true });
+}
 
 git('add', '-A');
 if (!git('status', '--porcelain')) { console.log('deploy: nothing changed'); process.exit(0); }

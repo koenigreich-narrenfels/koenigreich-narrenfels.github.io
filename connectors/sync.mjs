@@ -182,6 +182,8 @@ async function main() {
     if (blocked.length) { log(`[${p}] blocked ${blocked.length} comments (see state/gesperrt-${p}.md)`); reportBlocked(p, blocked); }
     data.comments = pass;
     const prep = prepare(p, data);
+    if (p === 'instagram' && !DRY) writeJson(join(STATE_DIR, 'kommentare-instagram.json'),
+      data.comments.map(c => ({ id: c.id, name: c.handle, text: c.text, likes: c.likes ?? 0, at: c.publishedAt ?? null })));   // Instad comment list for the site
     if (!CITIES_BUILT.includes(config.city?.[p] ?? p)) {
       if (prep.names.length || prep.kommentare.length) {
         const f = join(STATE_DIR, `pending-${p}.json`), q = readJson(f, { names: [], kommentare: [] });

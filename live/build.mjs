@@ -92,6 +92,9 @@ if (!sample) {
     berufe: state.jobs.filter(j => j[2] === d).map(([n, b]) => [n, b]),
     kommentare: state.kommentare.filter(c => day(c.at) === d).length }));
 }
+// move-in day (Tag N) per resident, kept by sync.mjs in connectors/state/<city>-einzuege.json (Instad)
+const einzFile = new URL(`connectors/state/${CITY}-einzuege.json`, root);
+if (!sample && existsSync(einzFile)) state.einzugstag = Object.fromEntries(Object.entries(JSON.parse(readFileSync(einzFile, 'utf8'))).map(([n, e]) => [n, e.tag]));
 writeFileSync(new URL('state.json', site), JSON.stringify(state));
 // sounds: the web formats only (flac masters stay out of the site)
 mkdirSync(new URL('sfx/', site), { recursive: true });
