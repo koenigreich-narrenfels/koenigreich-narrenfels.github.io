@@ -1002,6 +1002,7 @@ function dressFor(p, beruf) {
     [/schaman|druide|seher|heiler/, () => { cloth(0x3f4a3a); hood(0x5a4a36); for (const s of [-1, 1]) M(new G.CylinderGeometry(0.008, 0.01, 0.2, 4), 0xe8dcc0, s * 0.08, 0.8, 0).rotation.z = -s * 0.5;
       staff(() => M(new G.SphereGeometry(0.04, 8, 6), 0xf2ede0, 0, 0.3, 0.05, R)); for (let i = 0; i < 5; i++) M(new G.SphereGeometry(0.014, 5, 4), [0xe0b040, 0x6fe08a, 0xb3262a][i % 3], Math.cos(i) * 0.09, 0.4, 0.1 + Math.sin(i) * 0.02); }],
     [/bordell|freudenhaus/, () => { cloth(0x8a2a3a); cloak(0x5a1a2a); for (let i = 0; i < 6; i++) M(new G.SphereGeometry(0.014, 5, 4), [0xe0b040, 0xf2ede0][i % 2], -0.06 + i * 0.024, 0.415 - Math.abs(i - 2.5) * 0.008, 0.115); }],
+    [/casino|kasino|spielhalle|glücksspiel|würfel/, () => { cloth(0x2f4a3a); cloak(0x1b2a22); for (let i = 0; i < 5; i++) M(new G.SphereGeometry(0.014, 5, 4), 0xe0b040, -0.05 + i * 0.025, 0.41 - Math.abs(i - 2) * 0.008, 0.115); M(new G.BoxGeometry(0.05, 0.05, 0.05), 0xf2ede0, 0, -0.22, 0.04, R); }],   // Casinowirt: dark green, gold chain, a die in hand
     [/brau|taverne|wirt|^met/, () => { cloth(0x7a5a3a); apron(0xd8c9a0); horn(); }],
     [/boot|schiff/, () => { cloth(0x4a5e7a); M(new G.CylinderGeometry(0.13, 0.135, 0.04, 10), 0x6b5a48, 0, 0.6, 0); M(new G.SphereGeometry(0.1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0x6b5a48, 0, 0.615, 0); axeR(); }],   // wool cap, carpenter's axe
     [/zimmer(mann|ei|er)|tischler|schreiner/, () => { cloth(0x8a6a44); apron(0x6b4a2f); M(new G.BoxGeometry(0.02, 0.02, 0.14), 0x8a5a2b, 0, -0.2, 0.07, R); M(new G.BoxGeometry(0.06, 0.035, 0.035), 0x777777, 0, -0.2, 0.15, R); }],
@@ -1237,7 +1238,7 @@ const SHOPS = [[/döner|doener|imbiss|kebab/i, 'Döner', '#c0392b'],   // before
   [/tätowier/i, 'Tattoo', '#2d2d2d'], [/bibliothek/i, 'Bücherei', '#7a5232'], [/verkäuf|kassier/i, 'Laden', '#e85d4a'], [/bademeister/i, 'Schwimmbad', '#2f8fd8']];
 // Instad's own Norse trades, drawn after the style pictures (Desktop/Tubetal/Gebäude stile/Instad). Order matters: Bordell before Wirt.
 const VIKING_JOBS = [[/wikinger ?(nr|nummer|no)\.? ?1/i, 'nr1'], [/bordell|freudenhaus/i, 'bordell'], [/schäfer|schaefer|hirte/i, 'schaefer'],
-  [/boot|schiff/i, 'boot'], [/brau|taverne|wirt|^met/i, 'brau'], [/kommandant|häuptling|anführer/i, 'kommandant'], [/krieger|wache|wächter/i, 'krieger'],
+  [/boot|schiff/i, 'boot'], [/casino|kasino|spielhalle|glücksspiel|würfel/i, 'casino'], [/brau|taverne|wirt|^met/i, 'brau'], [/kommandant|häuptling|anführer/i, 'kommandant'], [/krieger|wache|wächter/i, 'krieger'],
   [/schaman|druide|seher|heiler/i, 'schamane'], [/schmied/i, 'schmied'], [/holzfäll|holzfaell|förster/i, 'holz'],
   [/zimmer(mann|ei|er)|tischler|schreiner/i, 'zimmer']];
 const VK = new Set(VIKING_JOBS.map(v => v[1]));   // these grow as one building: 2+ workers -> the same building, scaled up on a 2x2 block
@@ -1709,6 +1710,28 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       for (const s of [-1, 1]) piece(box, WP_DARK, 0.72, 0.12, 0.72 + s * 0.05, 0.16, 0.06, 0.025); lyingBarrel(0.72, 0.22, 0.72); piece(box, 0x8a6240, 0.72, 0.21, 0.81, 0.02, 0.02, 0.04);   // tapped mead barrel
       for (let i = 0; i < 2; i++) { piece(cyl(0.022, 0.02, 0.05, 8), 0x8a5a36, 0.68 + i * 0.08, 0.315, 0.72); piece(cyl(0.02, 0.02, 0.006, 8), WP_CREAM, 0.68 + i * 0.08, 0.342, 0.72); }
       path(0, 0.3, 0, 0.95, 0.16); front = [0.1, 0.45];
+    } else if (K === 'casino') {         // Spielhalle (Casinowirt, user 10.12.): gilded hall, wheel of fortune, dice tables, hnefatafl board, chest of silver, green lanterns
+      const m = sub(-0.1, 0.08, -0.3); top = hall(m, 0.72, 1.1, 0.55, { roof: [0x3f5a3a, 'shingle'], shields: 2 }) + 0.08; board = bd('Spielhalle'); bp = [-0.1, -0.3];
+      hall(sub(0.55, 0.08, -0.5, Math.PI / 2), 0.45, 0.55, 0.42, { roof: [0x4a6a44, 'shingle'], shields: 1, door: false, rh: 0.45 });
+      for (const s of [-1, 1]) piece(box, WP_GOLD, -0.1 + s * 0.37, 0.4, 0.26, 0.03, 0.5, 0.03);                         // gilded door posts
+      const wh = sub(0.62, 0.08, 0.15); wh.p(box, WP_DARK, 0, 0.25, -0.03, 0.05, 0.5, 0.05);                          // wheel of fortune on a post, turning slowly
+      const wheel = sub(0, 0, 0); wh.add(wheel); wheel.position.set(0, 0.5, 0.02);
+      wheel.p(cyl(0.2, 0.2, 0.025, 16), 0x8a5a36, 0, 0, 0).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; wheel.p(box, [WP_RED, WP_GOLD, 0x2f6b45, WP_CREAM][i % 4], Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.016, 0.07, 0.07, 0.01).rotation.z = a; }
+      wheel.p(cyl(0.035, 0.035, 0.04, 8), WP_GOLD, 0, 0, 0.02).rotation.x = Math.PI / 2;
+      wh.p(new THREE.ConeGeometry(0.03, 0.06, 4), WP_RED, 0, 0.73, 0.04).rotation.z = Math.PI;                        // pointer
+      live(wheel, t => { wheel.rotation.z = t * 0.9 + Math.sin(t * 0.3) * 2; });
+      const dice = (x, z) => { const t = table(x, z, 0, true); for (let i = 0; i < 2; i++) t.p(box, WP_CREAM, -0.05 + i * 0.09, 0.185, 0.02, 0.035, 0.035, 0.035).rotation.y = i * 0.7;
+        for (let i = 0; i < 4; i++) t.p(cyl(0.018, 0.018, 0.012 + i * 0.006, 8), 0xc0c4c8, 0.14, 0.17 + i * 0.006, -0.02); };   // dice and a little stack of silver
+      dice(-0.55, 0.55); dice(0.15, 0.62);
+      const tf = sub(-0.7, 0.08, -0.05); tf.p(box, WP_DARK, 0, 0.12, 0, 0.26, 0.04, 0.26);                             // hnefatafl board on a stump
+      for (let i = 0; i < 9; i++) tf.p(box, (i % 2) ? WP_CREAM : 0x7a5434, ((i % 3) - 1) * 0.075, 0.145, (Math.floor(i / 3) - 1) * 0.075, 0.07, 0.01, 0.07);
+      tf.p(cyl(0.012, 0.016, 0.04, 6), WP_GOLD, 0, 0.17, 0); for (const [x, z] of [[-0.07, 0.07], [0.07, -0.07], [0.07, 0.07]]) tf.p(cyl(0.01, 0.012, 0.03, 6), 0x1b1b22, x, 0.165, z);
+      const ch = sub(0.35, 0.08, 0.35); ch.p(rbox, 0x6b4a2f, 0, 0.08, 0, 0.22, 0.14, 0.15); ch.p(box, WP_GOLD, 0, 0.08, 0.076, 0.03, 0.05, 0.005);   // open chest of silver
+      ch.p(box, 0x6b4a2f, 0, 0.2, -0.09, 0.22, 0.14, 0.02).rotation.x = -0.4; for (let i = 0; i < 7; i++) ch.p(cyl(0.02, 0.02, 0.008, 8), [0xc0c4c8, WP_GOLD][i % 2], -0.07 + (i % 4) * 0.045, 0.16, -0.03 + Math.floor(i / 4) * 0.05);
+      for (const [x, z] of [[-0.85, 0.85], [0.85, 0.85], [-0.85, -0.75]]) torchPost(x, z, 0x6fe08a);
+      fenceW(-0.92, 0.95, -0.25, 0.95); fenceW(0.25, 0.95, 0.92, 0.95);
+      path(-0.1, 0.3, -0.1, 0.95, 0.16); front = [0.0, 0.45];
     } else if (K === 'schmied') {        // Schmiede: hall plus an open smithy with a glowing forge, anvil, quench barrel, grindstone, weapon rack, ore and coal
       const gx = -0.45, gz = -0.42, g = sub(gx, 0.08, gz); top = hall(g, 0.78, 0.92, 0.52, { roof: [0x4a3a30, 'shingle'], shields: 3 }) + 0.08; board = bd('Schmiede'); bp = [gx, gz];
       const sm = shed(0.45, -0.45, 0.7, 0.62, { roof: [0x5a4636, 'shingle'], ph: 0.48, rh: 0.42 });
