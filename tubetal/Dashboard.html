@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Tubetal Dashboard</title>
+<title>Königreich Narrenfels · Dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg:#0f1218; --card:#181d26; --line:#262d3a; --txt:#e8ecf2; --mut:#8b95a7; --ok:#3ecf74; --bad:#ff5b5b; --run:#f3b33d; --acc:#e62117; }
@@ -31,6 +31,8 @@
   input { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--txt); padding:7px 10px; border-radius:8px; margin-bottom:10px; }
   .pill { display:inline-block; padding:1px 8px; border-radius:99px; background:#232a36; font-size:12px; }
   .err { color:var(--bad); }
+  .tabs { display:flex; gap:6px; } .tabs button { background:var(--card); color:var(--txt); border:1px solid var(--line); padding:7px 14px; border-radius:8px; font:inherit; cursor:pointer; }
+  .tabs button.on { background:var(--acc); border-color:var(--acc); } .hide { display:none !important; }
   .day { border-bottom:1px solid var(--line); padding:12px 2px; } .day:last-child { border-bottom:0; }
   .day h3 { margin:0 0 6px; font-size:15px; } .day h3 span { color:var(--mut); font-weight:400; font-size:12px; margin-left:8px; }
   .snap { display:flex; gap:18px; flex-wrap:wrap; color:var(--mut); font-size:13px; margin-bottom:6px; } .snap b { color:var(--txt); }
@@ -41,24 +43,30 @@
 </head>
 <body>
 <header>
-  <h1>Tube<span>tal</span> Dashboard</h1>
+  <h1>🏰 Königreich <span>Narrenfels</span></h1>
+  <div class="tabs"><button data-city="tubetal">▶ Tubetal</button><button data-city="instad">⚔ Instad</button></div>
   <span class="mut" id="upd">lädt …</span>
   <span class="sp"></span>
-  <a class="btn pri" href="https://koenigreich-narrenfels.github.io/tubetal/" target="_blank">Live-Seite</a>
-  <a class="btn" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/actions/workflows/update.yml" target="_blank">Update jetzt starten</a>
-  <a class="btn" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/actions" target="_blank">Alle Läufe</a>
-  <a class="btn" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/settings/secrets/actions" target="_blank">Schlüssel</a>
+  <a class="btn pri" id="live" href="https://koenigreich-narrenfels.github.io/tubetal/" target="_blank">Live-Seite</a>
+  <a class="btn yt" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/actions/workflows/update.yml" target="_blank">Update jetzt starten</a>
+  <a class="btn yt" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/actions" target="_blank">Alle Läufe</a>
+  <a class="btn yt" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/settings/secrets/actions" target="_blank">Schlüssel</a>
 </header>
 <main>
   <section class="kpis" id="kpis"></section>
 
-  <section class="card s7">
+  <section class="card s12 hide" id="manuell">
+    <h2>Aktualisierung</h2>
+    <div class="mut">Instad wird nicht automatisch aktualisiert: Claude liest Follower und Kommentare beim Bau des passenden Tages-Reels aus und veröffentlicht dann den neuen Stand.</div>
+  </section>
+
+  <section class="card s7 yt">
     <h2>Updates (letzte 30 Läufe)</h2>
     <div class="strip" id="strip"></div>
     <table><thead><tr><th>Status</th><th>Start</th><th>Dauer</th><th>Auslöser</th></tr></thead><tbody id="runs"></tbody></table>
   </section>
 
-  <section class="card s5">
+  <section class="card s5 yt">
     <h2>Abstimmung</h2>
     <div id="vote" class="mut">–</div>
   </section>
@@ -71,7 +79,7 @@
   <section class="card s7">
     <h2>Einwohner</h2>
     <input id="q" placeholder="Name oder Beruf suchen …">
-    <div class="scroll"><table><thead><tr><th>Name</th><th>Beruf</th><th>Seit</th><th>ID</th></tr></thead><tbody id="res"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Beruf</th><th>Seit</th><th id="tagcol">Tag</th><th>ID</th></tr></thead><tbody id="res"></tbody></table></div>
   </section>
 
   <section class="card s5">
@@ -83,6 +91,19 @@
 
 <script>
 const REPO = 'koenigreich-narrenfels/koenigreich-narrenfels.github.io';
+const BASE = 'https://koenigreich-narrenfels.github.io/';   // absolute: this file also runs from the desktop (file://)
+// town shown: #instad or #tubetal (default); Instad is updated by hand with each day reel, so it has no runs and no vote
+const CITIES = { tubetal: { geld: 'T', geldName: 'Taler', anonym: 'private Abos', gesamt: 'Abonnenten gesamt' },
+  instad: { geld: 'S', geldName: 'Silberlinge', anonym: 'ohne Namen', gesamt: 'Follower gesamt' } };
+let city = CITIES[location.hash.slice(1)] ? location.hash.slice(1) : 'tubetal';
+function setCity(c) {
+  city = c; location.hash = c;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.city === c));
+  document.querySelectorAll('.yt').forEach(e => e.classList.toggle('hide', c !== 'tubetal'));
+  $('manuell').classList.toggle('hide', c === 'tubetal');
+  $('live').href = BASE + c + '/';
+  $('q').value = ''; load();
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const dt = s => s ? new Date(s).toLocaleString('de-DE', { dateStyle:'short', timeStyle:'short' }) : '–';
@@ -91,12 +112,14 @@ let state = null, nextAt = null;
 
 async function load() {
   try {
+    const c = city;
     const [st, rr] = await Promise.all([
-      fetch('state.json?t=' + Date.now()).then(r => r.json()),
-      fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/runs?per_page=30`).then(r => r.json()),
+      fetch(`${BASE}${c}/state.json?t=` + Date.now()).then(r => r.json()),
+      c === 'tubetal' ? fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/runs?per_page=30`).then(r => r.json()) : null,
     ]);
-    state = st; nextAt = Date.parse(st.naechste);
-    renderState(st); renderLog(st.protokoll ?? []); renderRuns(rr.workflow_runs ?? []);
+    if (c !== city) return;   // switched town while loading
+    state = st; nextAt = st.naechste ? Date.parse(st.naechste) : null;
+    renderState(st); renderLog(st.protokoll ?? []); if (rr) renderRuns(rr.workflow_runs ?? []); tick();
   } catch (e) { $('upd').innerHTML = `<span class="err">Laden fehlgeschlagen: ${esc(e.message)}</span>`; }
 }
 
@@ -104,22 +127,24 @@ function renderState(s) {
   const jobs = Object.fromEntries((s.jobs ?? []).map(([n, b]) => [n, b]));
   const kpis = [
     ['Einwohner', s.names.length, 'mit Namensschild'],
-    ['Anonyme Häuser', s.anonym, 'private Abos'],
-    ['Abonnenten gesamt', s.names.length + (s.anonym ?? 0), 'Einwohner + anonym'],
+    ['Anonyme Häuser', s.anonym, CITIES[city].anonym],
+    [CITIES[city].gesamt, s.names.length + (s.anonym ?? 0), 'Einwohner + anonym'],
     ['Mit Beruf', Object.keys(jobs).length, 'von ' + s.names.length],
-    ['Kasse', num(s.kasse) + ' T', 'Taler'],
+    ['Kasse', num(s.kasse) + ' ' + CITIES[city].geld, CITIES[city].geldName],
     ['Laune', num(s.glueck), 'von 10.000'],
     ['Tag', s.tag, 'Stadtalter'],
   ];
   $('kpis').innerHTML = kpis.map(([l, v, i]) => `<div class="kpi"><small>${l}</small><b>${v}</b><i>${i}</i></div>`).join('');
   const seit = Object.fromEntries((s.register ?? []).map(r => [r.name, r.seit]));
   const alias = Object.fromEntries(s.alias ?? []);
-  const rows = s.names.map(n => ({ n, b: jobs[n] ?? '', seit: seit[n] ?? '', id: s.ids?.[n] ?? '', a: alias[n] }));
+  const tage = s.einzugstag ?? null;   // Instad: move-in day per resident (Tag 0, Tag 1 …)
+  $('tagcol').classList.toggle('hide', !tage);
+  const rows = s.names.map(n => ({ n, b: jobs[n] ?? '', seit: seit[n] ?? '', tag: tage?.[n], id: s.ids?.[n] ?? '', a: alias[n] }));
   const draw = () => {
     const q = $('q').value.toLowerCase();
     $('res').innerHTML = rows.filter(r => !q || (r.n + ' ' + r.b + ' ' + (r.a ?? '')).toLowerCase().includes(q))
-      .map(r => `<tr><td>${esc(r.n)}${r.a ? ` <span class="mut">(${esc(r.a)})</span>` : ''}</td><td>${r.b ? `<span class="pill">${esc(r.b)}</span>` : '<span class="mut">–</span>'}</td><td>${esc(r.seit)}</td><td class="mut">${esc(r.id)}</td></tr>`).join('')
-      || '<tr><td class="mut" colspan="4">Niemand gefunden.</td></tr>';
+      .map(r => `<tr><td>${esc(r.n)}${r.a ? ` <span class="mut">(${esc(r.a)})</span>` : ''}</td><td>${r.b ? `<span class="pill">${esc(r.b)}</span>` : '<span class="mut">–</span>'}</td><td>${esc(r.seit)}</td>${tage ? `<td>${r.tag != null ? 'Tag ' + esc(r.tag) : '–'}</td>` : ''}<td class="mut">${esc(r.id)}</td></tr>`).join('')
+      || '<tr><td class="mut" colspan="5">Niemand gefunden.</td></tr>';
   };
   $('q').oninput = draw; draw();
   $('com').innerHTML = (s.kommentare ?? []).slice(0, 40).map(c =>
@@ -141,6 +166,7 @@ function renderLog(days) {
       `<div class="snap"><span>Einwohner <b>${d.einwohner}</b>${delta(d.einwohner, prev.einwohner)}</span><span>Anonym <b>${d.anonym}</b>${delta(d.anonym, prev.anonym)}</span>
        <span>Kasse <b>${num(d.kasse)} T</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(d.glueck)}</b>${delta(d.glueck, prev.glueck)}</span><span>Updates <b>${d.updates}</b></span></div>`;
     const ev = [];
+    if (d.tag != null && city === 'instad') ev.push(`📅 <em>Stadttag:</em> Tag ${esc(d.tag)}`);
     if (d.eingezogen?.length) ev.push(`🏠 <em>Eingezogen (${d.eingezogen.length}):</em> ${d.eingezogen.map(esc).join(', ')}`);
     if (d.ausgezogen?.length) ev.push(`📦 <em>Ausgezogen (${d.ausgezogen.length}):</em> ${d.ausgezogen.map(esc).join(', ')}`);
     if (d.berufe?.length) ev.push(`🔨 <em>Neue Berufe (${d.berufe.length}):</em> ${d.berufe.map(([n, b]) => esc(n) + ' → ' + esc(b)).join(', ')}`);
@@ -160,10 +186,12 @@ function renderRuns(runs) {
 
 function tick() {
   if (!state) return;
+  if (nextAt == null) { $('upd').textContent = `Stand: ${dt(state.stand)} · wird beim nächsten Tages-Reel aktualisiert`; return; }
   const rest = Math.round((nextAt - Date.now()) / 1000);
   $('upd').textContent = `Stand: ${dt(state.stand)} · ` + (rest > 0 ? `nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : 'Update kommt gleich …');
 }
-load(); setInterval(load, 60000); setInterval(tick, 1000);
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setCity(b.dataset.city));
+setCity(city); setInterval(load, 60000); setInterval(tick, 1000);
 </script>
 </body>
 </html>
