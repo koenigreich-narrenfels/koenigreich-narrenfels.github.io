@@ -149,6 +149,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #ton.on { background: #2f8f4e; color: #fff; }
   #volk li .who { font-size: 12px; color: #6b766a; display: flex; justify-content: space-between; gap: 8px; }
   #volk li .likes { white-space: nowrap; font-weight: 700; color: #2d3a2e; }
+  #volk .tag { margin: 0 0 10px; } #volk .tag b { font-size: 13px; } #volk .tag ul { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 13px; } #volk .tag li { margin: 0 0 5px; line-height: 1.35; } #volk .tag li.story { color: #4a5548; font-style: italic; }
   #volk .done { margin-top: 10px; padding: 8px; border-radius: 10px; background: #e9f3ff; font-size: 13px; }
   #volk .empty { color: #6b766a; padding: 4px 0; }
   #volk a.mit { display: block; margin-top: 8px; text-align: center; padding: 7px; border-radius: 999px; background: #e62117; color: #fff; font: 700 13px system-ui; text-decoration: none; }
@@ -2751,6 +2752,7 @@ if (LIVE) {
     box.append(mk('h2', null, 'Willkommen in Tubetal! 🏘️'),
       mk('p', null, 'Tubetal ist die YouTube-Stadt im Königreich Narrenfels. Jeder, der dem Kanal folgt, bekommt hier sein eigenes Haus mit Namensschild.'),
       mk('p', null, 'Schreib deinen Traumjob in die Kommentare, dann baut Handwerker Manni dir das passende Gebäude. Wer privat folgt, landet ohne Namen in der Pappnasen-Gasse.'),
+      mk('p', null, 'Ohne Follow findet die Stadtverwaltung dich leider nicht im Einwohnerregister, ihre Ordner sind eh schon chaotisch. Kommentieren kannst du trotzdem immer: Schlag ein Ereignis vor, zum Beispiel ein Stadtfest oder einen Meteor. Der Vorschlag mit den meisten Likes passiert wirklich.'),
       mk('p', 'note', 'Neu eingezogen, aber nicht im neuesten Video? Keine Sorge: Die Videos werden vorher gedreht. Dein Haus steht trotzdem schon hier.'),
       mk('p', null, 'Bürgermeister Kotzbrocken freut sich auf dich. Sagt er zumindest.'),
       ok);
@@ -2872,10 +2874,11 @@ if (LIVE) {
   const vk = document.createElement('div'); vk.id = 'volk';
   const vh = document.createElement('header'), vb = document.createElement('div'); vb.className = 'body';
   const tV = document.createElement('button'), tK = document.createElement('button'), vt = document.createElement('button');
+  const tT = document.createElement('button'); tT.textContent = 'Tagebuch';
   tV.textContent = 'Abstimmung'; tK.textContent = 'Kommentare'; vt.className = 'tog'; vt.textContent = '–';
-  vh.append(tV, tK, vt); vk.append(vh, vb); document.body.append(vk);
+  vh.append(tV, tK, tT, vt); vk.append(vh, vb); document.body.append(vk);
   let vTab = 'v', vData = saved, announced = null;
-  tV.onclick = () => { vTab = 'v'; volk(vData); }; tK.onclick = () => { vTab = 'k'; volk(vData); };
+  tV.onclick = () => { vTab = 'v'; volk(vData); }; tK.onclick = () => { vTab = 'k'; volk(vData); }; tT.onclick = () => { vTab = 't'; volk(vData); };
   vt.onclick = () => { vk.classList.toggle('closed'); vt.textContent = vk.classList.contains('closed') ? '+' : '–'; };
   if (innerWidth < 700) vt.click();
   const hudEl = document.getElementById('hud');
@@ -2892,8 +2895,60 @@ if (LIVE) {
   const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
   const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
     w.append(el('span', '', c.name), el('span', 'likes', `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
+  // Tagebuch: the day's moves, new jobs and 2-3 made-up town stories, seeded by the date (same stories for everyone, all day)
+  const STORIES = [
+    [/landwirt|^bauer|bäuerin|farmer/i, ['{n} hätte mit dem Traktor fast das Feld abgefackelt. Die Kartoffeln sind jetzt vorgegart.', '{n} hat eine Kuh gefunden, die nicht im Register steht. Die Stadtverwaltung prüft noch.', '{n} hat beim Pflügen einen alten Gartenzwerg ausgegraben. Er wird jetzt verehrt.']],
+    [/e-?sport|gamer|streamer|youtuber|zocker/i, ['Durch {n} wäre fast das Stromnetz zusammengebrochen. Drei Monitore, zwei PCs, eine Mikrowelle.', '{n} hat die ganze Nacht durchgezockt. Die Nachbarn kennen jetzt jedes Siegesgebrüll.', '{n} wollte live streamen, aber das WLAN der Stadt läuft über eine Brieftaube.']],
+    [/bäcker|konditor/i, ['{n} hat einen Kuchen gebacken, der so groß ist, dass er eine eigene Hausnummer braucht.', 'Bei {n} roch es heute so gut, dass sich vor der Tür ein Stau gebildet hat.']],
+    [/feuerwehr/i, ['{n} ist dreimal ausgerückt. Zweimal Grill, einmal Kerze auf dem Geburtstagskuchen.', '{n} hat eine Katze vom Baum gerettet. Die Katze wollte da eigentlich bleiben.']],
+    [/polizei|polizist/i, ['{n} hat heute einen Strafzettel verteilt. An sich selbst. Falsch geparkt.', '{n} hat den Gartenzwerg-Diebstahl aufgeklärt. Täter: der Wind.']],
+    [/arzt|ärztin|pflege|kranken/i, ['{n} hat heute zwölf Schnupfen geheilt und einen eingebildeten Kranken entlarvt.', '{n} verschreibt der ganzen Stadt mehr Gemüse. Die Stimmung sinkt leicht.']],
+    [/lehrer|lehrerin|erzieher/i, ['{n} hat einen Test angekündigt. Die halbe Stadt ist plötzlich krank.', '{n} hat der Stadt das Einmaleins beigebracht. Die Stadtkasse stimmt jetzt fast.']],
+    [/koch|köchin|gastro/i, ['{n} hat ein neues Gericht erfunden. Niemand weiß, was drin ist. Alle wollen Nachschlag.']],
+    [/soldat|wache|ritter/i, ['{n} hat die Stadtmauer bewacht. Es kam niemand. Sehr erfolgreicher Tag.']],
+    [/nagel|friseur|kosmetik/i, ['{n} hatte heute so viele Termine, dass die Warteschlange bis zum Marktplatz ging.']],
+    [/schmied/i, ['{n} hat so laut gehämmert, dass im Nachbardorf die Hühner keine Eier mehr legen.', '{n} hat ein Schwert geschmiedet, das so schwer ist, dass es keiner hochheben kann.']],
+    [/krieger|kommandant|wikinger/i, ['{n} hat den ganzen Tag trainiert und dabei aus Versehen einen Zaun besiegt.', '{n} wollte auf Raubzug gehen, ist aber im Nebel dreimal ums eigene Haus gelaufen.']],
+    [/schäfer|hirte/i, ['{n} hat alle Schafe gezählt und ist dabei eingeschlafen. Ein Schaf fehlt seitdem.']],
+    [/brauer|met/i, ['{n} hat ein neues Fass Met angestochen. Das halbe Dorf ist heute Nachmittag sehr gut gelaunt.']],
+    [/boot|schiff/i, ['{n} hat ein Boot gebaut. Es schwimmt. Meistens.']],
+    [/holzfäller/i, ['{n} hat so viele Bäume gefällt, dass der Wald eine Beschwerde eingereicht hat.']],
+    [/schamane|seher/i, ['{n} hat das Wetter vorhergesagt. Es kam genau das Gegenteil.']],
+    [/tischler|schreiner|handwerk|baumeister/i, ['{n} hat einen Stuhl gebaut, der so bequem ist, dass seitdem keiner mehr aufsteht.']],
+  ];
+  const GENERIC = ['{n} hat beim Rasenmähen einen verlorenen Schlüssel gefunden. Er passt zu nichts in der Stadt.', '{n} hat heute alle Nachbarn gegrüßt. Zweimal. Zur Sicherheit.', '{n} hat ein Picknick gemacht und die Enten haben alles gegessen.', 'Bei {n} lief so laut Musik, dass die ganze Straße mitgetanzt hat.', '{n} hat versucht, einen Drachen steigen zu lassen. Jetzt hängt er auf dem höchsten Dach der Stadt.'];
+  const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  function stories(st, datum, k) {
+    const alias = new Map(st?.alias ?? []), nm = n => alias.get(n) ?? n, job = new Map((st?.jobs ?? []).map(j => [j[0], j[1]]));
+    const ppl = (st?.names ?? []).filter(n => !/^anonym/i.test(n)); if (!ppl.length) return [];
+    let h = seedOf(datum); const rnd = () => (h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296;
+    const out = [], used = new Set();
+    const fit = ppl.filter(n => STORIES.some(([re]) => re.test(job.get(n) ?? '')));
+    for (let i = 0; i < k * 4 && out.length < k; i++) {
+      const pool = fit.length && rnd() < 0.75 ? fit : ppl, n = pool[Math.floor(rnd() * pool.length)]; if (used.has(n)) continue; used.add(n);   // mostly people whose job has its own stories
+      const set = STORIES.find(([re]) => re.test(job.get(n) ?? ''))?.[1] ?? GENERIC;
+      const tpl = set[Math.floor(rnd() * set.length)]; if (used.has(tpl)) continue; used.add(tpl);   // no story twice a day
+      out.push(tpl.replace('{n}', nm(n)));
+    }
+    return out;
+  }
+  function tagebuch(st) {
+    const alias = new Map(st?.alias ?? []), nm = n => alias.get(n) ?? n, days = (st?.protokoll ?? []).slice(0, 2);
+    const parts = [el('h4', '', 'Tagebuch der Stadt')];
+    if (!days.length) parts.push(el('div', 'empty', 'Heute ist noch nichts passiert. Verdächtig ruhig.'));
+    days.forEach((d, i) => {
+      const box = el('div', 'tag'); box.append(el('b', '', i ? 'Gestern' : 'Heute'));
+      const ul = el('ul');
+      if (d.eingezogen?.length) ul.append(el('li', '', `🏠 Eingezogen: ${d.eingezogen.map(nm).join(', ')}`));
+      for (const [n, b] of d.berufe ?? []) ul.append(el('li', '', `🛠️ ${nm(n)} arbeitet jetzt als ${b}`));
+      if (d.ausgezogen?.length) ul.append(el('li', '', `📦 Ausgezogen: ${d.ausgezogen.map(nm).join(', ')}`));
+      for (const s of stories(st, d.datum, i ? 2 : 3)) ul.append(el('li', 'story', `📜 ${s}`));
+      box.append(ul); parts.push(box);
+    });
+    return parts;
+  }
   function volk(st) {
-    vData = st; tV.className = vTab === 'v' ? 'on' : ''; tK.className = vTab === 'k' ? 'on' : '';
+    vData = st; tV.className = vTab === 'v' ? 'on' : ''; tK.className = vTab === 'k' ? 'on' : ''; tT.className = vTab === 't' ? 'on' : '';
     const a = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
@@ -2906,7 +2961,8 @@ if (LIVE) {
       if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(`„${last.text}“ – von ${last.name}, ${last.likes} Likes`)); parts.push(d); }
       const mit = el('a', 'mit', 'Mitbestimmen auf YouTube'); mit.href = CITY.channel + '/videos'; mit.target = '_blank'; mit.rel = 'noopener'; parts.push(mit);
       vb.replaceChildren(...parts);
-    } else {
+    } else if (vTab === 't') vb.replaceChildren(...tagebuch(st));
+    else {
       const ks = st?.kommentare ?? [];
       const ol = el('ol'); for (const c of ks) ol.append(row(c, false));
       vb.replaceChildren(el('h4', '', 'Neueste Kommentare'), ks.length ? ol : el('div', 'empty', 'Noch keine Kommentare.'));
