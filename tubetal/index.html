@@ -36,6 +36,11 @@
   #comments pre { margin: 0; max-height: 160px; overflow: auto; font: 12px monospace; white-space: pre-wrap; }
   #list button, #comments button { font: 13px system-ui; padding: 5px 9px; border-radius: 8px; border: 0; background: #4f9a5c; color: #fff; cursor: pointer; }
   #list button.alt, #comments button.alt { background: #8a8f86; }
+  #welcome { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(20,26,22,.55); padding: 16px; box-sizing: border-box; }
+  #welcome > div { max-width: 380px; background: #fffaf0; border: 4px solid #2d3a2e; border-radius: 18px; padding: 18px 20px 16px; font: 15px/1.45 system-ui; color: #2d3a2e; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #welcome h2 { margin: 0 0 8px; font-size: 21px; } #welcome p { margin: 0 0 10px; }
+  #welcome .note { background: #ffe9e6; border-left: 4px solid #b3262a; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+  #welcome button { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 0; border-radius: 999px; background: #b3262a; color: #fff; font: 700 15px system-ui; cursor: pointer; }
 </style>
 <style>
   /* Film mode (?film=start): portrait recording, bigger bubbles, no test UI */
@@ -2633,6 +2638,19 @@ function t1Hud() {
 
 // ---- Public live view: directory, click a house, find yourself ----
 if (LIVE) {
+  // first visit: a short welcome that explains how to move in (shown once per browser)
+  if (!localStorage.getItem('tubetal-willkommen-v1')) {
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const w = mk('div'); w.id = 'welcome'; const box = mk('div'), ok = mk('button', null, 'Los geht’s!');
+    box.append(mk('h2', null, 'Willkommen in Tubetal! 🏘️'),
+      mk('p', null, 'Tubetal ist die YouTube-Stadt im Königreich Narrenfels. Jeder, der dem Kanal folgt, bekommt hier sein eigenes Haus mit Namensschild.'),
+      mk('p', null, 'Schreib deinen Traumjob in die Kommentare, dann baut Handwerker Manni dir das passende Gebäude. Wer privat folgt, landet ohne Namen in der Pappnasen-Gasse.'),
+      mk('p', 'note', 'Bürgermeister Kotzbrocken freut sich auf dich. Sagt er zumindest.'),
+      ok);
+    w.append(box); document.body.append(w);
+    const close = () => { localStorage.setItem('tubetal-willkommen-v1', '1'); w.remove(); };
+    ok.onclick = close; w.onclick = e => { if (e.target === w) close(); };
+  }
   const brand = document.createElement('div'); brand.id = 'brand';
   const bt = document.createElement('a'); bt.href = '../'; bt.textContent = '🏰 Königreich Narrenfels'; bt.style.cssText = 'color:inherit;text-decoration:none;font-weight:700'; brand.append(bt);   // realm start page
   const tabs = document.createElement('div'); tabs.className = 'tabs';
