@@ -50,6 +50,7 @@
   #endcard small { font: 700 22px system-ui; color: #ffe9a8; margin-top: 10px; }
   /* Cinematic film (?film=tag0): letterbox, title, lower thirds, subtitles; sizes in vw so 540 and 1080 wide look alike */
   body.cine #hud, body.cine #bubble, body.cine #bubble2 { display: none !important; }
+  body.t1 > :not(canvas) { display: none !important; }   /* Tag-1 film: overlays live on the canvas, the render reads it directly */
   #cine { position: fixed; inset: 0; pointer-events: none; font-family: system-ui; }
   #cine #bars::before, #cine #bars::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: #000; }
   #cine #bars::before { top: 0; } #cine #bars::after { bottom: 0; }
@@ -206,8 +207,10 @@ const CITY = { id: 'youtube', name: 'Tubetal', realm: 'Königreich Narrenfels',
   channel: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const CINE = FILM === 'tag0' || FILM === 'tag1';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG1 = FILM === 'tag1';   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
 if (CINE) document.body.classList.add('cine');
+if (TAG1) document.body.classList.add('t1');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
 const LIVE = !!window.LIVE || new URLSearchParams(location.search).has('live');   // public read-only view: state from state.json, never saved
@@ -312,6 +315,20 @@ controls.minZoom = 0.5; controls.maxZoom = 8;
 // left drag turns, middle (wheel pressed) or right drag moves the map over the ground; the wheel still zooms
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
 controls.screenSpacePanning = false;   // pan along the ground, not up into the sky
+// touch: one finger moves the map, two fingers pinch to zoom and twist to turn it
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+{ const pts = new Map(); let ang = null;
+  const twist = () => { const [a, b] = [...pts.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; pts.set(e.pointerId, e); ang = pts.size === 2 ? twist() : null; });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pts.size !== 2 || ang == null) return;
+    const a = twist(), d = Math.atan2(Math.sin(a - ang), Math.cos(a - ang)); ang = a;
+    const off = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), d);   // the map turns with the fingers
+    camera.position.copy(controls.target).add(off); camera.lookAt(controls.target); controls.update();
+  });
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => { pts.delete(e.pointerId); ang = pts.size === 2 ? twist() : null; });
+}
 controls.addEventListener('change', () => {   // keep the view over the map
   const t = controls.target, cx0 = Math.min(N, Math.max(0, t.x)), cz0 = Math.min(N, Math.max(0, t.z));
   if (cx0 !== t.x || cz0 !== t.z) { camera.position.x += cx0 - t.x; camera.position.z += cz0 - t.z; t.x = cx0; t.z = cz0; }
@@ -351,6 +368,10 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.75, bottom: -N * 0.75, far: 200 });
 scene.add(sun, sun.target);
+if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO, the render time does
+  renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1;
+  ao.updateGtaoMaterial({ samples: 8 }); ao.blendIntensity = 0.6;
+}
 
 // Auto quality: if frames stay slow (weak GPU, many houses), first drop the AO pass, then render at 1x with a smaller shadow map.
 let qLevel = 0, qSum = 0, qN = 0, qLast = 0;
@@ -1686,10 +1707,11 @@ const loadLive = () => fetch('state.json?t=' + Date.now(), { cache: 'no-store' }
 const loadFile = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
 // the static world (tiles, rocks, bushes, lamps, plaza) as a few merged meshes; groups, water and the fountain spray stay live
 // Cinematic film: the map gets countryside around it (meadow, forest ring, far hills), so the camera can look in any direction
+const country = [];   // the countryside objects: the Tag-1 film hides them in shots that cannot see them
 if (CINE) {
   const r = mulberry32(99), out = 260, meadow = new THREE.Shape([[-out, -out], [N + out, -out], [N + out, N + out], [-out, N + out]].map(([x, z]) => new THREE.Vector2(x, z)));
   meadow.holes.push(new THREE.Path([[0.02, 0.02], [0.02, N - 0.02], [N - 0.02, N - 0.02], [N - 0.02, 0.02]].map(([x, z]) => new THREE.Vector2(x, z))));
-  const mg = new THREE.Mesh(new THREE.ShapeGeometry(meadow), new THREE.MeshStandardMaterial({ color: C.grass[0], roughness: 0.9, side: THREE.DoubleSide })); mg.rotation.x = Math.PI / 2; mg.position.y = -0.02; mg.receiveShadow = true; scene.add(mg);
+  const mg = new THREE.Mesh(new THREE.ShapeGeometry(meadow), new THREE.MeshStandardMaterial({ color: C.grass[0], roughness: 0.9, side: THREE.DoubleSide })); mg.rotation.x = Math.PI / 2; mg.position.y = -0.02; mg.receiveShadow = true; scene.add(mg); country.push(mg);
   // forest ring: instanced pines and round trees, denser near the map, thinning out
   const pine = new THREE.ConeGeometry(0.55, 1.5, 7), ball = new THREE.IcosahedronGeometry(0.6, 1), trunk = new THREE.CylinderGeometry(0.08, 0.1, 0.5, 6);
   const P = 900, pines = new THREE.InstancedMesh(pine, smat(0xffffff), P), balls = new THREE.InstancedMesh(ball, smat(0xffffff), P), trunks2 = new THREE.InstancedMesh(trunk, smat(C.trunk), P * 2);
@@ -1704,17 +1726,17 @@ if (CINE) {
     mesh.setColorAt(k, col.setHex(isPine ? pick(r, C.leaf) : pick(r, r() < 0.15 ? C.autumn : C.puff)));
     m4.compose(ps.set(x, 0.25 * s1, z), q, sc); trunks2.setMatrixAt(ti++, m4);
   }
-  for (const im of [pines, balls, trunks2]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+  for (const im of [pines, balls, trunks2]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); country.push(im); }
   // far hills in the haze
   for (let i = 0; i < 26; i++) {
     const a = i / 26 * Math.PI * 2 + r() * 0.2, d = 110 + r() * 70, w = 30 + r() * 40;
     const h = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), smat(pick(r, [0x86bf63, 0x7ab35a, 0x93c86a])));
-    h.scale.set(w, 10 + r() * 22, w * 0.8); h.position.set(N / 2 + Math.cos(a) * d, -2, N / 2 + Math.sin(a) * d); scene.add(h);
+    h.scale.set(w, 10 + r() * 22, w * 0.8); h.position.set(N / 2 + Math.cos(a) * d, -2, N / 2 + Math.sin(a) * d); scene.add(h); country.push(h);
   }
   labelPass.enabled = false;   // name labels are for the live map; the film names people in its lower thirds
 }
-{ const keep = new Set([...water, ...anim.spray, anim.pool]); mergeStatic(scene, o => !o.isMesh || keep.has(o)); }
-const saved = CINE ? await loadFile('video/tag0-stadt.json') : FILM || DEMO ? null : LIVE ? await loadLive()
+{ const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => !o.isMesh || keep.has(o)); }
+const saved = CINE ? await loadFile(`video/${FILM}-stadt.json`) : FILM || DEMO ? null : LIVE ? await loadLive()
   : ECHT ? await loadFile('data/stadt.json') ?? JSON.parse(localStorage.getItem(KEY) || 'null')
   : await loadFile('data/stadt-test.json') ?? await loadFile('data/stadt.json');   // sandbox: no test file yet = copy of the real town
 if (saved) {
@@ -2152,13 +2174,18 @@ function frame(skipRender) {
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
   if (NOFX) { renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; const bg = scene.background; scene.background = null; renderer.render(scene, labelCam); scene.background = bg; renderer.autoClear = true; }
-  else composer.render();
+  else { if (TAG1) t1Cull(); composer.render(); if (TAG1) t1Hud(); }
 }
 
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
-const CINE_T = CINE ? await loadFile('video/tag0/cues.json') : null;
-const CINE_TEXT = ['Tag null in Tubetal. Dreizehn Leute sind freiwillig hergezogen. Freiwillig! Ich hab dreimal nachgefragt.',
+const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
+const CINE_TEXT = TAG1 ? ['Jeder, der mir folgt, kriegt ein Haus in meiner Stadt. Gestern sind sieben Neue eingezogen.',
+  'Djevat hat kommentiert: „Kann ich bette.“ Ja, kannst du. Haus ja, Job nein.', 'PC-Bauer, Autohändler, Mechaniker, Fortnite-Profi, Landwirt!',
+  'Und Leyla. Auch ohne Job. Tubetal hat jetzt mehr Arbeitslose als Bäcker.',
+  'Du willst einen Beruf? Schreib deinen Traumjob in die Kommentare. Dann ziehst du ein, mit Schild und Job.',
+  'Wer nur still folgt, landet hier. Pappnasen-Gasse. Acht Häuser, kein einziger Name.', 'Meine Laune steigt. Das macht mir Angst.',
+  'Bitte. Sonst explodiert er.'] : ['Tag null in Tubetal. Dreizehn Leute sind freiwillig hergezogen. Freiwillig! Ich hab dreimal nachgefragt.',
   'Chef, ich stell sie vor!', 'Lia, Nagelstudio. Die Einzige hier mit schärferen Krallen als ich.',
   'GamingOnline220, Feuerwehr. Noch nichts gelöscht. Ich zünd gleich was an.',
   'PaulleKaiser wollte einen Düsenjet. Jetzt ist er Pilot. Ohne Fallschirm. Spart Steuern.',
@@ -2173,7 +2200,7 @@ const CINE_TEXT = ['Tag null in Tubetal. Dreizehn Leute sind freiwillig hergezog
   'Und wer mir live beim Leiden zuschauen will: Tubetal gibt’s auch im Netz. Link in der Beschreibung.',
   'Bitte. Sonst explodiert er.'];
 // seconds into a line where the mayor stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = { 0: 4.75, 3: 3.9, 16: 0 };
+const CINE_RAGE = TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i) => ({ ...c, text: CINE_TEXT[i] })) : [
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -2265,7 +2292,7 @@ function filmStep(t, dt) {
 const cineUI = document.createElement('div'); cineUI.id = 'cine';
 cineUI.innerHTML = '<div id="ttl"><b>TAG 0</b><small>Tubetal · 08.12.</small></div><div id="lt"><b></b><small></small></div>' +
   '<div id="link"><small>LIVE ANSEHEN</small><b>koenigreich-narrenfels.github.io/tubetal</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
-if (CINE) document.body.append(cineUI);
+if (CINE && !TAG1) document.body.append(cineUI);
 const cz$ = id => cineUI.querySelector(id);
 const citizen = n => stadt.citizens.find(c => c.name.toLowerCase() === n.toLowerCase());
 const _box = new THREE.Box3(), _c = new THREE.Vector3(), _sz = new THREE.Vector3();
@@ -2287,7 +2314,28 @@ const duoT = () => ({ x: (mayor.position.x + manni.position.x) / 2, y: 0.7, z: (
 // lower third texts; marks = where the mayor stands during a cue (Manni trails him)
 const plazaMark = () => ({ x: cx + 2.2, z: cz + 3.4 }), gasseMark = () => { const g = gasse.position; return { x: g.x + 1.3, z: g.z + 1.6 }; };
 const SH = (o, tgt, d, az, el, fov = 34, rel = false) => ({ o, tgt, d, az, el, fov, rel });
-const CINE_PLAN = [
+// ---- Tag-1 short (?film=tag1): its own shot list; overlays are drawn on the WebGL canvas (t1Hud), not as HTML ----
+const t1Plot = TAG1 ? plots.find(p => !p.owner) ?? plots[0] : null;
+const demoT = () => ({ x: t1Plot.x + 1, y: 1.0, z: t1Plot.z + 1, r: 3, rot: 0 });   // the whole house in shot, below the hook text   // the hook house "DEIN NAME"
+const T1_HOUSE = 0.25;   // seconds into line 1 when the hook house pops up (video/tag1-mix.py HOUSE_POP)
+const T1_PLAN = !TAG1 ? null : [
+  { mark: plazaMark, hook: true, shots: [SH(-0.35, demoT, [3.4, 2.7], [20, 45], [26, 18], 34), SH(3.1, townT, [1.9, 1.6], [200, 235], [40, 30], 32)] },
+  { card: [0.2, 3.4, 'DjevatKorroshaj', 'Kann ich bette'], shots: [SH(0, H_('DjevatKorroshaj'), [2.9, 1.8], [-20, 10], [18, 10], 34, true),
+      SH(3.6, KH, [1.6, 1.3], [300, 292], [-14, -12], 30)] },
+  { shots: [['DerKommentar-p8b', 'DerKommentar', 'PC-Bauer'], ['TimsPOV1', 'TimsPOV1', 'Autohändler'], ['Abiseingroßonkel', 'Abiseingroßonkel', 'Mechaniker'],
+      ['CooperWorks-123', 'CooperWorks', 'E-Sportler'], ['Karlito321_11', 'Karlito', 'Landwirt']]
+      .map(([n, a, b], i) => ({ ...SH([0, 0.85, 1.6, 2.35, 3.1][i], H_(n), [2.4, 2.0], i === 2 ? [160, 175] : [-25 + i * 12, 5 + i * 8], [30, 24], 34, true), lt: [a, b] })) },
+  { shots: [{ ...SH(0, H_('schlumpfineausschlumpfhaus1202'), [2.7, 2.0], [20, 35], [16, 13], 34, true), lt: ['Leyla', 'ohne Job'] },
+      { ...SH(2.3, H_('anitalehmann4878'), [2.7, 2.3], [8, -6], [18, 14], 34, true), lt: ['Lina & Jara', '2 Bäcker · 6 ohne Job'] }] },
+  { card: [2.7, 5.1, 'GamingOnline220', 'Ich wäre gerne Feuerwehr'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30),
+      { ...SH(2.6, H_('GamingOnline220'), [2.4, 1.9], [30, 5], [30, 24], 36, true), lt: ['GamingOnline220', 'Feuerwehr · eingezogen'] },
+      SH(5.3, KH, [1.4, 1.1], [40, 50], [-16, -18], 26)] },
+  { mark: gasseMark, shots: [SH(0, gasseT, [4.2, 3.7], [-20, 10], [4, 7], 30, true),
+      { ...SH(2.4, anonT, [1.6, 1.25], [200, 250], [26, 20], 36), lt: ['Pappnasen-Gasse', '8 Häuser · private Abos'] }] },
+  { mark: plazaMark, stats: [[0, 'Laune Kotzbrocken', '3.180 / 10.000']], shots: [SH(0, townT, [2.1, 1.8], [20, 60], [48, 34], 32), SH(1.9, KH, [1.2, 1.0], [40, 50], [-18, -20], 26)] },
+  { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.5, duoT, [4, 6], [190, 200], [10, 22], 34)] },
+];
+const CINE_PLAN = TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -2332,7 +2380,11 @@ function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of t
 }
 function cineStep(t, dt) {
   // the jet: takes off on its cue; a render worker that starts mid-flight joins it in the air (fixed start time)
-  const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = CUES[fi].s + CINE_PLAN[fi].fly;
+  const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = fi < 0 ? Infinity : CUES[fi].s + CINE_PLAN[fi].fly;
+  if (TAG1 && !demoHouse && t >= CUES[0].s + T1_HOUSE) {   // the hook: a house for "DEIN NAME" pops up on a free plot
+    demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
+    demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse);
+  }
   if (!flight && t >= f0 && t < f0 + FLIGHT_S) { nextFlight = f0; flightStep(t, 0); }
   if (flight) flightStep(t, dt); else nextFlight = Infinity;
   const now = performance.now();
@@ -2369,11 +2421,122 @@ function cineStep(t, dt) {
   cz$('#sub').style.opacity = speaking ? 1 : 0;
   if (speaking) { cz$('#sub small').textContent = speaking.who === 'K' ? 'BÜRGERMEISTER KOTZBROCKEN' : 'HANDWERKER MANNI';
     cz$('#sub').className = speaking.who; cz$('#sub span').textContent = speaking.text; }
-  const st = ci === 15 ? STATS.filter(x => rt >= x[0]) : [];
+  if (TAG1) t1State = { t, ci, rt, cue, plan, sh, si };   // drawn on the canvas after the 3D picture (t1Hud)
+  const st = !TAG1 && ci === 15 ? STATS.filter(x => rt >= x[0]) : [];
   cz$('#stat').replaceChildren(...st.map(([, a, b]) => { const d = document.createElement('div'); const s1 = document.createElement('small'), s2 = document.createElement('b');
     s1.textContent = a; s2.textContent = b; d.append(s1, s2); return d; }));
   cz$('#link').style.opacity = plan.link ? Math.min(1, Math.max(0, (rt - 0.2) / 0.4)) : 0;
   document.getElementById('endcard').style.opacity = Math.max(0, Math.min(1, (t - (FILM_END - 3.2)) / 0.5));
+}
+
+// ---- Tag-1 film: hide what the shot cannot see, then draw the overlays on the same WebGL canvas ----
+// Hiding matters for the shadow pass, which otherwise draws every caster in town each frame. An object stays
+// visible when its bounding sphere, grown by SHADOW_M (shadows reach about one house height), touches the view.
+let t1State = null, cullList = null;
+const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere(), SHADOW_M = 4;
+const _seg = [new THREE.Vector3(), new THREE.Vector3()], _ln = new THREE.Line3(), _cp = new THREE.Vector3();
+function blocksView(sp) {   // the sphere cuts a sight line camera -> subject, short of the subject, and is not the subject itself
+  if (Math.hypot(sp.center.x - _seg[0].x, sp.center.z - _seg[0].z) < 1.2) return false;
+  for (const p of _seg) { _ln.set(camera.position, p); const k = _ln.closestPointToPointParameter(sp.center, true);
+    if (k < 0.85 && _ln.at(k, _cp).distanceTo(sp.center) < sp.radius * 0.8) return true; }
+  return false;
+}
+function t1Cull() {
+  if (!cullList) {   // once: the town is static during the film (the hook house is added later and never hidden)
+    const live = new Set([mayor, manni, sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool]);
+    cullList = scene.children.filter(o => !o.isLight && !live.has(o)).map(o => {
+      const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : { o, s: b.getBoundingSphere(new THREE.Sphere()) };
+    }).filter(e => e && e.s.radius < 20);   // big merged ground meshes are always in shot
+  }
+  camera.updateMatrixWorld(); _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
+  const sh0 = t1State?.sh, face = sh0 && (sh0.tgt === KH || sh0.tgt === MH || sh0.tgt === duoT);
+  const g = sh0 && !face ? sh0.tgt() : null;
+  if (g) { _seg[0].set(g.x, g.y, g.z); _seg[1].set(g.x, 0.4, g.z); }   // subject centre and the people in front of it
+  for (const e of cullList) e.o.visible = _fr.intersectsSphere(_sp.set(e.s.center, e.s.radius + SHADOW_M)) && !(g && blocksView(e.s));
+  // countryside: a low-angle face close-up sees only sky behind the head
+  const sh = t1State?.sh, head = sh && (sh.tgt === KH || sh.tgt === MH), up = sh && Math.max(...sh.el) < -2;
+  for (const o of country) o.visible = !(head && up);
+}
+const hudCv = document.createElement('canvas'), hud = hudCv.getContext('2d');
+const hudTex = new THREE.CanvasTexture(hudCv); hudTex.colorSpace = THREE.SRGBColorSpace;
+const hudScene = new THREE.Scene(), hudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+hudScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })));
+const _proj = new THREE.Vector3();
+function wrapText(text, maxW) {   // greedy word wrap at the current font
+  const out = []; let line = '';
+  for (const w of text.split(' ')) { const tryL = line ? line + ' ' + w : w; if (hud.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; }
+  if (line) out.push(line); return out;
+}
+function rrect(x, y, w, h, r) { hud.beginPath(); hud.roundRect(x, y, w, h, r); }
+function outlined(text, x, y, fill, stroke = '#000', lw = 14) { hud.lineJoin = 'round'; hud.lineWidth = lw; hud.strokeStyle = stroke; hud.strokeText(text, x, y); hud.fillStyle = fill; hud.fillText(text, x, y); }
+function t1Hud() {
+  const W = 1080, H = 1920, bw = renderer.domElement.width, bh = renderer.domElement.height;
+  if (hudCv.width !== bw || hudCv.height !== bh) { hudCv.width = bw; hudCv.height = bh; }
+  hud.setTransform(bw / W, 0, 0, bh / H, 0, 0); hud.clearRect(0, 0, W, H);
+  const S = t1State; if (!S) return;
+  const { t, ci, rt, cue, plan, sh, si } = S;
+  // vignette and letterbox bars (the Tag-0 look)
+  const vg = hud.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.42)'); hud.fillStyle = vg; hud.fillRect(0, 0, W, H);
+  hud.fillStyle = '#000'; hud.fillRect(0, 0, W, 134); hud.fillRect(0, H - 134, W, 134);
+  hud.textAlign = 'center'; hud.textBaseline = 'alphabetic';
+  // the hook: on screen from frame 0, no fade-in
+  if (ci === 0 && rt < cue.d + 0.3) {
+    hud.globalAlpha = Math.min(1, (cue.d + 0.3 - rt) / 0.3);
+    hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
+    hud.font = '900 92px system-ui'; outlined('DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined('EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
+    if (demoHouse && sh.tgt === demoT) {   // name sign over the new house
+      _proj.set(t1Plot.x + 1, 1.9, t1Plot.z + 1).project(camera);
+      const x = (_proj.x + 1) / 2 * W, y = Math.max(700, (1 - _proj.y) / 2 * H), k = Math.min(1, Math.max(0, (rt - T1_HOUSE - 0.3) / 0.3));
+      if (k > 0 && _proj.z < 1) { hud.globalAlpha *= k; hud.font = '900 56px system-ui'; const tw = hud.measureText('DEIN NAME').width + 64;
+        rrect(x - tw / 2, y - 62, tw, 88, 22); hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#b3262a'; hud.stroke();
+        hud.fillStyle = '#2d3a2e'; hud.fillText('DEIN NAME', x, y + 2); }
+    }
+    hud.globalAlpha = 1;
+  }
+  // lower third: per shot (montage) or per line
+  const lt = sh.lt ?? plan.lt;
+  if (lt) {
+    const o1 = plan.shots[si + 1]?.o ?? cue.d + 0.1, a = sh.lt ? Math.min(1, (rt - sh.o) / 0.15, (o1 - rt) / 0.15) : Math.min(1, (rt - 0.15) / 0.3, (cue.d + 0.1 - rt) / 0.3);
+    if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'left';
+      hud.font = '900 76px system-ui'; const w1 = hud.measureText(lt[0]).width; hud.font = '600 45px system-ui'; const w2 = hud.measureText(lt[1]).width;
+      const bx = 65, by = 230, bwid = Math.max(w1, w2) + 90; hud.fillStyle = 'rgba(15,18,24,.8)'; hud.fillRect(bx, by, bwid, 170);
+      hud.fillStyle = '#e62117'; hud.fillRect(bx, by, 17, 170);
+      hud.font = '900 76px system-ui'; hud.fillStyle = '#fff'; hud.fillText(lt[0], bx + 50, by + 88);
+      hud.font = '600 45px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText(lt[1], bx + 50, by + 146);
+      hud.textAlign = 'center'; hud.globalAlpha = 1; }
+  }
+  // comment card: what the viewer typed, YouTube style
+  if (plan.card) { const [c0, c1, who, text] = plan.card, a = Math.min(1, (rt - c0) / 0.2, (c1 - rt) / 0.2);
+    if (a > 0) { hud.globalAlpha = a; const y0 = 470 + (1 - Math.min(1, (rt - c0) / 0.25)) * 40;
+      rrect(90, y0, W - 180, 210, 30); hud.fillStyle = '#fff'; hud.fill();
+      hud.beginPath(); hud.arc(170, y0 + 80, 44, 0, Math.PI * 2); hud.fillStyle = '#e62117'; hud.fill();
+      hud.font = '900 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText(who[0].toUpperCase(), 170, y0 + 97);
+      hud.textAlign = 'left'; hud.font = '700 36px system-ui'; hud.fillStyle = '#606060'; hud.fillText('@' + who, 240, y0 + 68);
+      let fs = 58; do hud.font = `800 ${fs}px system-ui`; while (hud.measureText(`„${text}“`).width > W - 180 - 190 && --fs > 30);
+      hud.fillStyle = '#0f0f0f'; hud.fillText(`„${text}“`, 240, y0 + 150);
+      hud.textAlign = 'center'; hud.globalAlpha = 1; } }
+  // stat card
+  if (plan.stats) plan.stats.filter(x => rt >= x[0]).forEach(([o, a, b], i) => {
+    hud.globalAlpha = Math.min(1, (rt - o) / 0.25); const y0 = 300 + i * 200; hud.textAlign = 'left';
+    rrect(65, y0, W - 130, 180, 22); hud.fillStyle = 'rgba(15,18,24,.82)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(65, y0, 17, 180);
+    hud.font = '700 40px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText(a, 115, y0 + 62);
+    hud.font = '900 84px system-ui'; hud.fillStyle = '#fff'; hud.fillText(b, 115, y0 + 150); hud.textAlign = 'center'; hud.globalAlpha = 1; });
+  // subtitles
+  const sp = CUES.find(c => t >= c.s && t < c.s + c.d + 0.1);
+  if (sp) { hud.font = '800 61px system-ui'; const lines = wrapText(sp.text, W - 120), y1 = H - 250 - (lines.length - 1) * 76;
+    hud.font = '800 35px system-ui'; hud.lineWidth = 10; outlined(sp.who === 'K' ? 'BÜRGERMEISTER KOTZBROCKEN' : 'HANDWERKER MANNI', W / 2, y1 - 82, sp.who === 'K' ? '#ff6a5e' : '#ffb04a', '#000', 9);
+    hud.font = '800 61px system-ui'; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
+  // end card
+  const ek = Math.max(0, Math.min(1, (t - (FILM_END - 2.6)) / 0.4));
+  if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
+    hud.font = '900 76px system-ui';
+    for (const [txt, y] of [['FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
+      rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
+      hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
+    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io/tubetal', W / 2, 1120); hud.globalAlpha = 1; }
+  hudTex.needsUpdate = true;
+  renderer.autoClear = false; renderer.render(hudScene, hudCam); renderer.autoClear = true;
 }
 
 // ---- Public live view: directory, click a house, find yourself ----
@@ -2538,7 +2701,7 @@ if (FILM) {
     btn.style.cssText = 'position:fixed;inset:auto 0 40% 0;margin:auto;width:260px;padding:16px;font:700 20px system-ui;border:0;border-radius:14px;background:#e62117;color:#fff;z-index:9;cursor:pointer';
     document.body.append(btn); frame();
     btn.onclick = () => {
-      btn.remove(); const audio = new Audio(CINE ? 'video/tag0/mix.wav' : 'video/start_audio.wav'); audio.play().catch(() => {});
+      btn.remove(); const audio = new Audio(CINE ? `video/${FILM}/mix.wav` : 'video/start_audio.wav'); audio.play().catch(() => {});
       const t0 = Date.now();
       renderer.setAnimationLoop(() => { window.__vt = Math.min(Date.now() - t0, FILM_END * 1000); frame(); });
     };
