@@ -1,0 +1,1816 @@
+{
+ "version": 1,
+ "berufe": {
+  "Fußballer": "code:fussball",
+  "Fußballerin": "code:fussball",
+  "Fußballspieler": "code:fussball",
+  "Fußballspielerin": "code:fussball",
+  "Kicker": "code:fussball",
+  "Kickerin": "code:fussball",
+  "Torwart": "code:fussball",
+  "Torhüterin": "code:fussball",
+  "Stürmer": "code:fussball",
+  "Stürmerin": "code:fussball",
+  "Fußballprofi": "code:fussball",
+  "Landwirt": "code:hof",
+  "Landwirtin": "code:hof",
+  "Bauer": "code:hof",
+  "Bäuerin": "code:hof",
+  "Bauerin": "code:hof",
+  "Farmer": "code:hof",
+  "Farmerin": "code:hof",
+  "Nageldesigner": "code:nagel",
+  "Nageldesignerin": "code:nagel",
+  "Kosmetiker": "code:nagel",
+  "Kosmetikerin": "code:nagel",
+  "Feuerwehr": "code:feuer",
+  "Feuerwehrmann": "code:feuer",
+  "Feuerwehrfrau": "code:feuer",
+  "Feuerwehrler": "code:feuer",
+  "Pilot": "code:flug",
+  "Pilotin": "code:flug",
+  "Flugbegleiter": "code:flug",
+  "Flugbegleiterin": "code:flug",
+  "Düsenjetpilot": "code:flug",
+  "Bauarbeiter": "code:bau",
+  "Bauarbeiterin": "code:bau",
+  "Maurer": "code:bau",
+  "Maurerin": "code:bau",
+  "Dachdecker": "code:bau",
+  "Dachdeckerin": "code:bau",
+  "Architekt": "code:bau",
+  "Architektin": "code:bau",
+  "Hausbauer": "code:bau",
+  "Soldat": "code:bw",
+  "Soldatin": "code:bw",
+  "Bundeswehrsoldat": "code:bw",
+  "Youtuber": "code:yt",
+  "Youtuberin": "code:yt",
+  "PC-Bauer": "code:pc",
+  "PC-Bauerin": "code:pc",
+  "Mechaniker": "code:werk",
+  "Mechanikerin": "code:werk",
+  "Kfz-Mechaniker": "code:werk",
+  "Kfz-Mechanikerin": "code:werk",
+  "Autohändler": "code:auto",
+  "Autohändlerin": "code:auto",
+  "E-Sportler": "code:esport",
+  "E-Sportlerin": "code:esport",
+  "Esportler": "code:esport",
+  "Esportlerin": "code:esport",
+  "Progamer": "code:esport",
+  "Gamer": "code:esport",
+  "Gamerin": "code:esport",
+  "Zocker": "code:esport",
+  "Dönerverkäufer": "code:laden:Döner",
+  "Dönerverkäuferin": "code:laden:Döner",
+  "Imbissbesitzer": "code:laden:Döner",
+  "Tierarzt": "code:laden:Tierpraxis",
+  "Tierärztin": "code:laden:Tierpraxis",
+  "Tierpfleger": "code:laden:Tierpraxis",
+  "Tierpflegerin": "code:laden:Tierpraxis",
+  "Bäcker": "code:laden:Bäckerei",
+  "Bäckerin": "code:laden:Bäckerei",
+  "Konditor": "code:laden:Bäckerei",
+  "Konditorin": "code:laden:Bäckerei",
+  "Polizist": "code:laden:Polizei",
+  "Polizistin": "code:laden:Polizei",
+  "Polizeibeamter": "code:laden:Polizei",
+  "Arzt": "code:laden:Praxis",
+  "Ärztin": "code:laden:Praxis",
+  "Zahnarzt": "code:laden:Praxis",
+  "Zahnärztin": "code:laden:Praxis",
+  "Pfleger": "code:laden:Praxis",
+  "Pflegerin": "code:laden:Praxis",
+  "Krankenpfleger": "code:laden:Praxis",
+  "Krankenpflegerin": "code:laden:Praxis",
+  "Apotheker": "code:laden:Praxis",
+  "Apothekerin": "code:laden:Praxis",
+  "Friseur": "code:laden:Friseur",
+  "Friseurin": "code:laden:Friseur",
+  "Koch": "code:laden:Bistro",
+  "Köchin": "code:laden:Bistro",
+  "Kellner": "code:laden:Bistro",
+  "Kellnerin": "code:laden:Bistro",
+  "Barista": "code:laden:Bistro",
+  "Metzger": "code:laden:Bistro",
+  "Metzgerin": "code:laden:Bistro",
+  "Elektriker": "code:laden:Werkstatt",
+  "Elektrikerin": "code:laden:Werkstatt",
+  "Klempner": "code:laden:Werkstatt",
+  "Klempnerin": "code:laden:Werkstatt",
+  "Florist": "code:laden:Blumen",
+  "Floristin": "code:laden:Blumen",
+  "Gärtner": "code:laden:Blumen",
+  "Gärtnerin": "code:laden:Blumen",
+  "Lehrer": "code:laden:Schule",
+  "Lehrerin": "code:laden:Schule",
+  "Erzieher": "code:laden:Schule",
+  "Erzieherin": "code:laden:Schule",
+  "Tätowierer": "code:laden:Tattoo",
+  "Tätowiererin": "code:laden:Tattoo",
+  "Bibliothekar": "code:laden:Bücherei",
+  "Bibliothekarin": "code:laden:Bücherei",
+  "Verkäufer": "code:laden:Laden",
+  "Verkäuferin": "code:laden:Laden",
+  "Kassierer": "code:laden:Laden",
+  "Kassiererin": "code:laden:Laden",
+  "Bademeister": "code:laden:Schwimmbad",
+  "Bademeisterin": "code:laden:Schwimmbad",
+  "Imker": "imkerei",
+  "Imkerin": "imkerei",
+  "Tischler": "tischlerei",
+  "Tischlerin": "tischlerei",
+  "Schreiner": "tischlerei",
+  "Schreinerin": "tischlerei",
+  "Schmied": "schmiede",
+  "Schmiedin": "schmiede",
+  "Hufschmied": "schmiede",
+  "Förster": "foersterei",
+  "Försterin": "foersterei",
+  "Jäger": "foersterei",
+  "Jägerin": "foersterei",
+  "Töpfer": "toepferei",
+  "Töpferin": "toepferei",
+  "Schneider": "schneiderei",
+  "Schneiderin": "schneiderei",
+  "Änderungsschneider": "schneiderei",
+  "Schriftsteller": "schreibstube",
+  "Schriftstellerin": "schreibstube",
+  "Autor": "schreibstube",
+  "Autorin": "schreibstube",
+  "Buchautor": "schreibstube",
+  "Dichter": "schreibstube",
+  "Hebamme": "hebamme",
+  "Geburtshelfer": "hebamme",
+  "Hundefriseur": "hundesalon",
+  "Hundefriseurin": "hundesalon",
+  "Hundefrisör": "hundesalon",
+  "Goldschmied": "goldschmiede",
+  "Goldschmiedin": "goldschmiede",
+  "Winzer": "weingut",
+  "Winzerin": "weingut",
+  "Weinbauer": "weingut",
+  "Sommelier": "weingut",
+  "Glasbläser": "glasblaeserei",
+  "Glasbläserin": "glasblaeserei",
+  "Hausmeister": "hausmeisterei",
+  "Hausmeisterin": "hausmeisterei",
+  "Fischer": "fischerhuette",
+  "Fischerin": "fischerhuette",
+  "Fischwirt": "fischerhuette",
+  "Optiker": "optik",
+  "Optikerin": "optik",
+  "Augenoptiker": "optik",
+  "Schuhmacher": "schuhmacher",
+  "Schuhmacherin": "schuhmacher",
+  "Schuster": "schuhmacher",
+  "Schusterin": "schuhmacher",
+  "Käser": "kaeserei",
+  "Käserin": "kaeserei",
+  "Käsehändler": "kaeserei",
+  "Buchhändler": "buchladen",
+  "Buchhändlerin": "buchladen",
+  "Zoohändler": "zoohandlung",
+  "Zoohändlerin": "zoohandlung",
+  "Aquarianer": "zoohandlung",
+  "Fahrradhändler": "radladen",
+  "Fahrradhändlerin": "radladen",
+  "Radhändler": "radladen",
+  "Fahrradmonteur": "radladen",
+  "Spielzeughändler": "spielwaren",
+  "Spielzeughändlerin": "spielwaren",
+  "Spielzeugbauer": "spielwaren",
+  "Modedesigner": "boutique",
+  "Modedesignerin": "boutique",
+  "Stylist": "boutique",
+  "Stylistin": "boutique",
+  "Modeverkäufer": "boutique",
+  "Gemüsehändler": "gemuese",
+  "Gemüsehändlerin": "gemuese",
+  "Obsthändler": "gemuese",
+  "Marktverkäufer": "gemuese",
+  "Antiquar": "antiquariat",
+  "Antiquarin": "antiquariat",
+  "Antiquitätenhändler": "antiquariat",
+  "Physiotherapeut": "physio",
+  "Physiotherapeutin": "physio",
+  "Masseur": "physio",
+  "Masseurin": "physio",
+  "Uhrmacher": "uhrmacher",
+  "Uhrmacherin": "uhrmacher",
+  "Juwelier": "juwelier",
+  "Juwelierin": "juwelier",
+  "Spediteur": "spedition",
+  "Spediteurin": "spedition",
+  "LKW-Fahrer": "spedition",
+  "Trucker": "spedition",
+  "Truckerin": "spedition",
+  "Fernfahrer": "spedition",
+  "Lagerist": "lagerhalle",
+  "Lageristin": "lagerhalle",
+  "Logistiker": "lagerhalle",
+  "Logistikerin": "lagerhalle",
+  "Gabelstaplerfahrer": "lagerhalle",
+  "Paketbote": "paketzentrum",
+  "Paketbotin": "paketzentrum",
+  "Paketzusteller": "paketzentrum",
+  "Paketzustellerin": "paketzentrum",
+  "Kurier": "paketzentrum",
+  "Kurierfahrer": "paketzentrum",
+  "Postbote": "paketzentrum",
+  "Postbotin": "paketzentrum",
+  "Fitnesstrainer": "fitnessstudio",
+  "Fitnesstrainerin": "fitnessstudio",
+  "Personal Trainer": "fitnessstudio",
+  "Bodybuilder": "fitnessstudio",
+  "Trainer": "fitnessstudio",
+  "Trainerin": "fitnessstudio",
+  "Basketballer": "basketballhalle",
+  "Basketballerin": "basketballhalle",
+  "Basketballspieler": "basketballhalle",
+  "Basketballspielerin": "basketballhalle",
+  "Boxer": "boxhalle",
+  "Boxerin": "boxhalle",
+  "Kampfsportler": "boxhalle",
+  "Kampfsportlerin": "boxhalle",
+  "Ringer": "boxhalle",
+  "Tänzer": "tanzstudio",
+  "Tänzerin": "tanzstudio",
+  "Choreograf": "tanzstudio",
+  "Choreografin": "tanzstudio",
+  "Balletttänzer": "tanzstudio",
+  "Lackierer": "lackiererei",
+  "Lackiererin": "lackiererei",
+  "Autolackierer": "lackiererei",
+  "Maler": "lackiererei",
+  "Malerin": "lackiererei",
+  "Brauer": "brauerei",
+  "Brauerin": "brauerei",
+  "Bierbrauer": "brauerei",
+  "Fabrikarbeiter": "fabrik",
+  "Fabrikarbeiterin": "fabrik",
+  "Fließbandarbeiter": "fabrik",
+  "Industriearbeiter": "fabrik",
+  "Müllmann": "recyclinghof",
+  "Müllfrau": "recyclinghof",
+  "Müllwerker": "recyclinghof",
+  "Entsorger": "recyclinghof",
+  "Entsorgerin": "recyclinghof",
+  "Recycler": "recyclinghof",
+  "Rennfahrer": "rennstall",
+  "Rennfahrerin": "rennstall",
+  "Formel-1-Fahrer": "rennstall",
+  "Motorradfahrer": "rennstall",
+  "Motorradfahrerin": "rennstall",
+  "Eisverkäufer": "eisdiele",
+  "Eisverkäuferin": "eisdiele",
+  "Eismann": "eisdiele",
+  "Eisdielenbesitzer": "eisdiele",
+  "Wurstverkäufer": "wurstbude",
+  "Wurstverkäuferin": "wurstbude",
+  "Grillmeister": "wurstbude",
+  "Grillchef": "wurstbude",
+  "Currywurstverkäufer": "wurstbude",
+  "Pizzaiolo": "pizzeria",
+  "Pizzakoch": "pizzeria",
+  "Pizzaköchin": "pizzeria",
+  "Pizzabote": "pizzeria",
+  "Markthändler": "marktstand",
+  "Markthändlerin": "marktstand",
+  "Marktfrau": "marktstand",
+  "Obstverkäufer": "marktstand",
+  "Obstverkäuferin": "marktstand",
+  "Kioskbesitzer": "zeitungskiosk",
+  "Kioskbesitzerin": "zeitungskiosk",
+  "Kioskverkäufer": "zeitungskiosk",
+  "Zeitungsverkäufer": "zeitungskiosk",
+  "Tankwart": "tankstelle",
+  "Tankwartin": "tankstelle",
+  "Tankstellenwart": "tankstelle",
+  "Tankstellenpächter": "tankstelle",
+  "Zauberer": "zauberer",
+  "Zaubererin": "zauberer",
+  "Magier": "zauberer",
+  "Magierin": "zauberer",
+  "Wahrsager": "zauberer",
+  "Wahrsagerin": "zauberer",
+  "Barkeeper": "cocktailbar",
+  "Barkeeperin": "cocktailbar",
+  "Bartender": "cocktailbar",
+  "Mixologe": "cocktailbar",
+  "Mixologin": "cocktailbar",
+  "Süßwarenverkäufer": "naschladen",
+  "Süßwarenverkäuferin": "naschladen",
+  "Zuckerbäcker": "naschladen",
+  "Chocolatier": "naschladen",
+  "Schokoladenmacher": "naschladen",
+  "Straßenmusiker": "strassenmusik",
+  "Straßenmusikerin": "strassenmusik",
+  "Straßenkünstler": "strassenmusik",
+  "Straßenkünstlerin": "strassenmusik",
+  "Schausteller": "jahrmarkt",
+  "Schaustellerin": "jahrmarkt",
+  "Karussellbetreiber": "jahrmarkt",
+  "Taxifahrer": "taxistand",
+  "Taxifahrerin": "taxistand",
+  "Busfahrer": "taxistand",
+  "Busfahrerin": "taxistand",
+  "Fahrer": "taxistand",
+  "Fahrerin": "taxistand",
+  "Astronom": "sternwarte",
+  "Astronomin": "sternwarte",
+  "Sterngucker": "sternwarte",
+  "Astronaut": "raumfahrt",
+  "Astronautin": "raumfahrt",
+  "Raumfahrer": "raumfahrt",
+  "Raumfahrerin": "raumfahrt",
+  "Kapitän": "leuchtturm",
+  "Kapitänin": "leuchtturm",
+  "Leuchtturmwärter": "leuchtturm",
+  "Matrose": "leuchtturm",
+  "Seemann": "leuchtturm",
+  "Schiffskapitän": "leuchtturm",
+  "Radiomoderator": "radiosender",
+  "Radiomoderatorin": "radiosender",
+  "Radio-DJ": "radiosender",
+  "Funker": "radiosender",
+  "Funkerin": "radiosender",
+  "Meteorologe": "wetterwarte",
+  "Meteorologin": "wetterwarte",
+  "Wettermoderator": "wetterwarte",
+  "Wettermoderatorin": "wetterwarte",
+  "Bergretter": "bergwacht",
+  "Bergretterin": "bergwacht",
+  "Bergführer": "bergwacht",
+  "Bergführerin": "bergwacht",
+  "Bergsteiger": "bergwacht",
+  "Bergsteigerin": "bergwacht",
+  "Historiker": "museum",
+  "Historikerin": "museum",
+  "Archäologe": "museum",
+  "Archäologin": "museum",
+  "Museumsführer": "museum",
+  "Kurator": "museum",
+  "Pfarrer": "kirche",
+  "Pfarrerin": "kirche",
+  "Pastor": "kirche",
+  "Priester": "kirche",
+  "Mönch": "kirche",
+  "Nonne": "kirche",
+  "Banker": "bank",
+  "Bankerin": "bank",
+  "Bankkaufmann": "bank",
+  "Bankkauffrau": "bank",
+  "Finanzberater": "bank",
+  "Finanzberaterin": "bank",
+  "Richter": "gericht",
+  "Richterin": "gericht",
+  "Anwalt": "gericht",
+  "Anwältin": "gericht",
+  "Staatsanwalt": "gericht",
+  "Staatsanwältin": "gericht",
+  "Jurist": "gericht",
+  "Juristin": "gericht",
+  "Energietechniker": "energiewerk",
+  "Energietechnikerin": "energiewerk",
+  "Solarteur": "energiewerk",
+  "Windkrafttechniker": "energiewerk",
+  "Bürgermeister": "rathaus",
+  "Bürgermeisterin": "rathaus",
+  "Politiker": "rathaus",
+  "Politikerin": "rathaus",
+  "Kanzler": "rathaus",
+  "Kanzlerin": "rathaus",
+  "Softwareentwickler": "codelab",
+  "Softwareentwicklerin": "codelab",
+  "Entwickler": "codelab",
+  "Entwicklerin": "codelab",
+  "Programmierer": "codelab",
+  "Programmiererin": "codelab",
+  "Informatiker": "codelab",
+  "Informatikerin": "codelab",
+  "Webentwickler": "codelab",
+  "Webentwicklerin": "codelab",
+  "Coder": "codelab",
+  "Developer": "codelab",
+  "Spieleentwickler": "codelab",
+  "Spieleentwicklerin": "codelab",
+  "Admin": "rechenzentrum",
+  "Systemadministrator": "rechenzentrum",
+  "Systemadministratorin": "rechenzentrum",
+  "IT-Techniker": "rechenzentrum",
+  "IT-Technikerin": "rechenzentrum",
+  "Hacker": "rechenzentrum",
+  "Hackerin": "rechenzentrum",
+  "KI-Forscher": "kilabor",
+  "KI-Forscherin": "kilabor",
+  "Roboterbauer": "kilabor",
+  "Roboterbauerin": "kilabor",
+  "Robotiker": "kilabor",
+  "Wissenschaftler": "forschung",
+  "Wissenschaftlerin": "forschung",
+  "Forscher": "forschung",
+  "Forscherin": "forschung",
+  "Chemiker": "forschung",
+  "Chemikerin": "forschung",
+  "Physiker": "forschung",
+  "Physikerin": "forschung",
+  "Biologe": "forschung",
+  "Biologin": "forschung",
+  "Erfinder": "ideenfabrik",
+  "Erfinderin": "ideenfabrik",
+  "Tüftler": "ideenfabrik",
+  "Tüftlerin": "ideenfabrik",
+  "Fotograf": "fotostudio",
+  "Fotografin": "fotostudio",
+  "Regisseur": "filmstudio",
+  "Regisseurin": "filmstudio",
+  "Filmemacher": "filmstudio",
+  "Filmemacherin": "filmstudio",
+  "Kameramann": "filmstudio",
+  "Kamerafrau": "filmstudio",
+  "Cutter": "filmstudio",
+  "Cutterin": "filmstudio",
+  "Videoeditor": "filmstudio",
+  "Videoeditorin": "filmstudio",
+  "Streamer": "streamerstudio",
+  "Streamerin": "streamerstudio",
+  "Influencer": "streamerstudio",
+  "Influencerin": "streamerstudio",
+  "Content Creator": "streamerstudio",
+  "TikToker": "streamerstudio",
+  "TikTokerin": "streamerstudio",
+  "Vlogger": "streamerstudio",
+  "Vloggerin": "streamerstudio",
+  "Designer": "designstudio",
+  "Designerin": "designstudio",
+  "Grafikdesigner": "designstudio",
+  "Grafikdesignerin": "designstudio",
+  "Webdesigner": "designstudio",
+  "Webdesignerin": "designstudio",
+  "Illustrator": "designstudio",
+  "Illustratorin": "designstudio",
+  "Journalist": "redaktion",
+  "Journalistin": "redaktion",
+  "Reporter": "redaktion",
+  "Reporterin": "redaktion",
+  "Nachrichtensprecher": "redaktion",
+  "Moderator": "redaktion",
+  "Moderatorin": "redaktion",
+  "Psychologe": "psychologie",
+  "Psychologin": "psychologie",
+  "Therapeut": "psychologie",
+  "Therapeutin": "psychologie",
+  "Unternehmer": "startup",
+  "Unternehmerin": "startup",
+  "Gründer": "startup",
+  "Gründerin": "startup",
+  "Manager": "startup",
+  "Managerin": "startup",
+  "Geschäftsführer": "startup",
+  "Geschäftsführerin": "startup",
+  "CEO": "startup",
+  "Ingenieur": "ingenieurbuero",
+  "Ingenieurin": "ingenieurbuero",
+  "Techniker": "ingenieurbuero",
+  "Technikerin": "ingenieurbuero",
+  "Raketenbauer": "ingenieurbuero",
+  "Reiter": "reiterhof",
+  "Reiterin": "reiterhof",
+  "Pferdewirt": "reiterhof",
+  "Pferdewirtin": "reiterhof",
+  "Reitlehrer": "reiterhof",
+  "Reitlehrerin": "reiterhof",
+  "Pferdepfleger": "reiterhof",
+  "Schäfer": "schaeferei",
+  "Schäferin": "schaeferei",
+  "Hirte": "schaeferei",
+  "Hirtin": "schaeferei",
+  "Geflügelzüchter": "huehnerstall",
+  "Geflügelzüchterin": "huehnerstall",
+  "Hühnerzüchter": "huehnerstall",
+  "Hühnerzüchterin": "huehnerstall",
+  "Tierschützer": "tierheim",
+  "Tierschützerin": "tierheim",
+  "Tierheimmitarbeiter": "tierheim",
+  "Tierheimleiter": "tierheim",
+  "Hundetrainer": "hundeschule",
+  "Hundetrainerin": "hundeschule",
+  "Müller": "muehle",
+  "Müllerin": "muehle",
+  "Mühlenbauer": "muehle",
+  "Holzfäller": "saegewerk",
+  "Holzfällerin": "saegewerk",
+  "Zimmermann": "saegewerk",
+  "Zimmerfrau": "saegewerk",
+  "Säger": "saegewerk",
+  "Sägerin": "saegewerk",
+  "Holzarbeiter": "saegewerk",
+  "Bootsbauer": "bootswerft",
+  "Bootsbauerin": "bootswerft",
+  "Schiffsbauer": "bootswerft",
+  "Schiffsbauerin": "bootswerft",
+  "Obstbauer": "obsthof",
+  "Obstbäuerin": "obsthof",
+  "Apfelbauer": "obsthof",
+  "Obstgärtner": "obsthof",
+  "Melker": "milchhof",
+  "Melkerin": "milchhof",
+  "Milchmann": "milchhof",
+  "Milchwirt": "milchhof",
+  "Katzenzüchter": "katzenzucht",
+  "Katzenzüchterin": "katzenzucht",
+  "Hundezüchter": "katzenzucht",
+  "Hundezüchterin": "katzenzucht",
+  "Züchter": "katzenzucht",
+  "Züchterin": "katzenzucht",
+  "Schrauber": "schrauberbude",
+  "Schrauberin": "schrauberbude",
+  "Bastler": "schrauberbude",
+  "Bastlerin": "schrauberbude",
+  "Heimwerker": "schrauberbude",
+  "Heimwerkerin": "schrauberbude",
+  "Clown": "zirkus",
+  "Clownin": "zirkus",
+  "Artist": "zirkus",
+  "Artistin": "zirkus",
+  "Jongleur": "zirkus",
+  "Jongleurin": "zirkus",
+  "Akrobat": "zirkus",
+  "Akrobatin": "zirkus",
+  "Yogalehrer": "yogastudio",
+  "Yogalehrerin": "yogastudio",
+  "Yogi": "yogastudio",
+  "Yogini": "yogastudio",
+  "Musiker": "musikpavillon",
+  "Musikerin": "musikpavillon",
+  "Gitarrist": "musikpavillon",
+  "Gitarristin": "musikpavillon",
+  "Pianist": "musikpavillon",
+  "Pianistin": "musikpavillon",
+  "Geiger": "musikpavillon",
+  "Geigerin": "musikpavillon",
+  "Schlagzeuger": "musikpavillon",
+  "Schlagzeugerin": "musikpavillon",
+  "Drummer": "musikpavillon",
+  "Drummerin": "musikpavillon",
+  "Sänger": "buehne",
+  "Sängerin": "buehne",
+  "Rapper": "buehne",
+  "Rapperin": "buehne",
+  "Songwriter": "buehne",
+  "Songwriterin": "buehne",
+  "DJ": "djpavillon",
+  "DJane": "djpavillon",
+  "Disc Jockey": "djpavillon",
+  "Musikproduzent": "djpavillon",
+  "Musikproduzentin": "djpavillon",
+  "Schauspieler": "theater",
+  "Schauspielerin": "theater",
+  "Comedian": "theater",
+  "Komiker": "theater",
+  "Komikerin": "theater",
+  "Synchronsprecher": "theater",
+  "Synchronsprecherin": "theater",
+  "Künstler": "atelier",
+  "Künstlerin": "atelier",
+  "Zeichner": "atelier",
+  "Zeichnerin": "atelier",
+  "Kunstmaler": "atelier",
+  "Kunstmalerin": "atelier",
+  "Hochzeitsplaner": "hochzeit",
+  "Hochzeitsplanerin": "hochzeit",
+  "Eventmanager": "hochzeit",
+  "Eventmanagerin": "hochzeit",
+  "Konditormeister": "hochzeit",
+  "Landschaftsbauer": "gartenbau",
+  "Landschaftsbauerin": "gartenbau",
+  "Gartenbauer": "gartenbau",
+  "Gartenbauerin": "gartenbau",
+  "Rasenmäher": "gartenbau",
+  "Pfadfinder": "waldlager",
+  "Pfadfinderin": "waldlager",
+  "Ranger": "waldlager",
+  "Rangerin": "waldlager",
+  "Naturführer": "waldlager",
+  "Naturführerin": "waldlager",
+  "Camper": "waldlager",
+  "Sportler": "sportplatz",
+  "Sportlerin": "sportplatz",
+  "Leichtathlet": "sportplatz",
+  "Leichtathletin": "sportplatz",
+  "Läufer": "sportplatz",
+  "Läuferin": "sportplatz",
+  "Radfahrer": "sportplatz",
+  "Radfahrerin": "sportplatz",
+  "Angler": "angelteich",
+  "Anglerin": "angelteich",
+  "Hobbyangler": "angelteich"
+ },
+ "stile": {
+  "imkerei": {
+   "form": "haus",
+   "wand": "#f6e7c8",
+   "dach": "#8a5a36",
+   "akzent": "#f2b134",
+   "schild": "Imkerei",
+   "deko": [
+    "bienenstock",
+    "bienenstock",
+    "blumenkuebel"
+   ]
+  },
+  "tischlerei": {
+   "form": "haus",
+   "wand": "#d9b98a",
+   "dach": "#7a4a2b",
+   "akzent": "#c8742c",
+   "schild": "Tischlerei",
+   "deko": [
+    "holzstapel",
+    "werkbank",
+    "leiter"
+   ]
+  },
+  "schmiede": {
+   "form": "haus",
+   "wand": "#8b8f96",
+   "dach": "#3d3f45",
+   "akzent": "#e8702a",
+   "schild": "Schmiede",
+   "deko": [
+    "amboss",
+    "fass",
+    "holzstapel"
+   ]
+  },
+  "foersterei": {
+   "form": "haus",
+   "wand": "#a9b98a",
+   "dach": "#4a6b3a",
+   "akzent": "#8a5a36",
+   "schild": "Försterei",
+   "deko": [
+    "holzstapel",
+    "lagerfeuer",
+    "vogelhaus"
+   ]
+  },
+  "toepferei": {
+   "form": "haus",
+   "wand": "#e3b894",
+   "dach": "#a3482f",
+   "akzent": "#4f8fb0",
+   "schild": "Töpferei",
+   "deko": [
+    "werkbank",
+    "blumenkuebel",
+    "fass"
+   ]
+  },
+  "schneiderei": {
+   "form": "haus",
+   "wand": "#e9c9d9",
+   "dach": "#8e4a7a",
+   "akzent": "#d9a02b",
+   "schild": "Schneiderei",
+   "deko": [
+    "schereschild",
+    "werkbank",
+    "blumenkuebel"
+   ]
+  },
+  "schreibstube": {
+   "form": "haus",
+   "wand": "#e8dcc0",
+   "dach": "#5a3d7a",
+   "akzent": "#c0392b",
+   "schild": "Schreibstube",
+   "deko": [
+    "buecherstapel",
+    "globus",
+    "blumenkuebel"
+   ]
+  },
+  "hebamme": {
+   "form": "haus",
+   "wand": "#fbe3e3",
+   "dach": "#d98a9a",
+   "akzent": "#7ec8c0",
+   "schild": "Geburtshaus",
+   "deko": [
+    "erstehilfe",
+    "blumenkuebel",
+    "vogelhaus"
+   ]
+  },
+  "hundesalon": {
+   "form": "haus",
+   "wand": "#cfe6f2",
+   "dach": "#3f7fae",
+   "akzent": "#e85d8a",
+   "schild": "Hundesalon",
+   "deko": [
+    "hundehuette",
+    "schereschild",
+    "blumenkuebel"
+   ]
+  },
+  "goldschmiede": {
+   "form": "haus",
+   "wand": "#f3e6b8",
+   "dach": "#7a5a2b",
+   "akzent": "#e0a800",
+   "schild": "Goldschmiede",
+   "deko": [
+    "amboss",
+    "waage",
+    "blumenkuebel"
+   ]
+  },
+  "weingut": {
+   "form": "haus",
+   "wand": "#e8d9b0",
+   "dach": "#7a2f3f",
+   "akzent": "#8e2f5a",
+   "schild": "Weingut",
+   "deko": [
+    "fass",
+    "fass",
+    "obstkiste"
+   ]
+  },
+  "glasblaeserei": {
+   "form": "haus",
+   "wand": "#cfe9e4",
+   "dach": "#2f7f8a",
+   "akzent": "#f08a3a",
+   "schild": "Glasbläserei",
+   "deko": [
+    "werkbank",
+    "amboss",
+    "fass"
+   ]
+  },
+  "hausmeisterei": {
+   "form": "haus",
+   "wand": "#cdd3d9",
+   "dach": "#4a5a6a",
+   "akzent": "#f2c12e",
+   "schild": "Hausmeisterei",
+   "deko": [
+    "rasenmaeher",
+    "leiter",
+    "schubkarre"
+   ]
+  },
+  "fischerhuette": {
+   "form": "haus",
+   "wand": "#c9dce8",
+   "dach": "#2f5f8a",
+   "akzent": "#e8702a",
+   "schild": "Fischerhütte",
+   "deko": [
+    "angeleimer",
+    "fass",
+    "fass"
+   ]
+  },
+  "optik": {
+   "form": "laden",
+   "wand": "#e6eef7",
+   "dach": "#2f4f7a",
+   "akzent": "#3aa0d8",
+   "schild": "Optik",
+   "deko": [
+    "teleskop",
+    "blumenkuebel",
+    "buecherstapel"
+   ]
+  },
+  "schuhmacher": {
+   "form": "laden",
+   "wand": "#d8bfa0",
+   "dach": "#6a4026",
+   "akzent": "#c0392b",
+   "schild": "Schuhmacher",
+   "deko": [
+    "werkbank",
+    "pakete",
+    "blumenkuebel"
+   ]
+  },
+  "kaeserei": {
+   "form": "laden",
+   "wand": "#f6e9a8",
+   "dach": "#b07a2a",
+   "akzent": "#e8a62a",
+   "schild": "Käserei",
+   "deko": [
+    "fass",
+    "waage",
+    "obstkiste"
+   ]
+  },
+  "buchladen": {
+   "form": "laden",
+   "wand": "#e3d3b8",
+   "dach": "#6a3a2a",
+   "akzent": "#2f7a5a",
+   "schild": "Buchladen",
+   "deko": [
+    "buecherstapel",
+    "globus",
+    "blumenkuebel"
+   ]
+  },
+  "zoohandlung": {
+   "form": "laden",
+   "wand": "#d4ecd0",
+   "dach": "#3f8a5a",
+   "akzent": "#f08a3a",
+   "schild": "Zoohandlung",
+   "deko": [
+    "aquarium",
+    "kratzbaum",
+    "hundehuette",
+    "vogelhaus"
+   ]
+  },
+  "radladen": {
+   "form": "laden",
+   "wand": "#d9efe8",
+   "dach": "#2f8a7a",
+   "akzent": "#e85d4a",
+   "schild": "Radladen",
+   "deko": [
+    "fahrrad",
+    "fahrrad",
+    "werkbank"
+   ]
+  },
+  "spielwaren": {
+   "form": "laden",
+   "wand": "#fbe1a8",
+   "dach": "#d9553f",
+   "akzent": "#3a8fd8",
+   "schild": "Spielwaren",
+   "deko": [
+    "roboterarm",
+    "fahrrad",
+    "basketballkorb"
+   ]
+  },
+  "boutique": {
+   "form": "laden",
+   "wand": "#f3d9e6",
+   "dach": "#7a3a6a",
+   "akzent": "#d9a02b",
+   "schild": "Boutique",
+   "deko": [
+    "schereschild",
+    "blumenkuebel",
+    "staffelei"
+   ]
+  },
+  "gemuese": {
+   "form": "laden",
+   "wand": "#e0f0c8",
+   "dach": "#4f8a3a",
+   "akzent": "#e8553a",
+   "schild": "Obst und Gemüse",
+   "deko": [
+    "obstkiste",
+    "gemuesebeet",
+    "waage"
+   ]
+  },
+  "antiquariat": {
+   "form": "laden",
+   "wand": "#d9c7a8",
+   "dach": "#5a3a2a",
+   "akzent": "#8a6a2a",
+   "schild": "Antiquariat",
+   "deko": [
+    "buecherstapel",
+    "globus",
+    "waage"
+   ]
+  },
+  "physio": {
+   "form": "laden",
+   "wand": "#dff3f0",
+   "dach": "#2f8a8a",
+   "akzent": "#3aa0d8",
+   "schild": "Physio",
+   "deko": [
+    "erstehilfe",
+    "hantelbank",
+    "blumenkuebel"
+   ]
+  },
+  "uhrmacher": {
+   "form": "laden",
+   "wand": "#e8e0d0",
+   "dach": "#4a4a5a",
+   "akzent": "#c8a02a",
+   "schild": "Uhrmacher",
+   "deko": [
+    "werkbank",
+    "blumenkuebel",
+    "waage"
+   ]
+  },
+  "juwelier": {
+   "form": "laden",
+   "wand": "#efe6f7",
+   "dach": "#4a2f7a",
+   "akzent": "#e0b020",
+   "schild": "Juwelier",
+   "deko": [
+    "waage",
+    "blumenkuebel",
+    "schereschild"
+   ]
+  },
+  "spedition": {
+   "form": "halle",
+   "wand": "#dfe3e8",
+   "dach": "#3d5a8a",
+   "akzent": "#e8702a",
+   "schild": "Spedition",
+   "deko": [
+    "pakete",
+    "pakete",
+    "zapfsaeule"
+   ]
+  },
+  "lagerhalle": {
+   "form": "halle",
+   "wand": "#e3dccb",
+   "dach": "#6a6a72",
+   "akzent": "#f2a62e",
+   "schild": "Lagerhalle",
+   "deko": [
+    "pakete",
+    "schubkarre",
+    "pakete"
+   ]
+  },
+  "paketzentrum": {
+   "form": "halle",
+   "wand": "#f3e3b0",
+   "dach": "#8a5a2a",
+   "akzent": "#d9402f",
+   "schild": "Paketzentrum",
+   "deko": [
+    "pakete",
+    "fahrrad",
+    "motorrad"
+   ]
+  },
+  "fitnessstudio": {
+   "form": "halle",
+   "wand": "#d9e3f0",
+   "dach": "#2f3f5a",
+   "akzent": "#e8402f",
+   "schild": "Fitnessstudio",
+   "deko": [
+    "hantelbank",
+    "hantelbank",
+    "fahrrad"
+   ]
+  },
+  "basketballhalle": {
+   "form": "halle",
+   "wand": "#f6d9b0",
+   "dach": "#b0502a",
+   "akzent": "#2f6fb0",
+   "schild": "Basketballhalle",
+   "deko": [
+    "basketballkorb",
+    "basketballkorb",
+    "lautsprecher"
+   ]
+  },
+  "boxhalle": {
+   "form": "halle",
+   "wand": "#e8c9c0",
+   "dach": "#7a2f2f",
+   "akzent": "#f2c12e",
+   "schild": "Boxhalle",
+   "deko": [
+    "hantelbank",
+    "waage",
+    "lautsprecher"
+   ]
+  },
+  "tanzstudio": {
+   "form": "halle",
+   "wand": "#f0d9f0",
+   "dach": "#7a3a8a",
+   "akzent": "#f05a9a",
+   "schild": "Tanzstudio",
+   "deko": [
+    "lautsprecher",
+    "mikrofon",
+    "notenstaender"
+   ]
+  },
+  "lackiererei": {
+   "form": "halle",
+   "wand": "#d0e0ec",
+   "dach": "#3a5a7a",
+   "akzent": "#e8a62a",
+   "schild": "Lackiererei",
+   "deko": [
+    "farbeimer",
+    "leiter",
+    "motorrad"
+   ]
+  },
+  "brauerei": {
+   "form": "halle",
+   "wand": "#e8d4a8",
+   "dach": "#7a4a1a",
+   "akzent": "#e0a020",
+   "schild": "Brauerei",
+   "deko": [
+    "fass",
+    "fass",
+    "holzstapel"
+   ]
+  },
+  "fabrik": {
+   "form": "halle",
+   "wand": "#cfd6dc",
+   "dach": "#5a6470",
+   "akzent": "#f08a2a",
+   "schild": "Fabrik",
+   "deko": [
+    "roboterarm",
+    "roboterarm",
+    "pakete"
+   ]
+  },
+  "recyclinghof": {
+   "form": "halle",
+   "wand": "#d3e3d0",
+   "dach": "#4a7a4a",
+   "akzent": "#f2c12e",
+   "schild": "Recyclinghof",
+   "deko": [
+    "fass",
+    "schubkarre",
+    "pakete"
+   ]
+  },
+  "rennstall": {
+   "form": "halle",
+   "wand": "#f0d0d0",
+   "dach": "#8a2020",
+   "akzent": "#f2f2f2",
+   "schild": "Rennstall",
+   "deko": [
+    "motorrad",
+    "zapfsaeule",
+    "ampel"
+   ]
+  },
+  "eisdiele": {
+   "form": "kiosk",
+   "wand": "#fbe6ee",
+   "dach": "#e85d8a",
+   "akzent": "#4fc3d8",
+   "schild": "Eisdiele",
+   "deko": [
+    "eiswagen",
+    "sonnenschirm",
+    "tortenstaender"
+   ]
+  },
+  "wurstbude": {
+   "form": "kiosk",
+   "wand": "#f6d9a8",
+   "dach": "#c0392b",
+   "akzent": "#f2c12e",
+   "schild": "Wurstbude",
+   "deko": [
+    "grill",
+    "grill",
+    "sonnenschirm"
+   ]
+  },
+  "pizzeria": {
+   "form": "kiosk",
+   "wand": "#f6e3c0",
+   "dach": "#2f8a4a",
+   "akzent": "#d9402f",
+   "schild": "Pizzeria",
+   "deko": [
+    "pizzaofen",
+    "pizzaofen",
+    "tortenstaender"
+   ]
+  },
+  "marktstand": {
+   "form": "kiosk",
+   "wand": "#e8f0c8",
+   "dach": "#4a8a3a",
+   "akzent": "#e8702a",
+   "schild": "Marktstand",
+   "deko": [
+    "obstkiste",
+    "waage",
+    "sonnenschirm"
+   ]
+  },
+  "zeitungskiosk": {
+   "form": "kiosk",
+   "wand": "#d8e3f0",
+   "dach": "#3a5a8a",
+   "akzent": "#e8402f",
+   "schild": "Zeitungskiosk",
+   "deko": [
+    "buecherstapel",
+    "kaffeetisch",
+    "ampel"
+   ]
+  },
+  "tankstelle": {
+   "form": "kiosk",
+   "wand": "#f2f2f2",
+   "dach": "#d9402f",
+   "akzent": "#f2c12e",
+   "schild": "Tankstelle",
+   "deko": [
+    "zapfsaeule",
+    "zapfsaeule",
+    "ampel"
+   ]
+  },
+  "zauberer": {
+   "form": "kiosk",
+   "wand": "#d9cfee",
+   "dach": "#4a2f8a",
+   "akzent": "#f2c12e",
+   "schild": "Zauberbude",
+   "deko": [
+    "globus",
+    "lagerfeuer",
+    "buecherstapel"
+   ]
+  },
+  "cocktailbar": {
+   "form": "kiosk",
+   "wand": "#ffe0c0",
+   "dach": "#d9402f",
+   "akzent": "#3ac0b0",
+   "schild": "Cocktailbar",
+   "deko": [
+    "kaffeetisch",
+    "sonnenschirm",
+    "lautsprecher"
+   ]
+  },
+  "naschladen": {
+   "form": "kiosk",
+   "wand": "#fbd9ec",
+   "dach": "#8a4ab0",
+   "akzent": "#f2c12e",
+   "schild": "Naschladen",
+   "deko": [
+    "tortenstaender",
+    "eiswagen",
+    "sonnenschirm"
+   ]
+  },
+  "strassenmusik": {
+   "form": "kiosk",
+   "wand": "#d9e8f2",
+   "dach": "#4a6a8a",
+   "akzent": "#e8702a",
+   "schild": "Straßenbühne",
+   "deko": [
+    "notenstaender",
+    "lautsprecher",
+    "mikrofon"
+   ]
+  },
+  "jahrmarkt": {
+   "form": "kiosk",
+   "wand": "#fbe0d0",
+   "dach": "#c0392b",
+   "akzent": "#3a8fd8",
+   "schild": "Jahrmarkt",
+   "deko": [
+    "tortenstaender",
+    "sonnenschirm",
+    "ampel"
+   ]
+  },
+  "taxistand": {
+   "form": "kiosk",
+   "wand": "#f8e48a",
+   "dach": "#3a3a4a",
+   "akzent": "#f2f2f2",
+   "schild": "Taxistand",
+   "deko": [
+    "ampel",
+    "zapfsaeule",
+    "ampel"
+   ]
+  },
+  "sternwarte": {
+   "form": "turm",
+   "wand": "#cfd6ee",
+   "dach": "#3a3a7a",
+   "akzent": "#f2c12e",
+   "schild": "Sternwarte",
+   "deko": [
+    "teleskop",
+    "teleskop",
+    "globus"
+   ]
+  },
+  "raumfahrt": {
+   "form": "turm",
+   "wand": "#f2f2f2",
+   "dach": "#2f4f8a",
+   "akzent": "#e8402f",
+   "schild": "Raumfahrt",
+   "deko": [
+    "satellitenschuessel",
+    "teleskop",
+    "funkmast"
+   ]
+  },
+  "leuchtturm": {
+   "form": "turm",
+   "wand": "#f6f0e8",
+   "dach": "#c0392b",
+   "akzent": "#2f6fb0",
+   "schild": "Leuchtturm",
+   "deko": [
+    "angeleimer",
+    "globus",
+    "lagerfeuer"
+   ]
+  },
+  "radiosender": {
+   "form": "turm",
+   "wand": "#e3d3f0",
+   "dach": "#6a2f8a",
+   "akzent": "#f08a2a",
+   "schild": "Radiosender",
+   "deko": [
+    "funkmast",
+    "mikrofon",
+    "lautsprecher"
+   ]
+  },
+  "wetterwarte": {
+   "form": "turm",
+   "wand": "#d3ecf6",
+   "dach": "#2f7aa0",
+   "akzent": "#f2c12e",
+   "schild": "Wetterwarte",
+   "deko": [
+    "windrad",
+    "satellitenschuessel",
+    "solarpanel"
+   ]
+  },
+  "bergwacht": {
+   "form": "turm",
+   "wand": "#f0d9d0",
+   "dach": "#a0301f",
+   "akzent": "#2f7a4a",
+   "schild": "Bergwacht",
+   "deko": [
+    "leiter",
+    "lagerfeuer",
+    "erstehilfe"
+   ]
+  },
+  "museum": {
+   "form": "turm",
+   "wand": "#e8dcc8",
+   "dach": "#6a4a2a",
+   "akzent": "#3a7a8a",
+   "schild": "Museum",
+   "deko": [
+    "buecherstapel",
+    "globus",
+    "staffelei"
+   ]
+  },
+  "kirche": {
+   "form": "turm",
+   "wand": "#f3efe6",
+   "dach": "#6a5a8a",
+   "akzent": "#e0b020",
+   "schild": "Kirche",
+   "deko": [
+    "blumenkuebel",
+    "vogelhaus",
+    "buecherstapel"
+   ]
+  },
+  "bank": {
+   "form": "turm",
+   "wand": "#d9e3dc",
+   "dach": "#2f5a4a",
+   "akzent": "#e0b020",
+   "schild": "Bank",
+   "deko": [
+    "waage",
+    "globus",
+    "ampel"
+   ]
+  },
+  "gericht": {
+   "form": "turm",
+   "wand": "#e3ddd0",
+   "dach": "#5a4a3a",
+   "akzent": "#c8a02a",
+   "schild": "Gericht",
+   "deko": [
+    "waage",
+    "waage",
+    "buecherstapel"
+   ]
+  },
+  "energiewerk": {
+   "form": "turm",
+   "wand": "#e0f0e0",
+   "dach": "#2f8a5a",
+   "akzent": "#f2c12e",
+   "schild": "Energiewerk",
+   "deko": [
+    "windrad",
+    "solarpanel",
+    "funkmast"
+   ]
+  },
+  "rathaus": {
+   "form": "turm",
+   "wand": "#f0e3d0",
+   "dach": "#7a2f2f",
+   "akzent": "#2f5f8a",
+   "schild": "Rathaus",
+   "deko": [
+    "globus",
+    "blumenkuebel",
+    "ampel"
+   ]
+  },
+  "codelab": {
+   "form": "glas",
+   "wand": "#d3e3f6",
+   "dach": "#2f4f8a",
+   "akzent": "#3ac0d8",
+   "schild": "Code Lab",
+   "deko": [
+    "satellitenschuessel",
+    "kaffeetisch",
+    "solarpanel"
+   ]
+  },
+  "rechenzentrum": {
+   "form": "glas",
+   "wand": "#cfd6e6",
+   "dach": "#3a3a5a",
+   "akzent": "#3ae08a",
+   "schild": "Rechenzentrum",
+   "deko": [
+    "funkmast",
+    "satellitenschuessel",
+    "roboterarm"
+   ]
+  },
+  "kilabor": {
+   "form": "glas",
+   "wand": "#e6e3f6",
+   "dach": "#5a3a9a",
+   "akzent": "#3ae0d0",
+   "schild": "KI Labor",
+   "deko": [
+    "roboterarm",
+    "roboterarm",
+    "solarpanel"
+   ]
+  },
+  "forschung": {
+   "form": "glas",
+   "wand": "#dff0ee",
+   "dach": "#2f7a7a",
+   "akzent": "#8ae03a",
+   "schild": "Forschungslabor",
+   "deko": [
+    "roboterarm",
+    "aquarium",
+    "buecherstapel"
+   ]
+  },
+  "ideenfabrik": {
+   "form": "glas",
+   "wand": "#fbe9c0",
+   "dach": "#d9702a",
+   "akzent": "#3a8fd8",
+   "schild": "Ideenfabrik",
+   "deko": [
+    "roboterarm",
+    "solarpanel",
+    "windrad",
+    "werkbank"
+   ]
+  },
+  "fotostudio": {
+   "form": "glas",
+   "wand": "#e8e8ef",
+   "dach": "#4a4a5a",
+   "akzent": "#e85d8a",
+   "schild": "Foto Studio",
+   "deko": [
+    "filmkamera",
+    "staffelei",
+    "lautsprecher"
+   ]
+  },
+  "filmstudio": {
+   "form": "glas",
+   "wand": "#d9d3e6",
+   "dach": "#3a2f5a",
+   "akzent": "#e8402f",
+   "schild": "Filmstudio",
+   "deko": [
+    "filmkamera",
+    "filmkamera",
+    "mikrofon"
+   ]
+  },
+  "streamerstudio": {
+   "form": "glas",
+   "wand": "#e0d0f6",
+   "dach": "#6a2fb0",
+   "akzent": "#f23a8a",
+   "schild": "Streamer Studio",
+   "deko": [
+    "mikrofon",
+    "filmkamera",
+    "lautsprecher"
+   ]
+  },
+  "designstudio": {
+   "form": "glas",
+   "wand": "#f6e3ee",
+   "dach": "#8a3a6a",
+   "akzent": "#3ac0b0",
+   "schild": "Design Studio",
+   "deko": [
+    "staffelei",
+    "kaffeetisch",
+    "buecherstapel"
+   ]
+  },
+  "redaktion": {
+   "form": "glas",
+   "wand": "#e3ecf6",
+   "dach": "#2f4f6a",
+   "akzent": "#e8402f",
+   "schild": "Redaktion",
+   "deko": [
+    "mikrofon",
+    "filmkamera",
+    "buecherstapel"
+   ]
+  },
+  "psychologie": {
+   "form": "glas",
+   "wand": "#e3f3ee",
+   "dach": "#4a8a7a",
+   "akzent": "#8a6ad8",
+   "schild": "Psychologie",
+   "deko": [
+    "buecherstapel",
+    "blumenkuebel",
+    "kaffeetisch"
+   ]
+  },
+  "startup": {
+   "form": "glas",
+   "wand": "#e0eef6",
+   "dach": "#2f6a8a",
+   "akzent": "#f2702a",
+   "schild": "Start-up",
+   "deko": [
+    "kaffeetisch",
+    "globus",
+    "satellitenschuessel"
+   ]
+  },
+  "ingenieurbuero": {
+   "form": "glas",
+   "wand": "#d9e6e3",
+   "dach": "#3a5a5a",
+   "akzent": "#f2a62e",
+   "schild": "Ingenieurbüro",
+   "deko": [
+    "roboterarm",
+    "windrad",
+    "solarpanel"
+   ]
+  },
+  "reiterhof": {
+   "form": "scheune",
+   "wand": "#e8c9a0",
+   "dach": "#8a3a2a",
+   "akzent": "#2f7a4a",
+   "schild": "Reiterhof",
+   "deko": [
+    "schubkarre",
+    "holzstapel",
+    "vogelhaus"
+   ]
+  },
+  "schaeferei": {
+   "form": "scheune",
+   "wand": "#e3dcc0",
+   "dach": "#6a5a3a",
+   "akzent": "#f2f2f2",
+   "schild": "Schäferei",
+   "deko": [
+    "hundehuette",
+    "holzstapel",
+    "lagerfeuer"
+   ]
+  },
+  "huehnerstall": {
+   "form": "scheune",
+   "wand": "#f6e0c0",
+   "dach": "#b0502a",
+   "akzent": "#f2c12e",
+   "schild": "Hühnerstall",
+   "deko": [
+    "vogelhaus",
+    "holzstapel",
+    "gemuesebeet"
+   ]
+  },
+  "tierheim": {
+   "form": "scheune",
+   "wand": "#f0d9c8",
+   "dach": "#a0502f",
+   "akzent": "#3aa0d8",
+   "schild": "Tierheim",
+   "deko": [
+    "hundehuette",
+    "kratzbaum",
+    "hundehuette"
+   ]
+  },
+  "hundeschule": {
+   "form": "scheune",
+   "wand": "#d9e8c8",
+   "dach": "#4a7a3a",
+   "akzent": "#e8702a",
+   "schild": "Hundeschule",
+   "deko": [
+    "hundehuette",
+    "hundehuette",
+    "schubkarre"
+   ]
+  },
+  "muehle": {
+   "form": "scheune",
+   "wand": "#efe3d0",
+   "dach": "#7a4a3a",
+   "akzent": "#2f6fb0",
+   "schild": "Mühle",
+   "deko": [
+    "windrad",
+    "fass",
+    "schubkarre"
+   ]
+  },
+  "saegewerk": {
+   "form": "scheune",
+   "wand": "#d6b98a",
+   "dach": "#5a3a1a",
+   "akzent": "#e8a62a",
+   "schild": "Sägewerk",
+   "deko": [
+    "holzstapel",
+    "holzstapel",
+    "werkbank"
+   ]
+  },
+  "bootswerft": {
+   "form": "scheune",
+   "wand": "#cfe0ee",
+   "dach": "#2f5a8a",
+   "akzent": "#e8402f",
+   "schild": "Bootswerft",
+   "deko": [
+    "holzstapel",
+    "werkbank",
+    "angeleimer"
+   ]
+  },
+  "obsthof": {
+   "form": "scheune",
+   "wand": "#f6e8b8",
+   "dach": "#b04a2a",
+   "akzent": "#4f9a3a",
+   "schild": "Obsthof",
+   "deko": [
+    "obstkiste",
+    "obstkiste",
+    "schubkarre"
+   ]
+  },
+  "milchhof": {
+   "form": "scheune",
+   "wand": "#f2f0e6",
+   "dach": "#4a6a8a",
+   "akzent": "#e85d8a",
+   "schild": "Milchhof",
+   "deko": [
+    "fass",
+    "schubkarre",
+    "obstkiste"
+   ]
+  },
+  "katzenzucht": {
+   "form": "scheune",
+   "wand": "#f3dfd0",
+   "dach": "#8a4a5a",
+   "akzent": "#f2a62e",
+   "schild": "Katzenzucht",
+   "deko": [
+    "kratzbaum",
+    "kratzbaum",
+    "blumenkuebel"
+   ]
+  },
+  "schrauberbude": {
+   "form": "scheune",
+   "wand": "#d3d6dc",
+   "dach": "#6a3a2a",
+   "akzent": "#e8702a",
+   "schild": "Schrauberbude",
+   "deko": [
+    "werkbank",
+    "motorrad",
+    "fass"
+   ]
+  },
+  "zirkus": {
+   "form": "pavillon",
+   "wand": "#f6d9d9",
+   "dach": "#d9402f",
+   "akzent": "#f2c12e",
+   "schild": "Zirkus",
+   "deko": [
+    "lautsprecher",
+    "tortenstaender",
+    "sonnenschirm"
+   ]
+  },
+  "yogastudio": {
+   "form": "pavillon",
+   "wand": "#e6f3e0",
+   "dach": "#4a9a7a",
+   "akzent": "#e88aa8",
+   "schild": "Yogastudio",
+   "deko": [
+    "blumenkuebel",
+    "blumenkuebel",
+    "lautsprecher"
+   ]
+  },
+  "musikpavillon": {
+   "form": "pavillon",
+   "wand": "#f0e3d3",
+   "dach": "#8a3a3a",
+   "akzent": "#2f6fb0",
+   "schild": "Musikpavillon",
+   "deko": [
+    "notenstaender",
+    "lautsprecher",
+    "mikrofon"
+   ]
+  },
+  "buehne": {
+   "form": "pavillon",
+   "wand": "#e8d3f0",
+   "dach": "#7a2f8a",
+   "akzent": "#f2c12e",
+   "schild": "Gesangsbühne",
+   "deko": [
+    "mikrofon",
+    "mikrofon",
+    "lautsprecher"
+   ]
+  },
+  "djpavillon": {
+   "form": "pavillon",
+   "wand": "#d3d3f0",
+   "dach": "#3a2f7a",
+   "akzent": "#f23ad0",
+   "schild": "DJ Pavillon",
+   "deko": [
+    "lautsprecher",
+    "lautsprecher",
+    "mikrofon"
+   ]
+  },
+  "theater": {
+   "form": "pavillon",
+   "wand": "#f0d3d9",
+   "dach": "#7a1f3a",
+   "akzent": "#e0b020",
+   "schild": "Theater",
+   "deko": [
+    "mikrofon",
+    "filmkamera",
+    "buecherstapel"
+   ]
+  },
+  "atelier": {
+   "form": "pavillon",
+   "wand": "#f6efd9",
+   "dach": "#5a7a9a",
+   "akzent": "#e8402f",
+   "schild": "Atelier",
+   "deko": [
+    "staffelei",
+    "staffelei",
+    "farbeimer"
+   ]
+  },
+  "hochzeit": {
+   "form": "pavillon",
+   "wand": "#fbeef0",
+   "dach": "#d98aa8",
+   "akzent": "#f2f2f2",
+   "schild": "Hochzeitswelt",
+   "deko": [
+    "blumenkuebel",
+    "tortenstaender",
+    "lautsprecher"
+   ]
+  },
+  "gartenbau": {
+   "form": "pavillon",
+   "wand": "#e3f0d0",
+   "dach": "#4a8a3a",
+   "akzent": "#e8a62a",
+   "schild": "Gartenbau",
+   "deko": [
+    "rasenmaeher",
+    "blumenkuebel",
+    "schubkarre",
+    "gemuesebeet"
+   ]
+  },
+  "waldlager": {
+   "form": "pavillon",
+   "wand": "#d9e3c0",
+   "dach": "#5a6a2f",
+   "akzent": "#e8702a",
+   "schild": "Waldlager",
+   "deko": [
+    "lagerfeuer",
+    "lagerfeuer",
+    "holzstapel"
+   ]
+  },
+  "sportplatz": {
+   "form": "pavillon",
+   "wand": "#d9f0d3",
+   "dach": "#2f8a4a",
+   "akzent": "#e8402f",
+   "schild": "Sportplatz",
+   "deko": [
+    "fahrrad",
+    "hantelbank",
+    "basketballkorb"
+   ]
+  },
+  "angelteich": {
+   "form": "pavillon",
+   "wand": "#cfe6ee",
+   "dach": "#3a7a9a",
+   "akzent": "#e8702a",
+   "schild": "Angelteich",
+   "deko": [
+    "angeleimer",
+    "angeleimer",
+    "lagerfeuer"
+   ]
+  }
+ }
+}

@@ -22,6 +22,8 @@ if (!page.includes('<head>')) throw new Error(`${TOWN.page} has no <head>`);
 writeFileSync(new URL('index.html', site), page.replace('<head>', '<head>\n<script>window.LIVE = true;</script>'));
 // Dashboard: live view of the town data (fetches state.json and the Actions runs from this repo)
 if (CITY === 'youtube') copyFileSync(new URL('Dashboard.html', root), new URL('Dashboard.html', site));
+// job styles and yard props the town page loads next to itself (BERUFE-SPEC.md)
+if (CITY === 'youtube') for (const f of ['berufe.json', 'deko.mjs', 'deko-a.mjs', 'deko-b.mjs']) if (existsSync(new URL(f, root))) copyFileSync(new URL(f, root), new URL(f, site));
 
 // Public snapshot: only what the site shows. Comments are public YouTube comments, shown unmoderated: name, text, likes, date.
 // Town comments (stadt.kommentare, job requests) stay private.

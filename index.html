@@ -213,6 +213,12 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+// Job buildings from data (BERUFE-SPEC.md): berufe.json maps job words to styles, deko.mjs holds the yard props.
+// Both are optional: a copy of the page without them (film folders, file://) keeps the hand-built buildings.
+const BERUFE = await fetch('berufe.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+const DEKO = await import('./deko.mjs').then(m => m.DEKO ?? {}).catch(() => ({}));
+const berufNorm = b => b.toLowerCase().trim().replace(/(innen|in)$/, '');   // Imkerin and Imker share a style
+const BERUF_STIL = new Map(Object.entries(BERUFE.berufe ?? {}).map(([k, v]) => [berufNorm(k), v]));
 
 // Deterministic RNG so the world looks the same on every load.
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -1022,6 +1028,10 @@ const JOBANIM = [];
 function jobStep(t) { for (const a of JOBANIM) if (a.o.parent?.parent?.parent) a.fn(a.o, t); }
 function workKind(beruf) {
   if (!beruf) return null;
+  const st = BERUF_STIL.get(berufNorm(beruf));   // berufe.json first: the owner can map new words without code
+  if (st?.startsWith('code:laden:')) { const sh = SHOPS.find(x => x[1] === st.slice(11)); if (sh) return { kind: 'laden', sign: sh[1], color: sh[2] }; }
+  else if (st?.startsWith('code:')) return { kind: st.slice(5) };
+  else if (st && BERUFE.stile?.[st]) return { kind: 'stil', stil: BERUFE.stile[st], id: st };
   if (/fu(ß|ss)ball|kicker|torwart|stürmer/i.test(beruf)) return { kind: 'fussball' };
   if (/landwirt|^bauer|bäuerin|farmer|bauernhof/i.test(beruf)) return { kind: 'hof' };
   if (/nagel|kosmetik/i.test(beruf)) return { kind: 'nagel' };
@@ -1083,7 +1093,84 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     piece(rbox, 0xb9afa0, x, 0.05, z, w + 0.08, 0.1, d + 0.08); piece(rbox, wall, x, 0.1 + h / 2, z, w, h, d);
     const rf = piece(new THREE.CylinderGeometry(0.47, 0.47, w + 0.16, 3), roofMat(roofC), x, 0.1 + h + 0.22, z, (d * 1.18) / 0.81, 0.95, 1);
     rf.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'); return 0.1 + h; };
-  if (wk.kind === 'fussball') {        // football clubhouse: club colours, banners, a goal on the lawn and a ball being kicked about
+  if (wk.kind === 'stil') {            // a style from berufe.json: one of eight building forms in its colours, props from deko.mjs in the yard
+    const S = wk.stil, hex = (c, d) => /^#[0-9a-f]{6}$/i.test(c ?? '') ? parseInt(c.slice(1), 16) : d;
+    const WAND = hex(S.wand, 0xf6e7c8), DACH = hex(S.dach, 0xa4553f), AK = hex(S.akzent, 0x3d7dd8), DUNKEL = 0x5a4632, GLAS = 0xfff0b8;
+    const cx = -0.15, cz = -0.35, f = S.form;
+    const win = (x, y, z, ax, wd = 0.26, ht = 0.22) => { piece(box, 0xffffff, x, y, z, ax === 'x' ? 0.02 : wd + 0.04, ht + 0.04, ax === 'x' ? wd + 0.04 : 0.02);
+      piece(box, GLAS, x + (ax === 'x' ? 0.006 : 0), y, z + (ax === 'z' ? 0.006 : 0), ax === 'x' ? 0.02 : wd, ht, ax === 'x' ? wd : 0.02); };
+    const door = (x, z, c = DUNKEL, wd = 0.24, ht = 0.48) => piece(box, c, x, 0.1 + ht / 2, z, wd, ht, 0.02);
+    const flatRoof = (x, z, w, d, y, c) => { piece(rbox, c, x, y + 0.04, z, w + 0.1, 0.08, d + 0.1); piece(box, c, x, y + 0.1, z + d / 2 + 0.03, w + 0.1, 0.06, 0.04); };
+    if (f === 'laden') {
+      const w = 1.25, d = 0.95, h = 0.75; piece(rbox, 0xb9afa0, cx, 0.05, cz, w + 0.08, 0.1, d + 0.08); piece(rbox, WAND, cx, 0.1 + h / 2, cz, w, h, d);
+      flatRoof(cx, cz, w, d, 0.1 + h, DACH); top = 0.25 + h;
+      win(cx - 0.2, 0.42, cz + d / 2 + 0.01, 'z', 0.6, 0.36); door(cx + 0.42, cz + d / 2 + 0.01, AK);
+      for (let i = 0; i < 5; i++) piece(box, i % 2 ? 0xffffff : AK, cx - 0.2 + (i - 2) * 0.15, 0.73, cz + d / 2 + 0.14, 0.15, 0.025, 0.3).rotation.x = 0.4;   // striped awning
+      win(cx + w / 2 + 0.01, 0.5, cz, 'x');
+    } else if (f === 'halle') {
+      const w = 1.45, d = 1.0, h = 0.72; piece(rbox, 0xb9afa0, cx, 0.05, cz, w + 0.08, 0.1, d + 0.08); piece(rbox, WAND, cx, 0.1 + h / 2, cz, w, h, d);
+      for (let i = 0; i < 7; i++) piece(box, DACH, cx - w / 2 + 0.1 + i * (w - 0.2) / 6, 0.1 + h + 0.03, cz, 0.12, 0.06, d + 0.06);   // ribbed roof
+      piece(box, DACH, cx, 0.1 + h + 0.01, cz, w + 0.06, 0.03, d + 0.06); top = 0.2 + h;
+      piece(box, 0x8f949a, cx - 0.2, 0.36, cz + d / 2 + 0.01, 0.62, 0.52, 0.02);
+      for (let i = 0; i < 6; i++) piece(box, i % 2 ? 0x7a7f86 : 0xa9aeb4, cx - 0.2, 0.14 + i * 0.085, cz + d / 2 + 0.02, 0.6, 0.02, 0.01);   // roller gate
+      piece(box, AK, cx, 0.1 + h - 0.08, cz + d / 2 + 0.01, w, 0.08, 0.02); door(cx + 0.45, cz + d / 2 + 0.01); win(cx + w / 2 + 0.01, 0.48, cz + 0.15, 'x');
+    } else if (f === 'kiosk') {
+      const x0 = -0.3, z0 = -0.45, w = 0.75, d = 0.62, h = 0.62; piece(rbox, 0xb9afa0, x0, 0.05, z0, w + 0.08, 0.1, d + 0.08); piece(rbox, WAND, x0, 0.1 + h / 2, z0, w, h, d);
+      piece(rbox, DACH, x0, 0.1 + h + 0.04, z0 + 0.06, w + 0.26, 0.07, d + 0.3); top = 0.3 + h;
+      piece(box, 0x3a2a1e, x0 - 0.05, 0.46, z0 + d / 2 + 0.01, 0.46, 0.26, 0.02); piece(box, AK, x0 - 0.05, 0.3, z0 + d / 2 + 0.07, 0.52, 0.04, 0.14);   // serving hatch + counter
+      for (let i = 0; i < 4; i++) piece(box, i % 2 ? 0xffffff : AK, x0 - 0.05 + (i - 1.5) * 0.14, 0.64, z0 + d / 2 + 0.1, 0.14, 0.02, 0.2).rotation.x = 0.35;
+      door(x0 + w / 2 + 0.01, z0 - 0.05, DUNKEL).rotation.y = Math.PI / 2;
+    } else if (f === 'turm') {
+      piece(rbox, 0xb9afa0, cx, 0.05, cz, 0.95, 0.1, 0.85); piece(rbox, WAND, cx, 0.4, cz, 0.85, 0.6, 0.75); flatRoof(cx, cz, 0.85, 0.75, 0.7, DACH);
+      piece(new THREE.CylinderGeometry(0.26, 0.28, 1.0, 12), smat(WAND), cx - 0.12, 1.2, cz - 0.08);
+      piece(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 12), smat(AK), cx - 0.12, 1.72, cz - 0.08);
+      piece(new THREE.ConeGeometry(0.33, 0.45, 12), roofMat(DACH), cx - 0.12, 1.98, cz - 0.08);
+      for (const y of [1.05, 1.4]) win(cx - 0.12 + 0.17, y, cz - 0.08 + 0.2, 'z', 0.12, 0.16);
+      door(cx + 0.15, cz + 0.385); win(cx - 0.22, 0.45, cz + 0.385, 'z'); top = 2.25;
+    } else if (f === 'glas') {
+      const w = 1.15, d = 0.95, h = 0.95; piece(rbox, 0xd9d4cc, cx, 0.05, cz, w + 0.08, 0.1, d + 0.08);
+      piece(box, WAND, cx, 0.1 + h / 2, cz, w, h, d);
+      const glas = new THREE.MeshStandardMaterial({ color: 0x9fd3e8, roughness: 0.15, metalness: 0.3, flatShading: true });
+      for (const y of [0.33, 0.78]) { piece(box, glas, cx, y, cz + d / 2 + 0.006, w - 0.1, 0.36, 0.01); piece(box, glas, cx + w / 2 + 0.006, y, cz, 0.01, 0.36, d - 0.1); }
+      for (const k of [-0.5, -0.17, 0.17, 0.5]) { piece(box, WAND, cx + k * (w - 0.1), 0.55, cz + d / 2 + 0.012, 0.03, h, 0.01); piece(box, WAND, cx + w / 2 + 0.012, 0.55, cz + k * (d - 0.1), 0.01, h, 0.03); }
+      piece(box, AK, cx, 0.1 + h + 0.03, cz, w + 0.04, 0.06, d + 0.04); top = 0.2 + h;
+      door(cx + 0.35, cz + d / 2 + 0.015, 0x2b2b33);
+    } else if (f === 'scheune') {
+      top = gable(cx, cz, 1.2, 0.95, 0.85, WAND, DACH) + 0.45;
+      piece(box, 0xffffff, cx - 0.1, 0.4, cz + 0.485, 0.5, 0.6, 0.012);
+      piece(box, WAND, cx - 0.1, 0.4, cz + 0.49, 0.46, 0.56, 0.012);
+      for (const sg of [-1, 1]) piece(box, 0xffffff, cx - 0.1, 0.4, cz + 0.5, 0.03, 0.7, 0.01).rotation.z = sg * 0.69;
+      piece(box, 0xffffff, cx - 0.1, 0.82, cz + 0.485, 0.24, 0.18, 0.012); piece(box, 0x3a2a1e, cx - 0.1, 0.82, cz + 0.49, 0.2, 0.14, 0.012);
+      win(cx + 0.61, 0.5, cz, 'x', 0.22, 0.18);
+    } else if (f === 'pavillon') {
+      piece(rbox, AK, cx, 0.06, cz, 1.25, 0.12, 1.05); piece(rbox, 0xe8dcc4, cx, 0.13, cz, 1.15, 0.03, 0.95);
+      for (const [px, pz] of [[-0.55, -0.45], [0.55, -0.45], [-0.55, 0.45], [0.55, 0.45]]) piece(new THREE.CylinderGeometry(0.035, 0.035, 0.7, 8), 0xf4efe2, cx + px, 0.5, cz + pz);
+      piece(rbox, WAND, cx, 0.88, cz, 1.3, 0.08, 1.1);
+      piece(new THREE.ConeGeometry(0.95, 0.42, 4), roofMat(DACH), cx, 1.13, cz).rotation.y = Math.PI / 4;
+      piece(rbox, 0x8a5a36, cx - 0.1, 0.3, cz - 0.1, 0.6, 0.04, 0.3); for (const dx of [-0.25, 0.05]) piece(box, 0x6b4a2f, cx - 0.1 + dx, 0.22, cz - 0.1, 0.03, 0.16, 0.25);
+      top = 1.35;
+    } else {                                // 'haus' and anything unknown: a gable house
+      top = gable(cx, cz, 1.15, 0.95, 0.8, WAND, DACH) + 0.45;
+      door(cx + 0.3, cz + 0.485); win(cx - 0.2, 0.55, cz + 0.485, 'z');
+      for (const sg of [-1, 1]) piece(box, AK, cx - 0.2 + sg * 0.19, 0.55, cz + 0.49, 0.07, 0.24, 0.02);
+      win(cx + 0.585, 0.55, cz - 0.1, 'x');
+    }
+    front = [0.12, 0.52]; const lum = ((AK >> 16) * 0.299 + ((AK >> 8) & 255) * 0.587 + (AK & 255) * 0.114) / 255;   // perceived brightness: yellow and pastel signs get dark letters
+    board = [S.schild || wk.id, '#' + AK.toString(16).padStart(6, '0'), lum > 0.62 ? '#2d2d2d' : '#ffffff', (S.schild ?? '').length > 11 ? 52 : 70];
+    // yard props from deko.mjs, in the order the style lists them; an unknown name is skipped
+    const SLOTS = [[-0.62, 0.6], [0.7, 0.62], [0.74, -0.15], [-0.2, 0.8]];
+    (S.deko ?? []).slice(0, 4).forEach((nameD, i) => {
+      const fn = DEKO[nameD]; if (!fn) return;
+      const g = sub(SLOTS[i][0], 0, SLOTS[i][1]);
+      const ctx = { THREE, box, rbox, mat: smat, accent: AK, ph: ph + i * 1.3,
+        add: (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => g.p(geo, c, x, y, z, sx, sy, sz),
+        live: fn2 => { const h = new THREE.Group(), o = new THREE.Group(); h.add(o); g.add(h);
+          o.p = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; o.add(m); return m; };
+          JOBANIM.push({ o, fn: fn2 }); return o; },
+        sign: (text, bg, fg, w, hh, font) => signBoard(text, bg, fg, w, hh, font) };
+      try { fn(ctx); } catch (e) { console.warn('deko', nameD, e); }
+    });
+  } else if (wk.kind === 'fussball') {        // football clubhouse: club colours, banners, a goal on the lawn and a ball being kicked about
     const GREEN = 0x1f8a3a, CLUB = 'FC Güntherhausen';
     piece(rbox, 0x63b552, 0, 0.04, 0, 1.85, 0.08, 1.85);                                   // lawn with pitch lines
     for (const [x, z, sx, sz] of [[0.15, 0.2, 1.5, 0.02], [0.15, 0.9, 1.5, 0.02], [-0.6, 0.55, 0.02, 0.7], [0.9, 0.55, 0.02, 0.7], [0.15, 0.55, 0.02, 0.7]])
@@ -1717,6 +1804,7 @@ const JOBS = ['Tischler', 'Schreiner', 'Bäcker', 'Konditor', 'Metzger', 'Koch',
   'Taxifahrer', 'Lokführer', 'Pilot', 'Kapitän', 'Astronaut', 'Hausmeister', 'Müllmann', 'Musiker', 'Sänger', 'Künstler', 'Schauspieler',
   'Feuerwehr', 'Nageldesigner', 'Kosmetiker', 'Tätowierer', 'Florist', 'Bademeister', 'Zahnarzt', 'Tierpfleger',
   'Soldat', 'Dönerverkäufer', 'Autohändler', 'E-Sportler', 'Esportler', 'PC-Bauer', 'Fotograf', 'Journalist', 'Streamer', 'Youtuber', 'Influencer', 'Gamer', 'Sportler', 'Fußballer', 'Trainer', 'Bürgermeister'];
+JOBS.push(...Object.keys(BERUFE.berufe ?? {}).filter(k => !/\s/.test(k) && !JOBS.includes(k)));   // words from berufe.json are recognised in comments too
 // "in einem Nagelstudio arbeiten": the workplace names the job.
 const WORKPLACE = { nagelstudio: 'Nageldesignerin', friseursalon: 'Friseurin', friseur: 'Friseurin', bäckerei: 'Bäcker', krankenhaus: 'Pfleger',
   feuerwehr: 'Feuerwehrmann', polizei: 'Polizist', schule: 'Lehrer', kita: 'Erzieher', kindergarten: 'Erzieher', zoo: 'Tierpfleger',
@@ -2067,6 +2155,7 @@ function updateTractor() {   // the first farmer drives the tractor, up to three
   const l = nameLabel(name); l.position.y = 0.95; tractor.add(l); tractor.userData.label = l; tractor.userData.name = name;
 }
 window.__dbg.town = () => ({ plots, stadt });   // console debugging
+window.__dbg.berufe = { BERUFE, DEKO, workKind, build: (wk, name, n = 1) => buildWorkplace(wk, name, n), scene, THREE };
 window.__dbg.tractor = () => ({ visible: tractor.visible, at: tractor.position.toArray().map(v => +v.toFixed(2)), loop: +(tractorRoute.total / TRACTOR_SPEED).toFixed(1) });
 
 const saved = CINE ? await loadFile(`video/${FILM}-stadt.json`) : FILM || DEMO ? null : LIVE ? await loadLive()

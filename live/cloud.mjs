@@ -16,7 +16,7 @@ const node = (...a) => execFileSync(process.execPath, a, { cwd: ROOT, stdio: 'in
 if (!existsSync(join(Q, '.git'))) throw new Error('live/quelle is missing (git -C live/pages worktree add ../quelle quelle)');
 
 // code that the cloud needs; everything private travels only inside cloud/state.enc
-const CODE = ['index.html', 'koenigreich.html', 'Dashboard.html','server.py', 'package.json', 'connectors/sync.mjs', 'connectors/ids.mjs', 'connectors/abstimmung.mjs',
+const CODE = ['index.html', 'berufe.json', 'deko.mjs', 'deko-a.mjs', 'deko-b.mjs', 'BERUFE-SPEC.md', 'koenigreich.html', 'Dashboard.html','server.py', 'package.json', 'connectors/sync.mjs', 'connectors/ids.mjs', 'connectors/abstimmung.mjs',
   'connectors/sperre.mjs', 'connectors/youtube-auth.mjs', 'connectors/secrets.example.json', 'connectors/README.md', 'connectors/SPEC.md',
   'connectors/adapters', 'live/build.mjs', 'live/deploy.mjs', 'live/cloud-state.mjs', 'live/cloud.mjs', 'vendor'];
 const lastStateCommit = () => git('log', '-1', '--format=%H', 'origin/quelle', '--', 'cloud/state.enc');
