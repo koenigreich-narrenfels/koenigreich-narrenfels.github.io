@@ -1,11 +1,13 @@
-# Tubetal update: every hour, day and night, without the owner's PC.
+# Tubetal update: every 10 minutes (hh:05, hh:15 … hh:55), day and night, without the owner's PC.
+# Off the full hour on purpose: GitHub delays or drops scheduled runs at busy times (hh:30 hourly ran only every ~2 h).
+# YouTube quota: a run makes a handful of 1-unit list calls; 144 runs/day stay far below the 10,000 units/day.
 # Code + encrypted town state live on the branch "quelle"; the built site is published to this branch (main, GitHub Pages).
 # Secrets (Settings > Secrets and variables > Actions): FS_YOUTUBE_APIKEY, FS_YOUTUBE_CLIENTID, FS_YOUTUBE_CLIENTSECRET,
 # FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY. They reach the scripts only as environment variables and are never printed.
 name: Tubetal Update
 on:
   schedule:
-    - cron: '30 * * * *'
+    - cron: '5-59/10 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
