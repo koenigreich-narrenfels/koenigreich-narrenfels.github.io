@@ -463,6 +463,8 @@ const roofMat = c => { if (!roofMatCache.has(c)) roofMatCache.set(c, new THREE.M
 const stripes = (a, b) => canvasTex(64, (x, S) => { for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? b : a; x.fillRect(i * S / 4, 0, S / 4, S); } });
 const awningMats = ['#a8322d', '#3b5d8a', '#5a7a3a', '#c9962e', '#7a4a6a'].map(c => new THREE.MeshStandardMaterial({ map: stripes(c, '#efe4cc'), roughness: 0.9 }));   // woven wool, earthy dyes
 const anim = { sway: [], clouds: [], smoke: [], spray: [], chop: [] };   // subtle idle animations, driven in frame()
+// workplace idle loops {o, fn(t)}: pure functions of t (films render deterministically); o stays out of mergeStatic, dropped once its building is torn down
+const jobAnims = [];
 
 // Performance: every box is its own draw call, and the scene is drawn three times (picture, shadow, AO).
 // mergeStatic bakes the static leaf meshes under `root` into one mesh per material + shadow flags.
@@ -1088,7 +1090,7 @@ const hashName = s => { let h = 2166136261; for (const ch of s.toLowerCase()) h 
 const SHUTTER = [0x3f7f5a, 0x4a6fa5, 0xb3463a, 0x6b4f7a, 0x8a5a36];
 // one draw call per material per house; the resident, label, pilot's plane and swaying/smoking parts stay separate
 function mergeHouse(grp) {
-  const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o), ...anim.chop.map(s => s.root)]), u = grp.userData;
+  const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o), ...anim.chop.map(s => s.root), ...jobAnims.map(a => a.o)]), u = grp.userData;
   if (u.res) mergeStatic(u.res);   // the figure on its own, so rebuildPlot can still swap it
   return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || o === u.truck || moving.has(o));
 }
@@ -1262,6 +1264,10 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
   const piece = (geo, color, x, y, z, sx = 1, sy = 1, sz = 1) => {
     const m = new THREE.Mesh(geo, typeof color === 'number' ? smat(color) : color); m.scale.set(sx, sy, sz); m.position.set(x, y, z); grp.add(m); return m;
   };
+  const live = (o, fn) => { jobAnims.push({ o, fn }); return o; };   // o animates on its own: not merged
+  const flame = (x, y, z, s = 1, base = 0) => { const f = new THREE.Group(); f.position.set(x, y, z); grp.add(f); const ms = [];   // flickering fire tongues
+    for (const [c, rad, hh, dx] of [[0xff7a2d, 0.05, 0.14, 0], [0xffd060, 0.026, 0.09, 0.012]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(rad * s, hh * s, 6), glow(c)); m.position.set(dx * s, hh * s / 2, 0); f.add(m); ms.push(m); }
+    return live(f, t => { f.scale.y = 0.85 + 0.25 * Math.sin(t * 11 + base) * Math.sin(t * 4.3 + base * 2); f.rotation.y = t * 0.8 + base; ms[0].material.emissiveIntensity = 1.4 + 0.5 * Math.sin(t * 9 + base); }); };
   let top = 1, front = [0.55, 0.75], board = null, bp = [0, 0];   // roof height, where the resident stands, the roof sign [text, bg, fg], sign position
   const NATIVE = wk.kind === 'auto' || wk.kind === 'werk' || wk.kind === 'pc' || VK.has(wk.kind);   // drawn for 1-4 plots by their own branch
   const wide = n >= 2 && (wk.kind === 'feuer' || wk.kind === 'laden');          // these two have their own two-plot version
@@ -1539,15 +1545,27 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       s.p(cyl(0.015, 0.02, 0.75, 6), 0x7a5434, 0, 0.55, 0); s.p(box, 0x7a5434, 0, 0.82, 0, 0.03, 0.03, 0.5);   // mast and yard
       for (const k of [-1, 1]) s.p(box, 0xd9c7a0, k * len * 0.2, 0.55, 0, 0.006, 0.006, 0.6).rotation.z = k * 0.62;   // stays
       return s; };
-    const sheep = (x, z, ry) => { const s = sub(x, 0.08, z, ry);
+    const sheep = (x, z, ry, i = 0, roam = 0) => { const s = sub(x, 0.08, z, ry);   // i, roam: graze and wander a little inside the pen
       s.p(rbox, 0xf0ece0, 0, 0.12, 0, 0.17, 0.11, 0.11); s.p(new THREE.IcosahedronGeometry(0.06, 0), 0xf8f4ea, 0.02, 0.17, 0);
-      s.p(box, 0x2a2a2a, 0.1, 0.16, 0, 0.06, 0.065, 0.055); for (const k of [-1, 1]) s.p(box, 0x2a2a2a, 0.09, 0.18, k * 0.04, 0.02, 0.012, 0.035);
-      for (const a of [-1, 1]) for (const b of [-1, 1]) s.p(box, 0x2a2a2a, a * 0.05, 0.035, b * 0.035, 0.02, 0.07, 0.02); };
+      const hd = sub(0, 0, 0); s.add(hd); hd.position.set(0.07, 0.15, 0);
+      hd.p(box, 0x2a2a2a, 0.03, 0.01, 0, 0.06, 0.065, 0.055); for (const k of [-1, 1]) hd.p(box, 0x2a2a2a, 0.02, 0.03, k * 0.04, 0.02, 0.012, 0.035);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) s.p(box, 0x2a2a2a, a * 0.05, 0.035, b * 0.035, 0.02, 0.07, 0.02);
+      if (roam) live(s, t => { const k = t * 0.25 + i * 1.7, g = Math.max(0, Math.sin(t * 0.45 + i * 2.1));
+        s.position.x = x + Math.sin(k * 0.6) * roam; s.position.z = z + Math.cos(k * 0.45) * roam; s.rotation.y = ry + Math.sin(k * 0.5) * 0.35;
+        hd.rotation.z = -g * (0.55 + 0.08 * Math.sin(t * 7 + i)); });
+      return s; };
     const hayBale = (x, z, y = 0.15, ry = 0) => { piece(rbox, 0xd9b75a, x, y, z, 0.18, 0.12, 0.12).rotation.y = ry; piece(box, 0xb08a3a, x, y, z, 0.185, 0.125, 0.012).rotation.y = ry; };
     const hayStack = (x, z) => { piece(cyl(0.12, 0.15, 0.17, 10), 0xd9b75a, x, 0.165, z); piece(new THREE.ConeGeometry(0.13, 0.15, 10), 0xcfa84e, x, 0.32, z); };
     const tub = (x, z) => { piece(cyl(0.17, 0.16, 0.16, 14), 0x7a5434, x, 0.16, z); for (const y of [0.11, 0.21]) piece(new THREE.TorusGeometry(0.168, 0.01, 4, 16), 0x555555, x, y, z).rotation.x = Math.PI / 2;
       piece(cyl(0.15, 0.15, 0.01, 14), 0x5ab4e0, x, 0.235, z); smokeAt(x, 0.27, z); };
     const deck = (x, z, w, d) => { piece(box, 0x8a6240, x, 0.1, z, w, 0.04, d); for (let i = 1; i < Math.round(w / 0.1); i++) piece(box, 0x6e4a2e, x - w / 2 + i * 0.1, 0.122, z, 0.008, 0.004, d); };
+    const flagCloth = (x, z, c, hgt = 0.7, ph = 0) => { const b = sub(x, 0, z, Math.PI / 4);   // banner like bannerW, but the cloth moves in the wind
+      b.p(cyl(0.012, 0.014, hgt, 5), WP_DARK, 0, hgt / 2 + 0.04, 0); b.p(box, WP_DARK, 0, hgt, 0, 0.2, 0.018, 0.018);
+      const cl = sub(0, 0, 0); b.add(cl); cl.position.y = hgt - 0.01; cl.p(box, c, 0, -0.17, 0, 0.16, 0.32, 0.01); cl.p(box, WP_CREAM, 0, -0.12, 0.007, 0.16, 0.04, 0.005);
+      live(cl, t => { cl.rotation.x = Math.sin(t * 2.1 + ph) * 0.2; cl.rotation.y = Math.sin(t * 1.3 + ph) * 0.12; }); };
+    const pennant = (parent, x, y, z, c, len = 0.22, ph = 0) => { const f = new THREE.Group(); f.position.set(x, y, z); parent.add(f);   // swallow-tail pennant along +x, waving
+      const m = new THREE.Mesh(new THREE.ConeGeometry(0.06, len, 3), smat(c)); m.rotation.z = -Math.PI / 2; m.scale.z = 0.12; m.position.x = len / 2; f.add(m);
+      return live(f, t => { f.rotation.y = Math.sin(t * 2.6 + ph) * 0.4; m.rotation.x = Math.sin(t * 5.2 + ph) * 0.25; }); };
 
     if (K === 'schaefer') {              // Schäferei: moss-roofed longhouse with a chimney, hay shed, sheep pen, vegetable garden, tent and fire
       const gx = -0.42, gz = -0.4, g = sub(gx, 0.08, gz); top = hall(g, 0.78, 0.95, 0.5, { roof: [0x6f8a4a, 'turf'], shields: 0 }) + 0.08; board = bd('Schäferei'); bp = [gx, gz];
@@ -1555,7 +1573,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       shed(0.45, -0.52, 0.6, 0.55, { roof: [0x5a4636, 'shingle'], ph: 0.42, rh: 0.4 });
       hayBale(0.3, -0.58); hayBale(0.5, -0.58); hayBale(0.4, -0.58, 0.27); hayBale(0.62, -0.4, 0.15, 0.4); hayStack(0.8, -0.05);
       fenceW(0.08, 0.05, 0.9, 0.05); fenceW(0.9, 0.05, 0.9, 0.9); fenceW(0.4, 0.9, 0.9, 0.9); fenceW(0.08, 0.05, 0.08, 0.9);   // sheep pen, gate at front left
-      [[0.3, 0.25, 0.4], [0.55, 0.22, -0.8], [0.75, 0.45, 2.2], [0.35, 0.58, 1.2], [0.62, 0.7, -0.3], [0.22, 0.78, 2.8], [0.5, 0.42, 1.7]].forEach(([x, z, ry]) => sheep(x, z, ry));
+      [[0.3, 0.25, 0.4], [0.55, 0.22, -0.8], [0.75, 0.45, 2.2], [0.35, 0.58, 1.2], [0.62, 0.7, -0.3], [0.22, 0.78, 2.8], [0.5, 0.42, 1.7]].forEach(([x, z, ry], i) => sheep(x, z, ry, i, 0.035));
       piece(box, 0x7a5434, 0.72, 0.13, 0.15, 0.3, 0.07, 0.08); piece(box, 0xb8d070, 0.72, 0.17, 0.15, 0.26, 0.01, 0.05);   // feeding trough
       piece(box, 0x6b4a2f, -0.6, 0.1, 0.58, 0.55, 0.04, 0.5);                                                            // vegetable garden
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) piece(new THREE.IcosahedronGeometry(0.035, 0), [0x4f9a3a, 0x6fae45][(i + j) % 2], -0.8 + i * 0.13, 0.15, 0.4 + j * 0.12);
@@ -1563,6 +1581,14 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       const tp = sub(-0.12, 0.08, 0.2); tp.p(new THREE.ConeGeometry(0.15, 0.34, 7), 0xd8c9a0, 0, 0.17, 0); tp.p(box, 0x3a2a1e, 0.08, 0.08, 0.1, 0.01, 0.14, 0.07).rotation.y = 0.9;
       for (let i = 0; i < 3; i++) tp.p(cyl(0.008, 0.008, 0.12, 4), WP_DARK, Math.cos(i * 2.1) * 0.02, 0.38, Math.sin(i * 2.1) * 0.02);
       fire(-0.15, 0.6); bush(-0.85, -0.85); bush(0.85, -0.85, 0.8); rock(-0.2, 0.88);
+      piece(box, 0x6b4a2f, 0.12, 0.3, 0.5, 0.016, 0.44, 0.016).rotation.x = -0.18; piece(new THREE.TorusGeometry(0.035, 0.009, 4, 8, Math.PI), 0x6b4a2f, 0.12, 0.53, 0.47);   // shepherd's crook on the pen fence
+      piece(cyl(0.1, 0.08, 0.09, 10), 0x9a7a4a, -0.55, 0.125, 0.17); for (let i = 0; i < 4; i++) piece(new THREE.IcosahedronGeometry(0.045, 0), 0xf6f1e4, -0.58 + (i % 2) * 0.06, 0.18 + (i >> 1) * 0.03, 0.15 + (i % 3) * 0.02);   // basket of shorn wool
+      piece(cyl(0.035, 0.035, 0.12, 6), 0xe8dcc0, -0.38, 0.14, 0.12); piece(box, WP_DARK, -0.38, 0.21, 0.12, 0.01, 0.06, 0.01);   // spindle with yarn
+      const dog = sub(0.0, 0.08, 0.45, -0.6);   // the sheepdog, lying by the path, wags its tail
+      dog.p(rbox, 0x3a2e26, 0, 0.05, 0, 0.16, 0.07, 0.08); dog.p(box, WP_CREAM, 0.04, 0.05, 0, 0.06, 0.06, 0.081); dog.p(rbox, 0x3a2e26, 0.1, 0.09, 0, 0.07, 0.06, 0.06); dog.p(box, WP_CREAM, 0.14, 0.08, 0, 0.03, 0.03, 0.04);
+      for (const k of [-1, 1]) dog.p(box, 0x2a221c, 0.09, 0.13, k * 0.022, 0.02, 0.03, 0.015); for (const k of [-1, 1]) dog.p(box, 0x3a2e26, 0.1, 0.02, k * 0.03, 0.07, 0.02, 0.02);
+      const tail = sub(0, 0, 0); dog.add(tail); tail.position.set(-0.08, 0.07, 0); tail.p(box, 0x3a2e26, -0.04, 0.0, 0, 0.08, 0.018, 0.018).rotation.z = 0.4;
+      live(tail, t => { tail.rotation.y = Math.sin(t * 9) * 0.6; });
       path(0.08, -0.2, 0.08, 0.9, 0.12); front = [0.15, -0.15];
     } else if (K === 'boot') {           // Bootsbauerei: workshop hall, longship on the slipway into the water, pier, rowboat, timber
       piece(box, 0xd9c48a, 0.42, 0.085, 0.42, 1.06, 0.012, 1.06);                                                   // sandy shore
@@ -1570,11 +1596,18 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       const gx = -0.45, gz = -0.45, g = sub(gx, 0.08, gz); top = hall(g, 0.8, 0.88, 0.52, { roof: [0x5a4636, 'shingle'], shields: 1 }) + 0.08; board = bd('Bootsbauer'); bp = [gx, gz];
       chimney(gx - 0.15, gz + 0.15, top - 0.3, 0.28); forge(gx + 0.55, gz + 0.25);
       for (const k of [-1, 1]) piece(box, 0x6e4a2e, 0.28, 0.1, 0.42 + k * 0.08, 1.1, 0.03, 0.04).rotation.y = 0.25;   // slipway rails
-      longship(0.36, 0.45, 0.25, 1.3);
+      const ls = longship(0.36, 0.45, 0.25, 1.3); pennant(ls, 0.008, 0.93, 0, WP_RED, 0.26);   // red pennant on the mast top
       deck(0.86, 0.5, 0.14, 0.75); for (const z of [0.2, 0.8]) piece(cyl(0.02, 0.02, 0.16, 6), 0x5e3f28, 0.93, 0.06, z);   // pier
       const rb = sub(0.6, 0.1, 0.85, 0.1); rb.p(rbox, 0x8a6240, 0, 0.04, 0, 0.3, 0.06, 0.12); rb.p(box, 0x6e4a2e, 0, 0.07, 0, 0.03, 0.02, 0.11); rb.p(box, 0x6e4a2e, 0.08, 0.07, 0, 0.03, 0.02, 0.11);   // rowboat
       logPile(-0.68, 0.25, 0.45, 3); logPile(-0.6, 0.72, 0.5, 2, 0.3); sawhorse(-0.25, 0.12, 0.3); bench(-0.15, 0.88, 0);
       for (let i = 0; i < 3; i++) piece(box, 0xc9a26b, -0.82, 0.11 + i * 0.022, -0.82 + i * 0.01, 0.12, 0.018, 0.4);   // plank stack
+      const rib = sub(0.55, 0.08, -0.55); rib.p(box, 0x5e3f28, 0, 0.03, 0, 0.05, 0.04, 0.62);   // the next ship: keel, stems and open ribs on trestles
+      for (const s of [-1, 1]) { rib.p(box, 0x5e3f28, 0, 0.17, s * 0.31, 0.04, 0.3, 0.04).rotation.x = -s * 0.35; rib.p(box, WP_DARK, 0, 0.012, s * 0.2, 0.3, 0.025, 0.05); }
+      [0.09, 0.12, 0.14, 0.12, 0.09].forEach((rad, i) => rib.p(new THREE.TorusGeometry(rad, 0.012, 4, 10, Math.PI), 0xa8794a, 0, 0.05 + rad, (i - 2) * 0.11, 1, 0.9, 1).rotation.z = Math.PI);
+      rib.p(box, 0xc9a26b, -0.13, 0.08, 0.0, 0.012, 0.02, 0.4).rotation.z = 0.6;   // first strake
+      for (let i = 0; i < 3; i++) piece(box, 0x9a6a3e, -0.62 + i * 0.1, 0.32, 0.03, 0.025, 0.5, 0.012).rotation.x = -0.25;   // oars against the gable
+      const tar = sub(0.8, 0.08, -0.22); for (let i = 0; i < 3; i++) tar.p(new THREE.IcosahedronGeometry(0.03, 0), 0x8f8c86, Math.cos(i * 2.1) * 0.06, 0.02, Math.sin(i * 2.1) * 0.06);
+      tar.p(cyl(0.06, 0.05, 0.08, 10), 0x1b1b1f, 0, 0.08, 0); tar.p(cyl(0.05, 0.05, 0.005, 10), 0x0c0c0c, 0, 0.122, 0); smokeAt(0.8, 0.24, -0.22);   // pitch pot for caulking
       front = [0.12, -0.05];
     } else if (K === 'brau') {           // Brauerei mit Taverne: thatched tavern hall, open brew house with copper kettle, barrels, beer garden
       const gx = -0.48, gz = -0.35, g = sub(gx, 0.08, gz); top = hall(g, 0.78, 1.0, 0.52, { roof: [0xc9a55a, 'thatch'], shields: 1 }) + 0.08; board = bd('Brauerei'); bp = [gx, gz];
@@ -1582,6 +1615,11 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       const bh = shed(0.5, -0.5, 0.72, 0.6, { roof: [0x5a4636, 'shingle'], ph: 0.5, rh: 0.42 });
       piece(cyl(0.13, 0.11, 0.2, 12), 0xb87333, 0.42, 0.3, -0.28); piece(cyl(0.12, 0.12, 0.012, 12), 0xd9a066, 0.42, 0.405, -0.28); piece(box, glow(0xff7a2d), 0.42, 0.15, -0.28, 0.2, 0.04, 0.2); smokeAt(0.42, 0.45, -0.28);   // copper kettle over the fire
       chimney(0.68, -0.62, bh.ridge - 0.2, 0.22);
+      const pad2 = sub(0.42, 0.41, -0.28); pad2.p(box, 0x8a6240, 0.05, 0.08, 0, 0.018, 0.3, 0.018).rotation.z = 0.35; pad2.p(box, 0x8a6240, 0.0, -0.04, 0, 0.05, 0.06, 0.012).rotation.z = 0.35;   // mash paddle, stirred
+      live(pad2, t => { pad2.rotation.y = t * 1.4; });
+      for (const [x, z] of [[0.24, -0.64], [0.31, -0.7]]) { piece(rbox, 0xcdb88e, x, 0.16, z, 0.1, 0.14, 0.08); piece(box, 0x8a7a5a, x, 0.235, z, 0.04, 0.02, 0.04); }   // grain sacks
+      for (const [x, z] of [[-0.8, 0.78], [-0.64, 0.84]]) { piece(cyl(0.025, 0.08, 0.15, 10), 0xd9b75a, x, 0.155, z); for (const y of [0.12, 0.17]) piece(new THREE.TorusGeometry(0.07 - (y - 0.12), 0.008, 4, 10), 0xb08a3a, x, y, z).rotation.x = Math.PI / 2;
+        piece(box, 0x3a2a1e, x + 0.02, 0.1, z + 0.065, 0.03, 0.025, 0.01).rotation.y = 0.3; }   // straw bee skeps: honey for the mead
       for (let i = 0; i < 3; i++) lyingBarrel(0.48 + i * 0.15, 0.16, 0.0); for (let i = 0; i < 2; i++) lyingBarrel(0.555 + i * 0.15, 0.29, 0.0);   // barrel pyramid
       barrelW(0.85, -0.2); barrelW(0.85, 0.15);
       table(-0.55, 0.42, 0.2, true); table(-0.2, 0.75, -0.3, true); fire(0.1, 0.38);
@@ -1600,7 +1638,9 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       t.p(rbox, PLANK[0], 0, 0.98, 0, 0.44, 0.42, 0.44); t.p(box, 0x1b1b22, 0, 1.0, 0.222, 0.16, 0.08, 0.01); t.p(box, 0x1b1b22, 0.222, 1.0, 0, 0.01, 0.08, 0.16);
       for (const s of [-1, 1]) t.p(TORCH, glow(0xffa64d), s * 0.36, 0.98, 0.36);
       const rt = roofOf(t, 0.5, 0.55, 1.19, 0.42, 'shingle', 0x4a3a30); dragons(t, 0.55, rt);
-      t.p(cyl(0.012, 0.012, 0.4, 5), WP_DARK, 0.2, rt - 0.05, 0.36); t.p(box, big ? WP_GOLD : WP_RED, 0.31, rt + 0.08, 0.36, 0.2, 0.12, 0.01);   // flag on the gallery corner, clear of the roof sign
+      t.p(cyl(0.012, 0.012, 0.4, 5), WP_DARK, 0.2, rt - 0.05, 0.36);   // flag on the gallery corner, clear of the roof sign, flying in the wind
+      const fl = sub(0, 0, 0); t.add(fl); fl.position.set(0.21, rt + 0.08, 0.36); const cloth = fl.p(box, big ? WP_GOLD : WP_RED, 0.1, 0, 0, 0.2, 0.12, 0.01); fl.p(box, WP_CREAM, 0.1, 0.035, 0.006, 0.2, 0.025, 0.004);
+      live(fl, t => { fl.rotation.y = Math.sin(t * 2.4) * 0.35; cloth.rotation.x = Math.sin(t * 4.8) * 0.12; });
       for (let i = 0; i < 6; i++) t.p(box, 0x7a5434, 0.44, 0.1 + i * 0.11, 0.27 - i * 0.07, 0.15, 0.03, 0.08);         // outside stair
       t.p(box, WP_DARK, 0.52, 0.42, 0.09, 0.02, 0.02, 0.72).rotation.x = 1.06;
       top = rt + 0.08;
@@ -1609,10 +1649,20 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       piece(box, 0x5e3f28, 0, 0.62, 0.9, 0.5, 0.05, 0.05);
       target(-0.62, 0.5, 0.3); target(-0.62, -0.2, 0.7); spearRack(0.55, 0.55, -0.3); fire(0.2, 0.5); logPile(0.6, -0.6, 0.4, 2);
       for (const [x, z] of [[-0.25, 0.7], [0.65, 0.15]]) { piece(box, 0x8a6240, x, 0.15, z, 0.14, 0.14, 0.14); piece(box, WP_DARK, x, 0.15, z, 0.145, 0.02, 0.145); }   // crates
+      if (!big) {                        // the warrior trains: straw dummy that rocks after each blow, shields leaning on the back palisade
+        const dm = sub(-0.3, 0.08, 0.38); dm.p(cyl(0.05, 0.06, 0.04, 8), 0x7a5434, 0, 0.02, 0);
+        const sw = sub(0, 0, 0); dm.add(sw); sw.position.y = 0.04; sw.p(box, WP_DARK, 0, 0.18, 0, 0.03, 0.36, 0.03); sw.p(box, WP_DARK, 0, 0.29, 0, 0.3, 0.03, 0.03);
+        sw.p(rbox, 0xd9b75a, 0, 0.26, 0, 0.14, 0.18, 0.1); sw.p(new THREE.SphereGeometry(0.055, 8, 6), 0xd9b75a, 0, 0.41, 0); sw.p(DISC, WP_RED, 0, 0.25, 0.06, 0.8, 1, 0.8).rotation.x = Math.PI / 2;
+        live(sw, t => { const k = (t * 0.9) % 1; sw.rotation.z = Math.sin(k * 18) * Math.exp(-k * 5) * 0.35; });
+        for (let i = 0; i < 3; i++) { piece(DISC, [WP_RED, 0x2f5d9e, WP_GOLD][i], 0.0 + i * 0.16, 0.2, -0.8).rotation.x = Math.PI / 2 - 0.25; piece(BOSS, 0xb0b0b0, 0.0 + i * 0.16, 0.2, -0.785); }
+      }
       if (big) {                         // the commander also gets a war hall with a training dummy and a war horn
         const hg = sub(0.5, 0.08, -0.45); hall(hg, 0.6, 0.7, 0.46, { plank: 0x8a3a2e, shields: 2, rh: 0.48 }); bannerW(0.1, 0.25, WP_GOLD); bannerW(0.95, -0.05, WP_RED);
         const dm = sub(-0.25, 0.08, 0.45); dm.p(box, WP_DARK, 0, 0.2, 0, 0.03, 0.4, 0.03); dm.p(box, WP_DARK, 0, 0.32, 0, 0.3, 0.03, 0.03); dm.p(rbox, 0xd9b75a, 0, 0.3, 0, 0.14, 0.18, 0.1); dm.p(new THREE.SphereGeometry(0.06, 8, 6), 0xd9b75a, 0, 0.45, 0);
         piece(new THREE.ConeGeometry(0.06, 0.34, 8), 0xc9a55a, 0.15, 0.32, 0.15).rotation.z = 1.2; piece(box, WP_DARK, 0.15, 0.22, 0.15, 0.03, 0.12, 0.03);
+        const mt = sub(-0.62, 0.08, 0.2, 0.2); mt.p(box, WP_WOOD, 0, 0.15, 0, 0.3, 0.025, 0.2); for (const a of [-1, 1]) mt.p(box, WP_DARK, a * 0.12, 0.07, 0, 0.025, 0.14, 0.16);   // war table with a map and markers
+        mt.p(box, 0xe8d8b0, 0, 0.166, 0, 0.24, 0.004, 0.15); mt.p(box, 0x4a90d9, -0.05, 0.169, 0.02, 0.1, 0.002, 0.03).rotation.y = 0.5;
+        for (const [x, z, c] of [[-0.06, -0.04, WP_RED], [0.04, 0.03, WP_RED], [0.08, -0.04, 0x2f5d9e]]) mt.p(new THREE.ConeGeometry(0.014, 0.04, 5), c, x, 0.19, z);
       }
       front = [big ? -0.15 : 0.3, 0.2];
     } else if (K === 'schamane') {       // Schamanenhütte: mossy hut with skull and antlers, standing stones, cauldron, glowing pond, herb rack, totem
@@ -1631,6 +1681,13 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       const tt = sub(0.35, 0.08, -0.02); tt.p(cyl(0.05, 0.06, 0.6, 6), 0x7a5434, 0, 0.3, 0); [[0.12, WP_RED], [0.3, 0x2f5d9e], [0.48, WP_GOLD]].forEach(([y, c]) => { tt.p(box, c, 0, y, 0.05, 0.08, 0.06, 0.02); tt.p(box, 0x1b1b22, 0, y + 0.01, 0.062, 0.05, 0.012, 0.005); });   // totem
       tt.p(box, 0x7a5434, 0, 0.5, 0, 0.26, 0.03, 0.04);
       birch(-0.8, -0.82); birch(0.85, -0.85); bush(0.85, 0.85); bush(-0.1, 0.9, 0.8);
+      for (let i = 0; i < 3; i++) piece(box, WP_DARK, -0.45 + Math.cos(i * 2.1) * 0.06, 0.14, 0.4 + Math.sin(i * 2.1) * 0.06, 0.018, 0.13, 0.018);   // smoking fire bowl on three legs
+      piece(new THREE.SphereGeometry(0.08, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x6b6b6b, -0.45, 0.27, 0.4); flame(-0.45, 0.26, 0.4, 0.8, 1.3); smokeAt(-0.45, 0.36, 0.4);
+      const bt = sub(0.74, 0.08, 0.05); bt.p(cyl(0.02, 0.025, 0.6, 6), 0x6b4a2f, 0, 0.3, 0); bt.p(box, 0x6b4a2f, 0, 0.5, 0, 0.3, 0.02, 0.02);   // bone totem with a ram skull and hanging bones
+      bt.p(new THREE.SphereGeometry(0.05, 8, 6), WP_CREAM, 0, 0.63, 0.01, 0.8, 1, 1); for (const k of [-1, 1]) { bt.p(new THREE.TorusGeometry(0.03, 0.01, 4, 8, Math.PI * 1.3), 0xe8dcc0, k * 0.05, 0.64, 0).rotation.y = Math.PI / 2; bt.p(box, 0x1b1b22, k * 0.018, 0.635, 0.05, 0.012, 0.015, 0.005); }
+      for (const [x, ph] of [[-0.12, 0], [0, 1.4], [0.12, 2.6]]) { const ch = sub(0, 0, 0); bt.add(ch); ch.position.set(x, 0.49, 0);
+        ch.p(box, 0x9a8a70, 0, -0.04, 0, 0.004, 0.08, 0.004); ch.p(box, 0xe8dcc0, 0, -0.1, 0, 0.015, 0.06, 0.015); ch.p(new THREE.IcosahedronGeometry(0.014, 0), 0xe8dcc0, 0, -0.135, 0);
+        live(ch, t => { ch.rotation.x = Math.sin(t * 1.7 + ph) * 0.3; ch.rotation.z = Math.sin(t * 1.1 + ph * 2) * 0.2; }); }
       fenceW(0.2, 0.95, 0.92, 0.95); fenceW(0.92, -0.1, 0.92, 0.95); path(-0.1, -0.2, -0.1, 0.95, 0.14); front = [0.25, 0.7];
     } else if (K === 'bordell') {        // Bordell: three crossing longhouses with dragon gables, steaming hot tubs on decks, red lanterns
       const roofT = [0xb8934c, 'thatch'];
@@ -1645,6 +1702,12 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       fenceW(-0.92, 0.95, -0.25, 0.95); fenceW(0.25, 0.95, 0.92, 0.95); fenceW(-0.92, -0.92, -0.92, 0.95); fenceW(0.92, -0.92, 0.92, 0.95);
       for (const s of [-1, 1]) { piece(box, WP_DARK, s * 0.25, 0.35, 0.95, 0.05, 0.55, 0.05); piece(new THREE.SphereGeometry(0.045, 8, 6), glow(0xff4a6a), s * 0.25, 0.66, 0.95); }   // red lanterns at the gate
       piece(box, WP_DARK, 0, 0.6, 0.95, 0.56, 0.05, 0.05); for (const [x, z] of [[-0.85, 0.2], [0.85, -0.3], [-0.4, 0.85]]) torchPost(x, z, 0xff6a5a);
+      const sg = sub(0, 0.575, 0.95); for (const s of [-1, 1]) sg.p(box, 0x555555, s * 0.11, -0.03, 0, 0.006, 0.06, 0.006);   // tavern sign on chains, swinging: a gold mug on dark wood
+      sg.p(rbox, 0x3e2a1c, 0, -0.14, 0, 0.34, 0.17, 0.025);
+      for (const f of [-1, 1]) { sg.p(box, WP_GOLD, -0.015, -0.15, f * 0.016, 0.08, 0.09, 0.006); sg.p(box, WP_GOLD, 0.045, -0.15, f * 0.016, 0.03, 0.05, 0.006); sg.p(box, WP_CREAM, -0.015, -0.098, f * 0.017, 0.09, 0.022, 0.006); }
+      live(sg, t => { sg.rotation.x = Math.sin(t * 1.6) * 0.14; });
+      for (const s of [-1, 1]) piece(box, WP_DARK, 0.72, 0.12, 0.72 + s * 0.05, 0.16, 0.06, 0.025); lyingBarrel(0.72, 0.22, 0.72); piece(box, 0x8a6240, 0.72, 0.21, 0.81, 0.02, 0.02, 0.04);   // tapped mead barrel
+      for (let i = 0; i < 2; i++) { piece(cyl(0.022, 0.02, 0.05, 8), 0x8a5a36, 0.68 + i * 0.08, 0.315, 0.72); piece(cyl(0.02, 0.02, 0.006, 8), WP_CREAM, 0.68 + i * 0.08, 0.342, 0.72); }
       path(0, 0.3, 0, 0.95, 0.16); front = [0.1, 0.45];
     } else if (K === 'schmied') {        // Schmiede: hall plus an open smithy with a glowing forge, anvil, quench barrel, grindstone, weapon rack, ore and coal
       const gx = -0.45, gz = -0.42, g = sub(gx, 0.08, gz); top = hall(g, 0.78, 0.92, 0.52, { roof: [0x4a3a30, 'shingle'], shields: 3 }) + 0.08; board = bd('Schmiede'); bp = [gx, gz];
@@ -1657,6 +1720,20 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       for (let i = 0; i < 3; i++) { wr.p(box, 0xc0c4c8, -0.14 + i * 0.07, 0.2, 0.025, 0.02, 0.22, 0.006); wr.p(box, WP_GOLD, -0.14 + i * 0.07, 0.31, 0.025, 0.06, 0.015, 0.015); }   // swords
       for (let i = 0; i < 2; i++) { wr.p(box, 0x8a6240, 0.08 + i * 0.09, 0.18, 0.025, 0.015, 0.28, 0.015); wr.p(box, 0xb8bcc4, 0.1 + i * 0.09, 0.28, 0.03, 0.05, 0.06, 0.008); }   // axes
       for (let i = 0; i < 7; i++) { piece(new THREE.IcosahedronGeometry(0.05, 0), 0x8a5a4a, -0.2 + (i % 4) * 0.07, 0.11 + Math.floor(i / 4) * 0.05, 0.72); piece(new THREE.IcosahedronGeometry(0.045, 0), 0x1b1b1f, 0.15 + (i % 4) * 0.065, 0.1 + Math.floor(i / 4) * 0.045, 0.75); }   // ore and coal
+      const coals = []; for (let i = 0; i < 4; i++) coals.push(piece(new THREE.IcosahedronGeometry(0.03, 0), glow(0xff5a1d), 0.35 + (i % 2) * 0.09, 0.245, -0.34 + (i >> 1) * 0.08));   // live coals in the forge
+      const bel = sub(0.68, 0.08, -0.3); bel.p(box, 0x6e4a2e, -0.07, 0.07, 0, 0.18, 0.02, 0.12); bel.p(box, WP_DARK, -0.17, 0.08, 0, 0.06, 0.025, 0.025);   // bellows blowing into the forge
+      const lid = sub(0, 0, 0); bel.add(lid); lid.position.set(0.02, 0.08, 0); lid.p(box, 0x6e4a2e, -0.09, 0.03, 0, 0.18, 0.02, 0.12); lid.p(box, WP_DARK, 0.04, 0.05, 0, 0.05, 0.02, 0.02);
+      const leather = bel.p(box, 0x4a3326, -0.06, 0.09, 0, 0.15, 0.03, 0.1);
+      const bar = piece(box, glow(0xff8a3d), -0.12, 0.225, 0.25, 0.1, 0.018, 0.025);   // glowing iron on the anvil
+      const S2 = n >= 2 ? 1.9 : 1, ap = person(0x6e3a2a, 0x3a2a1e); ap.grp.scale.setScalar(PERSON_SCALE * (n >= 2 ? 1.25 : 0.9) / S2);   // the yard is scaled up by 1.9 for 2+ smiths, the people are not
+      ap.grp.position.set(-0.1, 0.08, 0.25 - (n >= 2 ? 0.13 : 0.2)); grp.add(ap.grp);   // the apprentice stands behind the anvil, facing the street, and hammers
+      const apr = sub(0, 0, 0); ap.grp.add(apr); apr.p(box, 0x4a3326, 0, 0.27, 0.105, 0.2, 0.22, 0.02);   // leather apron
+      const hm = sub(0, -0.2, 0.02); ap.arms[1].add(hm); hm.p(box, 0x8a5a2b, 0, 0, 0.06, 0.02, 0.02, 0.16); hm.p(box, 0x555555, 0, 0, 0.14, 0.07, 0.045, 0.045);
+      ap.arms[0].rotation.x = -0.9;
+      live(ap.grp, t => { const ph = (t * 1.6) % 1, up = ph < 0.65 ? Math.sin(ph / 0.65 * Math.PI / 2) : 1 - (ph - 0.65) / 0.35;   // slow lift, fast blow
+        ap.arms[1].rotation.x = -0.75 - up * 1.5; const hit = Math.max(0, 1 - ph / 0.25) * (ph < 0.25 ? 1 : 0);
+        bar.material.emissiveIntensity = 1.4 + hit * 2.5; const b = (Math.sin(t * 2.2) + 1) / 2; lid.rotation.z = 0.05 + b * 0.3; leather.scale.y = 0.03 + b * 0.08; leather.position.y = 0.085 + b * 0.04;
+        coals.forEach((c, j) => { c.material.emissiveIntensity = 1.2 + b * 1.2 + 0.4 * Math.sin(t * 9 + j * 1.7); }); });
       logPile(-0.8, -0.1, 0.35, 2, Math.PI / 2); fenceW(-0.92, 0.95, -0.35, 0.95); fenceW(0.35, 0.95, 0.92, 0.95); path(0.0, -0.2, 0.0, 0.95, 0.14);
       front = [0.12, 0.05];
     } else if (K === 'zimmer') {         // Zimmerei: big shingled hall, lean-to with plank stacks, log stacks, workbenches, sawhorse, timber frame, fence
@@ -1684,7 +1761,13 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       for (const a of wc.arms) { const ax = new THREE.Group(); ax.position.y = -0.2; a.add(ax);
         const h = new THREE.Mesh(box, smat(0x8a6240)); h.scale.set(0.025, 0.025, 0.3); h.position.z = 0.12; ax.add(h); }
       const blade = new THREE.Mesh(box, smat(0xb8bcc4)); blade.scale.set(0.02, 0.09, 0.07); blade.position.set(0, -0.2, 0.28); wc.arms[1].add(blade);
-      grp.add(wc.grp); anim.chop.push({ root: wc.grp, arms: wc.arms, p: r() * 6 });
+      const chopP = r() * 6; grp.add(wc.grp); anim.chop.push({ root: wc.grp, arms: wc.arms, p: chopP });
+      for (let i = 0; i < 3; i++) { const ch = piece(box, 0xe0c08a, felled[0] - 0.06, 0.22, felled[1], 0.03, 0.01, 0.02);   // chips fly when the axe bites (axe lowest at sin = 1)
+        live(ch, t => { const u = ((t * 3.2 + chopP - Math.PI / 2) / (Math.PI * 2) % 1 + 1) % 1 / 0.2, a = i * 2.1 + 0.5;
+          ch.visible = u < 1; ch.position.set(felled[0] - 0.06 - u * 0.12, 0.22 + Math.sin(u * Math.PI) * 0.1, felled[1] + Math.sin(a) * u * 0.12); ch.rotation.set(u * 6 + i, u * 4, 0); }); }
+      const fr = sub(-0.5, 0.08, 0.78); for (const s of [-1, 1]) fr.p(box, WP_DARK, s * 0.17, 0.15, 0, 0.03, 0.3, 0.03); fr.p(box, 0x5a4636, 0, 0.31, 0, 0.42, 0.025, 0.16).rotation.x = 0.15;   // roofed firewood rack
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) fr.p(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 3), [0xb8875a, 0xc9a26b][(row + i) % 2], -0.12 + i * 0.08, 0.04 + row * 0.06, 0, 1, 1, 1).rotation.set(Math.PI / 2, 0, row * 0.5 + i);
+      for (const [x, z, ry] of [[0.24, 0.36, 0.4], [0.3, 0.3, 1.6], [0.2, 0.44, 2.5]]) piece(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 3), 0xc9a26b, x, 0.115, z).rotation.set(0, ry, Math.PI / 2);   // freshly split logs
       path(0.0, -0.1, 0.0, 0.95, 0.14); front = [0.2, -0.15];
     } else {                             // Wikinger Nr. 1: golden dragon heads, gold-shielded hall, honour podium with a golden drinking horn, banners, torches
       dragonWood = 0xd4a017; dragonEye = 0xff3030;
@@ -1695,7 +1778,12 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       const horn = pd.p(new THREE.ConeGeometry(0.05, 0.26, 10, 1, true), smat(WP_GOLD), 0, 0.38, 0); horn.rotation.z = 0.5; pd.p(new THREE.TorusGeometry(0.05, 0.01, 4, 12), WP_GOLD, -0.06, 0.49, 0).rotation.x = Math.PI / 2;
       pd.p(new THREE.SphereGeometry(0.04, 8, 6), glow(0xffd060), 0, 0.3, 0);
       for (const [x, z] of [[0.05, 0.15], [0.8, 0.15], [0.05, 0.8], [0.8, 0.8]]) torchPost(x, z);
-      bannerW(-0.85, 0.6, WP_GOLD, 0.9); bannerW(-0.55, 0.85, WP_RED, 0.9); runeStone(0.75, -0.55, 0.5);
+      flagCloth(-0.85, 0.6, WP_GOLD, 0.9); flagCloth(-0.55, 0.85, WP_RED, 0.9, 1.7); runeStone(0.75, -0.55, 0.5);
+      const ch = sub(0.5, 0.08, -0.2, 0.3); ch.p(box, 0x6e3a22, 0, 0.07, 0, 0.24, 0.14, 0.15); for (const s of [-1, 1]) ch.p(box, WP_GOLD, s * 0.09, 0.07, 0, 0.02, 0.145, 0.155);   // open treasure chest with gold and a gem
+      ch.p(box, 0x6e3a22, 0, 0.19, -0.09, 0.24, 0.13, 0.02).rotation.x = -0.35; for (let i = 0; i < 6; i++) ch.p(cyl(0.022, 0.022, 0.008, 8), WP_GOLD, -0.08 + (i % 3) * 0.08, 0.145 + (i >> 1) * 0.004, -0.03 + (i % 2) * 0.05);
+      ch.p(new THREE.OctahedronGeometry(0.025), glow(0xd03050), 0.03, 0.16, 0.01); for (const [x, z] of [[0.17, 0.05], [0.2, -0.04]]) ch.p(cyl(0.022, 0.022, 0.008, 8), WP_GOLD, x, 0.005, z);
+      const tr = sub(0.3, 0.08, -0.62, 0.4); tr.p(box, WP_DARK, 0, 0.2, 0, 0.03, 0.4, 0.03); tr.p(DISC, 0x1b1b22, 0, 0.32, 0.03, 1.3, 1, 1.3).rotation.x = Math.PI / 2; tr.p(BOSS, WP_GOLD, 0, 0.32, 0.06);   // trophy: crossed axes over a black shield
+      for (const k of [-1, 1]) { const ax = sub(0, 0, 0); tr.add(ax); ax.position.set(0, 0.32, 0.07); ax.rotation.z = k * 0.7; ax.p(box, 0x8a6240, 0, 0, 0, 0.015, 0.34, 0.015); ax.p(box, 0xc0c4c8, k * 0.03, 0.15, 0, 0.06, 0.05, 0.01); }
       fenceW(-0.92, 0.95, -0.3, 0.95); fenceW(0.92, -0.92, 0.92, 0.95); path(-0.05, -0.15, 0.42, 0.42, 0.15); front = [0.15, 0.25];
     }
     if (n >= 2) {                        // the same yard, bigger: scaled as a whole onto the 2x2 block
@@ -1713,6 +1801,18 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       for (const s of [-1, 1]) g.p(box, WP_DARK, hw / 2 + 0.36, 0.25, z + s * (cl / 2 + 0.04), 0.03, 0.4, 0.03);
       for (let i = 0; i < 5; i++) g.p(new THREE.SphereGeometry(0.035, 6, 5), [WP_RED, WP_GOLD, 0x2f6b45, WP_GOLD, WP_CREAM][i], hw / 2 + 0.2 + ((i % 2) - 0.5) * 0.1, 0.35, z + (i - 2) * 0.12);   // goods
       g.p(box, 0xc9a26b, hw / 2 + 0.45, 0.1, z + 0.35, 0.14, 0.12, 0.14); g.p(cyl(0.06, 0.06, 0.16, 10), WP_WOOD, hw / 2 + 0.45, 0.14, z - 0.35);
+    }
+    if (wk.sign === 'Kochhaus' && !wide) {   // Viking cook: stew cauldron on a tripod over the fire, a drying rack with fish and a ham
+      const fx = -0.3, fz = 0.8; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; piece(new THREE.IcosahedronGeometry(0.03, 0), WP_STONE, fx + Math.cos(a) * 0.11, 0.025, fz + Math.sin(a) * 0.11); }
+      for (const k of [-1, 1]) piece(cyl(0.016, 0.016, 0.17, 5), 0x6b4a2f, fx, 0.03, fz).rotation.set(0, k * 0.8, Math.PI / 2);
+      flame(fx, 0.03, fz, 1, 0.4);
+      for (let i = 0; i < 3; i++) piece(box, WP_DARK, fx + Math.cos(i * 2.1) * 0.12, 0.25, fz + Math.sin(i * 2.1) * 0.12, 0.02, 0.52, 0.02).rotation.set(Math.sin(i * 2.1) * 0.23, 0, -Math.cos(i * 2.1) * 0.23);
+      piece(box, 0x555555, fx, 0.4, fz, 0.006, 0.1, 0.006); piece(new THREE.SphereGeometry(0.1, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x2a2a2a, fx, 0.33, fz); piece(cyl(0.092, 0.092, 0.01, 12), 0x9a6a3a, fx, 0.325, fz);   // cauldron of stew
+      for (let i = 0; i < 3; i++) { const o = piece(new THREE.IcosahedronGeometry(0.05, 0), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.7, flatShading: true }), fx, 0.36, fz); anim.smoke.push({ o, x: fx, y: 0.36, z: fz, p: i / 3 }); }
+      const rk = sub(0.55, 0, -0.78); for (const s of [-1, 1]) rk.p(box, WP_DARK, s * 0.2, 0.22, 0, 0.03, 0.44, 0.03); rk.p(box, WP_WOOD, 0, 0.43, 0, 0.46, 0.025, 0.025);   // drying rack
+      for (let i = 0; i < 3; i++) { rk.p(box, 0x9a8a70, -0.13 + i * 0.09, 0.39, 0, 0.004, 0.06, 0.004); rk.p(new THREE.ConeGeometry(0.03, 0.14, 5), [0xa8b4bc, 0xc0c8cc, 0x98a8b0][i], -0.13 + i * 0.09, 0.3, 0, 1, 1, 0.5).rotation.x = Math.PI; }   // stockfish
+      rk.p(box, 0x9a8a70, 0.14, 0.39, 0, 0.004, 0.06, 0.004); rk.p(new THREE.SphereGeometry(0.055, 8, 6), 0x9a4a32, 0.14, 0.31, 0, 0.9, 1.3, 0.8);   // ham
+      piece(rbox, 0x7a5434, 0.2, 0.06, 0.82, 0.3, 0.06, 0.14); for (let i = 0; i < 3; i++) piece(new THREE.SphereGeometry(0.035, 6, 5), [0xd9a050, 0x7aa040, 0xc9483f][i], 0.12 + i * 0.08, 0.11, 0.82);   // chopping board with bread, leeks, apples
     }
     if (wide) { bannerW(-1.5, 0.8, col, 0.8); bannerW(1.5, 0.8, col, 0.8); front = [-0.2, 0.85]; }
     else { bannerW(0.75, -0.45, col, 0.8); front = [0.7, 0.6]; }
@@ -2558,7 +2658,7 @@ function flightStep(t, dt) {
 
 window.__dbg.truck = () => { nextPatrol = 0; };   // console debugging: send the fire truck out now
 window.__dbg.fly = (t, dt = 0.05) => { if (!flight) nextFlight = Math.min(nextFlight, t); flightStep(t, dt); return !!flight; };   // console debugging
-window.__dbg.sfx = sfx;
+window.__dbg.sfx = sfx; window.__dbg.controls = controls; window.__dbg.jobAnims = jobAnims;
 
 const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
@@ -2623,7 +2723,8 @@ function walkerTag(obj, text, y) {
 }
 const nameOf = c => c ? (c.alias ?? c.name) : '';
 function patrolStep(t) {
-  if (t - patrolCheck > 1 || t < patrolCheck) { patrolCheck = t; const k = stadt.citizens.find(c => workKind(c.beruf)?.kind === 'krieger'); patrolOn = !!k;
+  if (t - patrolCheck > 1 || t < patrolCheck) { patrolCheck = t; const ks = stadt.citizens.filter(c => workKind(c.beruf)?.kind === 'krieger'), k = ks.find(c => !/^ehren/i.test(c.beruf)) ?? ks[0]; patrolOn = !!k;   // an Ehrenkrieger only patrols when no plain Krieger can
+    honorSeatStep();
     walkerTag(guard.grp, nameOf(k), 1.15); }
   guard.grp.visible = patrolOn; if (!patrolOn) return;
   const a = ROADS[0], b = ROADS[3], side = b - a, s = (t * 0.55) % (side * 4), i = Math.floor(s / side), k = s % side;
@@ -2631,6 +2732,34 @@ function patrolStep(t) {
   guard.grp.position.set(x, ground[Math.floor(x) * N + Math.floor(z)] + 0.06, z); guard.grp.rotation.y = ry;
   guard.legs.forEach((l, j) => l.rotation.x = Math.sin(t * 7 + j * Math.PI) * 0.5);
   guard.arms[1].rotation.x = -0.25; guard.arms[0].rotation.x = Math.sin(t * 7) * 0.3;
+}
+// Stammplatz am Feuer (user wish 10.12.): the Ehrenkrieger sits in a carved high seat at the fire pit, facing the flames.
+const honorSeat = new THREE.Group(); let honorName = null;
+{ honorSeat.position.set(mid + 3.5 - 1.05, 0.06, mid + 3.5 - 1.05); honorSeat.rotation.y = Math.PI / 4; honorSeat.visible = false; scene.add(honorSeat);   // between two log benches, facing the flames
+  const ch = new THREE.Group(); ch.scale.setScalar(PERSON_SCALE); honorSeat.add(ch);
+  const P = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = o.receiveShadow = true; ch.add(o); return o; };
+  const oak = smat(0x6e4a2e), dark = smat(0x4a3220);
+  P(new THREE.BoxGeometry(0.4, 0.05, 0.32), oak, 0, 0.13, 0.02);                       // seat plank
+  for (const x of [-0.17, 0.17]) for (const z of [-0.12, 0.15]) P(new THREE.BoxGeometry(0.05, 0.13, 0.05), dark, x, 0.065, z);
+  P(new THREE.BoxGeometry(0.42, 0.62, 0.05), oak, 0, 0.45, -0.15);                      // high back
+  for (const x of [-0.2, 0.2]) { P(new THREE.CylinderGeometry(0.03, 0.035, 0.8, 6), dark, x, 0.4, -0.15);
+    P(new THREE.ConeGeometry(0.05, 0.12, 4), smat(0xc9a227), x, 0.86, -0.15); }          // posts with gilded tips
+  P(new THREE.BoxGeometry(0.36, 0.03, 0.3), smat(0x8a7a66), 0, 0.165, 0.03);           // fur on the seat
+  P(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 16), smat(0xb3262a), 0, 0.5, -0.19, Math.PI / 2);   // shield on the back
+  P(new THREE.CylinderGeometry(0.04, 0.04, 0.035, 10), smat(0xc0c4c8), 0, 0.5, -0.215, Math.PI / 2);   // shield boss
+  for (const x of [-0.32, 0.32]) P(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 8), oak, x, 0.09, 0.1);   // stump at each side (a horn of mead on one)
+  P(new THREE.ConeGeometry(0.03, 0.12, 6), smat(0xe8dcc0), 0.32, 0.22, 0.1).rotation.z = 0.6; }
+function honorSeatStep() {
+  const c = stadt.citizens.find(x => /^ehren/i.test(x.beruf ?? '')), name = c ? nameOf(c) : null;
+  honorSeat.visible = !!c; if (name === honorName) return; honorName = name;
+  const old = honorSeat.getObjectByName('sitter'); if (old) honorSeat.remove(old);
+  walkerTag(honorSeat, null);
+  if (!c) return;
+  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
+  p.grp.name = 'sitter'; p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(0, 0.035, 0.02);
+  p.legs.forEach(l => l.rotation.x = -Math.PI / 2); p.arms.forEach(a => a.rotation.x = -0.5);   // sitting, hands towards the warmth
+  p.grp.traverse(m => { if (m.isMesh) m.castShadow = true; }); honorSeat.add(p.grp);
+  walkerTag(honorSeat, `🔥 ${name}`, 1.0);
 }
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
@@ -2640,6 +2769,8 @@ function frame(skipRender) {
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) s.o.rotation.z = Math.sin(t * 1.2 + s.p) * 0.04;
+  for (let i = jobAnims.length - 1; i >= 0; i--) { const a = jobAnims[i]; let o = a.o; while (o.parent) o = o.parent;
+    if (o === scene) { a.seen = true; a.fn(t); } else if (a.seen) jobAnims.splice(i, 1); }
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
   patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1) t1Cart(t);
   if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
