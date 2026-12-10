@@ -330,6 +330,20 @@ controls.minZoom = 0.5; controls.maxZoom = 8;
 // left drag turns, middle (wheel pressed) or right drag moves the map over the ground; the wheel still zooms
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
 controls.screenSpacePanning = false;   // pan along the ground, not up into the sky
+// touch: one finger moves the map, two fingers pinch to zoom and twist to turn it
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+{ const pts = new Map(); let ang = null;
+  const twist = () => { const [a, b] = [...pts.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; pts.set(e.pointerId, e); ang = pts.size === 2 ? twist() : null; });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pts.size !== 2 || ang == null) return;
+    const a = twist(), d = Math.atan2(Math.sin(a - ang), Math.cos(a - ang)); ang = a;
+    const off = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), d);   // the map turns with the fingers
+    camera.position.copy(controls.target).add(off); camera.lookAt(controls.target); controls.update();
+  });
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => { pts.delete(e.pointerId); ang = pts.size === 2 ? twist() : null; });
+}
 controls.addEventListener('change', () => {   // keep the view over the map
   const t = controls.target, cx0 = Math.min(N, Math.max(0, t.x)), cz0 = Math.min(N, Math.max(0, t.z));
   if (cx0 !== t.x || cz0 !== t.z) { camera.position.x += cx0 - t.x; camera.position.z += cz0 - t.z; t.x = cx0; t.z = cz0; }
