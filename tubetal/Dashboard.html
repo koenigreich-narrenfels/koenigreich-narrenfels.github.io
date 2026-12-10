@@ -44,10 +44,10 @@
   <h1>Tube<span>tal</span> Dashboard</h1>
   <span class="mut" id="upd">lädt …</span>
   <span class="sp"></span>
-  <a class="btn pri" href="https://tubetalstadt.github.io/tubetal/" target="_blank">Live-Seite</a>
-  <a class="btn" href="https://github.com/tubetalstadt/tubetal/actions/workflows/update.yml" target="_blank">Update jetzt starten</a>
-  <a class="btn" href="https://github.com/tubetalstadt/tubetal/actions" target="_blank">Alle Läufe</a>
-  <a class="btn" href="https://github.com/tubetalstadt/tubetal/settings/secrets/actions" target="_blank">Schlüssel</a>
+  <a class="btn pri" href="https://koenigreich-narrenfels.github.io/tubetal/" target="_blank">Live-Seite</a>
+  <a class="btn" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/actions/workflows/update.yml" target="_blank">Update jetzt starten</a>
+  <a class="btn" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/actions" target="_blank">Alle Läufe</a>
+  <a class="btn" href="https://github.com/koenigreich-narrenfels/koenigreich-narrenfels.github.io/settings/secrets/actions" target="_blank">Schlüssel</a>
 </header>
 <main>
   <section class="kpis" id="kpis"></section>
@@ -79,10 +79,10 @@
     <div class="scroll"><table><tbody id="com"></tbody></table></div>
   </section>
 </main>
-<footer>Öffentliche Daten von tubetalstadt.github.io und GitHub · lädt jede Minute neu · private Daten (Prüfliste, Entscheidungen) bleiben verschlüsselt</footer>
+<footer>Öffentliche Daten von koenigreich-narrenfels.github.io und GitHub · lädt jede Minute neu · private Daten (Prüfliste, Entscheidungen) bleiben verschlüsselt</footer>
 
 <script>
-const REPO = 'tubetalstadt/tubetal';
+const REPO = 'koenigreich-narrenfels/koenigreich-narrenfels.github.io';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const dt = s => s ? new Date(s).toLocaleString('de-DE', { dateStyle:'short', timeStyle:'short' }) : '–';
@@ -92,7 +92,7 @@ let state = null, nextAt = null;
 async function load() {
   try {
     const [st, rr] = await Promise.all([
-      fetch('https://tubetalstadt.github.io/tubetal/state.json?t=' + Date.now()).then(r => r.json()),
+      fetch('state.json?t=' + Date.now()).then(r => r.json()),
       fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/runs?per_page=30`).then(r => r.json()),
     ]);
     state = st; nextAt = Date.parse(st.naechste);
@@ -154,7 +154,7 @@ function renderRuns(runs) {
   const word = r => r.status !== 'completed' ? 'läuft' : r.conclusion === 'success' ? 'OK' : 'Fehler';
   const dur = r => r.status === 'completed' ? Math.round((Date.parse(r.updated_at) - Date.parse(r.run_started_at)) / 1000) + ' s' : '…';
   $('strip').innerHTML = [...runs].reverse().map(r => `<a class="${cls(r)}" href="${r.html_url}" target="_blank" title="${dt(r.run_started_at)} · ${word(r)}"></a>`).join('');
-  $('runs').innerHTML = runs.slice(0, 10).map(r => `<tr><td><span class="dot ${cls(r)}"></span><a href="${r.html_url}" target="_blank" style="color:inherit">${word(r)}</a></td><td>${dt(r.run_started_at)}</td><td>${dur(r)}</td><td class="mut">${r.event === 'schedule' ? 'stündlich' : 'manuell'}</td></tr>`).join('')
+  $('runs').innerHTML = runs.slice(0, 10).map(r => `<tr><td><span class="dot ${cls(r)}"></span><a href="${r.html_url}" target="_blank" style="color:inherit">${word(r)}</a></td><td>${dt(r.run_started_at)}</td><td>${dur(r)}</td><td class="mut">${r.event === 'schedule' ? 'automatisch' : 'manuell'}</td></tr>`).join('')
     || '<tr><td class="mut" colspan="4">Noch keine Läufe.</td></tr>';
 }
 
