@@ -140,7 +140,7 @@ Only comments that clearly propose an event (party, disaster, invasion, "es soll
 
 ## Cloud update (GitHub Actions, since 2026-12-09)
 
-- Workflow `.github/workflows/update.yml` on branch `main` of tubetalstadt/tubetal runs every hour at hh:30, day and night (no night pause).
+- Workflow `.github/workflows/update.yml` on branch `main` of tubetalstadt/tubetal runs every 10 minutes at hh:05, hh:15 … hh:55, day and night (no night pause; since 10.12., was hourly at hh:30, which GitHub ran only every ~2 h). The live page and Dashboard.html reload state.json every minute.
 - Branch `quelle` holds the code and `cloud/state.enc`: the private town state (data/stadt.json, connectors/state, config, blocklist, inbox), AES-256-GCM encrypted. Key: repo secret `TUBETAL_STATE_KEY`, locally `connectors/state-key.txt` (never published).
 - Repo secrets: `FS_YOUTUBE_APIKEY`, `FS_YOUTUBE_CLIENTID`, `FS_YOUTUBE_CLIENTSECRET`, `FS_YOUTUBE_REFRESHTOKEN`, `TUBETAL_STATE_KEY`.
 - The cloud is the master of the town state. On this PC: `node live/cloud.mjs pull` before working on the town (decisions in state/entscheidungen-youtube.json, code changes), then `node live/cloud.mjs push` (code + state; refuses if the cloud changed the state since the pull).

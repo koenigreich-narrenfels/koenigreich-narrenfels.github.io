@@ -14,7 +14,7 @@ BACKUP = os.path.join(DATA, "backup")
 STATE = os.path.join(DATA, "stadt.json")
 # one save file per region; the whitelist keeps a query value from naming any other path
 FILES = {"youtube": STATE, "instagram": os.path.join(DATA, "stadt-instagram.json"), "tiktok": os.path.join(DATA, "stadt-tiktok.json"),
-         "test": os.path.join(DATA, "stadt-test.json")}   # localhost sandbox; only the sync (index.html?echt) writes stadt.json
+         "test": os.path.join(DATA, "stadt-test.json"), "instagram-test": os.path.join(DATA, "stadt-instagram-test.json")}   # localhost sandbox; only the sync (index.html?echt) writes stadt.json
 os.makedirs(BACKUP, exist_ok=True)
 
 

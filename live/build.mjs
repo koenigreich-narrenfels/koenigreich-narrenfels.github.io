@@ -58,11 +58,11 @@ if (sample) {
   state = publicState(stadt, idsAll.youtube ?? {}, undefined, { kommentare: st('kommentare-youtube.json'), abstimmung: st('abstimmung-youtube.json') });
 }
 // when the next scheduled sync is due; the page counts down to it
-// The GitHub Actions workflow runs every hour at hh:30, day and night (GitHub may start it a few minutes late).
-const next = new Date(Date.parse(state.stand ?? new Date().toISOString()));
-next.setUTCMinutes(30, 0, 0); if (next <= new Date(Date.parse(state.stand ?? next))) next.setUTCHours(next.getUTCHours() + 1);
-if (Date.parse(state.stand ?? 0) > next - 5 * 60e3) next.setUTCHours(next.getUTCHours() + 1);   // a run a few minutes late still points at the next slot
-state.naechste = next.toISOString();
+// The GitHub Actions workflow runs every 10 minutes at hh:05, hh:15 … hh:55, day and night (GitHub may start it late or skip one).
+const SLOT = 10 * 60e3, OFF = 5 * 60e3, t = Date.parse(state.stand ?? new Date().toISOString());
+let next = Math.ceil((t - OFF) / SLOT) * SLOT + OFF;
+if (next - t < 3 * 60e3) next += SLOT;   // a run a few minutes late still points at the next slot
+state.naechste = new Date(next).toISOString();
 // Daily log (Berlin days): one snapshot per day, updated by every run, kept privately in connectors/state/tageslog.json;
 // the site gets it with the day's events derived from public data (who moved in/out, new jobs, comment count).
 if (!sample) {
