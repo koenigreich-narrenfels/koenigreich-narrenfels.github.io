@@ -1960,7 +1960,8 @@ function setJob(c, beruf) {
   rebuildPlot(plots.find(p => p.id === c.plot));
 }
 function setAlias(c, alias) { if (alias && c.alias !== alias) { c.alias = alias; relabel(c); } }
-// Each line "Name: text". Every commenter moves in once (no subscription check); a clear job wish comes with the house.
+// Each line "Name: text". Instagram shows who follows: only a follower has a house, a comment from a follower sets the job.
+// A comment without a follow brings neither house nor job (owner rule 10.12.2026).
 // A second comment from the same person never builds a second house; it can only change the job.
 function kommentarAbgleich(text) {
   const out = [];
@@ -1969,13 +1970,8 @@ function kommentarAbgleich(text) {
     if (!m) continue;
     const [, name, txt] = m, job = findJob(txt), alias = findAlias(txt);
     let c = stadt.citizens.find(x => x.name.toLowerCase() === name.toLowerCase()), status;
-    if (!c) {
-      const ok = job && !job.toLowerCase().startsWith('bürgermeister');   // nobody becomes mayor
-      if (addCitizen(name)) {
-        c = stadt.citizens.at(-1); setAlias(c, alias);
-        if (ok) { setJob(c, job); jobChanges.push({ name: c.name, beruf: job }); }
-        status = ok ? `eingezogen: ${job}` : 'eingezogen';
-      } else status = 'Stadt voll';
+    if (!c) {   // not a follower (followers are applied before comments): no house, no job
+      status = 'kein Follower';
       stadt.kommentare.push({ name, text: txt, datum: heute(), status }); out.push(`${name}: ${status}`); continue;
     }
     setAlias(c, alias);
@@ -2015,6 +2011,12 @@ function abgleich(text) {
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
   kommentare: text => kommentarAbgleich(text),
+  // the complete follower list: whoever is not on it moves out (Instagram lists every follower, unlike YouTube)
+  nurFollower(names) {
+    if (!names.length) return [];   // never empty the village by accident
+    const f = new Set(names.map(n => n.toLowerCase())), weg = stadt.citizens.filter(c => !f.has(c.name.toLowerCase())).map(c => c.name);
+    weg.forEach(moveOut); refresh(); return weg;
+  },
   stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck,
     jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
   // subscriber count from the platform: everyone not known by name lives anonymously in the edge quarter
@@ -2022,7 +2024,7 @@ window.townApi = {
   // a reviewed comment the owner approved: moves in with the given job
   zuziehen(name, beruf, alias) {
     let c = stadt.citizens.find(x => x.name.toLowerCase() === name.toLowerCase());
-    if (!c) { if (!addCitizen(name)) return 'Stadt voll'; c = stadt.citizens.at(-1); }
+    if (!c) return 'kein Follower';   // only followers live in Instad
     setAlias(c, alias); if (beruf) setJob(c, beruf);
     stadt.kommentare.push({ name, text: `(freigegeben) ${beruf ?? ''}`.trim(), datum: heute(), status: `freigegeben: ${beruf ?? '-'}` });
     refresh(); return `eingezogen: ${beruf ?? '-'}`;
@@ -3027,7 +3029,7 @@ if (LIVE) {
     const ok = el('button', null, 'Los geht’s!');
     box.append(el('h2', null, 'Willkommen in Instad! ⚔️'),
       el('p', null, 'Instad ist das Wikingerdorf im Königreich Narrenfels. Jeder Follower bekommt hier sein eigenes Langhaus, mit Namensschild und Drachenkopf auf dem Dach.'),
-      el('p', null, 'Schreib deinen Wunschberuf in die Kommentare, dann baut Knecht Olaf dir die passende Werkstatt. Tipp auf ein Haus, um zu sehen, wer dort wohnt.'),
+      el('p', null, 'Schreib deinen Wunschberuf in die Kommentare, dann baut Knecht Olaf dir die passende Werkstatt. Wichtig: Nur wer folgt, zieht ein. Ein Kommentar ohne Follow bringt kein Haus. Tipp auf ein Haus, um zu sehen, wer dort wohnt.'),
       el('p', 'note', 'Hinweis: Aus technischen Gründen wird Instad zurzeit nur einmal am Tag aktualisiert. Neue Follower und Kommentare tauchen also erst beim nächsten Update auf.'),
       ok);
     w.append(box); document.body.append(w);
