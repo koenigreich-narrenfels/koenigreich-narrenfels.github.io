@@ -136,7 +136,7 @@ async function waitFor(fn, ms, what) {
 }
 
 // Runs the town page headless against its own server (on PORT), applies names and comments, waits for the save.
-async function applyToTown(city, names, kommentare, abonnenten = null, freigaben = []) {
+async function applyToTown(city, names, kommentare, abonnenten = null, freigaben = [], nurFollower = null) {
   const [townPage, saveFile] = TOWNS[city];
   const stateFile = join(ROOT, 'data', saveFile);
   const before = existsSync(stateFile) ? statSync(stateFile).mtimeMs : 0;
@@ -157,6 +157,8 @@ async function applyToTown(city, names, kommentare, abonnenten = null, freigaben
     await page.waitForFunction('window.townApi', null, { timeout: 30000 });
     const r = { einzug: null, kommentare: '' };
     if (names.length) r.einzug = await page.evaluate(n => window.townApi.einziehen(n), names);
+    // complete follower list (Instagram): non-followers move out before comments are judged
+    if (nurFollower?.length) r.raus = await page.evaluate(n => window.townApi.nurFollower ? window.townApi.nurFollower(n) : [], nurFollower);
     if (kommentare.length) r.kommentare = await page.evaluate(t => window.townApi.kommentare(t), kommentare.join('\n'));
     r.freigaben = [];
     for (const f of freigaben) r.freigaben.push(await page.evaluate(([n, b, a]) => window.townApi.zuziehen(n, b, a), [f.name, f.beruf, f.alias ?? null]));
@@ -200,11 +202,16 @@ async function main() {
       .concat(ent.filter(e => !e.id && e.name && (e.beruf || e.alias)).map(e => ({ name: e.name, beruf: e.beruf ?? null, alias: e.alias })));   // owner sets a job and/or alias for a resident by name
     const countFile = join(STATE_DIR, `${p}-abonnenten.json`), lastCount = readJson(countFile, null);
     const countChanged = data.followerCount != null && data.followerCount !== lastCount;
-    if (!prep.names.length && !prep.kommentare.length && !freigaben.length && !countChanged && !ent.length) { log(`[${p}] nothing new`); continue; }
+    // Instagram reads the whole follower list: then only followers may live in the town
+    const alle = p === 'instagram' && data.followerCount != null && data.followers.length >= data.followerCount ? data.followers.map(f => f.handle ?? f.name) : null;
+    const town = alle && readJson(join(ROOT, 'data', TOWNS[config.city?.[p] ?? p][1]), {}).names;
+    const fremde = alle && Array.isArray(town) ? town.filter(n => !alle.some(a => a?.toLowerCase() === n.toLowerCase())) : [];
+    if (!prep.names.length && !prep.kommentare.length && !freigaben.length && !countChanged && !ent.length && !fremde.length) { log(`[${p}] nothing new`); continue; }
+    if (fremde.length) log(`[${p}] not following, move out: ${fremde.join(', ')}`);
     log(`[${p}] to apply: ${prep.names.length} names, ${prep.kommentare.length} comments, ${freigaben.length} approvals, subscribers ${data.followerCount}`);
     if (DRY) { prep.kommentare.forEach(k => log(`  ${k}`)); continue; }
     assignIds(p, prep.names);
-    const r = await applyToTown(config.city?.[p] ?? p, prep.names, prep.kommentare, data.followerCount ?? null, freigaben);
+    const r = await applyToTown(config.city?.[p] ?? p, prep.names, prep.kommentare, data.followerCount ?? null, freigaben, alle);
     log(`[${p}] town: ${JSON.stringify(r.einzug)} ${r.kommentare.replace(/\n/g, ' | ')} ${r.freigaben.join(' | ')} -> ${JSON.stringify(r.stand)}`);
     // comments the town could not judge wait for the owner (result lines follow the input lines in order)
     const res = r.kommentare.split('\n');
