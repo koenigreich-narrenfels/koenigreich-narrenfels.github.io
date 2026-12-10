@@ -403,8 +403,20 @@ function cobbles(base, stones, seed) {   // rounded paving stones with a light t
     }
   });
 }
-const roadMat = new THREE.MeshStandardMaterial({ map: cobbles('#7f7166', ['#b8a28c', '#a8917c', '#c2ab92', '#9d8873'], 3), roughness: 0.9 });
-const plazaMat = new THREE.MeshStandardMaterial({ map: cobbles('#a08a74', ['#e2c9a6', '#d7bc98', '#ecd6b4', '#cfb08d'], 5), roughness: 0.9 });
+function sandTex(base, specks, seed, ruts = false) {   // trodden sand: grain, small pebbles, worn cart ruts
+  const rr2 = mulberry32(seed);
+  return canvasTex(256, (x, S) => {
+    x.fillStyle = base; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2600; i++) { x.fillStyle = specks[Math.floor(rr2() * specks.length)]; const r = 0.6 + rr2() * 1.6; x.fillRect(rr2() * S, rr2() * S, r, r); }
+    for (let i = 0; i < 40; i++) { const px = rr2() * S, py = rr2() * S, r = 2 + rr2() * 3.5;
+      x.fillStyle = ['#9c8f80', '#b3a898', '#857a6e'][i % 3]; x.beginPath(); x.ellipse(px, py, r, r * 0.75, rr2() * 3, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(px - r * 0.25, py - r * 0.3, r * 0.45, r * 0.3, 0, 0, 7); x.fill(); }
+    if (ruts) { x.strokeStyle = 'rgba(110,80,50,.18)'; x.lineWidth = 9; for (const v of [S * 0.32, S * 0.68]) { x.beginPath(); x.moveTo(v, 0); x.lineTo(v, S); x.stroke(); x.beginPath(); x.moveTo(0, v); x.lineTo(S, v); x.stroke(); } }
+  });
+}
+const roadMat = new THREE.MeshStandardMaterial({ map: sandTex('#c8ab7e', ['#b89a6c', '#d6bc90', '#a98d62', '#dcc69e'], 3), roughness: 1 });
+const plazaMat = new THREE.MeshStandardMaterial({ map: sandTex('#d4b98c', ['#c4a77a', '#e0c99f', '#b89c70', '#e6d3ae'], 5), roughness: 1 });
+const sandMat = roadMat;
 const roofTex = canvasTex(128, (x, S) => {                 // overlapping roof tiles, tinted by the material colour
   x.fillStyle = '#c8c8c8'; x.fillRect(0, 0, S, S);
   const rows = 6, h = S / rows, w = S / 5;
@@ -534,6 +546,77 @@ window.__world = { KIND, FJ, N, fjordDist };   // console debugging: inspect the
 const HARBOUR = (() => { const u = FJ.end - 3, [x, z] = fjXZ(u, fjCentre(u)); const [x2, z2] = fjXZ(u - 1, fjCentre(u - 1));
   return { x: x + 0.5, z: z + 0.5, ang: Math.atan2(x - x2, z - z2) }; })();
 
+// ---- Sites outside the palisade: the boat yard at the harbour, the outpost before a gate, the woodcutter's clearing in
+// the forest. Picked from the generated world (same seed -> same spots); their ground is levelled and a sand path leads
+// from the nearest gate. SITES[kind] = { x, z (centre), turn, trail: points from the centre out to the gate, gateOut, gateIn }.
+const SITE_TILES = new Set(), PATH_TILES = new Set(), CLEAR = [];   // CLEAR: tree-free circles round the sites
+const SITES = (() => {
+  const out = {}, tileOK = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1;
+  const wet = (x, z) => { const k = KIND[x * N + z]; return k === 'sea' || k === 'deep' || k === 'lake'; };
+  const rough = (x, z) => { const k = KIND[x * N + z]; return k === 'rock' || k === 'mount' ? 1 : k === 'land' ? Math.max(0, HGT[x * N + z] - 0.6) : 0; };
+  const townGap = (x, z) => Math.max(T0 - 2.4 - x, x - (T1 + 3.4), T0 - 2.4 - z, z - (T1 + 3.4));   // > 0: clear of the palisade
+  const around = (cx, cz, r, f) => { let n = 0; for (let x = Math.floor(cx - r); x <= Math.floor(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.floor(cz + r); z++) if (tileOK(x, z)) n += f(x, z); else n += 9; return n; };
+  const gates = [];
+  for (const i of [1, 2]) { const v = T0 + 7 * i + 0.5;
+    gates.push({ inX: v, inZ: T0 + 0.5, dx: 0, dz: -1 }, { inX: v, inZ: T1 + 0.5, dx: 0, dz: 1 }, { inX: T0 + 0.5, inZ: v, dx: -1, dz: 0 }, { inX: T1 + 0.5, inZ: v, dx: 1, dz: 0 }); }
+  for (const g of gates) { g.outX = g.inX + g.dx * 3; g.outZ = g.inZ + g.dz * 3; }
+  const nearGate = (x, z) => gates.reduce((b, g) => Math.hypot(g.outX - x, g.outZ - z) < Math.hypot(b.outX - x, b.outZ - z) ? g : b);
+  const level = (cx, cz, r, keepWater) => { for (let x = Math.floor(cx - r); x <= Math.floor(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.floor(cz + r); z++) {
+    if (!tileOK(x, z) || inTown(x, z) || (keepWater && wet(x, z))) continue; KIND[x * N + z] = 'land'; HGT[x * N + z] = 0.5; SITE_TILES.add(x * N + z); } };
+  const trail = (s, g) => {   // L-shaped sand path: from the gate straight out, then across to the site
+    const pts = [], seen = new Set(), step = (x, z) => { const tx = Math.floor(x), tz = Math.floor(z), k = tx * N + tz;
+      if (!tileOK(tx, tz) || inTown(tx, tz) || seen.has(k)) return; seen.add(k); pts.push({ x: tx + 0.5, z: tz + 0.5 });
+      if (!wet(tx, tz) && !SITE_TILES.has(k)) { KIND[k] = 'path'; HGT[k] = 0.5; PATH_TILES.add(k); } };
+    for (let k = 1; k < 3; k++) step(g.inX + g.dx * k, g.inZ + g.dz * k);   // through the gate gap
+    let x = g.outX, z = g.outZ; const ex = s.x, ez = s.z;
+    if (g.dx) { while (Math.abs(x - ex) > 0.5) { step(x, z); x += Math.sign(ex - x); } while (Math.abs(z - ez) > 0.5) { step(x, z); z += Math.sign(ez - z); } }
+    else { while (Math.abs(z - ez) > 0.5) { step(x, z); z += Math.sign(ez - z); } while (Math.abs(x - ex) > 0.5) { step(x, z); x += Math.sign(ex - x); } }
+    s.trail = [{ x: s.x, z: s.z }, ...pts.reverse()]; s.gateOut = { x: g.outX, z: g.outZ }; s.gateIn = { x: g.inX, z: g.inZ };
+  };
+  const faceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) - Math.PI / 4;   // local front corner (+x+z) towards the target
+  // harbour: dry ground beside the basin, clear of the jetty, with water on the front side
+  { let best = null; const jd = [Math.sin(HARBOUR.ang), Math.cos(HARBOUR.ang)];
+    for (let x = Math.floor(HARBOUR.x) - 7; x <= HARBOUR.x + 7; x++) for (let z = Math.floor(HARBOUR.z) - 7; z <= HARBOUR.z + 7; z++) {
+      if (!tileOK(x, z) || wet(x, z) || inTown(x, z)) continue; const cx = x + 0.5, cz = z + 0.5;
+      if (townGap(cx, cz) < 0) continue;
+      const vx = cx - HARBOUR.x, vz = cz - HARBOUR.z, along = vx * jd[0] + vz * jd[1], side = Math.abs(vx * jd[1] - vz * jd[0]);
+      if (along > 1.8 && along < 6 && side < 1.8) continue;                                  // the jetty
+      const water = around(cx, cz, 2.2, wet), dry = around(cx, cz, 1.1, (a, b) => wet(a, b) ? 1 : 0);
+      if (water < 3) continue;
+      const score = Math.hypot(vx, vz) * 0.6 + dry * 1.5 + around(cx, cz, 1.4, rough) * 0.5 - Math.min(water, 8) * 0.3;
+      if (!best || score < best.score) best = { x: cx, z: cz, score };
+    }
+    if (best) { let wx = 0, wz = 0; for (let x = Math.floor(best.x) - 3; x <= best.x + 3; x++) for (let z = Math.floor(best.z) - 3; z <= best.z + 3; z++) if (tileOK(x, z) && wet(x, z)) { wx += x + 0.5 - best.x; wz += z + 0.5 - best.z; }
+      out.boot = { x: best.x, z: best.z, turn: Math.atan2(wx, wz) - Math.PI / 4 }; level(best.x, best.z, 1.6, true); CLEAR.push([best.x, best.z, 2.4]); }
+  }
+  // outpost: out in front of a gate, beside its road, on firm ground away from the fjord
+  { let best = null;
+    for (const g of gates) for (const off of [-2, 2]) for (const d of [6, 7, 8]) {
+      const cx = g.inX + g.dx * d + (g.dz ? off : 0), cz = g.inZ + g.dz * d + (g.dx ? off : 0), tx = Math.floor(cx), tz = Math.floor(cz);
+      if (!tileOK(tx, tz) || fjordDist(cx, cz) < 2.5 || coast(cx, cz) < 2.5) continue;
+      if (out.boot && Math.hypot(out.boot.x - cx, out.boot.z - cz) < 6) continue;
+      const score = around(cx, cz, 2, (a, b) => wet(a, b) ? 3 : rough(a, b)) + d * 0.2;
+      if (!best || score < best.score) best = { x: tx + 0.5, z: tz + 0.5, score, g };
+    }
+    if (best) { out.krieger = { x: best.x, z: best.z, turn: faceTo(best.x, best.z, CX, CX) }; level(best.x, best.z, 1.6); CLEAR.push([best.x, best.z, 2.6]); }
+  }
+  // woodcutter: a clearing in the nearest forest
+  { let best = null;
+    for (let x = 2; x < N - 2; x++) for (let z = 2; z < N - 2; z++) {
+      const cx = x + 0.5, cz = z + 0.5, gap = townGap(cx, cz);
+      if (gap < 3 || gap > 12 || wet(x, z) || KIND[x * N + z] !== 'land') continue;
+      if (fbm(x / 6 + 40, z / 6 + 40) < 0.56 || fjordDist(cx, cz) < 2.5 || coast(cx, cz) < 3) continue;
+      if (['boot', 'krieger'].some(k => out[k] && Math.hypot(out[k].x - cx, out[k].z - cz) < 6)) continue;
+      const score = gap + around(cx, cz, 1.5, (a, b) => wet(a, b) ? 4 : rough(a, b) * 2);
+      if (!best || score < best.score) best = { x: cx, z: cz, score };
+    }
+    if (best) { const g = nearGate(best.x, best.z); out.holz = { x: best.x, z: best.z, turn: faceTo(best.x, best.z, g.outX, g.outZ) }; level(best.x, best.z, 1.6); CLEAR.push([best.x, best.z, 2.7]); }
+  }
+  for (const k of Object.keys(out)) trail(out[k], nearGate(out[k].x, out[k].z));
+  return out;
+})();
+window.__world.SITES = SITES;
+
 const plots = [], water = [];
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   if (inTown(x, z)) {
@@ -554,10 +637,15 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   const i = x * N + z, k = KIND[i], h = HGT[i];
   if (k === 'sea' || k === 'deep' || k === 'lake') { water.push(tile(x, z, k === 'deep' ? C.deep : C.water, 0.35)); continue; }
   if (k === 'sand') { tile(x, z, C.sand, 0.5); continue; }
+  if (k === 'path') { tile(x, z, sandMat, 0.5); continue; }
   if (k === 'rock') { tile(x, z, h > 3.2 ? C.snow : pick(rand, C.cliff), h); continue; }
   if (k === 'mount') { tile(x, z, h > 3.2 ? C.snow : h > 1.5 ? pick(rand, C.cliff) : pick(rand, C.hill), h); continue; }
   tile(x, z, h > 0.65 ? pick(rand, C.hill) : pick(rand, C.grass), h + rand() * 0.1);
 }
+
+// the outside sites become plots of their own (never handed out as a free plot, only to their trade)
+for (const [kind, s] of Object.entries(SITES)) plots.push({ id: plots.length + 1, x: s.x - 1, z: s.z - 1, owner: null, site: kind, y: ground[Math.floor(s.x) * N + Math.floor(s.z)], turn: s.turn });
+const isFree = p => !p.owner && !p.site;
 
 // Low-poly trees (pines and round leafy trees), bushes, flowers, rocks
 const trunkGeo = new THREE.CylinderGeometry(0.08, 0.12, 0.5, 5);
@@ -588,7 +676,7 @@ function tree(px, y0, pz, s, round) {
   scene.add(t, crown); anim.sway.push({ o: crown, p: rand() * 6 });
 }
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
-  if (inTown(x, z) || waterAt(x, z) || isSand(x, z)) continue;
+  if (inTown(x, z) || waterAt(x, z) || isSand(x, z) || PATH_TILES.has(x * N + z) || SITE_TILES.has(x * N + z) || CLEAR.some(([cx, cz, r]) => Math.hypot(x + 0.5 - cx, z + 0.5 - cz) < r)) continue;
   const y0 = ground[x * N + z];
   if (y0 > 2.1) continue;                                   // no trees on snow
   const forest = fbm(x / 6 + 40, z / 6 + 40) > 0.55;
@@ -717,17 +805,29 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
   const crate = (g0, px, pz) => { put(g0, rbox, wood, px, 0.13, pz, 0.26, 0.26, 0.26); put(g0, box, darkWood, px, 0.13, pz + 0.131, 0.27, 0.04, 0.01); };
   const barrel = (g0, px, pz) => { put(g0, new THREE.CylinderGeometry(0.13, 0.13, 0.34, 12), wood, px, 0.17, pz);
     for (const hy of [0.07, 0.27]) put(g0, new THREE.TorusGeometry(0.135, 0.012, 4, 14), smat(0x555555), px, hy, pz).rotation.x = Math.PI / 2; };
-  const GOODS = [[0xe8473c, 0xf2a93b, 0x8fd14f], [0xf6d365, 0xd9a05b, 0xffffff], [0x9b59b6, 0x6ab04c, 0xe8473c]];
+  const AWN = [smat(0xd8c9a0), smat(0x8a6a48), smat(0x9a3a2e)];   // undyed linen, leather, madder-red wool
   // market stalls: counter, posts, striped awning, goods; local front = +z
   [[mid + 2.1, mid + 1.7, 0], [mid + 4.9, mid + 1.7, 0], [mid + 5.9, mid + 4.6, -Math.PI / 2]].forEach(([px, pz, ry], i) => {
     const st = grpAt(px, pz, ry); plazaStalls.push(st);
-    put(st, rbox, wood, 0, 0.17, 0.05, 1.0, 0.34, 0.42);
-    put(st, rbox, smat([0xf3e2c0, 0xdff0f5, 0xf9e0e6][i]), 0, 0.17, 0.27, 0.96, 0.26, 0.02);
-    for (const [qx, qz] of [[-0.47, -0.15], [0.47, -0.15], [-0.47, 0.25], [0.47, 0.25]]) put(st, box, darkWood, qx, 0.4, qz, 0.04, 0.8, 0.04);
-    put(st, box, awningMats[i], 0, 0.82, 0.08, 1.15, 0.04, 0.62).rotation.x = 0.28;
-    put(st, box, awningMats[i], 0, 0.72, 0.39, 1.15, 0.12, 0.02);                  // awning valance
-    for (let k = 0; k < 6; k++) put(st, new THREE.IcosahedronGeometry(0.055, 1), smat(GOODS[i][k % 3]), -0.35 + k * 0.14, 0.38, 0.08 + (k % 2) * 0.1);
-    crate(st, -0.65, 0.1); barrel(st, 0.68, -0.05);
+    put(st, box, darkWood, 0, 0.3, 0.05, 1.0, 0.04, 0.42);                          // plank counter on trestles
+    for (const sx of [-0.4, 0.4]) for (const k of [-1, 1]) put(st, box, darkWood, sx, 0.15, 0.05 + k * 0.12, 0.04, 0.3, 0.04).rotation.x = k * 0.3;
+    for (const [qx, qz] of [[-0.47, -0.15], [0.47, -0.15], [-0.47, 0.25], [0.47, 0.25]]) put(st, new THREE.CylinderGeometry(0.025, 0.03, 0.8, 6), smat(0x6e4a2e), qx, 0.4, qz);   // rough poles
+    put(st, box, AWN[i], 0, 0.82, 0.08, 1.15, 0.03, 0.62).rotation.x = 0.28;         // plain cloth awning
+    for (const sx of [-0.55, 0.55]) put(st, new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4), smat(0xd9c7a0), sx, 0.6, 0.45).rotation.x = 0.5;   // guy ropes
+    if (i === 0) {                                                                   // fishmonger: fish, bread loaves, a basket
+      for (let k = 0; k < 5; k++) { const f = put(st, new THREE.SphereGeometry(0.05, 8, 5), smat(0xaab4bc), -0.32 + k * 0.15, 0.345, 0.06, 1.8, 0.5, 0.7); f.rotation.y = 0.3; put(st, new THREE.ConeGeometry(0.03, 0.05, 4), smat(0x8a96a0), -0.24 + k * 0.15, 0.345, 0.06).rotation.z = Math.PI / 2; }
+      for (let k = 0; k < 3; k++) put(st, new THREE.SphereGeometry(0.06, 8, 6), smat(0xc08a4a), -0.25 + k * 0.2, 0.35, 0.2, 1.3, 0.7, 1);
+      put(st, new THREE.CylinderGeometry(0.13, 0.1, 0.14, 10), smat(0xb08a52), -0.68, 0.07, 0.1);
+    } else if (i === 1) {                                                            // potter: jugs and bowls
+      for (let k = 0; k < 4; k++) { put(st, new THREE.SphereGeometry(0.07, 10, 8), smat([0xa0522d, 0x8a6a4a, 0xb8714a, 0x6b5a48][k]), -0.33 + k * 0.22, 0.38, 0.08, 1, 1.2, 1); put(st, new THREE.CylinderGeometry(0.03, 0.04, 0.06, 8), smat([0xa0522d, 0x8a6a4a, 0xb8714a, 0x6b5a48][k]), -0.33 + k * 0.22, 0.47, 0.08); }
+      for (let k = 0; k < 3; k++) put(st, new THREE.CylinderGeometry(0.08, 0.04, 0.04, 10), smat(0xb8714a), -0.25 + k * 0.25, 0.34, 0.22);
+      barrel(st, 0.68, -0.05);
+    } else {                                                                         // furrier: pelts over the counter, a rack of hides
+      for (let k = 0; k < 3; k++) put(st, rbox, smat([0x8a7a66, 0x5e4a36, 0xb0a490][k]), -0.3 + k * 0.3, 0.33, 0.12, 0.26, 0.03, 0.46).rotation.x = 0.05;
+      for (let k = 0; k < 3; k++) put(st, box, smat([0x6b5a48, 0x9a8a72, 0x4a3a2a][k]), -0.3 + k * 0.3, 0.58, -0.15, 0.2, 0.3, 0.015);
+      put(st, box, darkWood, 0, 0.74, -0.15, 0.9, 0.025, 0.025);
+    }
+    crate(st, -0.65, -0.12);
   });
   // mead table: one long trestle table with benches, drinking horns and a roast
   { const mt = grpAt(mid + 1.5, mid + 4.1, Math.PI / 2);
@@ -737,22 +837,26 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
     for (let k = 0; k < 5; k++) { const hn = put(mt, new THREE.ConeGeometry(0.03, 0.14, 6), smat(0xf2ead8), -0.6 + k * 0.3, 0.36, (k % 2 ? 0.08 : -0.08)); hn.rotation.z = 0.5; }
     put(mt, new THREE.SphereGeometry(0.1, 8, 6), smat(0xa0522d), 0, 0.34, 0, 1.4, 0.8, 1);   // roast
     put(mt, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 14), smat(0xb0b0b0), 0, 0.3, 0); }
-  // bench + flower pots
-  const bench = grpAt(mid + 3.5, mid + 5.8, Math.PI);
-  for (const [sx, sy, sz, py, pz] of [[0.7, 0.05, 0.22, 0.16, 0], [0.7, 0.16, 0.04, 0.28, -0.1]]) put(bench, rbox, wood, 0, py, pz, sx, sy, sz);
-  for (const lx of [-0.3, 0.3]) put(bench, box, smat(0x2f5d4a), lx, 0.07, 0, 0.04, 0.16, 0.18);
+  // split-log benches round the fire, on two stumps each
+  const logBench = (px, pz, ry) => { const b = grpAt(px, pz, ry);
+    put(b, new THREE.CylinderGeometry(0.11, 0.11, 0.9, 10, 1, false, 0, Math.PI), smat(0x8a6240), 0, 0.2, 0).rotation.set(0, 0, Math.PI / 2);
+    for (const lx of [-0.3, 0.3]) put(b, new THREE.CylinderGeometry(0.08, 0.09, 0.16, 8), smat(0x6e4a2e), lx, 0.08, 0); };
+  for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2; logBench(fx + Math.cos(a) * 1.45, fz + Math.sin(a) * 1.45, -a + Math.PI / 2); }
+  logBench(mid + 3.5, mid + 5.8, 0);
+  // half-barrel planters with herbs, a hay bale and a woodpile instead of clay flower pots
   for (const [qx, qz] of [[mid + 1.4, mid + 1.4], [mid + 6.5, mid + 6.5], [mid + 6.5, mid + 1.4], [mid + 4.8, mid + 6.4]]) {
     const pot = grpAt(qx, qz, 0);
-    put(pot, new THREE.CylinderGeometry(0.16, 0.12, 0.22, 12), smat(0xc4673f), 0, 0.11, 0);
-    put(pot, new THREE.IcosahedronGeometry(0.2, 2), smat(0x6ab04c), 0, 0.3, 0, 1, 0.8, 1);
-    for (let k = 0; k < 4; k++) put(pot, new THREE.IcosahedronGeometry(0.045, 1), smat(C.flower[(k + Math.round(qx)) % 5]), Math.cos(k * 1.6) * 0.13, 0.4, Math.sin(k * 1.6) * 0.13);
+    put(pot, new THREE.CylinderGeometry(0.17, 0.15, 0.16, 12), wood, 0, 0.08, 0); put(pot, new THREE.TorusGeometry(0.168, 0.012, 4, 14), smat(0x555555), 0, 0.12, 0).rotation.x = Math.PI / 2;
+    for (let k = 0; k < 5; k++) put(pot, new THREE.ConeGeometry(0.05, 0.2, 5), smat([0x5f8a3a, 0x6f9a4a, 0x4f7a32][k % 3]), Math.cos(k * 1.3) * 0.08, 0.25, Math.sin(k * 1.3) * 0.08);
   }
+  { const hb = grpAt(mid + 6.2, mid + 3.3, 0.4); put(hb, rbox, smat(0xd9b75a), 0, 0.12, 0, 0.4, 0.24, 0.26); put(hb, box, smat(0xb08a3a), 0, 0.12, 0, 0.41, 0.25, 0.02); }
   const lampGlow = glow(0xff9a3c);   // torch flames
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const lx = T0 + 7 * i + 1.05, lz = T0 + 7 * j + 1.05;
     add(new THREE.CylinderGeometry(0.03, 0.045, 0.8, 6), smat(0x5e3f28), lx, 0.4, lz);
-    add(new THREE.BoxGeometry(0.12, 0.12, 0.12), lampGlow, lx, 0.84, lz);
-    add(new THREE.ConeGeometry(0.07, 0.14, 6), glow(0xffd27a), lx, 0.95, lz);
+    add(new THREE.CylinderGeometry(0.09, 0.05, 0.1, 8, 1, true), smat(0x3a3a3a), lx, 0.83, lz);   // iron fire basket
+    add(new THREE.BoxGeometry(0.1, 0.06, 0.1), lampGlow, lx, 0.85, lz);
+    add(new THREE.ConeGeometry(0.07, 0.16, 6), glow(0xffd27a), lx, 0.96, lz);
   }
 }
 
@@ -774,7 +878,9 @@ function person(shirt, hair) {
   const grp = new THREE.Group(), legs = [], arms = [];
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip);
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.07), mat(0x2b2b33)); leg.position.y = -0.08; hip.add(leg); legs.push(hip);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.07), mat(0x8a7a62)); leg.position.y = -0.08; hip.add(leg); legs.push(hip);   // linen trousers
+    for (const wy of [-0.05, -0.1]) { const wr = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.075), mat(0x5e4a36)); wr.position.y = wy; hip.add(wr); }   // leg wraps
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.1), mat(0x3a2a1e)); boot.position.set(0, -0.15, 0.012); hip.add(boot);   // leather shoe
     const sh = new THREE.Group(); sh.position.set(s * 0.15, 0.39, 0); grp.add(sh);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.19, 0.05), mat(shirt)); arm.position.y = -0.095;
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), mat(SKIN)); hand.position.y = -0.2;
@@ -791,6 +897,19 @@ function person(shirt, hair) {
   if (hair !== undefined) {   // hair cap, tilted back so the face stays free
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair));
     cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; grp.add(cap);
+    const look = (hair * 7 + shirt * 13) % 5;           // same colours -> same look
+    if (look < 3) {                                     // full beard with moustache, sometimes braided
+      const bd = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.05), mat(hair)); bd.position.set(0, 0.45, 0.1); grp.add(bd);
+      const mo = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.025), mat(hair)); mo.position.set(0, 0.512, 0.118); grp.add(mo);
+      if (look === 0) for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.03), mat(hair)); br.position.set(s * 0.04, 0.38, 0.115); grp.add(br); }
+    } else for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.035), mat(hair)); pl.position.set(s * 0.12, 0.45, -0.03); grp.add(pl); }   // long braids
+  }
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.016, 4, 14), mat(0x4a3424)); belt.rotation.x = Math.PI / 2; belt.position.y = 0.23; grp.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.03, 0.012), mat(0xc9a14a)); buckle.position.set(0, 0.23, 0.124); grp.add(buckle);
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.07, 12), mat(shirt)); hem.position.y = 0.19; grp.add(hem);   // tunic skirt over the hips
+  if ((shirt >> 3) % 2) {                               // half the village wears a fur mantle with a brooch
+    const fur = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.07, 10), mat([0x8a7a66, 0x6b5a48, 0xb0a490][shirt % 3])); fur.position.y = 0.43; grp.add(fur);
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 8), mat(0xc9a14a)); br.rotation.x = Math.PI / 2; br.position.set(0.06, 0.42, 0.14); grp.add(br);
   }
   grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return { grp, legs, arms, body, head };
@@ -816,7 +935,29 @@ function dressFor(p, beruf) {
   const headset = () => { M(new G.TorusGeometry(0.13, 0.012, 4, 12, Math.PI), 0x222222, 0, 0.55, 0).rotation.y = Math.PI / 2; M(new G.BoxGeometry(0.28, 0.04, 0.05), 0x222222, 0, 0.55, 0); M(new G.BoxGeometry(0.012, 0.012, 0.08), 0x222222, 0.1, 0.5, 0.08); };
   const stripe = (c, y) => M(new G.BoxGeometry(0.28, 0.022, 0.28), c, 0, y, 0);
 
+  const helmet = (c = 0x9a9a9a, rim = null) => { bald(); M(new G.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), c, 0, 0.575, 0); M(new G.BoxGeometry(0.02, 0.08, 0.02), c, 0, 0.56, 0.135);
+    if (rim) M(new G.TorusGeometry(0.14, 0.014, 4, 16), rim, 0, 0.58, 0).rotation.x = Math.PI / 2; };
+  const shieldL = (c = 0xb3262a) => { const sh = M(new G.CylinderGeometry(0.13, 0.13, 0.02, 14), c, 0.03, -0.12, 0, p.arms[0]); sh.rotation.z = Math.PI / 2; M(new G.SphereGeometry(0.028, 6, 5), 0xb0b0b0, 0.045, -0.12, 0, p.arms[0]); };
+  const axeR = () => { M(new G.BoxGeometry(0.02, 0.02, 0.22), 0x8a6240, 0, -0.2, 0.08, R); M(new G.BoxGeometry(0.012, 0.07, 0.06), 0xb8bcc4, 0, -0.17, 0.18, R); };
+  const spearR = () => { M(new G.CylinderGeometry(0.01, 0.01, 0.7, 5), 0x8a6240, 0, -0.05, 0.03, R); M(new G.ConeGeometry(0.022, 0.08, 4), 0xc0c4c8, 0, 0.34, 0.03, R); };
+  const cloak = c => M(new G.BoxGeometry(0.27, 0.3, 0.025), c, 0, 0.27, -0.13);
+  const hood = c => { bald(); M(new G.ConeGeometry(0.15, 0.24, 10), c, 0, 0.66, -0.01); M(new G.CylinderGeometry(0.15, 0.17, 0.06, 10), c, 0, 0.44, 0); };
+  const staff = (top) => { M(new G.CylinderGeometry(0.012, 0.014, 0.6, 5), 0x6b4a2f, 0, -0.03, 0.05, R); if (top) top(); };
+  const horn = () => { const h = M(new G.ConeGeometry(0.03, 0.14, 8), 0xf2ead8, 0, -0.2, 0.08, R); h.rotation.x = -1.2; };
   const rules = [
+    [/wikinger ?(nr|nummer|no)/, () => { cloth(0x7a2420); helmet(0xd4a017, 0xffd27a); for (const s of [-1, 1]) M(new G.ConeGeometry(0.03, 0.18, 8), 0xf2ead8, s * 0.16, 0.68, 0).rotation.z = -s * 0.7; cloak(0xb3262a); axeR(); shieldL(0xd4a017); }],
+    [/kommandant|häuptling|anführer/, () => { cloth(0x3a4a5e); helmet(0x8a8a8a, 0xd4a017); cloak(0x8a2424); spearR(); shieldL(0x2f5d9e); }],
+    [/krieger|wache|wächter/, () => { cloth(0x5a4a3a); helmet(); spearR(); shieldL(pick(mulberry32(hashName(beruf + p.body.id)), [0xb3262a, 0x2f5d9e, 0xe0b040, 0x2f6b45])); M(new G.BoxGeometry(0.24, 0.16, 0.25), 0x7a7a7a, 0, 0.33, 0); }],   // mail shirt
+    [/schmied/, () => { cloth(0x6a5a4a); apron(0x5a3a24); M(new G.BoxGeometry(0.02, 0.02, 0.14), 0x8a5a2b, 0, -0.2, 0.07, R); M(new G.BoxGeometry(0.06, 0.04, 0.04), 0x555555, 0, -0.2, 0.15, R); }],
+    [/schäfer|schaefer|hirte/, () => { cloth(0x9a8a62); hood(0x7a6a4a); staff(() => M(new G.TorusGeometry(0.05, 0.012, 4, 8, Math.PI), 0x6b4a2f, 0, 0.29, 0.1, R)); }],
+    [/schaman|druide|seher|heiler/, () => { cloth(0x3f4a3a); hood(0x5a4a36); for (const s of [-1, 1]) M(new G.CylinderGeometry(0.008, 0.01, 0.2, 4), 0xe8dcc0, s * 0.08, 0.8, 0).rotation.z = -s * 0.5;
+      staff(() => M(new G.SphereGeometry(0.04, 8, 6), 0xf2ede0, 0, 0.3, 0.05, R)); for (let i = 0; i < 5; i++) M(new G.SphereGeometry(0.014, 5, 4), [0xe0b040, 0x6fe08a, 0xb3262a][i % 3], Math.cos(i) * 0.09, 0.4, 0.1 + Math.sin(i) * 0.02); }],
+    [/bordell|freudenhaus/, () => { cloth(0x8a2a3a); cloak(0x5a1a2a); for (let i = 0; i < 6; i++) M(new G.SphereGeometry(0.014, 5, 4), [0xe0b040, 0xf2ede0][i % 2], -0.06 + i * 0.024, 0.415 - Math.abs(i - 2.5) * 0.008, 0.115); }],
+    [/brau|taverne|wirt|^met/, () => { cloth(0x7a5a3a); apron(0xd8c9a0); horn(); }],
+    [/boot|schiff/, () => { cloth(0x4a5e7a); M(new G.CylinderGeometry(0.13, 0.135, 0.04, 10), 0x6b5a48, 0, 0.6, 0); M(new G.SphereGeometry(0.1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0x6b5a48, 0, 0.615, 0); axeR(); }],   // wool cap, carpenter's axe
+    [/zimmer(mann|ei|er)|tischler|schreiner/, () => { cloth(0x8a6a44); apron(0x6b4a2f); M(new G.BoxGeometry(0.02, 0.02, 0.14), 0x8a5a2b, 0, -0.2, 0.07, R); M(new G.BoxGeometry(0.06, 0.035, 0.035), 0x777777, 0, -0.2, 0.15, R); }],
+    [/holzfäll|holzfaell|förster/, () => { cloth(0x4a6a3a); M(new G.CylinderGeometry(0.13, 0.17, 0.07, 10), 0x6b5a48, 0, 0.43, 0); axeR(); }],
+    [/\bkoch|köchin|koechin|bäcker|baecker/, () => { cloth(0xd8c9a0); apron(0x8a6240); M(new G.CylinderGeometry(0.006, 0.006, 0.2, 4), 0x8a6240, 0, -0.2, 0.08, R).rotation.x = Math.PI / 2; M(new G.SphereGeometry(0.03, 6, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x8a6240, 0, -0.2, 0.18, R); }],   // linen, leather apron, wooden ladle
     [/feuerwehr/, () => { cloth(0xb3262a); cap(0xcc2020, false); M(new G.BoxGeometry(0.1, 0.1, 0.014), 0xf2c01e, 0, 0.6, 0.134); M(new G.BoxGeometry(0.28, 0.02, 0.012), 0x1a1a1a, 0, 0.66, 0.1); stripe(0xf2c01e, 0.27); stripe(0x1a1a1a, 0.24); }],
     [/polizi/, () => { cloth(0x1f2f5a); cap(0x2a4a9a); M(new G.BoxGeometry(0.03, 0.03, 0.01), 0xd9a930, 0, 0.64, 0.14); }],
     [/pilot|flug/, () => { cloth(0xffffff); cap(0x16264a); M(new G.CylinderGeometry(0.02, 0.02, 0.01, 8), 0xd9a930, 0, 0.62, 0.137).rotation.x = Math.PI / 2; stripe(0xd9a930, 0.4); }],
@@ -892,7 +1033,7 @@ scene.add(manni);
 // ---- Houses (2x2 plots, sized for ~0.5-tall people) ----
 const WALL = [0xf6e7c8, 0xf6b48a, 0x9fd3e6, 0xf7aebf, 0xc8e29a, 0xffe08a, 0xc9b3f0, 0x8fd1c0];
 const ROOF = [0xd9553f, 0xb8623b, 0x4f7cc4, 0x4f9a6a, 0x7d5a9c, 0x5b6470, 0xc9483f];
-const SHIRT = [0xe85d4a, 0x3d7dd8, 0xf2b134, 0x4fb06a, 0x9b59b6, 0x333333];
+const SHIRT = [0x8a5a3a, 0x52688a, 0x8a3a2e, 0x5e7a4a, 0xa08a62, 0x6a4a6a, 0x3f5a5a];   // wool tunics in plant dyes
 const hashName = s => { let h = 2166136261; for (const ch of s.toLowerCase()) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
 
 // Same name -> same house, every time. Cosy cartoon houses: plinth, framed windows with shutters,
@@ -1558,7 +1699,7 @@ function annexIds(c) { return c.annex == null ? [] : [].concat(c.annex); }
 function releaseAnnex(c) { for (const id of annexIds(c)) { const a = plots.find(p => p.id === id); if (a?.owner === '#annex') a.owner = null; } c.annex = null; }
 // n plots in shape: first a placement that keeps the current plot, else the free spot nearest the plaza; front to +z, then +x, -x, -z
 function placeWorkplace(host, n, mine, harbour = false) {   // harbour: boat builders take the free spot nearest the fjord
-  const shape = SHAPES[n], ok = p => p && (!p.owner || mine.has(p.id));
+  const shape = SHAPES[n], ok = p => p && !p.site && (!p.owner || mine.has(p.id));
   const order = harbour ? plots.slice().sort((a, b) => fjordDist(a.x + 1, a.z + 1) - fjordDist(b.x + 1, b.z + 1)) : [host, ...plots.filter(q => q !== host)];
   for (const p of order) for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
     if (n === 1 && turn) continue;
@@ -1575,10 +1716,18 @@ function applyWorkplace(c) {
   let plot = plots.find(p => p.id === c.plot); const wk = workKind(c.beruf), rs = residentsOf(plot.id);
   const mine = new Set([plot.id, ...annexIds(c)]); releaseAnnex(c);
   let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
-  if (wk) {
+  const moveTo = to => { scene.remove(plot.house); plot.house = null; plot.owner = null;
+    if (to.house) { scene.remove(to.house); to.house = null; }
+    for (const o of rs) o.plot = to.id; to.owner = rs[0].name; const gi = greet.indexOf(plot); if (gi >= 0) greet[gi] = to; plot = to; };
+  const site = wk && plots.find(p => p.site === wk.kind && (!p.owner || p === plot));
+  if (plot.site && !site) { const to = plots.find(isFree); if (to) { moveTo(to); ox = plot.x + 1; oz = plot.z + 1; } }
+  if (site) {                                          // boat yard, outpost, woodcutter: out at their site, bigger with 2+ workers
+    if (site !== plot) moveTo(site);
+    n = rs.length >= 2 ? 4 : 1; ox = site.x + 1; oz = site.z + 1; turn = site.turn;
+  } else if (wk) {
     const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
     const shapeOf = m => VK.has(wk.kind) && m >= 2 ? 4 : m;   // Norse trades: 2+ workers -> the same yard, scaled up on a 2x2 block
-    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, shapeOf(m), mine, wk.kind === 'boot'); if (pl) n = shapeOf(m); }   // no room anywhere: a smaller building
+    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, shapeOf(m), mine); if (pl) n = shapeOf(m); }   // no room anywhere: a smaller building
     if (pl) {
       if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
         const to = pl.cells[0]; scene.remove(plot.house); plot.house = null; plot.owner = null;
@@ -1593,7 +1742,7 @@ function applyWorkplace(c) {
   }
   scene.remove(plot.house);
   plot.house = wk ? buildWorkplace(wk, c.name, n) : buildHouse(c.name);
-  plot.house.position.set(ox, 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
+  plot.house.position.set(ox, plot.site ? plot.y : 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
 }
 
 // "Pappnasen-Gasse": a street sign at the edge quarter, next to the first anonymous house, on its road side.
@@ -1641,7 +1790,7 @@ const greet = [];         // new houses the mayor walks to
 function addCitizen(raw, animate = true) {
   const name = raw.trim().replace(/^@/, '');
   if (!name || stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
-  const plot = plots.find(p => !p.owner);
+  const plot = plots.find(isFree);
   if (!plot) return false;
   plot.owner = name;
   if (plot.house) scene.remove(plot.house);              // an empty house is replaced by the newcomer's
@@ -1667,7 +1816,7 @@ function moveOut(name) {
     stadt.citizens.splice(i, 1);
     releaseAnnex(c);
     scene.remove(plot.house);
-    plot.house = buildHouse(c.name, true); plot.house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(plot.house);
+    if (!plot.site) { plot.house = buildHouse(c.name, true); plot.house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(plot.house); } else plot.house = null;
     plot.owner = null;
   }
   const reg = stadt.register.find(e => e.name.toLowerCase() === c.name.toLowerCase());
@@ -1764,7 +1913,7 @@ function setJob(c, beruf) {
   }
   // flatmates with another job: take an own house if one is free
   if (residentsOf(c.plot).some(o => o !== c && jobKey(o.beruf) !== key)) {
-    const free = plots.find(p => !p.owner);
+    const free = plots.find(isFree);
     if (free) { leavePlot(c); free.owner = c.name; if (free.house) scene.remove(free.house); free.house = null; c.plot = free.id; }
   }
   rebuildPlot(plots.find(p => p.id === c.plot));
@@ -1881,7 +2030,7 @@ function refresh() {
   const a = stadt.anon.length, n = stadt.citizens.length + a, m = mood();
   checkRathaus(); refreshedOnce = true;
   const ziel = Math.min(1, stadt.kasse / RATHAUS_ZIEL);
-  document.getElementById('stats').textContent = `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
+  document.getElementById('stats').textContent = `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(isFree).length} freie Grundstücke`;
   document.getElementById('money').innerHTML =
     `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Silberlinge</b> · Steuern: ${steuernProTag()}/Tag · ` +
     `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Jarl Brüllbart:${stadt.glueck.toLocaleString('de-DE')} / ${GLUECK_MAX.toLocaleString('de-DE')} ` +
@@ -2025,7 +2174,7 @@ function rant() {
   const line = firstRant && n === 0 ? 'Warum wohnt hier KEINER?! Ich hab eine ganze Stadt gebaut!' : pick(Math.random, LINES_BY_TIER[t]);
   firstRant = false;
   // free plots counted live: anonymous houses and a fire station's second plot are taken too
-  say(fill(line, { n: n + stadt.anon.length, f: plots.filter(p => !p.owner).length, k: stadt.kasse.toLocaleString('de-DE') }), [1, 0.85, 0.6, 0.35][t]);
+  say(fill(line, { n: n + stadt.anon.length, f: plots.filter(isFree).length, k: stadt.kasse.toLocaleString('de-DE') }), [1, 0.85, 0.6, 0.35][t]);
   M.mode = 'rant'; M.until = performance.now() + 3200;
   if (Math.random() < 0.8) manniWorry();
 }
@@ -2228,7 +2377,7 @@ const nameInput = document.getElementById('name');
 document.getElementById('add').onclick = () => { if (addCitizen(nameInput.value)) { nameInput.value = ''; refresh(); } };
 nameInput.onkeydown = e => { if (e.key === 'Enter') document.getElementById('add').click(); };
 document.getElementById('add10').onclick = () => {
-  for (let i = 0; i < 10 && plots.some(p => !p.owner); i++) {
+  for (let i = 0; i < 10 && plots.some(isFree); i++) {
     let n; do { n = pick(Math.random, TEST) + '_' + Math.floor(Math.random() * 900 + 100); } while (!addCitizen(n));
   }
   refresh();
@@ -2344,6 +2493,49 @@ window.__dbg.sfx = sfx;
 
 const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
+// An ox cart hauls timber: woodcutter's clearing -> gate -> carpenter in town, back, then out to the boat yard.
+// Loaded on the way there, empty on the way back. Only runs while the town has a woodcutter and someone to deliver to.
+const oxCart = (() => {
+  const g = new THREE.Group(), add = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, smat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  add(rbox, 0x8a5a36, -0.12, 0.2, 0, 0.62, 0.06, 0.34); for (const s of [-1, 1]) add(box, 0x6e4a2e, -0.12, 0.26, s * 0.17, 0.62, 0.07, 0.02);
+  for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 12), 0x9a6a3e, -0.14, 0.11, s * 0.2).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(0.025, 0.025, 0.05, 6), 0x3a2a1e, -0.14, 0.11, s * 0.2).rotation.x = Math.PI / 2; }
+  add(box, 0x6e4a2e, 0.36, 0.2, 0, 0.36, 0.025, 0.025);
+  add(rbox, 0x6b4a2f, 0.62, 0.27, 0, 0.38, 0.2, 0.2); add(rbox, 0x6b4a2f, 0.86, 0.3, 0, 0.14, 0.12, 0.12); add(box, 0xd8b89a, 0.94, 0.28, 0, 0.04, 0.07, 0.09);
+  for (const s of [-1, 1]) add(new THREE.ConeGeometry(0.015, 0.09, 5), 0xf2ede0, 0.84, 0.4, s * 0.07).rotation.x = s * 0.9;
+  const ox = []; for (const lx of [0.5, 0.75]) for (const s of [-1, 1]) ox.push(add(box, 0x3a2a1e, lx, 0.08, s * 0.07, 0.04, 0.15, 0.04));
+  add(box, 0x3a2a1e, 0.78, 0.37, 0, 0.03, 0.03, 0.24);
+  const logs = new THREE.Group(); g.add(logs);
+  for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 7), smat(0x9a6a3e)); l.rotation.z = Math.PI / 2; l.position.set(-0.12, 0.28 + (i > 2 ? 0.075 : 0), (i > 2 ? (i - 3.5) : (i - 1)) * 0.09); l.castShadow = true; logs.add(l); }
+  const driver = person(0x4a6a3a, 0x6b3a1e); driver.grp.scale.setScalar(PERSON_SCALE * 0.95); driver.grp.position.set(0.55, 0, 0.22); driver.grp.rotation.y = Math.PI / 2; g.add(driver.grp);
+  g.scale.setScalar(1.1); g.visible = false; scene.add(g);
+  return { g, logs, ox, driver };
+})();
+let cartPlan = null, cartLeg = 0, cartPt = 0, cartWait = 0, cartCheck = -9;
+const kindOf = k => stadt.citizens.find(c => workKind(c.beruf)?.kind === k);
+function planCart() {
+  const holz = kindOf('holz'), forest = SITES.holz; if (!holz || !forest?.trail) return null;
+  const legs = [], out = forest.trail;                           // forest centre -> inner gate
+  const toTown = to => [...out, forest.gateIn, ...route(forest.gateIn, to)];
+  const zim = kindOf('zimmer'); if (zim) { const p = plots.find(q => q.id === zim.plot); if (p && !p.site) { const dst = { x: p.x + 1, z: p.z + 1.2 }, pts = toTown(dst); legs.push({ pts, load: true }, { pts: pts.slice().reverse(), load: false }); } }
+  const boot = kindOf('boot'), yard = SITES.boot;
+  if (boot && yard?.trail) { const pts = [...toTown(yard.gateIn), ...yard.trail.slice().reverse()]; legs.push({ pts, load: true }, { pts: pts.slice().reverse(), load: false }); }
+  return legs.length ? legs : null;
+}
+function cartStep(t, dt) {
+  if (t - cartCheck > 2 || t < cartCheck) { cartCheck = t; if (!cartPlan || !kindOf('holz')) { cartPlan = planCart(); cartLeg = 0; cartPt = 0; } }
+  oxCart.g.visible = !!cartPlan; if (!cartPlan) return;
+  const leg = cartPlan[cartLeg]; oxCart.logs.visible = leg.load;
+  if (cartWait > 0) { cartWait -= dt; return; }
+  const a = leg.pts[cartPt], b = leg.pts[cartPt + 1];
+  if (!b) { cartWait = 2.5; cartPt = 0; cartLeg = (cartLeg + 1) % cartPlan.length; if (cartLeg === 0) cartPlan = planCart() || cartPlan; return; }
+  const g = oxCart.g; if (cartPt === 0 && g.userData.leg !== cartLeg) { g.position.set(a.x, 0, a.z); g.userData.leg = cartLeg; }
+  const dx = b.x - g.position.x, dz = b.z - g.position.z, d = Math.hypot(dx, dz), step = dt * 0.9;
+  if (d <= step) { g.position.x = b.x; g.position.z = b.z; cartPt++; }
+  else { g.position.x += dx / d * step; g.position.z += dz / d * step; g.rotation.y = Math.atan2(-dz, dx); }
+  g.position.y = ground[Math.floor(g.position.x) * N + Math.floor(g.position.z)] + 0.02;
+  oxCart.ox.forEach((l, i) => l.rotation.z = Math.sin(t * 6 + i * Math.PI / 2) * 0.35);
+  oxCart.driver.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 6 + i * Math.PI) * 0.5);
+}
 // A Krieger walks the ring road round the village as a patrol (only while the town has one).
 const guard = person(0x6b4a2f, 0x3a2a1e);
 { const hm = new THREE.Mesh(new THREE.SphereGeometry(0.138, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), smat(0x9a9a9a)); hm.position.y = 0.57; guard.grp.add(hm);
@@ -2370,7 +2562,7 @@ function frame(skipRender) {
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) s.o.rotation.z = Math.sin(t * 1.2 + s.p) * 0.04;
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
-  patrolStep(t);
+  patrolStep(t); if (!FILM) cartStep(t, dt);
   if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
@@ -2690,7 +2882,7 @@ if (LIVE) {
   function list() {
     const f = q.value.trim().toLowerCase();
     const rows = stadt.citizens.filter(c => !f || c.name.toLowerCase().includes(f) || c.alias?.toLowerCase().includes(f));
-    ht.textContent = `Einwohner (${stadt.citizens.length + stadt.anon.length}/${plots.length})` + (stadt.anon.length ? ` · ${stadt.anon.length} anonym` : '');
+    ht.textContent = `Einwohner (${stadt.citizens.length + stadt.anon.length}/${plots.filter(p => !p.site).length})` + (stadt.anon.length ? ` · ${stadt.anon.length} anonym` : '');
     ul.replaceChildren(...rows.map(c => { const li = document.createElement('li'); li.dataset.name = c.name;
       const n = document.createElement('div'); n.textContent = c.alias ?? c.name; const j = document.createElement('span'); j.textContent = c.beruf ?? '';
       li.append(n, j); li.onclick = () => focus(c); return li; }));
