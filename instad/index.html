@@ -231,8 +231,8 @@ const sfx = (() => {
   const LOOPS = ['ambience', 'fountain'], ONE = ['einzug', 'willkommen', 'muenzen', 'klick'];
   const ogg = !!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"');
   let ctx = null, master = null, buf = {}, loopGain = {}, on = false;
-  // background music: the four tracks shuffled, endless, at 10 % volume
-  const tracks = [1, 2, 3, 4].map(i => `sfx/musik/track${i}.mp3`).sort(() => Math.random() - 0.5);
+  // background music: Instad's four Nordic tracks shuffled, looping endlessly, at 10 % volume
+  const tracks = [1, 2, 3, 4].map(i => `sfx/musik-instad/track${i}.mp3`).sort(() => Math.random() - 0.5);
   let ti = 0; const music = new Audio(); music.volume = 0.1; music.preload = 'none';
   music.onended = () => { ti = (ti + 1) % tracks.length; music.src = tracks[ti]; music.play().catch(() => {}); };
   async function load(name, loop) {
@@ -643,6 +643,18 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   tile(x, z, h > 0.65 ? pick(rand, C.hill) : pick(rand, C.grass), h + rand() * 0.1);
 }
 
+// plank bridges where a site path crosses water (the cart rolls over them)
+{ const plank = smat(0x8a5a36), dark = smat(0x3a2a1e), wetAt = (x, z) => ['sea', 'deep', 'lake'].includes(KIND[x * N + z]);
+  for (const st of Object.values(SITES)) (st.trail || []).forEach((pt, i, tr) => {
+    const x = Math.floor(pt.x), z = Math.floor(pt.z); if (!wetAt(x, z) || ground[x * N + z] === -0.02) return;
+    const nb = tr[i + 1] || tr[i - 1], alongX = nb && Math.abs(nb.x - pt.x) > Math.abs(nb.z - pt.z);   // planks lie across the way
+    const g = new THREE.Group(); g.position.set(x + 0.5, 0, z + 0.5); g.rotation.y = alongX ? Math.PI / 2 : 0; scene.add(g);
+    for (let k = 0; k < 5; k++) { const pl = new THREE.Mesh(box, plank); pl.scale.set(1.0, 0.06, 0.17); pl.position.set(0, -0.05, -0.38 + k * 0.19); pl.castShadow = pl.receiveShadow = true; g.add(pl); }
+    for (const sx of [-0.42, 0.42]) { const rl = new THREE.Mesh(box, dark); rl.scale.set(0.06, 0.06, 1.0); rl.position.set(sx, -0.1, 0); g.add(rl);
+      for (const sz of [-0.4, 0.4]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), dark); po.position.set(sx, -0.28, sz); g.add(po); } }
+    ground[x * N + z] = -0.02;
+  });
+}
 // the outside sites become plots of their own (never handed out as a free plot, only to their trade)
 for (const [kind, s] of Object.entries(SITES)) plots.push({ id: plots.length + 1, x: s.x - 1, z: s.z - 1, owner: null, site: kind, y: ground[Math.floor(s.x) * N + Math.floor(s.z)], turn: s.turn });
 const isFree = p => !p.owner && !p.site;
@@ -752,8 +764,11 @@ for (let i = 0; i < 7; i++) {
   const stake = new THREE.CylinderGeometry(0.07, 0.08, 0.9, 6), tip = new THREE.ConeGeometry(0.08, 0.18, 6);
   const lo = T0 - 0.8, hi = T1 + 1.8;
   const gate = v => [0, 1, 2, 3].some(i => Math.abs(v - (T0 + 7 * i + 0.5)) < 0.7);
+  const jx = Math.sin(HARBOUR.ang), jz = Math.cos(HARBOUR.ang);   // jetty axis (local z) and its side offset (local x = 0.9)
+  const onJetty = (x, z) => { const dx = x - HARBOUR.x, dz = z - HARBOUR.z, along = dx * jx + dz * jz, side = dx * jz - dz * jx;
+    return along > 2.2 && along < 7 && Math.abs(side - 0.9) < 0.9; };
   for (let v = lo; v <= hi; v += 0.3) for (const [x, z, g] of [[v, lo, v], [v, hi, v], [lo, v, v], [hi, v, v]]) {
-    if (gate(g)) continue;
+    if (gate(g) || onJetty(x, z)) continue;
     const st = new THREE.Mesh(stake, wood); st.position.set(x, 0.45, z); st.castShadow = true; scene.add(st);
     const tp = new THREE.Mesh(tip, wood); tp.position.set(x, 0.99, z); scene.add(tp);
   }
@@ -2522,7 +2537,8 @@ function planCart() {
   return legs.length ? legs : null;
 }
 function cartStep(t, dt) {
-  if (t - cartCheck > 2 || t < cartCheck) { cartCheck = t; if (!cartPlan || !kindOf('holz')) { cartPlan = planCart(); cartLeg = 0; cartPt = 0; } }
+  if (t - cartCheck > 2 || t < cartCheck) { cartCheck = t; if (!cartPlan || !kindOf('holz')) { cartPlan = planCart(); cartLeg = 0; cartPt = 0; }
+    walkerTag(oxCart.driver.grp, nameOf(kindOf('holz')), 1.2); }
   oxCart.g.visible = !!cartPlan; if (!cartPlan) return;
   const leg = cartPlan[cartLeg]; oxCart.logs.visible = leg.load;
   if (cartWait > 0) { cartWait -= dt; return; }
@@ -2544,8 +2560,17 @@ const guard = person(0x6b4a2f, 0x3a2a1e);
   const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 14), smat(0xb3262a)); sh.rotation.z = Math.PI / 2; sh.position.set(-0.04, -0.12, 0); guard.arms[0].add(sh);
   guard.grp.scale.setScalar(PERSON_SCALE); guard.grp.visible = false; guard.grp.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(guard.grp); }
 let patrolOn = false, patrolCheck = -1;
+// a name tag over a walker, rebuilt only when the text changes
+function walkerTag(obj, text, y) {
+  if (obj.userData.tagText === text) return; obj.userData.tagText = text;
+  if (obj.userData.tag) obj.remove(obj.userData.tag);
+  if (!text) { obj.userData.tag = null; return; }
+  const nl = nameLabel(text); nl.position.y = y; obj.add(nl); obj.userData.tag = nl;
+}
+const nameOf = c => c ? (c.alias ?? c.name) : '';
 function patrolStep(t) {
-  if (t - patrolCheck > 1 || t < patrolCheck) { patrolCheck = t; patrolOn = stadt.citizens.some(c => workKind(c.beruf)?.kind === 'krieger'); }
+  if (t - patrolCheck > 1 || t < patrolCheck) { patrolCheck = t; const k = stadt.citizens.find(c => workKind(c.beruf)?.kind === 'krieger'); patrolOn = !!k;
+    walkerTag(guard.grp, nameOf(k), 1.15); }
   guard.grp.visible = patrolOn; if (!patrolOn) return;
   const a = ROADS[0], b = ROADS[3], side = b - a, s = (t * 0.55) % (side * 4), i = Math.floor(s / side), k = s % side;
   const [x, z, ry] = [[a + k, a, Math.PI / 2], [b, a + k, 0], [b - k, b, -Math.PI / 2], [a, b - k, Math.PI]][i];
