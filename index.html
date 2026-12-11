@@ -3147,7 +3147,19 @@ if (LIVE) {
     [/holzfäller/i, ['{n} hat so viele Bäume gefällt, dass der Wald eine Beschwerde eingereicht hat.']],
     [/schamane|seher/i, ['{n} hat das Wetter vorhergesagt. Es kam genau das Gegenteil.']],
     [/tischler|schreiner|handwerk|baumeister/i, ['{n} hat einen Stuhl gebaut, der so bequem ist, dass seitdem keiner mehr aufsteht.']],
+    [/tänzer|tanz|pole/i, ['{n} hat so lange an der Stange getanzt, dass dem Bürgermeister vom Zuschauen schwindelig wurde.', '{n} hat der ganzen Straße einen neuen Tanz beigebracht. Der Bürgermeister nennt es „Ruhestörung mit Choreografie“.']],
+    [/sanitäter|rettung/i, ['{n} ist mit Blaulicht zum Marktplatz gerast. Notfall: Der Bürgermeister hatte Schluckauf.', '{n} hat heute ein aufgeschürftes Knie verarztet und dafür einen Lolli bekommen.']],
+    [/anwalt|anwältin|richter/i, ['{n} hat Einspruch gegen das Wetter eingelegt. Das Verfahren läuft.', '{n} hat den Streit um den letzten Parkplatz geschlichtet. Beide haben verloren.']],
+    [/jäger|förster/i, ['{n} war auf der Pirsch und hat ein Reh gesehen. Das Reh hat {n} auch gesehen. Unentschieden.']],
+    [/zeichner|maler|künstler/i, ['{n} hat den Bürgermeister gemalt. Das Bild lächelt mehr als das Original.', '{n} hat ein Bild vom Marktplatz gezeichnet. Die Tauben wollen Geld für die Rechte.']],
+    [/fitness|trainer|sport/i, ['{n} hat die ganze Stadt zum Frühsport geholt. Erschienen: {n}.', '{n} hat heute so viele Liegestütze gemacht, dass der Boden nachgeben wollte.']],
+    [/reiter|pferd/i, ['{n} ist mit dem Pferd über den Gartenzaun gesprungen. Der Nachbar hat Haltungsnoten verteilt: 9,5.']],
   ];
+  // Procedural stories: who + what + where + what came of it, so there are thousands of combinations
+  const P_TAT = ['hat einen Kuchen gebacken', 'hat Laub gefegt', 'hat ein Lied geschrieben', 'hat den Gartenzaun gestrichen', 'hat einen Schneemann gebaut', 'hat eine Rede geübt', 'hat ein Vogelhaus gezimmert', 'hat Flöte gespielt', 'hat ein Huhn adoptiert', 'hat eine Schatzkarte gezeichnet', 'hat Seifenblasen gemacht', 'hat einen Kürbis gezüchtet'];
+  const P_ORT = ['auf dem Marktplatz', 'mitten auf der Kreuzung', 'im Vorgarten', 'auf dem Dach', 'am Brunnen', 'vor dem Haus des Bürgermeisters', 'in der Pappnasen-Gasse', 'hinter dem Rathaus-Bauplatz'];
+  const P_FOLGE = ['Der Bürgermeister hat sofort eine Gebühr erhoben.', 'Seitdem kommen jeden Tag Touristen vorbei.', 'Manni will jetzt dasselbe, nur größer.', 'Die Tauben sind beeindruckt.', 'Es gab kurz Applaus, dann Regen.', 'Die Nachbarn haben eine Unterschriftenliste gestartet. Dafür.', 'Der Bürgermeister nennt es „Kunst“ und schaut weg.', 'Niemand weiß warum, aber alle machen jetzt mit.'];
+  const P_ZWEI = ['{n} und {m} haben sich um den letzten Parkplatz gestritten. Gewonnen hat ein Fahrrad.', '{n} hat {m} zum Essen eingeladen. Es gab Toast. Nur Toast.', '{n} und {m} haben ein Wettrennen um den Brunnen gemacht. Der Bürgermeister hat es verboten. Nachträglich.', '{n} hat {m} einen Witz erzählt. {m} lacht immer noch.', '{n} und {m} haben zusammen eine Band gegründet. Probe ist jeden Abend, leider.'];
   const GENERIC = ['{n} hat beim Rasenmähen einen verlorenen Schlüssel gefunden. Er passt zu nichts in der Stadt.', '{n} hat heute alle Nachbarn gegrüßt. Zweimal. Zur Sicherheit.', '{n} hat ein Picknick gemacht und die Enten haben alles gegessen.', 'Bei {n} lief so laut Musik, dass die ganze Straße mitgetanzt hat.', '{n} hat versucht, einen Drachen steigen zu lassen. Jetzt hängt er auf dem höchsten Dach der Stadt.'];
   const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   function stories(st, datum, k) {
@@ -3158,9 +3170,15 @@ if (LIVE) {
     const fit = ppl.filter(n => STORIES.some(([re]) => re.test(job.get(n) ?? '')));
     for (let i = 0; i < k * 4 && out.length < k; i++) {
       const pool = fit.length && rnd() < 0.75 ? fit : ppl, n = pool[Math.floor(rnd() * pool.length)]; if (used.has(n)) continue; used.add(n);   // mostly people whose job has its own stories
-      const set = STORIES.find(([re]) => re.test(job.get(n) ?? ''))?.[1] ?? GENERIC;
-      const tpl = set[Math.floor(rnd() * set.length)]; if (used.has(tpl)) continue; used.add(tpl);   // no story twice a day
-      out.push(tpl.replace('{n}', nm(n)));
+      const pick = a => a[Math.floor(rnd() * a.length)], r = rnd();
+      const set = STORIES.find(([re]) => re.test(job.get(n) ?? ''))?.[1];
+      let tpl;
+      if (set && r < 0.5) tpl = pick(set);
+      else if (r < 0.65) tpl = pick(GENERIC);
+      else if (r < 0.8 && ppl.length > 1) { const m = pick(ppl.filter(x => x !== n)); tpl = pick(P_ZWEI).replaceAll('{m}', nm(m)); }
+      else tpl = `{n} ${pick(P_TAT)}, und zwar ${pick(P_ORT)}. ${pick(P_FOLGE)}`;
+      if (used.has(tpl)) continue; used.add(tpl);   // no story twice a day
+      out.push(tpl.replaceAll('{n}', nm(n)));
     }
     return out;
   }
