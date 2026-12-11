@@ -582,7 +582,7 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
 }
 function waterAt(x, z) { const k = KIND[x * N + z]; return k === 'sea' || k === 'deep' || k === 'lake' ? k : null; }
 const isSand = (x, z) => KIND[x * N + z] === 'sand';
-window.__world = { KIND, FJ, N, fjordDist };   // console debugging: inspect the generated world
+window.__world = { KIND, HGT, FJ, N, fjordDist };   // console debugging: inspect the generated world
 // harbour: the inner end of the fjord, for the longship and the jetty
 const HARBOUR = (() => { const u = FJ.end - 3, [x, z] = fjXZ(u, fjCentre(u)); const [x2, z2] = fjXZ(u - 1, fjCentre(u - 1));
   return { x: x + 0.5, z: z + 0.5, ang: Math.atan2(x - x2, z - z2) }; })();
@@ -654,15 +654,17 @@ const SITES = (() => {
     }
     if (best) { const g = nearGate(best.x, best.z); out.holz = { x: best.x, z: best.z, turn: faceTo(best.x, best.z, g.outX, g.outZ) }; level(best.x, best.z, 1.6); CLEAR.push([best.x, best.z, 2.7]); }
   }
-  // mine (teaser for the reel vote): a land tile right below a steep mountain face, entrance cut into the face
-  { let best = null; const high = (x, z) => tileOK(x, z) && ['mount', 'rock'].includes(KIND[x * N + z]) && HGT[x * N + z] >= 1.6;
+  // mine (teaser for the reel vote): in the big snowy ridge beside the woodcutter's forest (owner's pick 11.12.),
+  // on a land tile right below the face, entrance cut into the face
+  { let best = null; const mh = (x, z) => tileOK(x, z) && ['mount', 'rock'].includes(KIND[x * N + z]) ? HGT[x * N + z] : 0;
+    const near = out.holz ?? { x: CX, z: CX };
     for (let x = 2; x < N - 2; x++) for (let z = 2; z < N - 2; z++) {
-      const cx = x + 0.5, cz = z + 0.5, gap = townGap(cx, cz);
-      if (gap < 2 || gap > 14 || KIND[x * N + z] !== 'land' || SITE_TILES.has(x * N + z)) continue;
-      if (['boot', 'krieger', 'holz'].some(k => out[k] && Math.hypot(out[k].x - cx, out[k].z - cz) < 6)) continue;
-      for (const [dx, dz] of [[-1, 0], [0, -1]]) {   // mountain behind (-x/-z): the entrance faces the iso camera (+x+z)
-        if (!high(x + dx, z + dz) || !high(x + 2 * dx, z + 2 * dz) || high(x - dx, z - dz)) continue;   // a real face, open ground in front
-        const score = gap - Math.min(HGT[(x + dx) * N + z + dz], 3) + around(cx, cz, 1.5, (a, b) => wet(a, b) ? 4 : 0);
+      const cx = x + 0.5, cz = z + 0.5, gap = townGap(cx, cz), d = Math.hypot(near.x - cx, near.z - cz);
+      if (gap < 2 || d < 3 || d > 14 || KIND[x * N + z] !== 'land' || SITE_TILES.has(x * N + z)) continue;
+      if (['boot', 'krieger'].some(k => out[k] && Math.hypot(out[k].x - cx, out[k].z - cz) < 6)) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (mh(x + dx, z + dz) < 1.2 || mh(x + 2 * dx, z + 2 * dz) < 2.5 || mh(x - dx, z - dz)) continue;   // a tall face, open ground in front
+        const score = d - Math.min(mh(x + 2 * dx, z + 2 * dz), 4) * 1.5 + around(cx, cz, 1.5, (a, b) => wet(a, b) ? 4 : 0);
         if (!best || score < best.score) best = { x: cx, z: cz, dx, dz, score };
       }
     }
