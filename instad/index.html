@@ -316,11 +316,17 @@ const aspect = innerWidth / innerHeight, view = 30;
 const camera = CINE ? new THREE.PerspectiveCamera(34, aspect, 0.1, 900) : new THREE.OrthographicCamera(-view * aspect, view * aspect, view, -view, 0.1, 600);
 camera.position.set(N / 2 + 70, 70, N / 2 + 70);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// phones and tablets: touch screen or small screen (films always render at full quality)
+const MOBILE = !FILM && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 820);
+// MSAA only helps without post-processing: the composer draws into non-multisampled targets, so it would cost for nothing
+const renderer = new THREE.WebGLRenderer({ antialias: new URLSearchParams(location.search).has('nofx'), powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // 3x phone screens cost 2.25x the pixels of 2x for no visible gain
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));   // 3x phone screens cost 2.25x the pixels of 2x for no visible gain
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+// the shadow pass draws ~2500 casters; most never move, so live view redraws it every 2nd frame (3rd on phones / weak GPUs)
+renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+let shadowEvery = MOBILE ? 3 : 2, shadowTick = 0;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;   // soft, warm look
 document.body.appendChild(renderer.domElement);
 
@@ -389,9 +395,10 @@ if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO
   renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1;
   ao.updateGtaoMaterial({ samples: 8 }); ao.blendIntensity = 0.6;
 }
+if (MOBILE) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1; ao.enabled = false; }   // phones: AO is the most expensive pass, small screens barely show it
 
 // Auto quality: if frames stay slow (weak GPU, many houses), first drop the AO pass, then render at 1x with a smaller shadow map.
-let qLevel = 0, qSum = 0, qN = 0, qLast = 0;
+let qLevel = MOBILE ? 1 : 0, qSum = 0, qN = 0, qLast = 0;
 function autoQuality(t) {
   const now = performance.now(), ms = now - qLast; qLast = now;
   if (FILM || t < 7 || document.hidden || ms > 250) return;   // intro, hidden tabs and hiccups say nothing about the GPU
@@ -399,7 +406,7 @@ function autoQuality(t) {
   const avg = qSum / qN; qSum = qN = 0;
   if (avg < 28 || qLevel > 1) return;
   if (qLevel++ === 0) ao.enabled = false;
-  else { renderer.setPixelRatio(1); composer.setPixelRatio(1); sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  else { renderer.setPixelRatio(1); composer.setPixelRatio(1); sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; shadowEvery = 3; }
   console.info('Followerstadt: Qualitaet reduziert, Stufe', qLevel, `(${avg.toFixed(0)} ms/Frame)`);
 }
 
@@ -2237,6 +2244,14 @@ const loadFile = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() 
 // Cinematic film: the map gets countryside around it (meadow, forest ring, far hills), so the camera can look in any direction
 if (CINE) labelPass.enabled = false;   // name labels are for the live map; the film uses lower thirds
 { const keep = new Set([...water, ...anim.spray, anim.pool]); mergeStatic(scene, o => !o.isMesh || keep.has(o)); }
+// water: ~1400 bobbing tiles as one InstancedMesh per colour (2 draw calls instead of one per tile and pass)
+const waterIM = [], _wm = new THREE.Matrix4();
+{ const by = new Map(); water.forEach((w, i) => { if (!by.has(w.material)) by.set(w.material, []); by.get(w.material).push([w, i]); });
+  for (const [m, list] of by) {
+    const im = new THREE.InstancedMesh(box, m, list.length); im.receiveShadow = true;
+    im.userData.tiles = list.map(([w, i], j) => { w.updateMatrix(); im.setMatrixAt(j, w.matrix); scene.remove(w); return { x: w.position.x, z: w.position.z, sy: w.scale.y, i }; });
+    scene.add(im); waterIM.push(im);
+  } }
 
 // ---- Fog of war: the unexplored world beyond the map edge lies under drifting dark mist ----
 // Two transparent layers over the whole surroundings; the map square stays clear and the edge frays with noise.
@@ -2789,7 +2804,7 @@ function frame(skipRender) {
   autoQuality(t);
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
-  water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
+  for (const im of waterIM) { im.userData.tiles.forEach((w, j) => im.setMatrixAt(j, _wm.makeScale(1, w.sy, 1).setPosition(w.x, w.sy / 2 - 0.5 + Math.sin(t * 1.5 + w.i * 0.7) * 0.03, w.z))); im.instanceMatrix.needsUpdate = true; }
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) s.o.rotation.z = Math.sin(t * 1.2 + s.p) * 0.04;
   for (let i = jobAnims.length - 1; i >= 0; i--) { const a = jobAnims[i]; let o = a.o; while (o.parent) o = o.parent;
@@ -2820,6 +2835,7 @@ function frame(skipRender) {
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
+  if (FILM || ++shadowTick % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;   // films: every frame
   if (NOFX) { renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; const bg = scene.background; scene.background = null; renderer.render(scene, labelCam); scene.background = bg; renderer.autoClear = true; }
   else { if (TAG1) t1Cull(); composer.render(); if (TAG1) t1Hud(); }
 }
