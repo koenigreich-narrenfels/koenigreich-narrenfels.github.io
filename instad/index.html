@@ -591,6 +591,7 @@ const HARBOUR = (() => { const u = FJ.end - 3, [x, z] = fjXZ(u, fjCentre(u)); co
 // the forest. Picked from the generated world (same seed -> same spots); their ground is levelled and a sand path leads
 // from the nearest gate. SITES[kind] = { x, z (centre), turn, trail: points from the centre out to the gate, gateOut, gateIn }.
 const SITE_TILES = new Set(), PATH_TILES = new Set(), CLEAR = [];   // CLEAR: tree-free circles round the sites
+let MINE = null;   // { x, z, dx, dz }: the mine entrance (decor only, no plot); dx/dz point into the mountain
 const SITES = (() => {
   const out = {}, tileOK = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1;
   const wet = (x, z) => { const k = KIND[x * N + z]; return k === 'sea' || k === 'deep' || k === 'lake'; };
@@ -653,9 +654,24 @@ const SITES = (() => {
     }
     if (best) { const g = nearGate(best.x, best.z); out.holz = { x: best.x, z: best.z, turn: faceTo(best.x, best.z, g.outX, g.outZ) }; level(best.x, best.z, 1.6); CLEAR.push([best.x, best.z, 2.7]); }
   }
+  // mine (teaser for the reel vote): a land tile right below a steep mountain face, entrance cut into the face
+  { let best = null; const high = (x, z) => tileOK(x, z) && ['mount', 'rock'].includes(KIND[x * N + z]) && HGT[x * N + z] >= 1.6;
+    for (let x = 2; x < N - 2; x++) for (let z = 2; z < N - 2; z++) {
+      const cx = x + 0.5, cz = z + 0.5, gap = townGap(cx, cz);
+      if (gap < 2 || gap > 14 || KIND[x * N + z] !== 'land' || SITE_TILES.has(x * N + z)) continue;
+      if (['boot', 'krieger', 'holz'].some(k => out[k] && Math.hypot(out[k].x - cx, out[k].z - cz) < 6)) continue;
+      for (const [dx, dz] of [[-1, 0], [0, -1]]) {   // mountain behind (-x/-z): the entrance faces the iso camera (+x+z)
+        if (!high(x + dx, z + dz) || !high(x + 2 * dx, z + 2 * dz) || high(x - dx, z - dz)) continue;   // a real face, open ground in front
+        const score = gap - Math.min(HGT[(x + dx) * N + z + dz], 3) + around(cx, cz, 1.5, (a, b) => wet(a, b) ? 4 : 0);
+        if (!best || score < best.score) best = { x: cx, z: cz, dx, dz, score };
+      }
+    }
+    if (best) { MINE = best; level(best.x, best.z, 0.4); CLEAR.push([best.x, best.z, 1.6]); trail(MINE, nearGate(best.x, best.z)); }
+  }
   for (const k of Object.keys(out)) trail(out[k], nearGate(out[k].x, out[k].z));
   return out;
 })();
+window.__world.MINE = MINE;
 window.__world.SITES = SITES;
 
 const plots = [], water = [];
@@ -686,7 +702,7 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
 
 // plank bridges where a site path crosses water (the cart rolls over them)
 { const plank = smat(0x8a5a36), dark = smat(0x3a2a1e), wetAt = (x, z) => ['sea', 'deep', 'lake'].includes(KIND[x * N + z]);
-  for (const st of Object.values(SITES)) (st.trail || []).forEach((pt, i, tr) => {
+  for (const st of [...Object.values(SITES), MINE].filter(Boolean)) (st.trail || []).forEach((pt, i, tr) => {
     const x = Math.floor(pt.x), z = Math.floor(pt.z); if (!wetAt(x, z) || ground[x * N + z] === -0.02) return;
     const nb = tr[i + 1] || tr[i - 1], alongX = nb && Math.abs(nb.x - pt.x) > Math.abs(nb.z - pt.z);   // planks lie across the way
     const g = new THREE.Group(); g.position.set(x + 0.5, 0, z + 0.5); g.rotation.y = alongX ? Math.PI / 2 : 0; scene.add(g);
@@ -695,6 +711,36 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
       for (const sz of [-0.4, 0.4]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), dark); po.position.set(sx, -0.28, sz); g.add(po); } }
     ground[x * N + z] = -0.02;
   });
+}
+// Mine teaser: boarded-up entrance in the mountain face, "BALD?" sign, ore cart on rails, lantern (the reel asks whether to open it)
+const mineGrp = new THREE.Group();
+if (MINE) {
+  const wood = smat(0x7a5232), dark = smat(0x2e2218), iron = smat(0x5a5f66), stone = mat(0x8a8a8a);
+  const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; mineGrp.add(o); return o; };
+  put(box, new THREE.MeshBasicMaterial({ color: 0x0b0806 }), 0, 0.42, 0.02, 0.66, 0.84, 0.06);   // the dark tunnel mouth
+  for (const s of [-1, 1]) put(box, wood, s * 0.39, 0.48, 0.08, 0.12, 0.96, 0.12);              // posts
+  put(box, wood, 0, 0.99, 0.08, 1.02, 0.12, 0.16);                                              // lintel
+  put(box, wood, 0, 0.42, 0.15, 0.95, 0.07, 0.04, 0.5); put(box, wood, 0, 0.42, 0.16, 0.95, 0.07, 0.04, -0.5);   // boarded up: not open yet
+  const sign = canvasTex(256, (x, S) => { x.fillStyle = '#b07a44'; x.fillRect(0, 0, S, S); x.fillStyle = '#2b1a0c';
+    x.font = 'bold 92px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BALD?', S / 2, S / 2 + 4); });
+  put(box, wood, 0, 1.2, 0.12, 0.62, 0.3, 0.05); put(new THREE.PlaneGeometry(0.56, 0.26), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.9 }), 0, 1.2, 0.146);
+  put(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 5), dark, 0, 1.05, 0.12);                     // sign hanger
+  for (const s of [-1, 1]) put(box, iron, s * 0.14, 0.03, 0.75, 0.03, 0.03, 1.4);              // rails out of the mine
+  for (let k = 0; k < 6; k++) put(box, dark, 0, 0.015, 0.15 + k * 0.24, 0.42, 0.03, 0.07);     // sleepers
+  const cart = new THREE.Group(); cart.position.set(0, 0, 1.05); mineGrp.add(cart);
+  const cpart = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; cart.add(o); return o; };
+  cpart(box, dark, 0, 0.2, 0, 0.36, 0.18, 0.3);
+  for (const sx of [-0.15, 0.15]) for (const sz of [-0.1, 0.1]) cpart(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 10), iron, sx, 0.07, sz).rotation.z = Math.PI / 2;
+  const ore = new THREE.IcosahedronGeometry(0.07, 0);
+  [[-0.08, -0.05, stone], [0.07, 0.06, stone], [0.0, 0.0, glow(0xffc23d)], [0.1, -0.07, stone], [-0.06, 0.08, glow(0x7fe3ff)]].forEach(([ox, oz, m]) => cpart(ore, m, ox, 0.32, oz));
+  const lamp = put(box, glow(0xffb347), 0.52, 0.95, 0.16, 0.08, 0.12, 0.08); put(box, dark, 0.52, 1.03, 0.16, 0.1, 0.03, 0.1);   // lantern on a hook
+  put(box, wood, 0.47, 0.95, 0.16, 0.12, 0.02, 0.02);
+  put(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 5), wood, -0.62, 0.27, 0.3, 1, 1, 1, 0.25);   // pickaxe leaning on the face
+  put(box, iron, -0.69, 0.53, 0.3, 0.28, 0.04, 0.04, 0.25);
+  for (const [rx, rz, r] of [[-0.75, 0.55, 0.12], [0.7, 0.6, 0.1], [0.55, 0.9, 0.07]]) put(new THREE.DodecahedronGeometry(r, 0), stone, rx, r * 0.6, rz);   // rubble
+  const fx = MINE.x + MINE.dx * 0.5, fz = MINE.z + MINE.dz * 0.5;   // the face between the pad and the mountain tile
+  mineGrp.position.set(fx, ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)], fz); mineGrp.rotation.y = Math.atan2(-MINE.dx, -MINE.dz);
+  scene.add(mergeStatic(mineGrp));   // static decor: a few draw calls instead of ~40
 }
 // the outside sites become plots of their own (never handed out as a free plot, only to their trade)
 for (const [kind, s] of Object.entries(SITES)) plots.push({ id: plots.length + 1, x: s.x - 1, z: s.z - 1, owner: null, site: kind, y: ground[Math.floor(s.x) * N + Math.floor(s.z)], turn: s.turn });
