@@ -2917,6 +2917,7 @@ function t1Cull() {
   const g = sh0 && (!face || TAG2) ? sh0.tgt() : null;   // Tag 2: also clear bushes/houses in front of a face (Manni was hidden)
   if (g) { _seg[0].set(g.x, g.y, g.z); _seg[1].set(g.x, 0.4, g.z); }   // subject centre and the people in front of it
   for (const e of cullList) e.o.visible = _fr.intersectsSphere(_sp.set(e.s.center, e.s.radius + SHADOW_M)) && !(g && blocksView(e.s));
+  if (TAG2) for (const e of cullList) if (e.o.visible && e.s.center.distanceTo(camera.position) < e.s.radius + 0.3) e.o.visible = false;   // nothing right at the lens (a tree hid Manni)
   // countryside: a low-angle face close-up sees only sky behind the head
   const sh = t1State?.sh, head = sh && (sh.tgt === KH || sh.tgt === MH), up = sh && Math.max(...sh.el) < -2;
   for (const o of country) o.visible = !(head && up);
