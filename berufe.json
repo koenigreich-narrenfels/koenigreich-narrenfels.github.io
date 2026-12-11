@@ -617,7 +617,13 @@
   "Sanitäter": "rettungswache",
   "Sanitäterin": "rettungswache",
   "Notfallsanitäter": "rettungswache",
-  "Notfallsanitäterin": "rettungswache"
+  "Notfallsanitäterin": "rettungswache",
+  "Stangentänzer": "poledance",
+  "Stangentänzerin": "poledance",
+  "Poledancer": "poledance",
+  "Poledancerin": "poledance",
+  "Poletänzer": "poledance",
+  "Poletänzerin": "poledance"
  },
  "stile": {
   "imkerei": {
@@ -1833,6 +1839,18 @@
     "erstehilfe",
     "funkmast",
     "erstehilfe"
+   ]
+  },
+  "poledance": {
+   "form": "halle",
+   "wand": "#f0d9f0",
+   "dach": "#7a3a8a",
+   "akzent": "#f05a9a",
+   "schild": "Pole Dance",
+   "deko": [
+    "tanzstange",
+    "lautsprecher",
+    "tanzstange"
    ]
   }
  }

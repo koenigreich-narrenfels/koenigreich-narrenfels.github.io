@@ -114,6 +114,29 @@ export const DEKO_B = {
     P.add(box, 0x5b86c9, -0.087, 0.0125, -0.07, 0.07, 0.003, 0.05);   // sky glint
   },
 
+  // dance pole on a round stage, a dancer spinning round it (climbs, leans out, slides down)
+  tanzstange(ctx) {
+    const { THREE: T, box } = ctx, g = geo(T), SKIN = 0xf0c8a0, TOP = ctx.accent, PANTS = 0x2b2b55;
+    ctx.add(g.cyl, DARK, 0, 0.02, 0, 0.32, 0.04, 0.32);                          // stage
+    ctx.add(g.ring, ctx.accent, 0, 0.042, 0, 0.3, 0.3, 0.3).rotation.x = HP;      // light ring on the edge
+    ctx.add(g.cyl, 0xdfe4ea, 0, 0.35, 0, 0.016, 0.62, 0.016);                     // chrome pole
+    ctx.add(g.cyl, STEEL, 0, 0.665, 0, 0.05, 0.02, 0.05);                         // ceiling clamp
+    const spin = ctx.live((o, t) => {
+      const s = t + ctx.ph, k = (Math.sin(s * 0.7) + 1) / 2;                      // k: 0 = on the stage, 1 = high up
+      o.rotation.y = s * 2.2;
+      o.position.y = 0.04 + k * 0.24;
+      o.children[0].rotation.z = -0.15 - 0.45 * k + 0.08 * Math.sin(s * 4.4);     // leans out more the higher she is
+    });
+    const body = grp(ctx, spin, 0, 0, 0);
+    mk(ctx, body, box, 0x6a6a78, 0.012, 0.215, 0, 0.012, 0.02, 0.03);             // hand on the pole
+    mk(ctx, body, box, SKIN, 0.03, 0.19, 0, 0.05, 0.016, 0.016).rotation.z = 0.6; // arm
+    mk(ctx, body, box, PANTS, 0.06, 0.04, 0.012, 0.022, 0.09, 0.022);             // legs
+    mk(ctx, body, box, PANTS, 0.06, 0.04, -0.012, 0.022, 0.09, 0.022);
+    mk(ctx, body, box, TOP, 0.06, 0.125, 0, 0.03, 0.08, 0.05);                   // torso
+    mk(ctx, body, g.sph, SKIN, 0.06, 0.19, 0, 0.045, 0.045, 0.045);             // head
+    mk(ctx, body, box, SKIN, 0.075, 0.13, 0, 0.05, 0.014, 0.014).rotation.z = -0.9;   // free arm stretched out
+  },
+
   // small wind turbine, rotor spinning
   windrad(ctx) {
     const { THREE: T, box, rbox } = ctx, g = geo(T);
