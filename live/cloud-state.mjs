@@ -12,11 +12,13 @@ import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'crypt
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ENC = join(ROOT, 'cloud', 'state.enc'), KEYFILE = join(ROOT, 'connectors', 'state-key.txt');
 const SKIP = new Set(['last-sync.json']);   // changes every run: not state
+// Instad (Instagram) runs only on this PC: its state must never travel to the cloud nor be overwritten by the cloud's stale copy
+const LOCAL_ONLY = f => /instagram/i.test(f);
 
 function files() {
   const out = ['data/stadt.json', 'connectors/config.json', 'connectors/sperrliste.json'];
   const dir = (d, re) => existsSync(join(ROOT, d)) ? readdirSync(join(ROOT, d)).filter(f => re.test(f) && !SKIP.has(f)).map(f => `${d}/${f}`) : [];
-  return [...out, ...dir('connectors/state', /\.(json|md)$/), ...dir('connectors/inbox', /\.txt$/)].filter(f => existsSync(join(ROOT, f)));
+  return [...out, ...dir('connectors/state', /\.(json|md)$/), ...dir('connectors/inbox', /\.txt$/)].filter(f => existsSync(join(ROOT, f)) && !LOCAL_ONLY(f));
 }
 function key() {
   const k = process.env.TUBETAL_STATE_KEY || (existsSync(KEYFILE) ? readFileSync(KEYFILE, 'utf8') : '');
@@ -47,6 +49,7 @@ if (cmd === 'newkey') {
   const bundle = decrypt(readFileSync(ENC), key());
   for (const [f, text] of Object.entries(bundle)) {
     if (f.includes('..') || f.startsWith('/')) throw new Error(`bad path in state: ${f}`);
+    if (LOCAL_ONLY(f)) continue;   // older bundles still carry Instagram files: keep the local ones
     mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), text);
   }
   console.log(`state: unpacked ${Object.keys(bundle).length} files`);
