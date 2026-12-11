@@ -606,7 +606,18 @@
   "Radfahrerin": "sportplatz",
   "Angler": "angelteich",
   "Anglerin": "angelteich",
-  "Hobbyangler": "angelteich"
+  "Hobbyangler": "angelteich",
+  "Profi-Gamer": "code:esport",
+  "Profigamer": "code:esport",
+  "Profi-Gamerin": "code:esport",
+  "Springreiter": "reiterhof",
+  "Springreiterin": "reiterhof",
+  "Rettungssanitäter": "rettungswache",
+  "Rettungssanitäterin": "rettungswache",
+  "Sanitäter": "rettungswache",
+  "Sanitäterin": "rettungswache",
+  "Notfallsanitäter": "rettungswache",
+  "Notfallsanitäterin": "rettungswache"
  },
  "stile": {
   "imkerei": {
@@ -1810,6 +1821,18 @@
     "angeleimer",
     "angeleimer",
     "lagerfeuer"
+   ]
+  },
+  "rettungswache": {
+   "form": "halle",
+   "wand": "#f4f4f2",
+   "dach": "#c8202a",
+   "akzent": "#f2b134",
+   "schild": "Rettungswache",
+   "deko": [
+    "erstehilfe",
+    "funkmast",
+    "erstehilfe"
    ]
   }
  }
