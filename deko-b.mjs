@@ -127,6 +127,7 @@ export const DEKO_B = {
       o.position.y = 0.04 + k * 0.24;
       o.children[0].rotation.z = -0.15 - 0.45 * k + 0.08 * Math.sin(s * 4.4);     // leans out more the higher she is
     });
+    spin.name = 'tanzstange';   // film shots find the pole by this name (static meshes get merged)
     const body = grp(ctx, spin, 0, 0, 0);
     mk(ctx, body, box, 0x6a6a78, 0.012, 0.215, 0, 0.012, 0.02, 0.03);             // hand on the pole
     mk(ctx, body, box, SKIN, 0.03, 0.19, 0, 0.05, 0.016, 0.016).rotation.z = 0.6; // arm

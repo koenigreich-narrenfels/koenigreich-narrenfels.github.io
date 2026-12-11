@@ -230,8 +230,9 @@ const CITY = { id: 'youtube', name: 'Tubetal', realm: 'Königreich Narrenfels',
   channel: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
-const TAG1 = FILM === 'tag1';   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG2 = FILM === 'tag2';   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list
+const TAG1 = FILM === 'tag1' || TAG2;   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (TAG1) document.body.classList.add('t1');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
@@ -2616,7 +2617,10 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG1 ? ['Jeder, der mir folgt, kriegt ein Haus in meiner Stadt. Gestern sind sieben Neue eingezogen.',
+const CINE_TEXT = TAG2 ? ['Jeder, der mir folgt, kriegt ein Haus. Auch der hier.', '', '', '', 'Zahlt der Steuern?',
+  'Ihr entscheidet, was hier passiert. Schreibt es in die Kommentare: Party, Sturm, Drachenangriff. Der Kommentar mit den meisten Likes passiert. Wirklich.',
+  'Vierzehn, die ihr noch nicht kennt! Fitness, Feld, Pferde, Blaulicht, Gericht, Feuer, Polizei, Zocken, Zeichnen, Friseur, Döner! Und einer ohne Job.',
+  'Wer einziehen will: Abo und Traumjob in die Kommentare.', 'Bitte. Er hat sonst keine Freunde.'] : TAG1 ? ['Jeder, der mir folgt, kriegt ein Haus in meiner Stadt. Gestern sind sieben Neue eingezogen.',
   'Djevat hat kommentiert: „Kann ich bette.“ Ja, kannst du. Haus ja, Job nein.', 'PC-Bauer, Autohändler, Mechaniker, Fortnite-Profi, Landwirt!',
   'Und Leyla. Auch ohne Job. Tubetal hat jetzt mehr Arbeitslose als Bäcker.',
   'Du willst einen Beruf? Schreib deinen Traumjob in die Kommentare. Dann ziehst du ein, mit Schild und Job.',
@@ -2636,7 +2640,7 @@ const CINE_TEXT = TAG1 ? ['Jeder, der mir folgt, kriegt ein Haus in meiner Stadt
   'Und wer mir live beim Leiden zuschauen will: Tubetal gibt’s auch im Netz. Link in der Beschreibung.',
   'Bitte. Sonst explodiert er.'];
 // seconds into a line where the mayor stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
+const CINE_RAGE = TAG2 ? {} : TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i) => ({ ...c, text: CINE_TEXT[i] })) : [
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -2688,6 +2692,8 @@ function filmStep(t, dt) {
     sayUntil = (cue.s + cue.d + 0.15) * 1000; bubble2.classList.remove('on'); manniUntil = 0;
     M.mode = 'rant'; M.until = sayUntil; anger = 1;
     M.calm = CINE && t - cue.s < (CINE_RAGE[CUES.indexOf(cue)] ?? Infinity);   // cinematic film: he only blows up on the marked words
+  } else if (cue?.who === 'X') {   // silent film shot (Tag-2 pole gag): the mayor just stands there, no pose, no bubble
+    M.mode = 'idle'; anger = 0; M.calm = true; sayUntil = 0; manniUntil = 0; bubble.classList.remove('on'); bubble2.classList.remove('on');
   } else if (cue?.who === 'M') {
     bubble2.innerHTML = `<small>HANDWERKER MANNI</small>${cue.text}`; bubble2.classList.add('on');
     manniUntil = (cue.s + cue.d + 0.15) * 1000; sayUntil = 0; bubble.classList.remove('on');
@@ -2771,7 +2777,27 @@ const T1_PLAN = !TAG1 ? null : [
   { mark: plazaMark, stats: [[0, 'Laune Kotzbrocken', '3.180 / 10.000']], shots: [SH(0, townT, [2.1, 1.8], [20, 60], [48, 34], 32), SH(1.9, KH, [1.2, 1.0], [40, 50], [-18, -20], 26)] },
   { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.5, duoT, [4, 6], [190, 200], [10, 22], 34)] },
 ];
-const CINE_PLAN = TAG1 ? T1_PLAN : [
+// ---- Tag-2 short (?film=tag2): pole gag, the vote, roll call of everyone not shown yet (shorts/tag-2-skript.md) ----
+const poleT = n => () => { let pole = null;   // the first dance pole in the resident's yard (deko-b.mjs tanzstange)
+  houseObj(n)?.traverse(o => { if (!pole && o.name === 'tanzstange') pole = o.parent; });   // the spinning dancer's holder sits on the pole axis
+  if (!pole) return frameObj(houseObj(n)); pole.getWorldPosition(_c); return { x: _c.x, y: _c.y + 0.3, z: _c.z, r: 1, rot: houseObj(n).rotation.y }; };
+const T2_ROLL = [['losbrosartur', 'Artur', 'Fitnesstrainer'], ['minka-h7d', 'Kyra', 'Landwirtin'], ['Lina-p8y5s', 'Lina-p8y5s', 'Springreiterin'],
+  ['adelinbot', 'Adeline', 'Rettungssanitäterin'], ['TX-st4r', 'TX-st4r', 'Anwältin'], ['andrehu9742', 'andrehu9742', 'Feuerwehrmann'],
+  ['Charlie-o1o9l', 'Charlie-o1o9l', 'Polizist'], ['PeterKohler-qf8bc', 'PeterKohler-qf8bc', 'Profi-Gamer'], ['JaysonRölli', 'JaysonRölli', 'Zeichner'],
+  ['Tildii-ML', 'Tildii-ML', 'neu · noch ohne Job'], ['Ela', 'Ela', 'Friseurin'], ['anitalehmann4878', 'anitalehmann4878', 'Bäcker'],
+  ['EsraKör-b9w', 'EsraKör-b9w', 'Dönerverkäufer'], ['DieLandrate', 'DieLandrate', 'jetzt Jäger']];
+const T2_PLAN = !TAG2 ? null : [
+  { mark: plazaMark, hook: true, shots: [SH(-0.35, demoT, [3.4, 2.7], [20, 45], [26, 18], 34)] },
+  { lt: ['LuisStratmann-h4u', 'Stangentänzer · Pole Dance'], shots: [SH(0, poleT('LuisStratmann-h4u'), [2.0, 1.7], [-30, 10], [16, 12], 34, true)] },
+  { shots: [SH(0, KH, [1.5, 1.4], [40, 42], [-8, -8], 28)] },
+  { shots: [SH(0, poleT('LuisStratmann-h4u'), [1.5, 1.3], [60, 90], [22, 18], 34, true)] },
+  { shots: [SH(0, KH, [1.15, 1.1], [40, 41], [-8, -8], 26)] },
+  { vote: true, shots: [SH(0, townT, [2.1, 1.8], [20, 70], [48, 34], 32)] },
+  { shots: T2_ROLL.map(([n, a, b], i) => ({ ...SH(i * 0.7, H_(n), [2.4, 2.0], [-25 + (i % 5) * 12, 5 + (i % 5) * 8], [30, 24], 34, true), lt: [a, b] })) },
+  { card: [0.1, 3.6, 'minka-h7d', 'Ich will Landwirtin'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30), SH(2.4, H_('minka-h7d'), [2.4, 1.9], [30, 5], [30, 24], 36, true)] },
+  { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.0, duoT, [4, 6], [190, 200], [10, 22], 34)] },
+];
+const CINE_PLAN = TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -2952,6 +2978,17 @@ function t1Hud() {
       let fs = 58; do hud.font = `800 ${fs}px system-ui`; while (hud.measureText(`„${text}“`).width > W - 180 - 190 && --fs > 30);
       hud.fillStyle = '#0f0f0f'; hud.fillText(`„${text}“`, 240, y0 + 150);
       hud.textAlign = 'center'; hud.globalAlpha = 1; } }
+  // vote card (Tag 2): the community decides, examples pop in one after another
+  if (plan.vote) { const a = Math.min(1, rt / 0.25); hud.globalAlpha = a; hud.textAlign = 'center';
+    rrect(70, 300, W - 140, 300, 34); hud.fillStyle = 'rgba(15,18,24,.86)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(70, 300, W - 140, 16);
+    hud.font = '900 86px system-ui'; outlined('DAS VOLK', W / 2, 420, '#fff', '#b3262a', 16); outlined('ENTSCHEIDET', W / 2, 515, '#ffe08a', '#000', 14);
+    hud.font = '700 42px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText('meiste Likes gewinnt · 3 Tage', W / 2, 575);
+    [['Party!', 1.8, -1], ['Sturm!', 2.4, 1], ['Drachenangriff!', 3.0, -1]].forEach(([txt, o, side], i) => { if (rt < o) return;
+      const k = Math.min(1, (rt - o) / 0.25), s = 0.6 + 0.4 * (1 + 1.7 * (k - 1) ** 3 + 0.7 * (k - 1) ** 2); hud.save(); hud.globalAlpha = a * Math.min(1, k * 2);
+      hud.translate(W / 2 + side * 150 * (i !== 2), 700 + i * 120); hud.rotate(side * 0.05); hud.scale(s, s);
+      hud.font = '900 64px system-ui'; const tw = hud.measureText(txt).width + 70; rrect(-tw / 2, -62, tw, 90, 28); hud.fillStyle = '#fff'; hud.fill();
+      hud.fillStyle = '#0f0f0f'; hud.fillText(txt, 0, 4); hud.restore(); });
+    hud.globalAlpha = 1; }
   // stat card
   if (plan.stats) plan.stats.filter(x => rt >= x[0]).forEach(([o, a, b], i) => {
     hud.globalAlpha = Math.min(1, (rt - o) / 0.25); const y0 = 300 + i * 200; hud.textAlign = 'left';
@@ -2960,7 +2997,11 @@ function t1Hud() {
     hud.font = '900 84px system-ui'; hud.fillStyle = '#fff'; hud.fillText(b, 115, y0 + 150); hud.textAlign = 'center'; hud.globalAlpha = 1; });
   // subtitles
   const sp = CUES.find(c => t >= c.s && t < c.s + c.d + 0.1);
-  if (sp) { hud.font = '800 61px system-ui'; const lines = wrapText(sp.text, W - 120), y1 = H - 250 - (lines.length - 1) * 76;
+  let spText = sp?.text ?? '';
+  if (TAG2 && spText.length > 70) {   // long lines: show the sentence being spoken (by share of characters), not a wall of text
+    const parts = spText.match(/[^.!?:]+[.!?:]+["“]?\s*/g) ?? [spText], k = Math.min(1, (t - sp.s) / sp.d) * spText.length;
+    let acc = 0; spText = parts.find(s => (acc += s.length) >= k)?.trim() ?? parts.at(-1).trim(); }
+  if (spText) { hud.font = '800 61px system-ui'; const lines = wrapText(spText, W - 120), y1 = H - 250 - (lines.length - 1) * 76;
     hud.font = '800 35px system-ui'; hud.lineWidth = 10; outlined(sp.who === 'K' ? 'BÜRGERMEISTER KOTZBROCKEN' : 'HANDWERKER MANNI', W / 2, y1 - 82, sp.who === 'K' ? '#ff6a5e' : '#ffb04a', '#000', 9);
     hud.font = '800 61px system-ui'; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
   // end card
@@ -3261,7 +3302,7 @@ if (FILM) {
     while (curF < f - 1) { curF++; window.__vt = curF * 1000 / FPS; frame(true); }
     curF = f; window.__vt = f * 1000 / FPS; frame();
   };
-  window.VH_SCENES = CINE ? CUES.map((c, i) => ({ name: `${String(i + 1).padStart(2, '0')} ${c.who === 'K' ? 'Kotzbrocken' : 'Manni'}: ${c.text.slice(0, 28)}…`,
+  window.VH_SCENES = CINE ? CUES.map((c, i) => ({ name: `${String(i + 1).padStart(2, '0')} ${c.who === 'K' ? 'Kotzbrocken' : c.who === 'M' ? 'Manni' : 'Szene'}: ${c.text.slice(0, 28) || 'ohne Ton'}…`,
     t0: i ? c.s : 0, t1: CUES[i + 1] ? CUES[i + 1].s : FILM_END })) : [
     { name: 'Kotzbrocken tobt', t0: 0, t1: 8.3 }, { name: 'Manni: dein Haus', t0: 8.3, t1: 16 },
     { name: 'Steuern + Berufe', t0: 16, t1: 24.5 }, { name: 'Marktplatz + FOLGT', t0: 24.5, t1: 33.6 }, { name: 'Endkarte', t0: 33.6, t1: FILM_END }

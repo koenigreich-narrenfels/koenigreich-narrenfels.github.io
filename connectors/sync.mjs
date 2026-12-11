@@ -167,7 +167,8 @@ async function applyToTown(city, names, kommentare, abonnenten = null, freigaben
     // the page also saves once on load (debounced), so wait for a save that holds the new resident count, not just any save
     await waitFor(() => existsSync(stateFile) && statSync(stateFile).mtimeMs > before &&
       (readJson(stateFile, {}).names?.length ?? -1) === r.stand.einwohner && (readJson(stateFile, {}).anonym ?? 0) === r.stand.anonym &&
-      (readJson(stateFile, {}).jobs ?? []).map(([n, b]) => `${n}=${b}`).join('|') === r.stand.jobs,   // the load-time save has the same counts, so jobs must match too
+      (readJson(stateFile, {}).jobs ?? []).map(([n, b]) => `${n}=${b}`).join('|') === r.stand.jobs &&   // the load-time save has the same counts, so jobs must match too
+      freigaben.every(f => !f.alias || (readJson(stateFile, {}).alias ?? []).some(([n, a]) => n.toLowerCase() === f.name.toLowerCase() && a === f.alias)),   // an alias-only change moves no count
       10000, `save to data/${saveFile}`);
     return r;
   } finally { server?.kill(); await browser.close().catch(() => {}); }
