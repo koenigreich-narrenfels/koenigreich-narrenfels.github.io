@@ -224,8 +224,8 @@ const CITY = { id: 'instagram', name: 'Instad', realm: 'Königreich Narrenfels',
   channel: 'https://www.instagram.com/koenigreich_narrenfels_instad/' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
-const TAG1 = FILM === 'tag1';   // Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG1 = FILM === 'tag1' || FILM === 'tag2', TAG2 = FILM === 'tag2';   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
@@ -2407,7 +2407,7 @@ const fogLayers = [[0.45, 0.97, 1.0], [2.2, 0.55, 1.6]].map(([y, a, sc]) => {
   m.rotation.x = -Math.PI / 2; m.position.set(N / 2, y, N / 2); m.renderOrder = 5; m.frustumCulled = false; scene.add(m); return m;
 });
 
-const saved = TAG1 ? await loadFile('video/instad-tag1/stadt.json') : FILM || DEMO ? null : LIVE ? await loadLive()
+const saved = TAG1 ? await loadFile(`video/instad-${FILM}/stadt.json`) : FILM || DEMO ? null : LIVE ? await loadLive()
   : ECHT ? await loadFile('data/stadt-instagram.json') ?? JSON.parse(localStorage.getItem(KEY) || 'null')
   : await loadFile('data/stadt-instagram-test.json') ?? await loadFile('data/stadt-instagram.json');   // sandbox: no test file yet = copy of the real town
 if (saved) {
@@ -2971,7 +2971,10 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/instad-${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG1 ? ['Wer mir folgt, kriegt ein Langhaus in meinem Dorf! Einundzwanzig sind schon da.',
+const CINE_TEXT = TAG2 ? ["Neunundvierzig Wikinger! Gestern waren's einundzwanzig. Und im Berg ist was aufgetaucht.",
+  'Einer will Schiffsbauer werden und heißt ab jetzt Dorstein. Die Werft hat drei Mann!', 'Berserker, Musiker, Bäcker, Magier. Sogar ein Kriegswolfzüchter!',
+  'Du willst auch einen Beruf? Folg mir und schreib ihn in die Kommentare.', 'Und einer will eine Mine. Für Schwerter. Da oben ist schon ein Stollen … vernagelt.',
+  'Soll ich ihn aufbrechen lassen? Schreib Ja oder Nein!', "Wenn's Nein wird, grab ich trotzdem. Heimlich."] : TAG1 ? ['Wer mir folgt, kriegt ein Langhaus in meinem Dorf! Einundzwanzig sind schon da.',
   'Einer will ein Langschiff. Um die Nachbarn zu erleichtern. Die Werft steht schon am Hafen!',
   'Und einer nennt sich Wikinger Nummer eins. Goldene Drachen. Größer als meine Halle!',
   'Schäfer, Brauer, Schmied, Schamane, Krieger, Holzfäller!', 'Du willst auch einen Beruf? Folg mir und schreib ihn in die Kommentare.',
@@ -2984,7 +2987,7 @@ const CINE_TEXT = TAG1 ? ['Wer mir folgt, kriegt ein Langhaus in meinem Dorf! Ei
   'Schick das jemandem, der noch auf TikTok festsitzt. Den retten wir mit dem Langschiff!',
   'Also: Folgt! Der Erste kriegt das Haus am Feuer. Der Rest kriegt Nebel.'];
 // seconds into a line where the Jarl stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
+const CINE_RAGE = TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i, a) => ({ ...c, s: i ? c.s : 0, d: i === a.length - 1 ? CINE_T.end - c.s : i ? c.d : c.s + c.d, text: CINE_TEXT[i] })) : [   // first line from 0, last to the end: the Jarl faces the lens on the loop frames
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -3111,7 +3114,7 @@ const hallT = i => () => { const h = demoHalls[i]; if (!h) return plot0T(); cons
 // only commented (noe_meyer_123 moved out; empty houses are not restored on load, so the film builds it here).
 const t1Free = TAG1 ? plots.filter(isFree).sort((a, b) => Math.hypot(a.x - mid, a.z - mid) - Math.hypot(b.x - mid, b.z - mid)) : [];
 const t1Plot = t1Free[0] ?? plots[0];
-const t1Vacant = TAG1 && t1Free[1] ? (() => { const p = t1Free[1], h = buildHouse('noe_meyer_123', true); h.position.set(p.x + 1, 0.05, p.z + 1); scene.add(h); return h; })() : null;
+const t1Vacant = TAG1 && !TAG2 && t1Free[1] ? (() => { const p = t1Free[1], h = buildHouse('noe_meyer_123', true); h.position.set(p.x + 1, 0.05, p.z + 1); scene.add(h); return h; })() : null;
 const T1_HOUSE = 0.25;   // seconds into line 1 when the hook house pops up (video/instad-tag1-mix.py HOUSE_POP)
 const demoT = () => ({ x: t1Plot.x + 1, y: 1.0, z: t1Plot.z + 1, r: 3, rot: 0 });   // the whole house in shot, below the hook text
 const siteT = k => () => { const h = plots.find(p => p.site === k && p.house)?.house;   // a trade out at its site (yard, outpost, clearing)
@@ -3135,7 +3138,22 @@ const T1_PLAN = !TAG1 ? null : [
       SH(3.9, KH, [1.3, 1.0], [40, 50], [-16, -18], 26)] },
   { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.0, duoT, [4, 6], [190, 200], [10, 22], 34)] },
 ];
-const CINE_PLAN = TAG1 ? T1_PLAN : [
+// ---- Tag-2 short (?film=tag2): 49 Vikings, the boat yard of three, new trades, the boarded-up mine as a vote ----
+const mineT = () => { if (!MINE) return villageT(); const fx = MINE.x + MINE.dx * 0.2, fz = MINE.z + MINE.dz * 0.2;   // rot: az 0 looks from the open side into the tunnel
+  return { x: fx, y: ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)] + 0.55, z: fz, r: 2.2, rot: Math.atan2(-MINE.dx, -MINE.dz) }; };
+const T2_PLAN = !TAG2 ? null : [
+  { mark: plazaMark, shots: [SH(0, villageT, [1.7, 1.5], [200, 225], [42, 36], 32), SH(4.7, mineT, [4.6, 3.6], [-25, -10], [30, 24], 34, true)] },
+  { card: [0.1, 2.7, 'dustin_hh_prv', 'Möchte Schiffs Bauer sein folge auch und name soll Dorstein sein 🙌'],
+    shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.8, siteT('boot'), [2.8, 2.3], [150, 185], [34, 26], 36, false, ['m.thormann36 · ps_9_44 · Dorstein', 'Bootsbauer · 3 Mann auf der Werft'])] },
+  { shots: [['maxi._.pau', 'Berserker'], ['dr.dk159', 'Musiker'], ['deite1911', 'Bäcker'], ['bmg_flx', 'Magier'], ['mr_dieckmann', 'Kriegswolfzüchter']]
+      .map(([n, b], i) => SH(i * 0.85, H_(n), [2.5, 2.1], [-25 + i * 14, 5 + i * 10], [28, 22], 34, true, [n, b])) },
+  { sign: ['FOLGEN', '+ KOMMENTAR', '= DEIN BERUF'], shots: [SH(0, KH, [2.3, 1.7], [330, 320], [-6, -4], 30)] },
+  { card: [0.1, 2.6, 'kidkoex_fotografie_', 'Wir brauchen eine Mine um Schwerter machen zu können'],
+    shots: [SH(0, MH, [2.1, 1.8], [200, 210], [-3, -1], 32), SH(2.7, mineT, [3.4, 1.5], [15, 0], [22, 10], 34, true)] },
+  { sign: ['MINE AUFBRECHEN?', '⚒️ JA  ·  💰 NEIN'], shots: [SH(0, KH, [2.2, 1.7], [30, 45], [-8, -4], 30)] },
+  { shots: [SH(0, MH, [1.8, 1.4], [200, 215], [-3, -1], 30), SH(2.3, mineT, [2.2, 2.8], [-10, 10], [14, 20], 34, true)] },
+];
+const CINE_PLAN = TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, sign: 'WER ZIEHT ALS<br>ERSTES EIN?', shots: [SH(0, villageT, [2.5, 2.2], [195, 215], [42, 36], 34), SH(2.4, KH, [2.4, 2.0], [200, 215], [-8, -5], 32)] },
   { sign: 'FOLGEN = EINZIEHEN', shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.3, duoT, [3.2, 2.8], [180, 195], [8, 12], 34)] },
   { stats: [[0.3, 'Einwohner', '0'], [2.4, 'Silberlinge', '0']], shots: [SH(0, villageT, [1.1, 2.0], [200, 250], [22, 46], 34)] },
@@ -3185,7 +3203,7 @@ function t1Demo(t) {   // the hook: a longhouse for "DEIN NAME" pops up on the f
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse); }
 }
 function cineStep(t, dt) {
-  if (TAG1) t1Demo(t); else cineDemo(t);
+  if (TAG2) {} else if (TAG1) t1Demo(t); else cineDemo(t);
   // the Jarl stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = performance.now() + 1e9; }
   const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s));   // before the first line: its establishing shot (negative o)
@@ -3294,7 +3312,12 @@ function t1Hud() {
   hud.fillStyle = '#000'; hud.fillRect(0, 0, W, 134); hud.fillRect(0, H - 134, W, 134);
   hud.textAlign = 'center'; hud.textBaseline = 'alphabetic';
   // the hook: on screen from frame 0, no fade-in, while the new longhouse is in shot
-  if (ci === 0 && sh.tgt === demoT) {
+  if (TAG2 && ci === 0 && si === 0) {   // the hook, frame 0: the grown village under its count
+    hud.globalAlpha = Math.min(1, (plan.shots[1].o - rt) / 0.25);
+    hud.font = '900 132px system-ui'; outlined('49 WIKINGER', W / 2, 360, '#fff', '#b3262a', 24);
+    hud.font = '900 84px system-ui'; outlined('· 1 GEHEIMNIS ·', W / 2, 480, '#ffe08a', '#000', 18); hud.globalAlpha = 1;
+  }
+  if (!TAG2 && ci === 0 && sh.tgt === demoT) {
     const o1 = plan.shots[1].o; hud.globalAlpha = Math.min(1, (o1 - rt) / 0.25);
     hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
     hud.font = '900 92px system-ui'; outlined('DEIN EIGENES', W / 2, 440, '#ffe08a', '#000', 18); outlined('LANGHAUS', W / 2, 545, '#ffe08a', '#000', 18);
