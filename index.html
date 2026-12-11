@@ -2617,7 +2617,7 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG2 ? ['Jeder, der mir folgt, kriegt ein Haus. Auch der hier.', '', '', '', 'Zahlt der Steuern?',
+const CINE_TEXT = TAG2 ? ['Jeder, der mir folgt, kriegt ein Haus. Auch der hier.', 'Bei zehntausend Talern kriege ich ein Rathaus. Mit goldener Kuppel! Und jeder von euch zahlt mit.',
   'Ihr entscheidet, was hier passiert. Schreibt es in die Kommentare: Party, Sturm, Drachenangriff. Der Kommentar mit den meisten Likes passiert. Wirklich.',
   'Vierzehn, die ihr noch nicht kennt! Fitness, Feld, Pferde, Blaulicht, Gericht, Feuer, Polizei, Zocken, Zeichnen, Friseur, Döner! Und einer ohne Job.',
   'Wer einziehen will: Abo und Traumjob in die Kommentare.', 'Bitte. Er hat sonst keine Freunde.'] : TAG1 ? ['Jeder, der mir folgt, kriegt ein Haus in meiner Stadt. Gestern sind sieben Neue eingezogen.',
@@ -2777,21 +2777,18 @@ const T1_PLAN = !TAG1 ? null : [
   { mark: plazaMark, stats: [[0, 'Laune Kotzbrocken', '3.180 / 10.000']], shots: [SH(0, townT, [2.1, 1.8], [20, 60], [48, 34], 32), SH(1.9, KH, [1.2, 1.0], [40, 50], [-18, -20], 26)] },
   { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.5, duoT, [4, 6], [190, 200], [10, 22], 34)] },
 ];
-// ---- Tag-2 short (?film=tag2): pole gag, the vote, roll call of everyone not shown yet (shorts/tag-2-skript.md) ----
-const poleT = n => () => { let pole = null;   // the first dance pole in the resident's yard (deko-b.mjs tanzstange)
-  houseObj(n)?.traverse(o => { if (!pole && o.name === 'tanzstange') pole = o.parent; });   // the spinning dancer's holder sits on the pole axis
-  if (!pole) return frameObj(houseObj(n)); pole.getWorldPosition(_c); return { x: _c.x, y: _c.y + 0.3, z: _c.z, r: 1, rot: houseObj(n).rotation.y }; };
+// ---- Tag-2 short (?film=tag2): town hall goal, the vote, roll call of everyone not shown yet (shorts/tag-2-skript.md) ----
+const rathausT = () => ({ x: mid + 3.5, y: 1.3, z: mid + 1.3, r: 2.4, rot: 0 });   // where the town hall rises (buildRathaus)
+let t2Rathaus = null;
 const T2_ROLL = [['losbrosartur', 'Artur', 'Fitnesstrainer'], ['minka-h7d', 'Kyra', 'Landwirtin'], ['Lina-p8y5s', 'Lina-p8y5s', 'Springreiterin'],
   ['adelinbot', 'Adeline', 'Rettungssanitäterin'], ['TX-st4r', 'TX-st4r', 'Anwältin'], ['andrehu9742', 'andrehu9742', 'Feuerwehrmann'],
   ['Charlie-o1o9l', 'Charlie-o1o9l', 'Polizist'], ['PeterKohler-qf8bc', 'PeterKohler-qf8bc', 'Profi-Gamer'], ['JaysonRölli', 'JaysonRölli', 'Zeichner'],
   ['Tildii-ML', 'Tildii-ML', 'neu · noch ohne Job'], ['Ela', 'Ela', 'Friseurin'], ['anitalehmann4878', 'anitalehmann4878', 'Bäcker'],
-  ['EsraKör-b9w', 'EsraKör-b9w', 'Dönerverkäufer'], ['DieLandrate', 'DieLandrate', 'jetzt Jäger']];
+  ['EsraKör-b9w', 'EsraKör-b9w', 'Dönerverkäufer'], ['LuisStratmann-h4u', 'LuisStratmann-h4u', 'Stangentänzer']];
 const T2_PLAN = !TAG2 ? null : [
   { mark: plazaMark, hook: true, shots: [SH(-0.35, demoT, [3.4, 2.7], [20, 45], [26, 18], 34)] },
-  { lt: ['LuisStratmann-h4u', 'Stangentänzer · Pole Dance'], shots: [SH(0, poleT('LuisStratmann-h4u'), [2.0, 1.7], [-30, 10], [16, 12], 34, true)] },
-  { shots: [SH(0, KH, [1.5, 1.4], [40, 42], [-8, -8], 28)] },
-  { shots: [SH(0, poleT('LuisStratmann-h4u'), [1.5, 1.3], [60, 90], [22, 18], 34, true)] },
-  { shots: [SH(0, KH, [1.15, 1.1], [40, 41], [-8, -8], 26)] },
+  { rathaus: true, stats: [[0.3, 'Ziel: Rathaus · Stadtkasse', '4.470 / 10.000 Taler']],
+    shots: [SH(0, rathausT, [3.9, 3.3], [10, 40], [24, 18], 34), SH(3.4, KH, [1.4, 1.2], [40, 48], [-10, -12], 28)] },
   { vote: true, shots: [SH(0, townT, [2.1, 1.8], [20, 70], [48, 34], 32)] },
   { shots: T2_ROLL.map(([n, a, b], i) => ({ ...SH(i * 0.7, H_(n), [2.4, 2.0], [-25 + (i % 5) * 12, 5 + (i % 5) * 8], [30, 24], 34, true), lt: [a, b] })) },
   { card: [0.1, 3.6, 'minka-h7d', 'Ich will Landwirtin'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30), SH(2.4, H_('minka-h7d'), [2.4, 1.9], [30, 5], [30, 24], 36, true)] },
@@ -2854,6 +2851,11 @@ function cineStep(t, dt) {
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = now + 1e9; }
   const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s));   // before the first line: its establishing shot (negative o)
   const cue = CUES[ci], plan = CINE_PLAN[ci];
+  if (TAG2 && !!plan.rathaus !== !!t2Rathaus) {   // Tag 2: the town hall the treasury is saving for, shown only during its line
+    if (plan.rathaus) { t2Rathaus = buildRathaus(); t2Rathaus.scale.setScalar(0.001); pops.push({ obj: t2Rathaus, t0: performance.now() }); }
+    else { scene.remove(t2Rathaus); t2Rathaus = null; }
+    plazaStalls.slice(0, 2).forEach(s => { s.visible = !t2Rathaus; });
+  }
   if (ci !== cineCue) {   // new cue: put the actors on their mark
     cineCue = ci;
     const mk = plan.mark ?? CINE_PLAN.slice(0, ci).reverse().find(p => p.mark)?.mark;
@@ -2918,6 +2920,7 @@ function t1Cull() {
   // countryside: a low-angle face close-up sees only sky behind the head
   const sh = t1State?.sh, head = sh && (sh.tgt === KH || sh.tgt === MH), up = sh && Math.max(...sh.el) < -2;
   for (const o of country) o.visible = !(head && up);
+  if (t2Rathaus) plazaStalls.slice(0, 2).forEach(s => { s.visible = false; });   // the cull would show them again
 }
 const hudCv = document.createElement('canvas'), hud = hudCv.getContext('2d');
 const hudTex = new THREE.CanvasTexture(hudCv); hudTex.colorSpace = THREE.SRGBColorSpace;
@@ -2959,7 +2962,7 @@ function t1Hud() {
   // lower third: per shot (montage) or per line
   const lt = sh.lt ?? plan.lt;
   if (lt) {
-    const o1 = plan.shots[si + 1]?.o ?? cue.d + 0.1, a = sh.lt ? Math.min(1, (rt - sh.o) / 0.15, (o1 - rt) / 0.15) : Math.min(1, (rt - 0.15) / 0.3, (cue.d + 0.1 - rt) / 0.3);
+    const o1 = plan.shots[si + 1]?.o ?? Math.max(cue.d + 0.1, sh.o + 0.75), a = sh.lt ? Math.min(1, (rt - sh.o) / 0.15, (o1 - rt) / 0.15) : Math.min(1, (rt - 0.15) / 0.3, (cue.d + 0.1 - rt) / 0.3);
     if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'left';
       hud.font = '900 76px system-ui'; const w1 = hud.measureText(lt[0]).width; hud.font = '600 45px system-ui'; const w2 = hud.measureText(lt[1]).width;
       const bx = 65, by = 230, bwid = Math.max(w1, w2) + 90; hud.fillStyle = 'rgba(15,18,24,.8)'; hud.fillRect(bx, by, bwid, 170);
