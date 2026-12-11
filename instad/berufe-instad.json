@@ -1,0 +1,1521 @@
+{
+  "version": 1,
+  "berufe": {
+    "Gerber": "gerber",
+    "Gerberin": "gerber",
+    "Lederer": "gerber",
+    "Weber": "weber",
+    "Weberin": "weber",
+    "Tuchmacher": "weber",
+    "Töpfer": "toepfer",
+    "Töpferin": "toepfer",
+    "Hafner": "toepfer",
+    "Müller": "mueller",
+    "Müllerin": "mueller",
+    "Mehlmahler": "mueller",
+    "Färber": "faerber",
+    "Färberin": "faerber",
+    "Tuchfärber": "faerber",
+    "Schneider": "schneider",
+    "Schneiderin": "schneider",
+    "Näher": "schneider",
+    "Bauer": "bauer",
+    "Bäuerin": "bauer",
+    "Ackerbauer": "bauer",
+    "Viehzüchter": "viehzuechter",
+    "Viehzüchterin": "viehzuechter",
+    "Rinderzüchter": "viehzuechter",
+    "Heiler": "heiler",
+    "Heilerin": "heiler",
+    "Heilkundiger": "heiler",
+    "Medicus": "heiler",
+    "Küchenmeister": "koch",
+    "Fleischer": "fleischer",
+    "Fleischerin": "fleischer",
+    "Schlachter": "fleischer",
+    "Schreiber": "schreiber",
+    "Schreiberin": "schreiber",
+    "Chronist": "schreiber",
+    "Lehrer": "lehrer",
+    "Lehrerin": "lehrer",
+    "Gelehrter": "lehrer",
+    "Magier": "magier",
+    "Magierin": "magier",
+    "Zauberer": "magier",
+    "Zauberin": "magier",
+    "Skalde": "skalde",
+    "Skaldin": "skalde",
+    "Dichter": "skalde",
+    "Barde": "skalde",
+    "Musiker": "musiker",
+    "Musikerin": "musiker",
+    "Spielmann": "musiker",
+    "Flötist": "musiker",
+    "Thingsprecher": "thingsprecher",
+    "Gesetzessprecher": "thingsprecher",
+    "Richter": "thingsprecher",
+    "Richterin": "thingsprecher",
+    "Hofnarr": "hofnarr",
+    "Narr": "hofnarr",
+    "Spaßmacher": "hofnarr",
+    "Berserker": "berserker",
+    "Berserkerin": "berserker",
+    "Bärenhäuter": "berserker",
+    "Kriegswolfzüchter": "kriegswolfzuechter",
+    "Kriegswolfzüchterin": "kriegswolfzuechter",
+    "Wolfszüchter": "kriegswolfzuechter",
+    "Wolfsflüsterer": "kriegswolfzuechter",
+    "Waffenmeister": "waffenmeister",
+    "Rüstmeister": "waffenmeister",
+    "Waffenhändler": "waffenmeister",
+    "Honigweinprüfer": "honigweinpruefer",
+    "Kostmeister": "honigweinpruefer",
+    "Honigweinkoster": "honigweinpruefer",
+    "Gildenmeister": "gildenmeister",
+    "Schatzmeister": "gildenmeister",
+    "Kontorist": "gildenmeister",
+    "Trollfänger": "trollfaenger",
+    "Trollfängerin": "trollfaenger",
+    "Trolljäger": "trollfaenger",
+    "Späher": "spaeher",
+    "Späherin": "spaeher",
+    "Kundschafter": "spaeher",
+    "Ausguck": "spaeher",
+    "Leuchtturmwärter": "leuchtturmwaerter",
+    "Leuchtwärter": "leuchtturmwaerter",
+    "Feuerwärter": "leuchtturmwaerter",
+    "Falkner": "falkner",
+    "Falknerin": "falkner",
+    "Vogelzüchter": "falkner",
+    "Sterndeuter": "sterndeuter",
+    "Astronom": "sterndeuter",
+    "Sternkundler": "sterndeuter",
+    "Bote": "bote",
+    "Botin": "bote",
+    "Kurier": "bote",
+    "Läufer": "bote",
+    "Hornbläser": "hornblaeser",
+    "Herold": "hornblaeser",
+    "Signalgeber": "hornblaeser",
+    "Taubenzüchter": "taubenzuechter",
+    "Taubenzüchterin": "taubenzuechter",
+    "Brieftaubenwart": "taubenzuechter",
+    "Windmüller": "windmueller",
+    "Windmüllerin": "windmueller",
+    "Mühlenbauer": "windmueller",
+    "Wetterprophet": "wetterprophet",
+    "Wetterkundler": "wetterprophet",
+    "Wolkenleser": "wetterprophet",
+    "Zöllner": "zoellner",
+    "Zöllnerin": "zoellner",
+    "Zolleintreiber": "zoellner",
+    "Priester": "priester",
+    "Priesterin": "priester",
+    "Gode": "priester",
+    "Gothi": "priester",
+    "Runenmeister": "runenmeister",
+    "Runenmeisterin": "runenmeister",
+    "Runenritzer": "runenmeister",
+    "Runenschreiber": "runenmeister",
+    "Bestatter": "bestatter",
+    "Totengräber": "bestatter",
+    "Grabmacher": "bestatter",
+    "Mönch": "moench",
+    "Nonne": "moench",
+    "Missionar": "moench",
+    "Orakel": "orakel",
+    "Weissagerin": "orakel",
+    "Prophet": "orakel",
+    "Glöckner": "gloeckner",
+    "Glöcknerin": "gloeckner",
+    "Läuter": "gloeckner",
+    "Reliquienhüter": "reliquienhueter",
+    "Schreinhüter": "reliquienhueter",
+    "Reliquienhändler": "reliquienhueter",
+    "Bibliothekar": "bibliothekar",
+    "Bibliothekarin": "bibliothekar",
+    "Archivar": "bibliothekar",
+    "Kerzenzieher": "kerzenzieher",
+    "Kerzenmacher": "kerzenzieher",
+    "Lichtzieher": "kerzenzieher",
+    "Maler": "maler",
+    "Malerin": "maler",
+    "Ikonenmaler": "maler",
+    "Bäcker": "baecker",
+    "Bäckerin": "baecker",
+    "Brotbäcker": "baecker",
+    "Imker": "imker",
+    "Imkerin": "imker",
+    "Bienenzüchter": "imker",
+    "Honigmann": "imker",
+    "Köhler": "koehler",
+    "Köhlerin": "koehler",
+    "Kohlenbrenner": "koehler",
+    "Kräuterfrau": "kraeuterfrau",
+    "Kräutersammler": "kraeuterfrau",
+    "Kräuterhexe": "kraeuterfrau",
+    "Hexe": "kraeuterfrau",
+    "Spinner": "spinner",
+    "Spinnerin": "spinner",
+    "Wollspinner": "spinner",
+    "Schnitzer": "schnitzer",
+    "Schnitzerin": "schnitzer",
+    "Holzschnitzer": "schnitzer",
+    "Korbflechter": "korbflechter",
+    "Korbmacher": "korbflechter",
+    "Flechter": "korbflechter",
+    "Seifensieder": "seifensieder",
+    "Seifenmacher": "seifensieder",
+    "Seifensiederin": "seifensieder",
+    "Salzsieder": "salzsieder",
+    "Salzsiederin": "salzsieder",
+    "Salzbauer": "salzsieder",
+    "Bernsteinschleifer": "bernsteinschleifer",
+    "Bernsteinschleiferin": "bernsteinschleifer",
+    "Bernsteinsucher": "bernsteinschleifer",
+    "Glasbläser": "glasblaeser",
+    "Glasbläserin": "glasblaeser",
+    "Glasmacher": "glasblaeser",
+    "Hebamme": "hebamme",
+    "Geburtshelferin": "hebamme",
+    "Wehmutter": "hebamme",
+    "Hundezüchter": "hundezuechter",
+    "Hundezüchterin": "hundezuechter",
+    "Hundeführer": "hundezuechter",
+    "Schnapsbrenner": "schnapsbrenner",
+    "Branntweinbrenner": "schnapsbrenner",
+    "Brenner": "schnapsbrenner",
+    "Fischer": "fischer",
+    "Fischerin": "fischer",
+    "Angler": "fischer",
+    "Walfänger": "walfaenger",
+    "Walfängerin": "walfaenger",
+    "Harpunier": "walfaenger",
+    "Netzflicker": "netzflicker",
+    "Netzmacher": "netzflicker",
+    "Netzknüpfer": "netzflicker",
+    "Segelmacher": "segelmacher",
+    "Segelnäher": "segelmacher",
+    "Segelmacherin": "segelmacher",
+    "Seiler": "seiler",
+    "Seilerin": "seiler",
+    "Taumacher": "seiler",
+    "Fährmann": "faehrmann",
+    "Fährfrau": "faehrmann",
+    "Fährmeister": "faehrmann",
+    "Lotse": "lotse",
+    "Lotsin": "lotse",
+    "Steuermann": "lotse",
+    "Muschelsammler": "muschelsammler",
+    "Austernfischer": "muschelsammler",
+    "Strandsammler": "muschelsammler",
+    "Strandgutsammler": "strandgutsammler",
+    "Strandräuber": "strandgutsammler",
+    "Wrackplünderer": "strandgutsammler",
+    "Räucherer": "raeucherer",
+    "Fischräucherer": "raeucherer",
+    "Räucherin": "raeucherer",
+    "Robbenjäger": "robbenjaeger",
+    "Robbenjägerin": "robbenjaeger",
+    "Eisjäger": "robbenjaeger",
+    "Taucher": "taucher",
+    "Perlentaucher": "taucher",
+    "Muscheltaucher": "taucher",
+    "Eisfischer": "eisfischer",
+    "Eisfischerin": "eisfischer",
+    "Eisangler": "eisfischer",
+    "Jäger": "jaeger",
+    "Jägerin": "jaeger",
+    "Waidmann": "jaeger",
+    "Bogenbauer": "bogenbauer",
+    "Bogner": "bogenbauer",
+    "Bogenmacher": "bogenbauer",
+    "Pfeilmacher": "pfeilmacher",
+    "Pfeilschnitzer": "pfeilmacher",
+    "Pfeilbauer": "pfeilmacher",
+    "Sattler": "sattler",
+    "Sattlerin": "sattler",
+    "Riemenmacher": "sattler",
+    "Schlosser": "schlosser",
+    "Schlosserin": "schlosser",
+    "Schlüsselmacher": "schlosser",
+    "Steinmetz": "steinmetz",
+    "Steinmetzin": "steinmetz",
+    "Steinhauer": "steinmetz",
+    "Bergmann": "bergmann",
+    "Bergarbeiter": "bergmann",
+    "Minenarbeiter": "bergmann",
+    "Erzgräber": "bergmann",
+    "Torfstecher": "torfstecher",
+    "Torfsammler": "torfstecher",
+    "Torfbauer": "torfstecher",
+    "Messerschleifer": "messerschleifer",
+    "Scherenschleifer": "messerschleifer",
+    "Schleifer": "messerschleifer",
+    "Böttcher": "boettcher",
+    "Fassbinder": "boettcher",
+    "Küfer": "boettcher",
+    "Wagner": "wagner",
+    "Wagenbauer": "wagner",
+    "Radmacher": "wagner",
+    "Dachdecker": "dachdecker",
+    "Strohdecker": "dachdecker",
+    "Reetdecker": "dachdecker",
+    "Wilderer": "wilderer",
+    "Fallensteller": "wilderer",
+    "Trapper": "wilderer",
+    "Rattenfänger": "rattenfaenger",
+    "Kammerjäger": "rattenfaenger",
+    "Rattenjäger": "rattenfaenger",
+    "Händler": "haendler",
+    "Händlerin": "haendler",
+    "Kaufmann": "haendler",
+    "Krämer": "haendler",
+    "Fischhändler": "fischhaendler",
+    "Fischverkäufer": "fischhaendler",
+    "Fischweib": "fischhaendler",
+    "Gemüsehändler": "gemuesehaendler",
+    "Gemüsebauer": "gemuesehaendler",
+    "Gemüsefrau": "gemuesehaendler",
+    "Obsthändler": "obsthaendler",
+    "Obsthändlerin": "obsthaendler",
+    "Obstbauer": "obsthaendler",
+    "Gewürzhändler": "gewuerzhaendler",
+    "Gewürzkrämer": "gewuerzhaendler",
+    "Gewürzhändlerin": "gewuerzhaendler",
+    "Tuchhändler": "tuchhaendler",
+    "Stoffhändler": "tuchhaendler",
+    "Tuchhändlerin": "tuchhaendler",
+    "Pelzhändler": "pelzhaendler",
+    "Pelzhändlerin": "pelzhaendler",
+    "Fellhändler": "pelzhaendler",
+    "Bernsteinhändler": "bernsteinhaendler",
+    "Bernsteinhändlerin": "bernsteinhaendler",
+    "Bernsteinverkäufer": "bernsteinhaendler",
+    "Salzhändler": "salzhaendler",
+    "Salzhändlerin": "salzhaendler",
+    "Salzverkäufer": "salzhaendler",
+    "Marktschreier": "marktschreier",
+    "Ausrufer": "marktschreier",
+    "Marktschreierin": "marktschreier",
+    "Gaukler": "gaukler",
+    "Gauklerin": "gaukler",
+    "Jongleur": "gaukler",
+    "Feuerspucker": "gaukler",
+    "Hausierer": "hausierer",
+    "Hausiererin": "hausierer",
+    "Wanderhändler": "hausierer",
+    "Eierhändler": "eierhaendler",
+    "Eierfrau": "eierhaendler",
+    "Geflügelhändler": "eierhaendler",
+    "Honigverkäufer": "honigverkaeufer",
+    "Honigverkäuferin": "honigverkaeufer",
+    "Honighändler": "honigverkaeufer",
+    "Trödler": "troedler",
+    "Trödlerin": "troedler",
+    "Altwarenhändler": "troedler",
+    "Küchenmeisterin": "koch"
+  },
+  "stile": {
+    "gerber": {
+      "form": "langhaus",
+      "wand": "#7a5232",
+      "dach": "#5f7a3a",
+      "akzent": "#d9d0b8",
+      "schild": "Gerberei",
+      "deko": [
+        "gerbbottich",
+        "fellgestell",
+        "hackklotz"
+      ]
+    },
+    "weber": {
+      "form": "langhaus",
+      "wand": "#6e6a60",
+      "dach": "#6b8a40",
+      "akzent": "#d98a2b",
+      "schild": "Weberei",
+      "deko": [
+        "webstuhl",
+        "spinnrad",
+        "truhe"
+      ]
+    },
+    "toepfer": {
+      "form": "langhaus",
+      "wand": "#b07a50",
+      "dach": "#4f6a35",
+      "akzent": "#3a7d5c",
+      "schild": "Töpferei",
+      "deko": [
+        "toepferscheibe",
+        "kessel",
+        "holzstapel"
+      ]
+    },
+    "mueller": {
+      "form": "langhaus",
+      "wand": "#5e4632",
+      "dach": "#78803f",
+      "akzent": "#e0b040",
+      "schild": "Mühle",
+      "deko": [
+        "handmuehle",
+        "garbe",
+        "schubkarre"
+      ]
+    },
+    "faerber": {
+      "form": "langhaus",
+      "wand": "#8c4f3a",
+      "dach": "#58703a",
+      "akzent": "#e8c070",
+      "schild": "Färberei",
+      "deko": [
+        "kessel",
+        "gerbbottich",
+        "segeltuch"
+      ]
+    },
+    "schneider": {
+      "form": "langhaus",
+      "wand": "#8b6b4a",
+      "dach": "#6a7a48",
+      "akzent": "#2f6f8f",
+      "schild": "Schneiderei",
+      "deko": [
+        "spinnrad",
+        "truhe",
+        "laterne"
+      ]
+    },
+    "bauer": {
+      "form": "langhaus",
+      "wand": "#9a8f80",
+      "dach": "#6b8a40",
+      "akzent": "#5b8fb0",
+      "schild": "Bauernhof",
+      "deko": [
+        "garbe",
+        "huehnerstall",
+        "schubkarre"
+      ]
+    },
+    "viehzuechter": {
+      "form": "langhaus",
+      "wand": "#75604a",
+      "dach": "#4f6a35",
+      "akzent": "#b5651d",
+      "schild": "Viehhof",
+      "deko": [
+        "ziege",
+        "hackklotz",
+        "leiter"
+      ]
+    },
+    "heiler": {
+      "form": "langhaus",
+      "wand": "#c9b99a",
+      "dach": "#f2ede0",
+      "akzent": "#7fa65a",
+      "schild": "Heilerhaus",
+      "deko": [
+        "kraeutertisch",
+        "buecherstapel",
+        "kessel"
+      ]
+    },
+    "koch": {
+      "form": "langhaus",
+      "wand": "#4f4a40",
+      "dach": "#58703a",
+      "akzent": "#8e5ba0",
+      "schild": "Küche",
+      "deko": [
+        "kessel",
+        "lagerfeuer",
+        "fass"
+      ]
+    },
+    "fleischer": {
+      "form": "langhaus",
+      "wand": "#a38b6a",
+      "dach": "#6a7a48",
+      "akzent": "#c0392b",
+      "schild": "Fleischerei",
+      "deko": [
+        "hackklotz",
+        "fass",
+        "huehnerstall"
+      ]
+    },
+    "schreiber": {
+      "form": "langhaus",
+      "wand": "#e8e0d0",
+      "dach": "#5f7a3a",
+      "akzent": "#a8322d",
+      "schild": "Schreibstube",
+      "deko": [
+        "buecherstapel",
+        "laterne",
+        "truhe"
+      ]
+    },
+    "lehrer": {
+      "form": "langhaus",
+      "wand": "#7a5232",
+      "dach": "#6b8a40",
+      "akzent": "#d9d0b8",
+      "schild": "Lehrhaus",
+      "deko": [
+        "buecherstapel",
+        "runenstein",
+        "staffelei"
+      ]
+    },
+    "magier": {
+      "form": "halle",
+      "wand": "#a38b6a",
+      "dach": "#3c3a36",
+      "akzent": "#e8c070",
+      "schild": "Magierhalle",
+      "deko": [
+        "runenstein",
+        "rabe",
+        "laterne"
+      ]
+    },
+    "skalde": {
+      "form": "halle",
+      "wand": "#e8e0d0",
+      "dach": "#8e3a2e",
+      "akzent": "#2f6f8f",
+      "schild": "Skaldenhalle",
+      "deko": [
+        "lyra",
+        "hornstaender",
+        "lagerfeuer"
+      ]
+    },
+    "musiker": {
+      "form": "halle",
+      "wand": "#7a5232",
+      "dach": "#4a3f38",
+      "akzent": "#5b8fb0",
+      "schild": "Spielleute",
+      "deko": [
+        "lyra",
+        "trommel",
+        "hornstaender"
+      ]
+    },
+    "thingsprecher": {
+      "form": "halle",
+      "wand": "#6e6a60",
+      "dach": "#a04030",
+      "akzent": "#b5651d",
+      "schild": "Thingplatz",
+      "deko": [
+        "runenstein",
+        "schildstaender",
+        "steinkreis"
+      ]
+    },
+    "hofnarr": {
+      "form": "halle",
+      "wand": "#b07a50",
+      "dach": "#2f3a45",
+      "akzent": "#7fa65a",
+      "schild": "Narrenhalle",
+      "deko": [
+        "rabe",
+        "trommel",
+        "laterne"
+      ]
+    },
+    "berserker": {
+      "form": "halle",
+      "wand": "#5e4632",
+      "dach": "#6e2f2a",
+      "akzent": "#8e5ba0",
+      "schild": "Berserkerhalle",
+      "deko": [
+        "schaedelpfahl",
+        "wolfszwinger",
+        "waffenstaender"
+      ]
+    },
+    "kriegswolfzuechter": {
+      "form": "halle",
+      "wand": "#8c4f3a",
+      "dach": "#8e3a2e",
+      "akzent": "#c0392b",
+      "schild": "Wolfszucht",
+      "deko": [
+        "wolfszwinger",
+        "fellgestell",
+        "hackklotz"
+      ]
+    },
+    "waffenmeister": {
+      "form": "halle",
+      "wand": "#8b6b4a",
+      "dach": "#4a3f38",
+      "akzent": "#a8322d",
+      "schild": "Waffenkammer",
+      "deko": [
+        "waffenstaender",
+        "speerbuendel",
+        "schleifstein"
+      ]
+    },
+    "honigweinpruefer": {
+      "form": "halle",
+      "wand": "#9a8f80",
+      "dach": "#a04030",
+      "akzent": "#d9d0b8",
+      "schild": "Metkeller",
+      "deko": [
+        "metfass",
+        "fass",
+        "hornstaender"
+      ]
+    },
+    "gildenmeister": {
+      "form": "halle",
+      "wand": "#75604a",
+      "dach": "#2f3a45",
+      "akzent": "#d98a2b",
+      "schild": "Kontor",
+      "deko": [
+        "truhe",
+        "schildstaender",
+        "laterne"
+      ]
+    },
+    "trollfaenger": {
+      "form": "halle",
+      "wand": "#c9b99a",
+      "dach": "#6e2f2a",
+      "akzent": "#3a7d5c",
+      "schild": "Trollhalle",
+      "deko": [
+        "schaedelpfahl",
+        "seilrolle",
+        "totempfahl"
+      ]
+    },
+    "spaeher": {
+      "form": "turm",
+      "wand": "#5e4632",
+      "dach": "#4a3f38",
+      "akzent": "#5b8fb0",
+      "schild": "Ausguck",
+      "deko": [
+        "laterne",
+        "seilrolle",
+        "speerbuendel"
+      ]
+    },
+    "leuchtturmwaerter": {
+      "form": "turm",
+      "wand": "#8c4f3a",
+      "dach": "#3c3a36",
+      "akzent": "#b5651d",
+      "schild": "Leuchtfeuer",
+      "deko": [
+        "laterne",
+        "lagerfeuer",
+        "holzstapel"
+      ]
+    },
+    "falkner": {
+      "form": "turm",
+      "wand": "#8b6b4a",
+      "dach": "#6a4a35",
+      "akzent": "#7fa65a",
+      "schild": "Falknerei",
+      "deko": [
+        "rabe",
+        "vogelhaus",
+        "hackklotz"
+      ]
+    },
+    "sterndeuter": {
+      "form": "turm",
+      "wand": "#9a8f80",
+      "dach": "#2f3a45",
+      "akzent": "#8e5ba0",
+      "schild": "Sternwarte",
+      "deko": [
+        "laterne",
+        "buecherstapel",
+        "steinkreis"
+      ]
+    },
+    "bote": {
+      "form": "turm",
+      "wand": "#75604a",
+      "dach": "#7a5a40",
+      "akzent": "#c0392b",
+      "schild": "Botenturm",
+      "deko": [
+        "wegweiser",
+        "rabe",
+        "hornstaender"
+      ]
+    },
+    "hornblaeser": {
+      "form": "turm",
+      "wand": "#c9b99a",
+      "dach": "#55483c",
+      "akzent": "#a8322d",
+      "schild": "Hornturm",
+      "deko": [
+        "hornstaender",
+        "trommel",
+        "laterne"
+      ]
+    },
+    "taubenzuechter": {
+      "form": "turm",
+      "wand": "#4f4a40",
+      "dach": "#3c3a36",
+      "akzent": "#d9d0b8",
+      "schild": "Taubenschlag",
+      "deko": [
+        "vogelhaus",
+        "huehnerstall",
+        "leiter"
+      ]
+    },
+    "windmueller": {
+      "form": "turm",
+      "wand": "#a38b6a",
+      "dach": "#6a4a35",
+      "akzent": "#d98a2b",
+      "schild": "Windmühle",
+      "deko": [
+        "handmuehle",
+        "garbe",
+        "leiter"
+      ]
+    },
+    "wetterprophet": {
+      "form": "turm",
+      "wand": "#e8e0d0",
+      "dach": "#2f3a45",
+      "akzent": "#3a7d5c",
+      "schild": "Wetterwarte",
+      "deko": [
+        "vogelhaus",
+        "laterne",
+        "wegweiser"
+      ]
+    },
+    "zoellner": {
+      "form": "turm",
+      "wand": "#7a5232",
+      "dach": "#7a5a40",
+      "akzent": "#e0b040",
+      "schild": "Zollturm",
+      "deko": [
+        "truhe",
+        "schildstaender",
+        "wegweiser"
+      ]
+    },
+    "priester": {
+      "form": "stabkirche",
+      "wand": "#c9b99a",
+      "dach": "#2f2a28",
+      "akzent": "#7fa65a",
+      "schild": "Tempel",
+      "deko": [
+        "runenstein",
+        "laterne",
+        "totempfahl"
+      ]
+    },
+    "runenmeister": {
+      "form": "stabkirche",
+      "wand": "#4f4a40",
+      "dach": "#3a3430",
+      "akzent": "#8e5ba0",
+      "schild": "Runenstube",
+      "deko": [
+        "runenstein",
+        "steinkreis",
+        "buecherstapel"
+      ]
+    },
+    "bestatter": {
+      "form": "stabkirche",
+      "wand": "#a38b6a",
+      "dach": "#4a2f2a",
+      "akzent": "#c0392b",
+      "schild": "Totenhaus",
+      "deko": [
+        "schaedelpfahl",
+        "laterne",
+        "steinkreis"
+      ]
+    },
+    "moench": {
+      "form": "stabkirche",
+      "wand": "#e8e0d0",
+      "dach": "#26323a",
+      "akzent": "#a8322d",
+      "schild": "Kloster",
+      "deko": [
+        "buecherstapel",
+        "laterne",
+        "gemuesebeet"
+      ]
+    },
+    "orakel": {
+      "form": "stabkirche",
+      "wand": "#7a5232",
+      "dach": "#40382f",
+      "akzent": "#d9d0b8",
+      "schild": "Orakelhaus",
+      "deko": [
+        "runenstein",
+        "rabe",
+        "kessel"
+      ]
+    },
+    "gloeckner": {
+      "form": "stabkirche",
+      "wand": "#6e6a60",
+      "dach": "#5a3a32",
+      "akzent": "#d98a2b",
+      "schild": "Glockenhaus",
+      "deko": [
+        "seilrolle",
+        "laterne",
+        "leiter"
+      ]
+    },
+    "reliquienhueter": {
+      "form": "stabkirche",
+      "wand": "#b07a50",
+      "dach": "#3a3430",
+      "akzent": "#3a7d5c",
+      "schild": "Reliquien",
+      "deko": [
+        "truhe",
+        "laterne",
+        "runenstein"
+      ]
+    },
+    "bibliothekar": {
+      "form": "stabkirche",
+      "wand": "#5e4632",
+      "dach": "#4a2f2a",
+      "akzent": "#e0b040",
+      "schild": "Bibliothek",
+      "deko": [
+        "buecherstapel",
+        "truhe",
+        "staffelei"
+      ]
+    },
+    "kerzenzieher": {
+      "form": "stabkirche",
+      "wand": "#8c4f3a",
+      "dach": "#26323a",
+      "akzent": "#e8c070",
+      "schild": "Kerzenzieherei",
+      "deko": [
+        "laterne",
+        "bienenkorb",
+        "kessel"
+      ]
+    },
+    "maler": {
+      "form": "stabkirche",
+      "wand": "#8b6b4a",
+      "dach": "#40382f",
+      "akzent": "#2f6f8f",
+      "schild": "Malerstube",
+      "deko": [
+        "staffelei",
+        "laterne",
+        "truhe"
+      ]
+    },
+    "baecker": {
+      "form": "rundhaus",
+      "wand": "#6e6a60",
+      "dach": "#d2b86a",
+      "akzent": "#c0392b",
+      "schild": "Bäckerei",
+      "deko": [
+        "brotofen",
+        "garbe",
+        "holzstapel"
+      ]
+    },
+    "imker": {
+      "form": "rundhaus",
+      "wand": "#b07a50",
+      "dach": "#c9a85a",
+      "akzent": "#a8322d",
+      "schild": "Imkerei",
+      "deko": [
+        "bienenkorb",
+        "bienenstock",
+        "kraeutertisch"
+      ]
+    },
+    "koehler": {
+      "form": "rundhaus",
+      "wand": "#5e4632",
+      "dach": "#b8964a",
+      "akzent": "#d9d0b8",
+      "schild": "Köhlerei",
+      "deko": [
+        "holzstapel",
+        "lagerfeuer",
+        "schubkarre"
+      ]
+    },
+    "kraeuterfrau": {
+      "form": "rundhaus",
+      "wand": "#8c4f3a",
+      "dach": "#dcc47a",
+      "akzent": "#d98a2b",
+      "schild": "Kräuterfrau",
+      "deko": [
+        "kraeutertisch",
+        "kessel",
+        "rabe"
+      ]
+    },
+    "spinner": {
+      "form": "rundhaus",
+      "wand": "#8b6b4a",
+      "dach": "#a98a48",
+      "akzent": "#3a7d5c",
+      "schild": "Spinnerei",
+      "deko": [
+        "spinnrad",
+        "ziege",
+        "truhe"
+      ]
+    },
+    "schnitzer": {
+      "form": "rundhaus",
+      "wand": "#9a8f80",
+      "dach": "#c4ad68",
+      "akzent": "#e0b040",
+      "schild": "Schnitzerei",
+      "deko": [
+        "werkbank",
+        "hackklotz",
+        "totempfahl"
+      ]
+    },
+    "korbflechter": {
+      "form": "rundhaus",
+      "wand": "#75604a",
+      "dach": "#c9a85a",
+      "akzent": "#e8c070",
+      "schild": "Korbflechterei",
+      "deko": [
+        "garbe",
+        "truhe",
+        "fass"
+      ]
+    },
+    "seifensieder": {
+      "form": "rundhaus",
+      "wand": "#c9b99a",
+      "dach": "#b8964a",
+      "akzent": "#2f6f8f",
+      "schild": "Seifensiederei",
+      "deko": [
+        "kessel",
+        "holzstapel",
+        "gerbbottich"
+      ]
+    },
+    "salzsieder": {
+      "form": "rundhaus",
+      "wand": "#4f4a40",
+      "dach": "#dcc47a",
+      "akzent": "#5b8fb0",
+      "schild": "Saline",
+      "deko": [
+        "salzpfanne",
+        "holzstapel",
+        "kessel"
+      ]
+    },
+    "bernsteinschleifer": {
+      "form": "rundhaus",
+      "wand": "#a38b6a",
+      "dach": "#a98a48",
+      "akzent": "#b5651d",
+      "schild": "Bernsteinschliff",
+      "deko": [
+        "bernsteintisch",
+        "schleifstein",
+        "laterne"
+      ]
+    },
+    "glasblaeser": {
+      "form": "rundhaus",
+      "wand": "#e8e0d0",
+      "dach": "#c4ad68",
+      "akzent": "#7fa65a",
+      "schild": "Glashütte",
+      "deko": [
+        "kessel",
+        "lagerfeuer",
+        "laterne"
+      ]
+    },
+    "hebamme": {
+      "form": "rundhaus",
+      "wand": "#7a5232",
+      "dach": "#d2b86a",
+      "akzent": "#8e5ba0",
+      "schild": "Hebammenhaus",
+      "deko": [
+        "kraeutertisch",
+        "spinnrad",
+        "kessel"
+      ]
+    },
+    "hundezuechter": {
+      "form": "rundhaus",
+      "wand": "#6e6a60",
+      "dach": "#c9a85a",
+      "akzent": "#c0392b",
+      "schild": "Hundehütte",
+      "deko": [
+        "hundehuette",
+        "hackklotz",
+        "fellgestell"
+      ]
+    },
+    "schnapsbrenner": {
+      "form": "rundhaus",
+      "wand": "#b07a50",
+      "dach": "#b8964a",
+      "akzent": "#a8322d",
+      "schild": "Brennerei",
+      "deko": [
+        "fass",
+        "kessel",
+        "holzstapel"
+      ]
+    },
+    "fischer": {
+      "form": "bootsschuppen",
+      "wand": "#9a8f80",
+      "dach": "#5a4838",
+      "akzent": "#d9d0b8",
+      "schild": "Fischerei",
+      "deko": [
+        "fischgestell",
+        "fischernetz",
+        "angeleimer"
+      ]
+    },
+    "walfaenger": {
+      "form": "bootsschuppen",
+      "wand": "#75604a",
+      "dach": "#4a5a60",
+      "akzent": "#d98a2b",
+      "schild": "Walfang",
+      "deko": [
+        "seilrolle",
+        "anker",
+        "fass"
+      ]
+    },
+    "netzflicker": {
+      "form": "bootsschuppen",
+      "wand": "#c9b99a",
+      "dach": "#6a5040",
+      "akzent": "#3a7d5c",
+      "schild": "Netzflickerei",
+      "deko": [
+        "fischernetz",
+        "leiter",
+        "seilrolle"
+      ]
+    },
+    "segelmacher": {
+      "form": "bootsschuppen",
+      "wand": "#4f4a40",
+      "dach": "#3e4a50",
+      "akzent": "#e0b040",
+      "schild": "Segelmacherei",
+      "deko": [
+        "segeltuch",
+        "spinnrad",
+        "seilrolle"
+      ]
+    },
+    "seiler": {
+      "form": "bootsschuppen",
+      "wand": "#a38b6a",
+      "dach": "#7a6048",
+      "akzent": "#e8c070",
+      "schild": "Seilerei",
+      "deko": [
+        "seilrolle",
+        "werkbank",
+        "holzstapel"
+      ]
+    },
+    "faehrmann": {
+      "form": "bootsschuppen",
+      "wand": "#e8e0d0",
+      "dach": "#48504a",
+      "akzent": "#2f6f8f",
+      "schild": "Fähre",
+      "deko": [
+        "ruderboot",
+        "anker",
+        "laterne"
+      ]
+    },
+    "lotse": {
+      "form": "bootsschuppen",
+      "wand": "#7a5232",
+      "dach": "#4a5a60",
+      "akzent": "#5b8fb0",
+      "schild": "Lotsenhaus",
+      "deko": [
+        "anker",
+        "laterne",
+        "wegweiser"
+      ]
+    },
+    "muschelsammler": {
+      "form": "bootsschuppen",
+      "wand": "#6e6a60",
+      "dach": "#6a5040",
+      "akzent": "#b5651d",
+      "schild": "Muschelsammler",
+      "deko": [
+        "fischgestell",
+        "schubkarre",
+        "obstkiste"
+      ]
+    },
+    "strandgutsammler": {
+      "form": "bootsschuppen",
+      "wand": "#b07a50",
+      "dach": "#3e4a50",
+      "akzent": "#7fa65a",
+      "schild": "Strandgut",
+      "deko": [
+        "ruderboot",
+        "truhe",
+        "schubkarre"
+      ]
+    },
+    "raeucherer": {
+      "form": "bootsschuppen",
+      "wand": "#5e4632",
+      "dach": "#7a6048",
+      "akzent": "#8e5ba0",
+      "schild": "Räucherei",
+      "deko": [
+        "fischgestell",
+        "lagerfeuer",
+        "holzstapel"
+      ]
+    },
+    "robbenjaeger": {
+      "form": "bootsschuppen",
+      "wand": "#8c4f3a",
+      "dach": "#48504a",
+      "akzent": "#c0392b",
+      "schild": "Robbenjagd",
+      "deko": [
+        "fellgestell",
+        "ruderboot",
+        "speerbuendel"
+      ]
+    },
+    "taucher": {
+      "form": "bootsschuppen",
+      "wand": "#8b6b4a",
+      "dach": "#5a4838",
+      "akzent": "#a8322d",
+      "schild": "Taucherei",
+      "deko": [
+        "anker",
+        "seilrolle",
+        "laterne"
+      ]
+    },
+    "eisfischer": {
+      "form": "bootsschuppen",
+      "wand": "#9a8f80",
+      "dach": "#4a5a60",
+      "akzent": "#d9d0b8",
+      "schild": "Eisfischerei",
+      "deko": [
+        "angeleimer",
+        "fass",
+        "lagerfeuer"
+      ]
+    },
+    "jaeger": {
+      "form": "grubenhaus",
+      "wand": "#8b6b4a",
+      "dach": "#5f7a3a",
+      "akzent": "#3a7d5c",
+      "schild": "Jagdhütte",
+      "deko": [
+        "fellgestell",
+        "pfeilziel",
+        "hackklotz"
+      ]
+    },
+    "bogenbauer": {
+      "form": "grubenhaus",
+      "wand": "#9a8f80",
+      "dach": "#6a5a40",
+      "akzent": "#e0b040",
+      "schild": "Bogenbauer",
+      "deko": [
+        "pfeilziel",
+        "werkbank",
+        "holzstapel"
+      ]
+    },
+    "pfeilmacher": {
+      "form": "grubenhaus",
+      "wand": "#75604a",
+      "dach": "#7a6a45",
+      "akzent": "#e8c070",
+      "schild": "Pfeilmacher",
+      "deko": [
+        "pfeilziel",
+        "speerbuendel",
+        "werkbank"
+      ]
+    },
+    "sattler": {
+      "form": "grubenhaus",
+      "wand": "#c9b99a",
+      "dach": "#4f5e35",
+      "akzent": "#2f6f8f",
+      "schild": "Sattlerei",
+      "deko": [
+        "fellgestell",
+        "werkbank",
+        "truhe"
+      ]
+    },
+    "schlosser": {
+      "form": "grubenhaus",
+      "wand": "#4f4a40",
+      "dach": "#6e7440",
+      "akzent": "#5b8fb0",
+      "schild": "Schlosserei",
+      "deko": [
+        "werkbank",
+        "truhe",
+        "amboss"
+      ]
+    },
+    "steinmetz": {
+      "form": "grubenhaus",
+      "wand": "#a38b6a",
+      "dach": "#5a5a3a",
+      "akzent": "#b5651d",
+      "schild": "Steinmetz",
+      "deko": [
+        "hackklotz",
+        "schubkarre",
+        "steinkreis"
+      ]
+    },
+    "bergmann": {
+      "form": "grubenhaus",
+      "wand": "#e8e0d0",
+      "dach": "#6a5a40",
+      "akzent": "#7fa65a",
+      "schild": "Erzgrube",
+      "deko": [
+        "schubkarre",
+        "laterne",
+        "leiter"
+      ]
+    },
+    "torfstecher": {
+      "form": "grubenhaus",
+      "wand": "#7a5232",
+      "dach": "#7a6a45",
+      "akzent": "#8e5ba0",
+      "schild": "Torfstich",
+      "deko": [
+        "holzstapel",
+        "schubkarre",
+        "garbe"
+      ]
+    },
+    "messerschleifer": {
+      "form": "grubenhaus",
+      "wand": "#6e6a60",
+      "dach": "#4f5e35",
+      "akzent": "#c0392b",
+      "schild": "Schleiferei",
+      "deko": [
+        "schleifstein",
+        "werkbank",
+        "fass"
+      ]
+    },
+    "boettcher": {
+      "form": "grubenhaus",
+      "wand": "#b07a50",
+      "dach": "#6e7440",
+      "akzent": "#a8322d",
+      "schild": "Böttcherei",
+      "deko": [
+        "fass",
+        "werkbank",
+        "holzstapel"
+      ]
+    },
+    "wagner": {
+      "form": "grubenhaus",
+      "wand": "#5e4632",
+      "dach": "#5a5a3a",
+      "akzent": "#d9d0b8",
+      "schild": "Wagnerei",
+      "deko": [
+        "werkbank",
+        "leiter",
+        "seilrolle"
+      ]
+    },
+    "dachdecker": {
+      "form": "grubenhaus",
+      "wand": "#8c4f3a",
+      "dach": "#5f7a3a",
+      "akzent": "#d98a2b",
+      "schild": "Dachdecker",
+      "deko": [
+        "leiter",
+        "holzstapel",
+        "garbe"
+      ]
+    },
+    "wilderer": {
+      "form": "grubenhaus",
+      "wand": "#8b6b4a",
+      "dach": "#6a5a40",
+      "akzent": "#3a7d5c",
+      "schild": "Wildhütte",
+      "deko": [
+        "pfeilziel",
+        "fellgestell",
+        "rabe"
+      ]
+    },
+    "rattenfaenger": {
+      "form": "grubenhaus",
+      "wand": "#9a8f80",
+      "dach": "#7a6a45",
+      "akzent": "#e0b040",
+      "schild": "Rattenfänger",
+      "deko": [
+        "hundehuette",
+        "truhe",
+        "fass"
+      ]
+    },
+    "haendler": {
+      "form": "marktstand",
+      "wand": "#e8e0d0",
+      "dach": "#b03a2e",
+      "akzent": "#3a7d5c",
+      "schild": "Handel",
+      "deko": [
+        "truhe",
+        "wegweiser",
+        "schubkarre"
+      ]
+    },
+    "fischhaendler": {
+      "form": "marktstand",
+      "wand": "#7a5232",
+      "dach": "#2f6f8f",
+      "akzent": "#e0b040",
+      "schild": "Fischhandel",
+      "deko": [
+        "fischgestell",
+        "fass",
+        "obstkiste"
+      ]
+    },
+    "gemuesehaendler": {
+      "form": "marktstand",
+      "wand": "#6e6a60",
+      "dach": "#c9a030",
+      "akzent": "#e8c070",
+      "schild": "Gemüsestand",
+      "deko": [
+        "gemuesebeet",
+        "obstkiste",
+        "schubkarre"
+      ]
+    },
+    "obsthaendler": {
+      "form": "marktstand",
+      "wand": "#b07a50",
+      "dach": "#4a7a3a",
+      "akzent": "#2f6f8f",
+      "schild": "Obststand",
+      "deko": [
+        "obstkiste",
+        "huehnerstall",
+        "leiter"
+      ]
+    },
+    "gewuerzhaendler": {
+      "form": "marktstand",
+      "wand": "#5e4632",
+      "dach": "#8e5ba0",
+      "akzent": "#5b8fb0",
+      "schild": "Gewürze",
+      "deko": [
+        "handmuehle",
+        "kraeutertisch",
+        "truhe"
+      ]
+    },
+    "tuchhaendler": {
+      "form": "marktstand",
+      "wand": "#8c4f3a",
+      "dach": "#d0c8b0",
+      "akzent": "#b5651d",
+      "schild": "Tuchstand",
+      "deko": [
+        "segeltuch",
+        "webstuhl",
+        "truhe"
+      ]
+    },
+    "pelzhaendler": {
+      "form": "marktstand",
+      "wand": "#8b6b4a",
+      "dach": "#2f6f8f",
+      "akzent": "#7fa65a",
+      "schild": "Pelzhandel",
+      "deko": [
+        "fellgestell",
+        "truhe",
+        "wolfszwinger"
+      ]
+    },
+    "bernsteinhaendler": {
+      "form": "marktstand",
+      "wand": "#9a8f80",
+      "dach": "#c9a030",
+      "akzent": "#8e5ba0",
+      "schild": "Bernsteinstand",
+      "deko": [
+        "bernsteintisch",
+        "laterne",
+        "truhe"
+      ]
+    },
+    "salzhaendler": {
+      "form": "marktstand",
+      "wand": "#75604a",
+      "dach": "#4a7a3a",
+      "akzent": "#c0392b",
+      "schild": "Salzstand",
+      "deko": [
+        "salzpfanne",
+        "fass",
+        "schubkarre"
+      ]
+    },
+    "marktschreier": {
+      "form": "marktstand",
+      "wand": "#c9b99a",
+      "dach": "#8e5ba0",
+      "akzent": "#a8322d",
+      "schild": "Marktschreier",
+      "deko": [
+        "trommel",
+        "hornstaender",
+        "wegweiser"
+      ]
+    },
+    "gaukler": {
+      "form": "marktstand",
+      "wand": "#4f4a40",
+      "dach": "#d0c8b0",
+      "akzent": "#d9d0b8",
+      "schild": "Gaukler",
+      "deko": [
+        "rabe",
+        "trommel",
+        "lyra"
+      ]
+    },
+    "hausierer": {
+      "form": "marktstand",
+      "wand": "#a38b6a",
+      "dach": "#b03a2e",
+      "akzent": "#d98a2b",
+      "schild": "Hausierer",
+      "deko": [
+        "wegweiser",
+        "schubkarre",
+        "rabe"
+      ]
+    },
+    "eierhaendler": {
+      "form": "marktstand",
+      "wand": "#e8e0d0",
+      "dach": "#2f6f8f",
+      "akzent": "#3a7d5c",
+      "schild": "Eierstand",
+      "deko": [
+        "huehnerstall",
+        "obstkiste",
+        "garbe"
+      ]
+    },
+    "honigverkaeufer": {
+      "form": "marktstand",
+      "wand": "#7a5232",
+      "dach": "#c9a030",
+      "akzent": "#e0b040",
+      "schild": "Honigstand",
+      "deko": [
+        "bienenkorb",
+        "fass",
+        "obstkiste"
+      ]
+    },
+    "troedler": {
+      "form": "marktstand",
+      "wand": "#6e6a60",
+      "dach": "#4a7a3a",
+      "akzent": "#e8c070",
+      "schild": "Trödelstand",
+      "deko": [
+        "truhe",
+        "schubkarre",
+        "buecherstapel"
+      ]
+    }
+  }
+}

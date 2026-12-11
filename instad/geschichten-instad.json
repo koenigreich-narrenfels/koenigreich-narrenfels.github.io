@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "beruf": [
+    {
+      "muster": "schmied|schmiedin|hufschmied|waffenschmied|rüstungsschmied",
+      "geschichten": [
+        "{n} hat ein Schwert geschmiedet, so scharf, dass Knecht Olaf sich schon beim Hinsehen rasiert hat.",
+        "{n} schmiedet Hufeisen. Leider hat das Dorf nur Schafe, die jetzt sehr stolz klappern.",
+        "{n} hämmert so laut, dass Odin gestern nach Ohrstöpseln gefragt hat.",
+        "{n} hat Helm und Suppentopf verwechselt. Jarl Brüllbart trägt jetzt Eintopf auf dem Kopf und beschwert sich kaum."
+      ]
+    },
+    {
+      "muster": "krieger|kriegerin|berserker|ehrenkrieger|wache|wächter|wächterin|leibwache|schildträger",
+      "geschichten": [
+        "{n} hat die Nachtwache übernommen und tapfer einen Busch besiegt. Der Busch war ein Schaf.",
+        "{n} brüllt im Kampf so wild, dass sogar die eigene Rüstung zusammenzuckt.",
+        "{n} will unbedingt ehrenvoll nach Walhall. Odin hat gebeten, vorher die Stiefel abzuklopfen.",
+        "{n} hat ein Gefecht mit dem Nebel gewonnen. Der Nebel weiß noch nichts davon."
+      ]
+    },
+    {
+      "muster": "schäfer|schäferin|schaefer|hirte|hirtin|schafhirt|ziegenhirt",
+      "geschichten": [
+        "{n} hat die Schafe gezählt und ist dabei viermal eingeschlafen. Jetzt sind es angeblich 400.",
+        "{n} behauptet, die Schafe verstehen Nordisch. Die Schafe sagen dazu nichts, kauen aber spöttisch.",
+        "{n} hat ein Schaf Olaf genannt. Knecht Olaf findet das nicht so lustig wie das Schaf.",
+        "{n} hütet die Herde so streng, dass die Schafe jetzt im Gleichschritt zum Thing marschieren."
+      ]
+    },
+    {
+      "muster": "bootsbauer|bootsbauerin|schiffbauer|schiffbauerin|schiffsbauer|werft|schiffszimmer",
+      "geschichten": [
+        "{n} hat ein Langschiff gebaut, das prima schwimmt. Nur nicht am Stück.",
+        "{n} hat beim Bau das Steuerruder vergessen. Jarl Brüllbart nennt es jetzt Überraschungsfahrt.",
+        "{n} nagelt Planken so schnell, dass das Schiff fertig war, bevor jemand den Fjord bestellt hat.",
+        "{n} hat ein Boot für zwölf Ruderer gebaut. Der dreizehnte ist ein Rabe und rudert nicht mit."
+      ]
+    },
+    {
+      "muster": "brauer|brauerin|metbrauer|metbrauerin|bierbrauer|wirt|wirtin|gastwirt|schankwirt|taverne|schenke",
+      "geschichten": [
+        "{n} hat ein neues Met gebraut. Der Test war erfolgreich: Knecht Olaf sieht jetzt Trolle und redet freundlich mit ihnen.",
+        "{n} füllt Krüge so voll, dass der Tisch schon nach dem ersten Schluck mitschwankt.",
+        "{n} hat die Taverne umbenannt. Das Schild hängt jetzt richtig herum, die Gäste immer noch nicht.",
+        "{n} behauptet, Met sei gesund. Der Heiler hat dazu eine andere Meinung und ein leeres Fass."
+      ]
+    },
+    {
+      "muster": "kommandant|kommandantin|häuptling|haeuptling|jarl|anführer|anführerin|heerführer|hauptmann",
+      "geschichten": [
+        "{n} gibt Befehle so laut, dass der Fjord zurückbefiehlt.",
+        "{n} hat die Dorfkarte gezeichnet. Jarl Brüllbart wohnt jetzt laut Plan im Fjord.",
+        "{n} plant einen Feldzug, nur der Proviant fehlt noch. Knecht Olaf hat zwei Äpfel und große Angst.",
+        "{n} will das Dorf führen wie Jarl Brüllbart. Das Brüllen klappt, die Stimme ist nach zwei Minuten weg."
+      ]
+    },
+    {
+      "muster": "schamane|schamanin|seher|seherin|druide|druidin|runenmeister|runenleser|wahrsager",
+      "geschichten": [
+        "{n} hat in die Zukunft geschaut und Regen gesehen. Es war nur die Dachrinne.",
+        "{n} deutet Runen so frei, dass dieselbe Rune heute Glück und morgen Hühnersuppe bedeutet.",
+        "{n} sagt für Montag Nebel voraus. Treffsicher, denn hier ist immer Nebel.",
+        "{n} hat mit den Geistern gesprochen. Sie wollen, dass jemand endlich das Fenster zumacht."
+      ]
+    },
+    {
+      "muster": "heiler|heilerin|priester|priesterin|kräuterfrau|kräuterkundig|medicus|arzt|ärztin",
+      "geschichten": [
+        "{n} verschreibt gegen alles Kräutertee, auch gegen Kräutertee.",
+        "{n} hat für Odin ein Opfer gebracht: einen Apfel. Odin wollte eigentlich den Kuchen.",
+        "{n} segnet jeden Morgen das Dorf. Der Regen nimmt es als Anregung.",
+        "{n} hat Knecht Olafs Arm geschient. Jetzt trägt Olaf einen Stock im Rücken und eine Meinung dazu."
+      ]
+    },
+    {
+      "muster": "magier|magierin|zauberer|zauberin|hexe|hexer|alchemist|alchemistin|zauberlehrling",
+      "geschichten": [
+        "{n} wollte Silberlinge herzaubern. Jetzt klimpern drei Ziegen beim Laufen.",
+        "{n} hat Jarl Brüllbarts Hut verzaubert. Er spricht jetzt und ist erstaunlich ehrlich.",
+        "{n} braut einen Zaubertrank gegen Nebel. Es hilft nicht, aber der Nebel riecht jetzt nach Minze.",
+        "{n} hat sich unsichtbar gezaubert. Seit drei Tagen sucht niemand, aber alle stolpern."
+      ]
+    },
+    {
+      "muster": "holzfäller|holzfaeller|holzfällerin|förster|försterin|waldarbeiter|waldhüter|köhler",
+      "geschichten": [
+        "{n} ruft vor jedem Fällen Verzeihung. Die Bäume nehmen es an und fallen trotzdem.",
+        "{n} hat so viel Holz gehackt, dass der Wald jetzt von weitem aussieht wie ein Kamm.",
+        "{n} will einen Baum retten, indem er ihn umarmt. Der Baum fällt trotzdem, nur sehr sanft.",
+        "{n} hat ein Lied über den Wald gedichtet. Jetzt fällt jeder Baum freiwillig, um nicht zuhören zu müssen."
+      ]
+    },
+    {
+      "muster": "zimmermann|zimmerer|zimmerin|tischler|tischlerin|schreiner|schreinerin|holzbauer",
+      "geschichten": [
+        "{n} hat einen Tisch gebaut, der so schief ist, dass die Metkrüge freiwillig zu Jarl Brüllbart rollen.",
+        "{n} hat das Dach gedeckt und Knecht Olaf vergessen. Er winkt seit Dienstag freundlich vom First.",
+        "{n} misst dreimal und sägt einmal. Das Brett ist trotzdem zu kurz, aber sehr genau."
+      ]
+    },
+    {
+      "muster": "casino|glücksspiel|gluecksspiel|spielhölle|spielbank|croupier|würfelwirt|spielwirt",
+      "geschichten": [
+        "{n} hat im Würfelzelt die Regeln geändert. Das Haus gewinnt jetzt immer, auch gegen Odin.",
+        "{n} schwört, die Würfel sind ehrlich. Es fällt nur auffällig oft die Sechs.",
+        "{n} hat ein Glücksrad aufgestellt. Hauptgewinn ist ein Schaf, Niete ist auch ein Schaf."
+      ]
+    },
+    {
+      "muster": "koch|köchin|koechin|bäcker|bäckerin|baecker|küchenmeister|küchenchef|metzger|metzgerin",
+      "geschichten": [
+        "{n} backt Brot so hart, dass es als Schild durchgeht. Knecht Olaf hat es schon getestet.",
+        "{n} kocht Eintopf nach Geheimrezept. Das Geheimnis ist, dass keiner weiß, was drin ist. Der Löffel steht trotzdem.",
+        "{n} hat ein Festmahl für Jarl Brüllbart gekocht. Die Raben haben zuerst gegessen und lobend gekrächzt."
+      ]
+    },
+    {
+      "muster": "fischer|fischerin|angler|anglerin|fischfänger|netzflicker|fischhändler",
+      "geschichten": [
+        "{n} erzählt von einem Fisch so groß wie ein Langschiff. Das Langschiff widerspricht.",
+        "{n} hat den ganzen Tag geangelt und einen Stiefel gefangen. Der Stiefel gehört Knecht Olaf, der sich freut.",
+        "{n} redet beim Angeln mit den Fischen. Sie hören gut zu, beißen aber nur aus Höflichkeit."
+      ]
+    },
+    {
+      "muster": "musiker|musikerin|skalde|skaldin|barde|bardin|sänger|sängerin|spielmann|dichter|dichterin",
+      "geschichten": [
+        "{n} hat ein Heldenlied über Jarl Brüllbart gedichtet. Es reimt sich nur auf Bart und dauert vier Stunden.",
+        "{n} spielt die Laute so schief, dass die Raben im Takt den Kopf schütteln.",
+        "{n} singt so schief, dass das Echo am Fjord gekündigt hat."
+      ]
+    },
+    {
+      "muster": "bote|botin|kurier|kurierin|läufer|läuferin|postbote|melder|meldeläufer",
+      "geschichten": [
+        "{n} liefert eilig Post aus. Die Briefe kommen an, nur manchmal vor dem Absender.",
+        "{n} hat eine Nachricht für Jarl Brüllbart unterwegs dreimal verbessert. Es ist jetzt ein Gedicht.",
+        "{n} rennt so schnell, dass die Ankunft vor dem Losrennen stattfindet. Das nennt er Pünktlichkeit."
+      ]
+    },
+    {
+      "muster": "schlosser|schlosserin|schlüsselmeister|riegelbauer|torwart|torwächter",
+      "geschichten": [
+        "{n} baut Schlösser, die niemand knackt. Auch der Besitzer nicht, deshalb schläft er seit Montag im Stall.",
+        "{n} hat Jarl Brüllbarts Schatztruhe gesichert. Der Schlüssel liegt sicher in der Truhe.",
+        "{n} hat Knecht Olaf versehentlich in der Vorratskammer eingesperrt. Olaf ist zufrieden, es gibt dort Käse."
+      ]
+    },
+    {
+      "muster": "wolfszüchter|wolfszüchterin|kriegswolf|tierzüchter|tierzüchterin|züchter|züchterin|wolfsmeister|hundeführer",
+      "geschichten": [
+        "{n} hat einem Kriegswolf Sitz beigebracht. Der Wolf sitzt, aber nur auf Jarl Brüllbarts Stuhl.",
+        "{n} sagt, der Wolf sei harmlos. Der Wolf hat dazu gerade Knecht Olafs Stiefel gefressen.",
+        "{n} hat ein Wolfsrudel zum Thing eingeladen. Es kam pünktlich, sitzt ruhig und stimmt immer mit Ja."
+      ]
+    },
+    {
+      "muster": "händler|händlerin|haendler|kaufmann|kauffrau|kaufleute|krämer|krämerin|marktschreier|marktfrau",
+      "geschichten": [
+        "{n} verkauft Nebel in Flaschen. Er läuft gut, nur der Nachschub ist gratis.",
+        "{n} hat Jarl Brüllbart einen Helm zwei Nummern zu klein verkauft. Der Jarl nennt es jetzt Kopfschmuck.",
+        "{n} handelt so hart, dass sogar die Silberlinge um Rabatt bitten."
+      ]
+    },
+    {
+      "muster": "jäger|jägerin|jaeger|bogenschütze|bogenschützin|schütze|fallensteller|pfeilmacher",
+      "geschichten": [
+        "{n} hat sieben Pfeile verschossen und eine Wolke getroffen. Sie hat es gelassen genommen.",
+        "{n} schießt so genau, dass Knecht Olaf Äpfel nur noch mit Helm isst.",
+        "{n} schleicht so leise, dass sogar der Hirsch fragt, ob jemand da ist."
+      ]
+    }
+  ],
+  "allgemein": [
+    "{n} hat im Nebel das Dorf gesucht und es nach zwei Stunden hinter sich gefunden.",
+    "{n} wollte den Raben füttern. Jetzt bringt der Rabe jeden Morgen das Brot zurück.",
+    "{n} hat Jarl Brüllbart gegrüßt und ist vor Schreck ein Stück gehüpft. Der Jarl gibt dafür Haltungsnoten.",
+    "{n} hat sich beim Thing zu Wort gemeldet und dann vergessen, was gesagt werden sollte. Beifall gab es trotzdem.",
+    "{n} spart Silberlinge für die Methalle. Bisher reicht es für eine Tür, aber ohne Wand.",
+    "{n} hat Knecht Olaf nach dem Weg gefragt. Olaf weiß seitdem selbst nicht mehr, wo er wohnt.",
+    "{n} hat im Fjord gebadet und eine Robbe getroffen. Beide taten höflich, als wäre nichts.",
+    "{n} hat Odin zugezwinkert. Odin hat nur ein Auge und konnte nicht zurückwinken.",
+    "{n} hat einen Troll nach Feuer gefragt. Der Troll hatte keins, dafür einen Vortrag.",
+    "{n} hat von der Methalle geträumt. Im Traum war die Rechnung gleich dabei.",
+    "{n} hat einen Hund adoptiert, den keiner kennt. Er hört jetzt auf den Namen Fell.",
+    "{n} hat Langschiff und Karren verwechselt und die Ernte den Fjord hinaufgefahren. Die Ernte ist trotzdem nass.",
+    "{n} hat einen Runenstein gefunden. Darauf steht: Bitte nicht lesen.",
+    "{n} hat gestern so laut geniest, dass im Wald drei Trolle Gesundheit gerufen haben.",
+    "{n} behauptet, von einem Wikingerkönig abzustammen. Die Hühner sehen das anders.",
+    "{n} hat morgens Met statt Wasser getrunken. Der Tag war lustig, die Schafe sind jetzt Freunde.",
+    "{n} lädt Jarl Brüllbart zum Essen ein. Der Jarl bringt vorsichtshalber das ganze Dorf mit.",
+    "{n} hat sich auf dem Marktplatz verlaufen. Der Platz hat vier Hütten, es war eine Leistung.",
+    "{n} hat einen Helm mit Hörnern getragen. Die Ziegen grüßen seitdem freundlich.",
+    "{n} wollte früh aufstehen und hat verschlafen. Die Sonne hat gewartet und war beleidigt.",
+    "{n} hat dem Raben ein Wort beigebracht. Der Rabe sagt es jetzt zu Jarl Brüllbart.",
+    "{n} hat einen Schneemann gebaut, der mehr Mut hat als Knecht Olaf. Das war nicht schwer.",
+    "{n} gibt Ratschläge, ohne gefragt zu werden. Der Nebel nimmt sie an und verschwindet.",
+    "{n} ist über den eigenen Schatten gesprungen und über Olafs gleich mit.",
+    "{n} hat ein Langschiff gesehen und gewunken. Es war ein Baumstamm, der winkt jetzt auch.",
+    "{n} hat heute fünfmal Gute Nacht gesagt. Das Dorf schläft trotzdem nicht, wegen der Hühner.",
+    "{n} hat Silberlinge im Brunnen gefunden. Es waren die von Olaf, jetzt gibt es Streit um den Finderlohn.",
+    "{n} hat die Dorfwette gewonnen. Der Preis ist ein Schafsfell, das vorher schon ihm gehörte.",
+    "{n} hat eine Möwe angeschrien. Die Möwe hat zurückgeschrien und danach recht behalten.",
+    "{n} war beim Thing so müde, dass Knecht Olaf das Gähnen gleich mitprotokolliert hat."
+  ]
+}

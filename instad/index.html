@@ -1296,9 +1296,17 @@ const VIKING_JOBS = [[/wikinger ?(nr|nummer|no)\.? ?1/i, 'nr1'], [/bordell|freud
   [/boot|schiff/i, 'boot'], [/casino|kasino|spielhalle|glücksspiel|würfel/i, 'casino'], [/brau|taverne|wirt|^met/i, 'brau'], [/kommandant|häuptling|anführer/i, 'kommandant'], [/krieger|wache|wächter/i, 'krieger'],
   [/schaman|druide|seher|heiler/i, 'schamane'], [/schmied/i, 'schmied'], [/holzfäll|holzfaell|förster/i, 'holz'],
   [/zimmer(mann|ei|er)|tischler|schreiner/i, 'zimmer']];
-const VK = new Set(VIKING_JOBS.map(v => v[1]));   // these grow as one building: 2+ workers -> the same building, scaled up on a 2x2 block
+const VK = new Set([...VIKING_JOBS.map(v => v[1]), 'stil']);   // these grow as one building: 2+ workers -> the same building, scaled up on a 2x2 block
+// 100 more Norse trades from data: berufe-instad.json maps job words to styles (eight Viking forms), deko.mjs + deko-instad.mjs hold the yard props
+const berufNorm = b => b.toLowerCase().trim().replace(/(innen|in)$/, '');   // Jägerin and Jäger share a style
+const BERUFE = await fetch('berufe-instad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+const DEKO = { ...await import('./deko.mjs').then(m => m.DEKO ?? {}).catch(() => ({})), ...await import('./deko-instad.mjs').then(m => m.DEKO_INSTAD ?? {}).catch(() => ({})) };
+const BERUF_STIL = new Map(Object.entries(BERUFE.berufe ?? {}).map(([k, v]) => [berufNorm(k), v]));
 function workKind(beruf) {
   if (!beruf) return null;
+  const st = BERUF_STIL.get(berufNorm(beruf));   // data first: the owner maps new words without code
+  if (st?.startsWith('code:')) return { kind: st.slice(5) };
+  if (st && BERUFE.stile?.[st]) return { kind: 'stil', stil: BERUFE.stile[st], id: st };
   const vk = VIKING_JOBS.find(([re]) => re.test(beruf)); if (vk) return { kind: vk[1] };
   if (/nagel|kosmetik/i.test(beruf)) return { kind: 'nagel' };
   if (/feuerwehr/i.test(beruf)) return { kind: 'feuer' };
@@ -1552,6 +1560,76 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     for (let i = 0; i < 3; i++) piece(box, 0xc9a26b, -0.6, 0.1 + i * 0.05, 0.62, 0.5, 0.04, 0.16);                                    // plank stack
     for (const s of [-1, 1]) piece(box, WP_DARK, 0.4 + s * 0.2, 0.14, 0.65, 0.04, 0.28, 0.04); piece(box, 0xc9a26b, 0.4, 0.3, 0.65, 0.5, 0.03, 0.12);   // sawhorse with a plank
     front = [0.05, 0.75];
+  } else if (wk.kind === 'stil') {     // a style from berufe-instad.json: one of eight Viking forms in its colours, props from deko(-instad).mjs in the yard
+    const S = wk.stil, hex = (c, d) => /^#[0-9a-f]{6}$/i.test(c ?? '') ? parseInt(c.slice(1), 16) : d;
+    const WAND = hex(S.wand, 0x6e4a2e), DACH = hex(S.dach, 0x6f9a4a), AK = hex(S.akzent, WP_GOLD), f = S.form;
+    const R = DACH >> 16, G = (DACH >> 8) & 255, B = DACH & 255;
+    const RK = G > R && G > B ? 'turf' : R > 150 && G > 110 && B < 120 ? 'thatch' : 'shingle', ROOF = [DACH, RK];   // roof look from its colour
+    piece(rbox, 0x86a85a, 0, 0.04, 0, 1.85, 0.08, 1.85);                                              // grassy yard
+    piece(box, WP_DIRT, 0.35, 0.085, 0.45, 0.22, 0.012, 1.0);                                         // path to the gate
+    const doorAt = (g, x, z, ry = 0) => { const d = sub(0, 0, 0); g.add(d); d.position.set(x, 0, z); d.rotation.y = ry;
+      d.p(box, WP_DARK, 0, 0.3, 0, 0.02, 0.44, 0.26); d.p(box, AK, 0.008, 0.28, 0, 0.02, 0.38, 0.2); d.p(TORCH, glow(0xffa64d), 0.04, 0.56, 0.18); };
+    let gx = -0.3, gz = -0.3;
+    if (f === 'grubenhaus') {          // small sunken hut: earth bank around low walls, steep roof almost to the ground
+      const g = sub(gx, 0, gz); for (const [x, z, sx, sz] of [[0, -0.46, 0.86, 0.12], [0, 0.46, 0.86, 0.12], [-0.4, 0, 0.12, 0.86]]) g.p(rbox, 0x7a6a4a, x, 0.08, z, sx, 0.16, sz);
+      top = hall(g, 0.66, 0.8, 0.26, { roof: ROOF, plank: WAND, shields: 0, rh: 0.55, door: false }); doorAt(g, 0.34, 0.05);
+    } else if (f === 'halle') {        // big hall: long, high roof, three shields, a smoke hole
+      gx = -0.25; gz = -0.15; const g = sub(gx, 0.08, gz);
+      top = hall(g, 0.95, 1.35, 0.6, { roof: ROOF, plank: WAND, shields: 3, rh: 0.7 }) + 0.08;
+      g.p(box, AK, 0.95 / 2 + 0.012, 0.6, 0.3, 0.01, 0.06, 0.6);   // painted band
+    } else if (f === 'turm') {         // timber watchtower over a small plank hut
+      const g = sub(gx, 0.08, gz); hall(g, 0.7, 0.7, 0.38, { roof: ROOF, plank: WAND, shields: 1, rh: 0.4 });
+      const t = sub(gx - 0.05, 0.08, gz - 0.05); t.p(rbox, WAND, 0, 0.75, 0, 0.36, 0.5, 0.36); t.p(box, 0xffc46b, 0.185, 0.8, 0, 0.01, 0.1, 0.12);
+      t.p(box, WP_DARK, 0, 1.02, 0, 0.46, 0.04, 0.46); for (const a of [-1, 1]) for (const b of [-1, 1]) t.p(box, WP_DARK, a * 0.2, 1.12, b * 0.2, 0.03, 0.2, 0.03);
+      t.p(new THREE.ConeGeometry(0.36, 0.4, 4), roofMat(DACH), 0, 1.42, 0).rotation.y = Math.PI / 4; t.p(DISC, AK, 0.19, 0.6, 0.0).rotation.z = Math.PI / 2;
+      top = 1.62;
+    } else if (f === 'stabkirche') {   // stave church: stacked shingle roofs in tiers, dragon heads on the ridges, a spire
+      const g = sub(gx, 0.08, gz); g.p(rbox, WP_STONE, 0, 0.0, 0, 0.9, 0.12, 0.9);
+      let y = 0.06; for (const [w, h] of [[0.78, 0.38], [0.56, 0.3], [0.36, 0.26]]) {
+        g.p(rbox, WAND, 0, y + h / 2, 0, w, h, w); y += h;
+        g.p(new THREE.ConeGeometry(w * 0.78, 0.22, 4), roofMat(DACH), 0, y + 0.08, 0).rotation.y = Math.PI / 4;
+        for (const s of [-1, 1]) dragonHead(g, s * w * 0.42, y + 0.05, 0, s, 0.45); y += 0.08; }
+      g.p(new THREE.ConeGeometry(0.1, 0.36, 6), roofMat(DACH), 0, y + 0.2, 0); g.p(new THREE.SphereGeometry(0.03, 6, 5), AK, 0, y + 0.4, 0);
+      doorAt(g, 0.4, 0.12); g.p(box, AK, 0.396, 0.24, -0.14, 0.01, 0.18, 0.12); top = y + 0.48;
+    } else if (f === 'rundhaus') {     // round hut: wattle wall, conical thatch, smoke
+      const g = sub(gx, 0.08, gz); g.p(cyl(0.5, 0.52, 0.1, 16), WP_STONE, 0, 0, 0); g.p(cyl(0.42, 0.44, 0.42, 16), WAND, 0, 0.26, 0);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.p(box, WP_DARK, Math.cos(a) * 0.435, 0.26, Math.sin(a) * 0.435, 0.03, 0.42, 0.03); }
+      g.p(new THREE.ConeGeometry(0.6, 0.62, 16), RK === 'shingle' ? roofMat(DACH) : smat(DACH), 0, 0.78, 0); g.p(cyl(0.06, 0.06, 0.06, 8), WP_DARK, 0, 1.1, 0);
+      g.p(cyl(0.44, 0.44, 0.04, 16), AK, 0, 0.46, 0); doorAt(g, 0.43, 0.0); top = 1.15;
+    } else if (f === 'bootsschuppen') {   // open-front boat shed with a dark inside
+      const g = shed(gx, gz, 0.95, 1.2, { roof: ROOF, ph: 0.55 }); g.p(box, 0x2a1c12, 0, 0.36, -0.5, 0.85, 0.48, 0.02);
+      for (const s of [-1, 1]) g.p(rbox, WAND, s * 0.46, 0.36, 0, 0.05, 0.5, 1.16); g.p(box, AK, 0, 0.62, 0.6, 0.95, 0.06, 0.02); top = g.ridge;
+    } else if (f === 'marktstand') {   // open market stall: posts, counter, a sloped cloth canopy in the accent colour
+      const g = sub(gx, 0.08, gz); g.p(rbox, WP_STONE, 0, 0.0, 0, 1.0, 0.1, 0.8);
+      for (const [a, b, h] of [[-0.45, -0.35, 0.8], [0.45, -0.35, 0.8], [-0.45, 0.35, 0.6], [0.45, 0.35, 0.6]]) g.p(box, WP_DARK, a, h / 2 + 0.05, b, 0.05, h, 0.05);
+      g.p(rbox, WAND, 0, 0.24, 0.25, 0.9, 0.3, 0.22); g.p(box, AK, 0, 0.4, 0.25, 0.94, 0.02, 0.26);
+      g.p(rbox, WAND, 0, 0.35, -0.38, 0.9, 0.5, 0.05);
+      const cv = g.p(box, AK, 0, 0.78, 0, 1.06, 0.03, 0.9); cv.rotation.x = 0.22; for (let i = 0; i < 5; i++) g.p(box, i % 2 ? WP_CREAM : AK, -0.42 + i * 0.21, 0.66, 0.46, 0.2, 0.1, 0.02);
+      for (let i = 0; i < 5; i++) g.p(new THREE.SphereGeometry(0.04, 6, 5), [WP_RED, WP_GOLD, 0x2f6b45, WP_CREAM, 0x7a5a9a][i], -0.32 + i * 0.16, 0.45, 0.25);
+      top = 0.95;
+    } else {                            // 'langhaus' and anything unknown: the long house
+      const g = sub(gx, 0.08, gz); top = hall(g, 0.78, 1.15, 0.48, { roof: ROOF, plank: WAND, shields: 2, rh: 0.58 }) + 0.08;
+      g.p(box, AK, 0.78 / 2 + 0.012, 0.5, 0.32, 0.01, 0.05, 0.4);
+    }
+    bp = [gx, gz]; const lum = ((AK >> 16) * 0.299 + ((AK >> 8) & 255) * 0.587 + (AK & 255) * 0.114) / 255;   // bright accents get dark letters
+    board = [S.schild || wk.id, '#' + AK.toString(16).padStart(6, '0'), lum > 0.62 ? '#2d2d2d' : '#ffffff'];
+    const SLOTS = [[0.62, 0.62], [0.72, -0.2], [-0.6, 0.68], [0.05, 0.8]];   // yard props, in the order the style lists them; unknown names are skipped
+    (S.deko ?? []).slice(0, 4).forEach((nameD, i) => {
+      const fn = DEKO[nameD]; if (!fn) return;
+      const g = sub(SLOTS[i][0], 0.08, SLOTS[i][1]);
+      const ctx = { THREE, box, rbox, mat: smat, accent: AK, ph: (hashName(name) % 1000) / 1000 * 6.28 + i * 1.3,
+        add: (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => g.p(geo, c, x, y, z, sx, sy, sz),
+        live: fn2 => { const o = new THREE.Group(); g.add(o);
+          o.p = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); m.scale.set(sx, sy, sz); m.position.set(x, y, z); o.add(m); return m; };
+          return live(o, t => fn2(o, t)); },   // Instad's loop calls fn(t); props expect fn(group, t)
+        sign: (text, bg, fg, w, hh, font) => signBoard(text, bg, fg, w, hh, font) };
+      try { fn(ctx); } catch (e) { console.warn('deko', nameD, e); }
+    });
+    front = [0.3, 0.25];
+    if (n >= 2) {                        // the same yard, bigger: scaled as a whole onto the 2x2 block
+      const Sc = 1.9, hold = new THREE.Group(); hold.scale.setScalar(Sc); for (const ch of [...grp.children]) hold.add(ch); grp.add(hold);
+      top *= Sc; front = [front[0] * Sc, front[1] * Sc]; bp = [bp[0] * Sc, bp[1] * Sc];
+    }
   } else if (VK.has(wk.kind)) {        // Instad trades after the style pictures; drawn for one plot, scaled up as a whole below for 2+ workers
     const K = wk.kind, GRASS = 0x86a85a;
     piece(rbox, GRASS, 0, 0.04, 0, 1.85, 0.08, 1.85);                                              // grassy yard
@@ -2059,6 +2137,7 @@ const JOBS = ['Tischler', 'Schreiner', 'Bäcker', 'Konditor', 'Metzger', 'Koch',
   'Taxifahrer', 'Lokführer', 'Pilot', 'Kapitän', 'Astronaut', 'Hausmeister', 'Müllmann', 'Musiker', 'Sänger', 'Künstler', 'Schauspieler',
   'Feuerwehr', 'Nageldesigner', 'Kosmetiker', 'Tätowierer', 'Florist', 'Bademeister', 'Zahnarzt', 'Tierpfleger',
   'Soldat', 'Dönerverkäufer', 'Autohändler', 'E-Sportler', 'Esportler', 'PC-Bauer', 'Fotograf', 'Journalist', 'Streamer', 'Youtuber', 'Influencer', 'Gamer', 'Sportler', 'Fußballer', 'Trainer', 'Bürgermeister'];
+JOBS.push(...Object.keys(BERUFE.berufe ?? {}).filter(k => !/\s/.test(k) && !JOBS.includes(k)));   // words from berufe-instad.json are recognised in comments too
 // "in einem Nagelstudio arbeiten": the workplace names the job.
 const WORKPLACE = { nagelstudio: 'Nageldesignerin', friseursalon: 'Friseurin', friseur: 'Friseurin', bäckerei: 'Bäcker', krankenhaus: 'Pfleger',
   feuerwehr: 'Feuerwehrmann', polizei: 'Polizist', schule: 'Lehrer', kita: 'Erzieher', kindergarten: 'Erzieher', zoo: 'Tierpfleger',
@@ -2745,6 +2824,7 @@ function flightStep(t, dt) {
 window.__dbg.truck = () => { nextPatrol = 0; };   // console debugging: send the fire truck out now
 window.__dbg.fly = (t, dt = 0.05) => { if (!flight) nextFlight = Math.min(nextFlight, t); flightStep(t, dt); return !!flight; };   // console debugging
 window.__dbg.sfx = sfx; window.__dbg.controls = controls; window.__dbg.jobAnims = jobAnims;
+window.__dbg.berufe = { BERUFE, DEKO, workKind, build: (wk, name, n = 1) => buildWorkplace(wk, name, n), scene, THREE };
 
 const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
@@ -3430,7 +3510,7 @@ if (LIVE) {
   const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
     w.append(el('span', '', c.name), el('span', 'likes', `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
   // Tagebuch: the day's moves, new jobs and 2-3 made-up town stories, seeded by the date (same stories for everyone, all day)
-  const STORIES = [
+  let STORIES = [
     [/landwirt|^bauer|bäuerin|farmer/i, ['{n} hätte mit dem Traktor fast das Feld abgefackelt. Die Kartoffeln sind jetzt vorgegart.', '{n} hat eine Kuh gefunden, die nicht im Register steht. Die Stadtverwaltung prüft noch.', '{n} hat beim Pflügen einen alten Gartenzwerg ausgegraben. Er wird jetzt verehrt.']],
     [/e-?sport|gamer|streamer|youtuber|zocker/i, ['Durch {n} wäre fast das Stromnetz zusammengebrochen. Drei Monitore, zwei PCs, eine Mikrowelle.', '{n} hat die ganze Nacht durchgezockt. Die Nachbarn kennen jetzt jedes Siegesgebrüll.', '{n} wollte live streamen, aber das WLAN der Stadt läuft über eine Brieftaube.']],
     [/bäcker|konditor/i, ['{n} hat einen Kuchen gebacken, der so groß ist, dass er eine eigene Hausnummer braucht.', 'Bei {n} roch es heute so gut, dass sich vor der Tür ein Stau gebildet hat.']],
@@ -3450,7 +3530,11 @@ if (LIVE) {
     [/schamane|seher/i, ['{n} hat das Wetter vorhergesagt. Es kam genau das Gegenteil.']],
     [/tischler|schreiner|handwerk|baumeister/i, ['{n} hat einen Stuhl gebaut, der so bequem ist, dass seitdem keiner mehr aufsteht.']],
   ];
-  const GENERIC = ['{n} hat beim Rasenmähen einen verlorenen Schlüssel gefunden. Er passt zu nichts in der Stadt.', '{n} hat heute alle Nachbarn gegrüßt. Zweimal. Zur Sicherheit.', '{n} hat ein Picknick gemacht und die Enten haben alles gegessen.', 'Bei {n} lief so laut Musik, dass die ganze Straße mitgetanzt hat.', '{n} hat versucht, einen Drachen steigen zu lassen. Jetzt hängt er auf dem höchsten Dach der Stadt.'];
+  // 100 Norse stories (geschichten-instad.json) replace the inline set once loaded; the date seed picks new ones every day
+  fetch('geschichten-instad.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(g => {
+    if (!g?.beruf) return; STORIES = g.beruf.map(b => [new RegExp(b.muster, 'i'), b.geschichten]); GENERIC = g.allgemein ?? GENERIC;
+    if (vTab === 't') volk(vData); }).catch(() => {});
+  let GENERIC = ['{n} hat beim Rasenmähen einen verlorenen Schlüssel gefunden. Er passt zu nichts in der Stadt.', '{n} hat heute alle Nachbarn gegrüßt. Zweimal. Zur Sicherheit.', '{n} hat ein Picknick gemacht und die Enten haben alles gegessen.', 'Bei {n} lief so laut Musik, dass die ganze Straße mitgetanzt hat.', '{n} hat versucht, einen Drachen steigen zu lassen. Jetzt hängt er auf dem höchsten Dach der Stadt.'];
   const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   function stories(st, datum, k) {
     const alias = new Map(st?.alias ?? []), nm = n => alias.get(n) ?? n, job = new Map((st?.jobs ?? []).map(j => [j[0], j[1]]));
