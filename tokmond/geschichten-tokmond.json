@@ -1,0 +1,367 @@
+{
+  "version": 1,
+  "beruf": [
+    {
+      "muster": "bäcker|bäckerin|konditor|konditorin|baecker|backstube",
+      "geschichten": [
+        "{n} backt Brötchen, die bei geringer Schwerkraft aufgehen und nie wieder runterkommen. Kometzki fängt sie mit dem Helm.",
+        "{n} hat den Teig mit Mondstaub gestreckt. Die Kunden nennen es knusprig, der Zahnarzt nennt es Arbeit.",
+        "{n} backt ein Brot in Raketenform. Robo Bolzen sagt BIEP und isst vorsichtshalber die Triebwerke.",
+        "{n} verkauft Croissants für 3 Sternis. Wegen der Mondfläche sind sie angeblich Halbmonde, also wörtlich genommen.",
+        "{n} hat den Ofen zu heiß gestellt. Die Kuppel riecht jetzt nach Weltall mit Zimt."
+      ]
+    },
+    {
+      "muster": "koch|köchin|koechin|küchenchef|chefkoch|kochen|metzger|metzgerin",
+      "geschichten": [
+        "{n} kocht Sternenstaub-Suppe. Schmeckt nach nichts, sieht aber sehr teuer aus.",
+        "{n} hat Pfannkuchen gewendet und sie erst nach drei Minuten wieder gefunden. Niedrige Schwerkraft ist kein Küchenpartner.",
+        "{n} kocht für Kommandant Kometzki. Er lobt jedes Gericht als zu klein für seinen Orden.",
+        "{n} brät ein Ei auf dem sonnigen Mondfelsen. Es klappt, nur das Salz schwebt davon.",
+        "{n} serviert Raumsnacks in Tubenform. Robo Bolzen hat eine Tube geschraubt und dabei zwei Schrauben übrig behalten."
+      ]
+    },
+    {
+      "muster": "friseur|friseurin|frisör|frisörin|barbier|haarstylist|haarstylistin|coiffeur",
+      "geschichten": [
+        "{n} schneidet Haare ohne Schwerkraft. Die Locken stehen jetzt freiwillig zu Berge.",
+        "{n} hat Kometzkis Schnurrbart nur nachgetrimmt. Der Schnurrbart hat es persönlich genommen.",
+        "{n} föhnt Mondstaub aus den Haaren. Leider föhnt sich der Mondstaub nur in die nächste Kuppel.",
+        "{n} bietet Frisuren mit Antenne an. Der Empfang ist schlecht, der Stil ist hervorragend.",
+        "{n} hat einem Kunden den Helm versehentlich mitgeschnitten. Er sieht jetzt sehr rund aus."
+      ]
+    },
+    {
+      "muster": "arzt|ärztin|aerztin|pfleger|pflegerin|krankenschwester|krankenpfleger|sanitäter|sanitäterin|doktor|doktorin|chirurg|chirurgin|apotheker|apothekerin",
+      "geschichten": [
+        "{n} hat gegen Heimweh ein Rezept ausgestellt: Einmal täglich Erde anschauen, dreimal winken.",
+        "{n} behandelt Kometzkis Beleidigtsein. Die Nebenwirkung ist ein größerer Orden.",
+        "{n} hat bei Robo Bolzen die lose Schraube diagnostiziert. Bolzen sagt BIEP und lehnt jede Therapie ab.",
+        "{n} verschreibt Mondstaub-Hustensaft. Schmeckt nach Zitrone und leichtem Weltall.",
+        "{n} misst den Blutdruck bei 0,16 g. Er ist niedrig, aber nicht beim Kommandanten."
+      ]
+    },
+    {
+      "muster": "polizist|polizistin|polizei|kommissar|kommissarin|sheriff|streife|ordnungshüter|ordnungshüterin|detektiv|detektivin",
+      "geschichten": [
+        "{n} jagt einen Dieb in Zeitlupe. Beide hüpfen drei Stunden lang und sind sich danach sympathisch.",
+        "{n} hat ein Knöllchen für Mondauto-Parken ausgestellt. Das Mondauto war ein Krater.",
+        "{n} ermittelt, wer das Wort Kanone in Kometzkis Beisein gesagt hat. Verdächtiger: Robo Bolzen, BIEP.",
+        "{n} patrouilliert durch die Kuppeln. Verbrechen gibt es kaum, nur gestohlene Socken im Schwerelosen-Waschsalon.",
+        "{n} hat einem Meteoriten die Personalien abgenommen. Er war zu schnell weg, um zu unterschreiben."
+      ]
+    },
+    {
+      "muster": "feuerwehr|feuerwehrmann|feuerwehrfrau|feuerwehrleute|löscher|brandmeister|brandmeisterin",
+      "geschichten": [
+        "{n} löscht Brände im Vakuum. Kein Sauerstoff, kein Feuer, also gibt es meistens Kaffee.",
+        "{n} hat eine Katze vom Raketendach gerettet. Das war keine Katze, sondern Kometzkis Schnurrbart-Probe.",
+        "{n} übt mit dem Schlauch auf der Mondoberfläche. Das Wasser friert sofort zu Eiszapfen, die Bolzen sammelt.",
+        "{n} springt beim Einsatz fünf Meter hoch. Zurück kommt er in Ruhe und mit Würde.",
+        "{n} rettet den Kommandanten aus einer feuchten Sternen-Sauna. Er beschwert sich über die Rettung."
+      ]
+    },
+    {
+      "muster": "lehrer|lehrerin|erzieher|erzieherin|pädagoge|pädagogin|kindergärtner|kindergärtnerin|dozent|dozentin|professor|professorin|schulleiter",
+      "geschichten": [
+        "{n} erklärt Physik: Fallen dauert hier länger. Die Klasse findet das nicht pädagogisch, sondern schön.",
+        "{n} hat Hausaufgaben aufgegeben. Der Hund hat sie gefressen, der Hund lebt aber auf der Erde.",
+        "{n} unterrichtet Raumfahrt. Die erste Lektion lautet: nicht Kometzki fragen, wie es zur Kanone kam.",
+        "{n} hat die Pause auf 20 Minuten verlängert, weil die Kinder noch in der Luft hingen.",
+        "{n} lässt die Klasse Mondstaub malen. Jetzt ist alles grau, nur der Stolz ist bunt."
+      ]
+    },
+    {
+      "muster": "mechaniker|mechanikerin|elektriker|elektrikerin|techniker|technikerin|schlosser|schlosserin|handwerker|handwerkerin|installateur|installateurin|klempner|klempnerin|tischler|tischlerin",
+      "geschichten": [
+        "{n} repariert die Kuppelbeleuchtung. Der Strom kommt jetzt wieder, nur manchmal rückwärts.",
+        "{n} hat das Mondmobil getunt. Es fährt schneller, nimmt aber Kurven wie eine Raumfähre.",
+        "{n} hat Bolzens lose Schraube gefunden und festgezogen. Bolzen sagt BIEP und vermisst sie sofort.",
+        "{n} lötet im Schwerelosen. Das Zinn bildet Kugeln, die jetzt als Deko gelten.",
+        "{n} hat das Rohr der Kuppel-Dusche geflickt. Es regnet jetzt nach oben, aber hygienisch."
+      ]
+    },
+    {
+      "muster": "programmierer|programmiererin|informatiker|informatikerin|entwickler|entwicklerin|coder|hacker|hackerin|it-spezialist|admin|softwareentwickler|softwareentwicklerin",
+      "geschichten": [
+        "{n} hat einen Bug im Funkmast gefunden. Er bestand darin, dass niemand antwortet.",
+        "{n} programmiert Robo Bolzen neu. Der Fehler heißt nun BIEP 2.0 und ist ein Feature.",
+        "{n} hat das WLAN der Kuppel verbessert. Es reicht jetzt bis zur Erde, nur ohne Rückweg.",
+        "{n} schreibt eine App für Kometzkis Orden. Sie zählt jede Auszeichnung doppelt, damit er sich freut.",
+        "{n} hat die Wettervorhersage automatisiert. Sie lautet immer gleich: trocken, staubig, kein Wind."
+      ]
+    },
+    {
+      "muster": "youtuber|youtuberin|streamer|streamerin|tiktoker|tiktokerin|influencer|influencerin|content creator|creator|vlogger|vloggerin|blogger|bloggerin",
+      "geschichten": [
+        "{n} filmt einen Vlog aus dem Krater. Die Views kommen von der Erde, mit drei Sekunden Verzögerung.",
+        "{n} hat 10.000 Follower aus der Kuppel. Davon sind 9.999 Robo Bolzen, BIEP.",
+        "{n} springt für den perfekten Clip im Schwerelosen-Look. Das Video ist fantastisch, die Landung nicht.",
+        "{n} streamt live vom Mond. Die Zuschauer fragen, wo die Flagge ist. Kometzki hat sie als Tischdecke.",
+        "{n} bittet um Likes für die Heimreise. Kometzki spendet zwei und fordert Anerkennung."
+      ]
+    },
+    {
+      "muster": "gamer|gamerin|zocker|zockerin|e-sportler|e-sportlerin|esportler|esportlerin|progamer|spieler|spielerin|gaming",
+      "geschichten": [
+        "{n} zockt bis spät in die Mondnacht. Die dauert zwei Wochen, Zeitdruck gibt es also nicht.",
+        "{n} hat Kometzki in einem Rennspiel besiegt. Seitdem ist das Spiel laut Kommandant kaputt.",
+        "{n} spielt mit Controller und Handschuhen. Die Handschuhe sind aus Prinzip, nicht wegen der Kälte.",
+        "{n} hat beim Turnier der Kuppeln Bolzen herausgefordert. Der Roboter gewinnt mit einem knappen BIEP.",
+        "{n} zockt Raumschiff-Simulatoren und beschwert sich, dass es hier realistischer ist."
+      ]
+    },
+    {
+      "muster": "fußballer|fußballerin|fussballer|fussballerin|sportler|sportlerin|trainer|trainerin|athlet|athletin|läufer|läuferin|turner|turnerin|schwimmer|schwimmerin|boxer|boxerin|basketballer|basketballerin",
+      "geschichten": [
+        "{n} schießt einen Elfmeter und wartet noch immer, dass der Ball wieder landet.",
+        "{n} hat den Hochsprungrekord gebrochen. Die Kuppeldecke auch, aber das steht nicht im Protokoll.",
+        "{n} trainiert Fußball mit Kometzki als Torwart. Der Kommandant fängt Bälle mit dem Helm und wirkt zufrieden.",
+        "{n} joggt um den Krater. Wegen der Schwerkraft sind es angeblich acht Kilometer, gefühlt zwei.",
+        "{n} hat einen Salto im Raumanzug gemacht. Die Jury gibt 9,9 und eine Mütze Staub."
+      ]
+    },
+    {
+      "muster": "musiker|musikerin|sänger|sängerin|saenger|dj|rapper|rapperin|gitarrist|gitarristin|pianist|pianistin|schlagzeuger|schlagzeugerin|komponist|komponistin|band",
+      "geschichten": [
+        "{n} spielt Gitarre im Vakuum. Man hört nichts, aber Kometzki klatscht trotzdem für alle.",
+        "{n} singt über Heimweh. Die Kuppelwände schluchzen und Bolzen wischt sich eine Schraube aus dem Auge.",
+        "{n} legt als DJ auf dem Mond auf. Die Bässe hüpfen, die Gäste auch, nur die Decke bleibt tapfer.",
+        "{n} rappt Reime auf Kanone. Es reimt sich auf Ironie, und Kometzki findet das beleidigend.",
+        "{n} hat den Funkmast als Mikrofon benutzt. Die Erde hat jetzt ein Lied von uns, ungefragt."
+      ]
+    },
+    {
+      "muster": "tänzer|tänzerin|taenzer|tänzerin|balletttänzer|balletttänzerin|choreograf|choreografin|ballerina",
+      "geschichten": [
+        "{n} tanzt Walzer bei 0,16 g. Die Drehung dauert zehn Sekunden und der Applaus noch länger.",
+        "{n} hat einen Moonwalk erfunden, der wirklich auf dem Mond stattfindet. Michael wäre stolz.",
+        "{n} übt eine Pirouette und landet im Nachbardom. Dort wird sie als Gast begrüßt.",
+        "{n} bringt Kometzki den Tango bei. Er führt, aber nur, wenn alle ihm zusehen.",
+        "{n} tanzt mit Robo Bolzen. Der Roboter hat zwei linke Raupenketten, aber viel Herz."
+      ]
+    },
+    {
+      "muster": "künstler|künstlerin|kuenstler|maler|malerin|fotograf|fotografin|bildhauer|bildhauerin|zeichner|zeichnerin|designer|designerin|grafiker|grafikerin|illustrator|illustratorin",
+      "geschichten": [
+        "{n} malt die Erde im Himmel. Es ist ein blauer Kreis, aber der Titel lautet Sehnsucht in Blau.",
+        "{n} fotografiert den Krater im Sonnenuntergang. Das Foto ist fantastisch, nur der Krater beschwert sich.",
+        "{n} formt Skulpturen aus Mondstaub. Sie halten bis zum nächsten Niesen.",
+        "{n} porträtiert Kometzki. Er verlangt mehr Orden, mehr Schnurrbart und ein größeres Weltall.",
+        "{n} hat ein Wandbild auf die Kuppel gesprüht. Es heißt Kein Unfall und wurde sofort übermalt."
+      ]
+    },
+    {
+      "muster": "nageldesign|nageldesigner|nageldesignerin|nagelstudio|kosmetiker|kosmetikerin|tätowierer|tätowiererin|tattoo|tattoowierer|tattookünstler|tattookünstlerin|stylist|stylistin|visagist|visagistin|maniküre",
+      "geschichten": [
+        "{n} lackiert Nägel in Sternenglitzer. Die Kunden strahlen so, dass man den Funkmast abschalten könnte.",
+        "{n} hat Kometzki eine Gesichtsmaske mit Mondstaub aufgetragen. Er sieht jetzt aus wie ein Denkmal.",
+        "{n} sticht ein kleines Raketen-Tattoo. Es zeigt Heimweh I und glänzt im Dunkeln.",
+        "{n} bietet Maniküre für Roboter an. Bolzen bekommt Schraubenlack und sagt BIEP vor Stolz.",
+        "{n} klebt Gelnägel mit Anti-Schwerkraft-Kleber. Einer fliegt jetzt als Mini-Satellit um die Kuppel."
+      ]
+    },
+    {
+      "muster": "verkäufer|verkäuferin|kassierer|kassiererin|händler|händlerin|haendler|marktfrau|marktstand|kaufmann|kauffrau|ladenbesitzer|ladenbesitzerin",
+      "geschichten": [
+        "{n} verkauft Sternenstaub für 5 Sternis das Glas. Es ist Mondstaub, aber mit sehr schönem Etikett.",
+        "{n} hat die Kasse mit Raumsnacks gefüllt. Kassensturz ergibt: 12 Sternis und viel Appetit.",
+        "{n} bietet Ersatzteile an. Die Hälfte davon passt in nichts, was es auf dem Mond gibt.",
+        "{n} gibt Kometzki Rabatt auf Orden. Er verlangt Rabatt auf den Rabatt und gewinnt knapp.",
+        "{n} ruft am Marktstand: Frischer Staub, direkt aus dem Krater! Der Krater schweigt beleidigt."
+      ]
+    },
+    {
+      "muster": "gärtner|gärtnerin|gaertner|florist|floristin|landwirt|landwirtin|bauer|bäuerin|bauerin|winzer|winzerin|imker|imkerin",
+      "geschichten": [
+        "{n} züchtet Tomaten ohne Erde. Sie schmecken nach Zukunft und leicht nach Mondstaub.",
+        "{n} hat eine Rose in der Kuppel gepflanzt. Sie blüht, bis Kometzki daran riecht und niest.",
+        "{n} gießt Kartoffeln mit Kondenswasser. Die Kartoffeln wachsen so langsam, dass die Rente vorher kommt.",
+        "{n} bindet Sträuße aus Plastikblumen. Bolzen wollte echte, hat aber keine Nase.",
+        "{n} erntet Salat im Schwerelosen. Die Blätter fliegen von selbst in den Korb, wie dressiert."
+      ]
+    },
+    {
+      "muster": "tierarzt|tierärztin|tierpfleger|tierpflegerin|tierarzthelfer|tierarzthelferin|zoowärter|zoowärterin|tierschützer|tierschützerin|hundetrainer|hundetrainerin|reiter|reiterin",
+      "geschichten": [
+        "{n} kümmert sich um den einzigen Mondhamster. Er heißt Neil und beißt nur Astronauten.",
+        "{n} hat einem Raumhund Staubfilter eingesetzt. Er bellt jetzt in Funkwellen.",
+        "{n} impft den Mondfrosch. Der Frosch springt dreimal höher als das Dach und fühlt sich geimpft.",
+        "{n} behandelt Kometzkis Wellensittich. Er sagt nur noch: Unfall! Unfall! und ist damit sehr ehrlich.",
+        "{n} füttert den Asteroiden-Käfer. Er frisst Steine und rülpst Sternenstaub."
+      ]
+    },
+    {
+      "muster": "pilot|pilotin|flugkapitän|flugkapitänin|kapitän|kapitänin|fahrer|fahrerin|busfahrer|busfahrerin|lokführer|lokführerin|kutscher|kutscherin",
+      "geschichten": [
+        "{n} fliegt das Mondmobil durch den Krater. Er nennt es Landung, Kometzki nennt es Absturz.",
+        "{n} hat die Rakete Heimweh I probegeflogen. Sie kam zurück, weil sie die Erde nicht finden konnte.",
+        "{n} fliegt Kometzki zum Funkmast. Der Kommandant will nur Applaus und hat Flugangst.",
+        "{n} kündigt Turbulenzen an. Es gibt keine Luft, aber der Pilot kündigt sie trotzdem gerne an.",
+        "{n} landet in drei Metern Höhe. Die Passagiere sagen, das sei Mondgeschmeidigkeit."
+      ]
+    },
+    {
+      "muster": "soldat|soldatin|gardist|gardistin|offizier|offizierin|kadett|kadettin|marine|militär|general|generalin|feldwebel|rekrut|rekrutin",
+      "geschichten": [
+        "{n} salutiert vor Kometzki so stramm, dass er sich selbst für beeindruckt hält.",
+        "{n} wacht über den Krater. Gefunden wurde bislang nur ein Hut und das Schild Bitte zurücksenden.",
+        "{n} übt mit Kometzki Marschieren. Alle gehen im Gleichschritt, Bolzen gleitet nur.",
+        "{n} bewacht die Narrenkanone. Sie ist abgeschaltet, aber Kometzki murmelt trotzdem Befehle.",
+        "{n} hat bei der Parade die Medaille verloren. Sie kullert noch heute durch den Krater."
+      ]
+    },
+    {
+      "muster": "bauarbeiter|bauarbeiterin|maurer|maurerin|architekt|architektin|dachdecker|dachdeckerin|baumeister|baumeisterin|zimmermann|zimmerfrau|bauleiter|bauleiterin|straßenbauer|straßenbauerin",
+      "geschichten": [
+        "{n} baut eine neue Kuppel. Robo Bolzen hilft, nimmt aber jede zweite Schraube als Souvenir.",
+        "{n} plant ein Haus mit 12 Etagen. Bei 0,16 g ist das ein Spaziergang, aber der Lift ist trotzdem teuer.",
+        "{n} mauert mit Mondstaub-Mörtel. Die Wand hält, wirft aber Schatten wie eine Sanddüne.",
+        "{n} hat die Baustelle beschildert: Betreten verboten, außer Kometzki. Er hält sich nicht daran.",
+        "{n} fasst den Hammer an, hebt ihn mit zwei Fingern und lässt ihn trotzdem langsam fallen."
+      ]
+    },
+    {
+      "muster": "anwalt|anwältin|rechtsanwalt|rechtsanwältin|richter|richterin|jurist|juristin|notar|notarin|staatsanwalt|staatsanwältin|justiz",
+      "geschichten": [
+        "{n} verklagt die KVüA wegen unfreiwilligem Mondaufenthalts. Der Brief kommt in zwei Jahren an.",
+        "{n} hat Kometzki vor Gericht verteidigt. Es ging um den Satz Ich bin der Größte. Urteil: Nicht verhandelbar.",
+        "{n} prüft das Kleingedruckte der Kanonenfahrkarte. Dort steht: Rückfahrt nicht inklusive.",
+        "{n} fällt ein Urteil in Zeitlupe. Alle im Saal sind bereits eingeschlafen, auch der Angeklagte.",
+        "{n} bestätigt per Stempel: Der Krater gehört der KVüA. Bitte zurücksenden war kein Scherz."
+      ]
+    },
+    {
+      "muster": "journalist|journalistin|autor|autorin|schriftsteller|schriftstellerin|reporter|reporterin|redakteur|redakteurin|dichter|dichterin|lektor|lektorin",
+      "geschichten": [
+        "{n} schreibt den Tokmond-Boten. Schlagzeile: Alles ruhig, Kometzki unzufrieden, Staub überall.",
+        "{n} hat Kometzki interviewt. Frage eins war zu persönlich, Frage zwei zu mutig, es gab ein Foto.",
+        "{n} arbeitet an einem Roman über den Mond. Titel: Es war ein Unfall, hat man mir gesagt.",
+        "{n} reimt über Heimweh. Ein Gedicht, zwei Seufzer und fünf Sternis Spenden von Robo Bolzen.",
+        "{n} hat Bolzen nach der Kanone gefragt. Zitat: BIEP. Quelle: sehr aufschlussreich."
+      ]
+    },
+    {
+      "muster": "schüler|schülerin|schueler|student|studentin|azubi|auszubildende|auszubildender|praktikant|praktikantin|abiturient|abiturientin|lehrling",
+      "geschichten": [
+        "{n} lernt Mathe für die Mondprüfung. Die Aufgabe lautet: Wie weit fliegt eine Kanonenkugel? Ergebnis: bis hierher.",
+        "{n} hat Hausaufgaben vergessen. Ausrede: Schwerkraft hat sie abgeholt.",
+        "{n} schreibt eine Hausarbeit über Mondstaub. Der Staub liegt auf dem Papier und liefert Fußnoten.",
+        "{n} schwänzt Physik, um Hüpfen zu üben. Das zählt laut Kometzki als Sport und Hochleistung.",
+        "{n} bekommt eine Eins in Weltall. Der Lehrer sagt, es war reine Glückssache und Staub."
+      ]
+    },
+    {
+      "muster": "astronaut|astronautin|raumfahrer|raumfahrerin|kosmonaut|kosmonautin|weltraumreisender|weltraumreisende|raumschiffkapitän",
+      "geschichten": [
+        "{n} hat die erste Mondwanderung gemacht. Schritt eins war klein, Schritt zwei war ein Sturz in den Staub.",
+        "{n} trainiert mit Kometzki für den Weltraum. Er korrigiert, dass er schon da ist und der Größte sei.",
+        "{n} schwebt durch die Schleuse und sagt: Ein kleiner Hüpfer für mich, ein peinlicher für Bolzen.",
+        "{n} hat die Raumanzug-Reißverschlüsse gezählt. Es sind 22. Einer ist immer offen, Absicht.",
+        "{n} schickt Fotos von der Erde nach Hause. Alle antworten: Wer ist das blaue Ding?"
+      ]
+    },
+    {
+      "muster": "astronom|astronomin|sternenkundler|sternenkundlerin|astrophysiker|astrophysikerin|sterngucker|sterngucker|himmelsforscher|himmelsforscherin|kosmologe|kosmologin",
+      "geschichten": [
+        "{n} hat einen neuen Stern entdeckt. Es war Bolzens Kontrolllampe, aber das Foto ist schön.",
+        "{n} zählt Sterne. Bei 4.000 ist Schluss, dann kommt Kometzki und sagt, er sei der hellste.",
+        "{n} beobachtet die Erde durchs Teleskop. Sie winkt nicht, aber es ist sehr rührend.",
+        "{n} hat einen Kometen Kometzki-2 genannt. Der Kommandant meldet Besitzansprüche an, der Komet ist nicht erreichbar.",
+        "{n} berechnet den nächsten Asteroiden. Er trifft uns knapp nicht, die Wette läuft trotzdem."
+      ]
+    },
+    {
+      "muster": "raketentechniker|raketentechnikerin|raketenbauer|raketenbauerin|raumfahrtingenieur|raumfahrtingenieurin|ingenieur|ingenieurin|raketenwissenschaftler|raketenwissenschaftlerin|triebwerkstechniker",
+      "geschichten": [
+        "{n} schraubt an Heimweh I. Dreimal montiert, dreimal fehlt ein Teil, immer dasselbe: Bolzens Souvenir.",
+        "{n} berechnet den Rückflug zur Erde. Ergebnis: Hin ging schnell, zurück gibt es nur Hoffnung.",
+        "{n} hat das Triebwerk gezündet. Es piepste nur, daher gilt es als bestanden.",
+        "{n} lackiert die Rakete mit Sternen. Kometzki besteht darauf, dass sein Name größer wird.",
+        "{n} testet Treibstoff aus Raumsnacks. Es fliegt, aber nur bis zum nächsten Hunger."
+      ]
+    },
+    {
+      "muster": "robotiker|robotikerin|roboterbauer|roboterbauerin|robotiktechniker|mechatroniker|mechatronikerin|kybernetiker|automatiker|automatikerin|androidenbauer",
+      "geschichten": [
+        "{n} hat Robo Bolzen ein Update gegeben. Er sagt BIEP, aber mit mehr Gefühl.",
+        "{n} sucht Bolzens lose Schraube. Er meint, sie fehlt ihm nicht, aber er sucht trotzdem.",
+        "{n} baut einen Roboter, der nur Kaffee kocht. Er heißt Latte und ist sofort beliebt.",
+        "{n} hat Bolzen verboten, über die Kanone zu reden. Er piept leise: Kein Unfall.",
+        "{n} lötet Bolzen eine Raupenkette. Sie quietscht jetzt in Moll, das klingt tragisch."
+      ]
+    },
+    {
+      "muster": "alienforscher|alienforscherin|ufo-jäger|ufo-jägerin|ufojäger|ufojägerin|ufologe|ufologin|exobiologe|exobiologin|außerirdischenforscher|alienjäger|alienjägerin",
+      "geschichten": [
+        "{n} hat ein Ufo gesichtet. Es war Bolzen mit einer Taschenlampe, aber die Lichtshow war gut.",
+        "{n} sucht Aliens im Krater. Gefunden: ein Schuh, ein Brief der KVüA und Staub in sehr vielen Farben.",
+        "{n} hat mit Funkmast-Signalen gewunken. Antwort: Rauschen, Rauschen und ein freundliches Nein.",
+        "{n} hat Kometzki als Alien gemeldet. Er wurde beleidigt, aber das Foto war ein Treffer.",
+        "{n} glaubt, die Außerirdischen essen Raumsnacks. Test: Die Snacks sind weg, Bolzen schweigt."
+      ]
+    }
+  ],
+  "allgemein": [
+    "{n} hüpft zum Frühstück zwei Meter hoch und landet im Müsli. Das zählt als Training.",
+    "{n} hat Mondstaub im Kaffee. Er sagt, es ist Gewürz, aber der Kaffee knirscht.",
+    "{n} winkt zur Erde. Niemand winkt zurück, aber es fühlt sich trotzdem gut an.",
+    "{n} sucht Kometzkis Orden. Der Kommandant trägt sie alle, nur der größte fehlt.",
+    "{n} hat Robo Bolzen gefragt, wie er zur Kanone steht. Er sagt BIEP und schaut weg.",
+    "{n} bezahlt mit 3 Sternis und bekommt dafür eine Handvoll Staub. Es ist ein gutes Geschäft.",
+    "{n} lässt einen Ball fallen und wartet. Die Nachbarn essen inzwischen zu Mittag.",
+    "{n} hat im Krater ein Schild gefunden: Eigentum der KVüA, bitte zurücksenden. Er nimmt es als Deko.",
+    "{n} schaut zur Erde und seufzt. Kometzki sagt, das sei Heimweh und man dürfe es nicht zeigen.",
+    "{n} wäscht Wäsche in der Kuppel. Die Socken fliegen weiter, bis sie trocken sind.",
+    "{n} hat im Dom-Café einen Latte bestellt. Er kam in einer Tube und schmeckt nach Zukunft.",
+    "{n} sieht den Funkmast blinken und glaubt, die Erde antwortet. Es ist nur Bolzen mit einer Lampe.",
+    "{n} hat einen Mondstein aufgehoben. Kometzki erklärt, er gehört ihm, weil er der größte Kommandant ist.",
+    "{n} schläft in der Kuppel so tief, dass der Erdaufgang einfach ohne ihn stattfindet.",
+    "{n} träumt von Regen. Hier gibt es nur Staub, aber der kann auch schön rieseln.",
+    "{n} hat Kometzki zur Begrüßung salutiert. Er salutiert zurück und stößt gegen die Helmblase.",
+    "{n} tanzt im Mondschein und der Mond tanzt nicht mit. Er ist eben der Boden.",
+    "{n} will ein Selfie mit dem Krater machen. Der Krater ist zu groß, das Selfie zu klein.",
+    "{n} hat Bolzen eine Schraube geschenkt. Er sagt BIEP und weint ein klein wenig Öl.",
+    "{n} geht spazieren. Ein Schritt, ein Hüpfer, ein Staubwölkchen, und plötzlich ist die Hälfte des Tages vorbei.",
+    "{n} hat die Rakete Heimweh I poliert. Sie glänzt, aber sie fliegt nur bei Vollmond und Rückenwind.",
+    "{n} fragt Kometzki, wann es nach Hause geht. Er antwortet: Wenn ich der Größte im Weltall bin.",
+    "{n} hat im Garten der Kuppel eine Wolke gepflanzt. Sie ist leider nur ein Staubfleck.",
+    "{n} hat vom Mond aus die Erde bestellt. Der Versand dauert, der Preis ist günstig.",
+    "{n} trinkt Sternenstaub-Tee. Er schmeckt nach nichts, aber nach sehr viel Nichts.",
+    "{n} hat Kometzkis Schnurrbart gelobt. Der Kommandant ist so gerührt, dass er sich sofort dreht.",
+    "{n} spielt Verstecken im Krater. Bolzen sucht noch, die anderen sind längst zum Essen.",
+    "{n} hat ein Mondmobil geliehen und es im Kreis gefahren. Der Kreis ist nun ein Muster im Staub.",
+    "{n} will auf der Erde anrufen. Der Funkmast piept, Bolzen piept zurück, es gibt Verwirrung.",
+    "{n} hat Kometzki geraten, den Orden abzulegen. Er erwiderte, die Orden würden ihn tragen.",
+    "{n} hüpft aus Versehen über die Kuppel. Von oben sieht der Mond wirklich ziemlich grau aus.",
+    "{n} nimmt eine Dusche. Das Wasser schwebt in Kugeln, die man trinken könnte, aber nicht sollte.",
+    "{n} hat im Marktkuppel-Café einen Keks gestohlen. Der Keks wollte sowieso mit.",
+    "{n} behauptet, er habe einen Stern gestreichelt. Bolzen sagt BIEP, der Stern war eine Lampe.",
+    "{n} hat einen Brief an die KVüA geschrieben. Betreff: Wir sind noch hier. Antwort: bitte warten.",
+    "{n} hat den Mond gezählt. Es gibt genau einen und Kometzki besteht darauf, ihn zu besitzen.",
+    "{n} hat in der Mondnacht eine Taschenlampe angeknipst. Jetzt glaubt Bolzen, die Sonne sei zurück.",
+    "{n} bohrt ein Loch ins Mondgestein und findet Staub. Darunter ist mehr Staub, es ist ein Staubparadies.",
+    "{n} hat den Kommandanten gefragt, wie die Kanone aussah. Seitdem redet Kometzki nur noch über Wetter.",
+    "{n} sieht einen Asteroiden vorbeiziehen und hebt den Daumen. Er hebt keinen zurück, aber das ist normal.",
+    "{n} hat im Weltall ein Lied gesummt. Niemand hat es gehört, aber es war trotzdem ein Hit.",
+    "{n} will einen Marathon laufen. Nach drei Schritten fliegt er, nach vier ist er im Nachbardom.",
+    "{n} hat Kometzkis Namen auf einen Stein geschrieben. Er hat dann einen Kratzer drauf gemacht, weil Größe zählt.",
+    "{n} sammelt Sternschnuppen im Glas. Sie sind eigentlich Staubkörner, aber sie leuchten wirklich schön.",
+    "{n} hat Bolzen auf den Funkmast geschickt. Er kam mit einem Vogel zurück, der wohl auch lost war.",
+    "{n} liest Kometzki seine Memoiren vor. Kapitel eins: Wie ich das Weltall erreichte, ganz ohne Hilfe.",
+    "{n} hat ein Kartenspiel mit Bolzen gespielt. Er mischt zu schnell und gewinnt immer mit BIEP.",
+    "{n} hat versucht, den Staub zu fegen. Der Staub hat sich lediglich anders verteilt, aber kreativer.",
+    "{n} hat den Erdaufgang zum Frühstück gesehen. Es gab dazu Toast, aber der Toast flog weg.",
+    "{n} stolpert beim Hüpfen und schwebt dabei einen Moment. Er nennt es Absicht und alle klatschen.",
+    "{n} kauft Ersatzteile im Handelsmodul. Dabei wird klar: Keiner weiß, wofür sie wirklich sind.",
+    "{n} hat ein Rätsel gelöst: Warum liegt hier so viel Staub? Antwort: Weil Mond. Preis: ein Sternis.",
+    "{n} findet im Krater einen Fußabdruck. Bolzen sagt BIEP, es ist sein eigener, aber er will es nicht sagen.",
+    "{n} flüstert im Dom, damit niemand die Kuppel weckt. Die Kuppel schläft sowieso nie.",
+    "{n} gibt Kometzki einen Orden aus Alufolie. Er trägt ihn sofort und fordert noch einen.",
+    "{n} hat Gras gemalt, damit es hier grüner wirkt. Bolzen sagt BIEP, es ist trotzdem Staub.",
+    "{n} baut eine Rutsche vom Krater zur Kuppel. Hinunter zehn Sekunden, hinauf eine Ewigkeit.",
+    "{n} hat Kometzki gefragt, ob die Kanone Absicht war. Er schweigt, seine Medaillen klirren verdächtig.",
+    "{n} schreibt eine Postkarte vom Mond. Sie kommt nie an, aber der Stempel ist super.",
+    "{n} hat Bolzens BIEP aufgenommen und als Klingelton benutzt. Der Roboter fühlt sich geehrt und gestört."
+  ]
+}
