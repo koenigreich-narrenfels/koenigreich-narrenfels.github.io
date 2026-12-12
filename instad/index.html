@@ -391,6 +391,47 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.75, bottom: -N * 0.75, far: 200 });
 scene.add(sun, sun.target);
+// Day and night after the real sun over Berlin (52.5 N, 13.4 E), 24 h (owner wish 12.12., same model as Tubetal): sunrise and sunset
+// follow the season, the light the clock. Films keep the fixed afternoon look. ?uhr=HH(.h) previews another Berlin hour.
+const DAYNIGHT = { night: 0 }, GLOWS = [];   // GLOWS: lamp and fire materials, they glow brighter at night
+{
+  const SKY_DAY = ['#7fb2d8', '#c9dcea', '#eee6dc'], SKY_DUSK = ['#3f4f8a', '#d98f78', '#f2b98a'], SKY_NIGHT = ['#081028', '#16254d', '#2c3a66'];   // cool northern sky
+  const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
+  const hemi = scene.children.find(o => o.isHemisphereLight), base = sun.position.clone().sub(sun.target.position);
+  const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+  const uhr = parseFloat(new URLSearchParams(location.search).get('uhr'));
+  const berlinHour = d => { const p = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d);
+    return +p.find(x => x.type === 'hour').value + p.find(x => x.type === 'minute').value / 60; };
+  function sunNow() {
+    let d = new Date(); if (!isNaN(uhr)) d = new Date(d - (berlinHour(d) - uhr) * 3600e3);
+    const doy = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, rad = Math.PI / 180, lat = 52.5 * rad;
+    const dec = -23.44 * rad * Math.cos(2 * Math.PI / 365 * (doy + 10));
+    const H = ((d.getUTCHours() + d.getUTCMinutes() / 60 + 13.4 / 15 - 12) * 15) * rad;   // hour angle, 0 = solar noon
+    const el = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H));
+    const H0 = Math.acos(-Math.tan(lat) * Math.tan(dec));   // hour angle of sunset
+    return { el: el / rad, p: Math.atan2(Math.sin(H), Math.cos(H)) / H0 };   // p: -1 sunrise, 0 noon, +1 sunset
+  }
+  function dayNight() {
+    const { el, p } = sunNow(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const day = sm(-7, 5, el), dusk = Math.max(0, 1 - Math.abs(el - 1) / 7) * (1 - day * 0.4);   // 0 at night, 1 by day; dusk peaks around the horizon
+    DAYNIGHT.night = 1 - day;
+    const x = sky.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
+    [0, 0.6, 1].forEach((s, i) => { const c = mix(SKY_NIGHT[i], SKY_DAY[i], day).lerp(new THREE.Color(SKY_DUSK[i]), dusk * 0.6); gr.addColorStop(s, '#' + c.getHexString()); });
+    x.fillStyle = gr; x.fillRect(0, 0, 2, 256); skyTex.needsUpdate = true; scene.background = skyTex;
+    scene.fog.color.copy(mix(0x18223f, 0xe2e6ea, day));
+    // by day the sun walks east to west (visual height kept pleasant); at night a weak blue moon light from the opposite side
+    const vis = Math.abs(p) <= 1 ? p : Math.sign(p), a = vis * 1.1, h = 0.35 + 0.65 * Math.cos(vis * Math.PI / 2);
+    const dir = base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), day > 0.05 ? a : a + Math.PI); dir.y = base.length() * (day > 0.05 ? 0.45 + 0.55 * h : 0.8);
+    sun.position.copy(sun.target.position).add(dir);
+    sun.color.copy(mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = 0.8 + 2.0 * day;
+    if (hemi) { hemi.intensity = 0.65 + 0.5 * day; hemi.color.copy(mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(mix(0x2a2030, 0xb08a5a, day)); }
+    renderer.toneMappingExposure = 0.95 + 0.2 * day;
+    for (const m of GLOWS) m.emissiveIntensity = 1.6 * (1 + 1.2 * DAYNIGHT.night);
+    try { cloudMat.emissiveIntensity = 0.15 * day; cloudMat.color.copy(mix(0x5a6488, 0xffffff, day)); } catch {}   // clouds are made further down
+    renderer.shadowMap.needsUpdate = true;
+  }
+  if (!FILM) { dayNight(); setInterval(dayNight, 60e3); setTimeout(dayNight, 3000); }
+}
 if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO, the render time does
   renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1;
   ao.updateGtaoMaterial({ samples: 8 }); ao.blendIntensity = 0.6;
@@ -413,7 +454,7 @@ function autoQuality(t) {
 // Shared materials per color: thousands of tiles, few draw states.
 const matCache = new Map();
 const mat = c => { if (!matCache.has(c)) matCache.set(c, new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.85 })); return matCache.get(c); };
-const glow = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6, flatShading: true });
+const glow = c => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6 * (1 + 1.2 * DAYNIGHT.night), flatShading: true }); GLOWS.push(m); return m; };
 // smooth (non-faceted) material for rounded, toy-like shapes
 const smatCache = new Map();
 const smat = c => { if (!smatCache.has(c)) smatCache.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })); return smatCache.get(c); };
@@ -2029,7 +2070,7 @@ function applyWorkplace(c) {
     n = rs.length >= 2 ? 4 : 1; ox = site.x + 1; oz = site.z + 1; turn = site.turn;
   } else if (wk) {
     const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
-    const shapeOf = m => VK.has(wk.kind) && m >= 2 ? 4 : m;   // Norse trades: 2+ workers -> the same yard, scaled up on a 2x2 block
+    const shapeOf = m => m;   // one plot per worker: 2 workers -> 2 plots, up to 4 (owner wish 12.12.)
     let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, shapeOf(m), mine); if (pl) n = shapeOf(m); }   // no room anywhere: a smaller building
     if (pl) {
       if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
@@ -2171,7 +2212,10 @@ function findJob(text) {
 let jobChanges = [];      // {name, beruf} since the last refresh
 // ---- Shared houses: residents with the same job live together, up to MAX_WG per house ----
 const MAX_WG = 4;
-const jobKey = b => b ? b.toLowerCase().replace(/^ehren/, '').replace(/(innen|in)$/, '') : null;   // Bäckerin and Bäcker share, Ehrenkrieger guards with the Krieger
+// Bäckerin and Bäcker share, Ehrenkrieger guards with the Krieger. Norse trades share by building (owner wish 12.12.: Brauer, Metbrauer
+// and Wirt run one Brauerei); Schamane/Heiler and Wikinger Nr. 1 keep their own look.
+const SHARE_KIND = new Set(['brau', 'schmied', 'boot', 'krieger', 'holz', 'zimmer', 'schaefer', 'bordell', 'casino', 'kommandant']);
+const jobKey = b => { if (!b) return null; const k = workKind(b)?.kind; return SHARE_KIND.has(k) ? k : b.toLowerCase().replace(/^ehren/, '').replace(/(innen|in)$/, ''); };
 const residentsOf = id => stadt.citizens.filter(c => c.plot === id);
 function relabel(c) {
   const plot = plots.find(p => p.id === c.plot), rs = residentsOf(plot.id), house = plot.house, { label, h } = house.userData;
@@ -2271,6 +2315,7 @@ function abgleich(text) {
     (platzWeg ? ` · ${platzWeg} ohne Grundstück (Stadt voll)` : '');
 }
 // For connectors/sync.mjs: new followers only move in (never out: an API list is never complete), comments set jobs.
+window.townReady = false;   // set true at the end of this module
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
   kommentare: text => kommentarAbgleich(text),
@@ -2826,6 +2871,42 @@ window.__dbg.fly = (t, dt = 0.05) => { if (!flight) nextFlight = Math.min(nextFl
 window.__dbg.sfx = sfx; window.__dbg.controls = controls; window.__dbg.jobAnims = jobAnims;
 window.__dbg.berufe = { BERUFE, DEKO, workKind, build: (wk, name, n = 1) => buildWorkplace(wk, name, n), scene, THREE };
 
+// Christmas 24.-26.12. (Berlin date, owner wish 12.12.): snowfall, snowy meadows, a lit fir with baubles and two snowmen on the plaza.
+// ?weihnacht previews it. Same as Tubetal.
+const XMAS = !FILM && ((() => { const p = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+  const m = +p.find(x => x.type === 'month').value, d = +p.find(x => x.type === 'day').value; return m === 12 && d >= 24 && d <= 26; })() || new URLSearchParams(location.search).has('weihnacht'));
+let snowStep = () => {};
+if (XMAS) {
+  for (const c of [...C.grass, ...C.hill, C.plot, ...C.puff]) { const m = matCache.get(c); if (m) m.color.lerp(new THREE.Color(C.snow), 0.78); }   // meadows under snow
+  const n = 2200, pos = new Float32Array(n * 3), sp = new Float32Array(n);
+  for (let i = 0; i < n; i++) { pos[i * 3] = Math.random() * (N + 20) - 10; pos[i * 3 + 1] = Math.random() * 30; pos[i * 3 + 2] = Math.random() * (N + 20) - 10; sp[i] = 0.8 + Math.random() * 0.9; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const flakes = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false }));
+  flakes.frustumCulled = false; scene.add(flakes);
+  snowStep = (t, dt) => {
+    for (let i = 0; i < n; i++) { let y = pos[i * 3 + 1] - dt * sp[i]; if (y < 0) y += 30; pos[i * 3 + 1] = y; pos[i * 3] += Math.sin(t * 0.7 + i) * dt * 0.15; }
+    geo.attributes.position.needsUpdate = true;
+  };
+  // Yule fir in a plaza corner: three green cones, a gold star, coloured baubles that glow at night
+  const tx = mid + 5.5, tz = mid + 1.5, tree = new THREE.Group(); tree.position.set(tx, 0.06, tz); scene.add(tree);
+  const put = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; tree.add(o); return o; };
+  put(new THREE.CylinderGeometry(0.08, 0.1, 0.3, 8), smat(0x6b4a2f), 0, 0.15, 0);
+  [[0.75, 0.7, 0.55], [0.58, 0.6, 0.95], [0.4, 0.5, 1.3]].forEach(([r, h, y]) => put(new THREE.ConeGeometry(r, h, 10), smat(0x2f6b45), 0, y, 0));
+  put(new THREE.OctahedronGeometry(0.11), glow(0xffd23a), 0, 1.62, 0);
+  const ball = new THREE.SphereGeometry(0.045, 8, 6), cols = [0xe8402f, 0xf2c12e, 0x3d7dff, 0xffffff];
+  for (let i = 0; i < 18; i++) { const a = i * 2.4, k = (i % 6) / 6, y = 0.4 + k * 1.0, r = 0.7 - k * 0.5; put(ball, glow(cols[i % 4]), Math.cos(a) * r, y, Math.sin(a) * r); }
+  put(new THREE.CylinderGeometry(0.85, 0.85, 0.04, 20), smat(C.snow), 0, 0.02, 0);
+  for (const [x, z] of [[mid + 1.5, mid + 5.6], [mid + 5.7, mid + 5.6]]) {   // two snowmen with Viking helmets
+    const g = new THREE.Group(); g.position.set(x, 0.06, z); scene.add(g); const w = smat(0xfbfcff);
+    for (const [r, y] of [[0.22, 0.2], [0.16, 0.52], [0.11, 0.76]]) { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), w); o.position.y = y; o.castShadow = true; g.add(o); }
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 6), smat(0xf28a2e)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.76, 0.15); g.add(nose);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), smat(0x9aa0a6)); helm.position.y = 0.8; g.add(helm);
+    for (const s of [-1, 1]) { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 6), smat(0xe8dcc0)); horn.position.set(s * 0.12, 0.88, 0); horn.rotation.z = -s * 0.7; g.add(horn); }
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 6, 14), smat(0xb3262a)); scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.64; g.add(scarf);
+  }
+  renderer.shadowMap.needsUpdate = true;
+}
+
 const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
 // An ox cart hauls timber: woodcutter's clearing -> gate -> carpenter in town, back, then out to the boat yard.
@@ -2943,7 +3024,7 @@ function frame(skipRender) {
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
   }
-  anim.foliage(t);
+  anim.foliage(t); snowStep(t, dt);
   for (const f of fogLayers) f.material.uniforms.t.value = t;
   for (const c of anim.clouds) { c.position.x += dt * 0.6; if (c.position.x > N + 12) c.position.x = -12; }
   for (const s of anim.smoke) {
@@ -3530,8 +3611,8 @@ if (LIVE) {
     ok.onclick = close; w.onclick = e => { if (e.target === w) close(); };
   }
   const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
-  const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
-    w.append(el('span', '', c.name), el('span', 'likes', `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
+  const row = (c, top, votes = false) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
+    w.append(el('span', '', c.name), el('span', 'likes', votes ? `🗳️ ${c.likes} ${c.likes === 1 ? 'Stimme' : 'Stimmen'}` : `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
   // Tagebuch: the day's moves, new jobs and 2-3 made-up town stories, seeded by the date (same stories for everyone, all day)
   let STORIES = [
     [/landwirt|^bauer|bäuerin|farmer/i, ['{n} hätte mit dem Traktor fast das Feld abgefackelt. Die Kartoffeln sind jetzt vorgegart.', '{n} hat eine Kuh gefunden, die nicht im Register steht. Die Stadtverwaltung prüft noch.', '{n} hat beim Pflügen einen alten Gartenzwerg ausgegraben. Er wird jetzt verehrt.']],
@@ -3595,9 +3676,11 @@ if (LIVE) {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
         const cd = el('span', 'cd', rest(a.ende - Date.now())); cd.dataset.ende = a.ende;
-        const hint = el('p', 'hint', `Zu „${a.title}“: Schreib unters neueste Video, was in Instad passieren soll. Der Kommentar mit den meisten Likes passiert. `);
+        const jn = a.art === 'janein';   // JA/NEIN vote: one vote per commenter, counted from the comments
+        const hint = el('p', 'hint', jn ? `${a.title} Schreib JA oder NEIN unters neueste Video. Jeder zählt einmal. `
+          : `Zu „${a.title}“: Schreib unters neueste Video, was in Instad passieren soll. Der Kommentar mit den meisten Likes passiert. `);
         hint.append(cd); parts.push(hint);
-        const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Instad passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
+        const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0 && c.likes > 0, jn))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Instad passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
       if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(`„${last.text}“ – von ${last.name}, ${last.likes} Likes`)); parts.push(d); }
       const mit = el('a', 'mit', 'Mitbestimmen auf Instagram'); mit.href = CITY.channel; mit.target = '_blank'; mit.rel = 'noopener'; parts.push(mit);
@@ -3670,6 +3753,7 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
     addEventListener('pointerdown', e => { if (e.target !== tb && !sfx.on) sfx.set(true).then(show); }, { once: true });
 }   // daily taxes, also when the page stays open past midnight
 // (above) not frame directly: the loop passes a timestamp, which frame() would read as skipRender
+window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble below it
 </script>
 </body>
 </html>

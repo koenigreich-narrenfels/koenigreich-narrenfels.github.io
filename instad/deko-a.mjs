@@ -543,4 +543,22 @@ export const DEKO_A = {
     const q = gk(g, k.u, ctx.box), spark = glow(k.T, 0xffb02e);
     for (let i = 0; i < 4; i++) q.box(spark, 0, 0, 0, 0.02);
   },
+
+  feuerwerk(ctx) {   // pyrotechnician: a crate of rockets, now and then one shoots up and bursts into coloured sparks
+    const k = kit(ctx);
+    k.rb(0xc0392b, 0, 0.05, 0, 0.26, 0.1, 0.2); k.box(0xf2c12e, 0, 0.05, 0.101, 0.2, 0.03, 0.005);
+    [[-0.08, -0.05], [0, -0.05], [0.08, -0.05], [-0.04, 0.04], [0.04, 0.04]].forEach(([x, z], i) => {
+      k.cyl([0x3d7dff, 0xe8402f, 0x3aa04a, 0xf2c12e, 0x9b59b6][i], x, 0.16, z, 0.03, 0.12, 0.03); k.cone(0xf4efe2, x, 0.24, z, 0.035, 0.05, 0.035);
+      k.box(LIGHTWOOD, x + 0.02, 0.16, z, 0.006, 0.2, 0.006);
+    });
+    const cols = [0xff4a4a, 0xffd23f, 0x4ad0ff, 0x9bff4a, 0xff7ae0, 0xffffff];
+    const g = ctx.live((o, t) => {
+      const c = frac((t + ctx.ph) / 7), [rk, ...sp] = o.children;
+      rk.visible = c < 0.18; rk.position.set(0, 0.25 + c / 0.18 * 0.5, 0);
+      const b = (c - 0.18) / 0.2, on = b >= 0 && b < 1;
+      sp.forEach((m, i) => { const a = i * TAU / sp.length; m.visible = on; m.position.set(Math.cos(a) * 0.22 * b, 0.75 + Math.sin(a) * 0.22 * b - 0.08 * b * b, 0); m.scale.setScalar(0.03 * (1 - b) + 0.004); });
+    });
+    const q = gk(g, k.u, ctx.box); q.sph(glow(k.T, 0xffe08a), 0, 0, 0, 0.03);
+    for (let i = 0; i < 10; i++) q.sph(glow(k.T, cols[i % cols.length]), 0, 0, 0, 0.03);
+  },
 };
