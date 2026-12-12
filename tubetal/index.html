@@ -231,8 +231,9 @@ const CITY = { id: 'youtube', name: 'Tubetal', realm: 'Königreich Narrenfels',
   channel: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
-const TAG2 = FILM === 'tag2';   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG3 = FILM === 'tag3';   // Tag-3 short: vote interim result, first night with fireworks and the Adeline Kino (shorts/tag-3-skript.md)
+const TAG2 = FILM === 'tag2' || TAG3;   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list (Tag 3 reuses its film behaviour)
 const TAG1 = FILM === 'tag1' || TAG2;   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (TAG1) document.body.classList.add('t1');
@@ -395,7 +396,7 @@ Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.
 scene.add(sun, sun.target);
 // Day and night after the real sun over Berlin (52.5 N, 13.4 E): sunrise and sunset follow the season, the light the clock.
 // Films keep the fixed afternoon look. ?uhr=HH(.h) previews another Berlin hour.
-const DAYNIGHT = { night: 0 }, GLOWS = [];   // GLOWS: lamp materials, they glow brighter at night
+const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set();   // GLOWS: lamp materials, they glow brighter at night
 {
   const SKY_DAY = ['#8fcdf0', '#cfe9f5', '#fbe8d2'], SKY_DUSK = ['#4a5a9a', '#e8a07a', '#ffc98a'], SKY_NIGHT = ['#0a1230', '#1b2a55', '#33406e'];
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
@@ -413,8 +414,8 @@ const DAYNIGHT = { night: 0 }, GLOWS = [];   // GLOWS: lamp materials, they glow
     const H0 = Math.acos(-Math.tan(lat) * Math.tan(dec));   // hour angle of sunset
     return { el: el / rad, p: Math.atan2(Math.sin(H), Math.cos(H)) / H0 };   // p: -1 sunrise, 0 noon, +1 sunset
   }
-  function dayNight() {
-    const { el, p } = sunNow(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function dayNight(forced) {   // forced = { el, p }: a film drives the sun itself (deterministic)
+    const { el, p } = forced?.el != null ? forced : sunNow(), lift = forced?.lift ?? 0, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const day = sm(-7, 5, el), dusk = Math.max(0, 1 - Math.abs(el - 1) / 7) * (1 - day * 0.4);   // 0 at night, 1 by day; dusk peaks around the horizon
     DAYNIGHT.night = 1 - day;
     const x = sky.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
@@ -425,12 +426,17 @@ const DAYNIGHT = { night: 0 }, GLOWS = [];   // GLOWS: lamp materials, they glow
     const vis = Math.abs(p) <= 1 ? p : Math.sign(p), a = vis * 1.1, h = 0.35 + 0.65 * Math.cos(vis * Math.PI / 2);
     const dir = base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), day > 0.05 ? a : a + Math.PI); dir.y = base.length() * (day > 0.05 ? 0.45 + 0.55 * h : 0.8);
     sun.position.copy(sun.target.position).add(dir);
-    sun.color.copy(mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = 0.8 + 2.0 * day;
-    if (hemi) { hemi.intensity = 0.65 + 0.5 * day; hemi.color.copy(mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(mix(0x2a2030, 0xb08a5a, day)); }
-    renderer.toneMappingExposure = 0.95 + 0.2 * day;
+    const lit = Math.max(day, lift);   // a film lifts the light at night so faces stay readable; sky, lamps and tags stay night
+    sun.color.copy(mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = 0.8 + 2.0 * lit;
+    if (hemi) { hemi.intensity = 0.65 + 0.5 * lit; hemi.color.copy(mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(mix(0x2a2030, 0xb08a5a, day)); }
+    renderer.toneMappingExposure = 0.95 + 0.2 * lit;
     for (const m of GLOWS) m.emissiveIntensity = 1.6 * (1 + 1.2 * DAYNIGHT.night);
+    const dark = DAYNIGHT.night > 0.5;
+    if (dark !== DAYNIGHT.dark) { DAYNIGHT.dark = dark;   // swap name tags only when day turns into night or back; drop tags that left the scene
+      for (const l of LABELS) { if (!l.s.parent && l.seen) { LABELS.delete(l); continue; } l.seen ||= !!l.s.parent; l.s.material.map = dark ? l.night : l.day; l.s.material.needsUpdate = true; } }
     try { cloudMat.emissiveIntensity = 0.15 * day; cloudMat.color.copy(mix(0x5a6488, 0xffffff, day)); } catch {}   // clouds are made further down
   }
+  DAYNIGHT.apply = dayNight;
   if (!FILM) { dayNight(); setInterval(dayNight, 60e3); setTimeout(dayNight, 3000); }
 }
 if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO, the render time does
@@ -802,13 +808,21 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
   }
 }
 
+// name tags: light card by day, dark translucent card with warm letters at night (user, 12.12.), swapped by dayNight
 function nameLabel(text, color = '#2d3a2e') {
-  const c = document.createElement('canvas'); const x = c.getContext('2d');
-  x.font = 'bold 40px system-ui'; c.width = Math.ceil(x.measureText(text).width) + 32; c.height = 60;
-  x.font = 'bold 40px system-ui'; x.fillStyle = 'rgba(255,255,255,.9)';
-  x.beginPath(); x.roundRect(0, 0, c.width, c.height, 18); x.fill();
-  x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 32);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, depthTest: false }));
+  const draw = (bg, fg) => {
+    const c = document.createElement('canvas'); const x = c.getContext('2d');
+    x.font = 'bold 40px system-ui'; c.width = Math.ceil(x.measureText(text).width) + 32; c.height = 60;
+    x.font = 'bold 40px system-ui'; x.fillStyle = bg;
+    x.beginPath(); x.roundRect(0, 0, c.width, c.height, 18); x.fill();
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 32);
+    return new THREE.CanvasTexture(c);
+  };
+  const day = draw('rgba(255,255,255,.9)', color);
+  const night = draw('rgba(20,24,42,.78)', color === '#2d3a2e' ? '#f3e6c8' : '#' + new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.45).getHexString());
+  const c = day.image;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: DAYNIGHT.night > 0.5 ? night : day, depthWrite: false, depthTest: false }));
+  LABELS.add({ s, day, night });
   s.layers.set(1);
   s.scale.set(c.width / 170, 60 / 170, 1); return s;
 }
@@ -2690,30 +2704,88 @@ if (XMAS) {
   }
 }
 
-// Pyrotechnician (user, 12.12.): when it is dark, rockets rise from the pyro shop and burst into coloured stars over the town
-const FW_COLS = [0xff4a4a, 0xffd23f, 0x4ad0ff, 0x9bff4a, 0xff7ae0, 0xffffff, 0xff9a2e], fwGeo = new THREE.SphereGeometry(1, 6, 4), fwBursts = [];
+// Pyrotechnician (user, 12.12.; "realistischer" 12.12.): when it is dark, rockets with spark trails rise from the pyro shop and burst
+// over the town. Every position is a closed-form function of the burst's age (drag + gravity), so the look does not depend on the
+// frame rate and a film (render workers start anywhere) gets the same picture for the same time. Shells: peony, willow, crackle, ring.
+// One point light is created up front: adding lights later recompiles every material.
+const FW_COLS = [[1, 0.25, 0.2], [1, 0.8, 0.25], [0.3, 0.8, 1], [0.6, 1, 0.3], [1, 0.45, 0.9], [1, 1, 1], [1, 0.55, 0.15]];
+const FW_TRAIL = 6, FW_UP = 1.2, FW_DT = 0.035, fwBursts = [], fwFlash = new THREE.PointLight(0xffd9a0, 0, 16, 2); scene.add(fwFlash);
+const fwTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.65)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c); })();
 let fwNext = 0; window.__dbg.fw = fwBursts;
-function fireworkStep(t, dt) {
+const fwRand = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+function fwPoints(n) {   // n particles x (head + trail) vertices, additive: black = invisible
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * (FW_TRAIL + 1) * 3), col = new Float32Array(pos.length);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 4, map: fwTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: !!CINE }));
+  pts.frustumCulled = false; scene.add(pts); return pts;
+}
+// a burst: t0 = launch time, from (x0, z0) to (tx, h, tz); all randomness from its seed
+function fwMake(t0, x0, z0, tx, tz, h, seed) {
+  const r = fwRand(seed), type = ['peony', 'peony', 'willow', 'crackle', 'ring'][Math.floor(r() * 5)];
+  const n = type === 'ring' ? 40 : type === 'willow' ? 70 : 90, c1 = FW_COLS[Math.floor(r() * FW_COLS.length)];
+  const c2 = type === 'willow' ? [1, 0.7, 0.25] : r() < 0.4 ? FW_COLS[Math.floor(r() * FW_COLS.length)] : c1, sp = type === 'willow' ? 3.2 : type === 'ring' ? 4.5 : 5;
+  const p = Array.from({ length: n }, (_, j) => {
+    let v; if (type === 'ring') { const an = j / n * Math.PI * 2; v = new THREE.Vector3(Math.cos(an), Math.sin(an) * 0.35, Math.sin(an)).normalize(); }
+    else { const u = r() * 2 - 1, an = r() * Math.PI * 2, q = Math.sqrt(1 - u * u); v = new THREE.Vector3(q * Math.cos(an), u, q * Math.sin(an)); }
+    return { v: v.multiplyScalar(sp * (0.85 + r() * 0.3)), life: (type === 'willow' ? 2.6 : 1.7) * (0.8 + r() * 0.4), fl: r() * 10 };
+  });
+  const b = { t0, x0, z0, tx, tz, h, type, c1, c2, p, wob: r() * 6, rocket: fwPoints(1), pts: fwPoints(n), k: type === 'willow' ? 2.4 : 1.6, g: type === 'willow' ? 1.1 : 1.6 };
+  fwBursts.push(b); return b;
+}
+function fwFree(b) { for (const o of [b.rocket, b.pts]) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); } fwBursts.splice(fwBursts.indexOf(b), 1); }
+const fwHead = (b, a) => { const k = Math.min(1, Math.max(0, a / FW_UP)), e = 1 - (1 - k) * (1 - k);
+  return [b.x0 + (b.tx - b.x0) * e + Math.sin(a * 23 + b.wob) * 0.04 * (1 - k), 0.6 + (b.h - 0.6) * e, b.z0 + (b.tz - b.z0) * e]; };
+function fwDraw(b, t, zoom) {   // false when the burst is over
+  const a = t - b.t0; if (a < 0) { b.rocket.visible = b.pts.visible = false; return true; }
+  if (a < FW_UP) {   // rocket and its golden spark trail
+    b.rocket.visible = true; b.pts.visible = false; const ps = b.rocket.geometry.attributes.position, cs = b.rocket.geometry.attributes.color;
+    for (let j = 0; j <= FW_TRAIL; j++) { const q = fwHead(b, a - j * FW_DT), f = (1 - j / (FW_TRAIL + 1)) * (0.75 + 0.25 * Math.sin(t * 40 + j)); ps.setXYZ(j, q[0], q[1], q[2]); cs.setXYZ(j, f, f * 0.75, f * 0.35); }
+    ps.needsUpdate = cs.needsUpdate = true; b.rocket.material.size = CINE ? 0.09 : 7 * zoom; return true;
+  }
+  b.rocket.visible = false; b.pts.visible = true; const tb = a - FW_UP, H = fwHead(b, FW_UP);
+  const ps = b.pts.geometry.attributes.position, cs = b.pts.geometry.attributes.color, k = b.k, g = b.g; let alive = false;
+  b.p.forEach((q, j) => {
+    const life = tb / q.life; if (life < 1) alive = true;
+    const fade = Math.max(0, 1 - life * life), tw = b.type === 'crackle' && life > 0.55 ? (Math.sin(t * 60 + q.fl) > 0.2 ? 1.6 : 0.1) : 1, m = Math.min(1, life * 1.4);
+    for (let s = 0; s <= FW_TRAIL; s++) {
+      const tau = Math.max(0, Math.min(tb, q.life) - s * FW_DT), ex = (1 - Math.exp(-k * tau)) / k, idx = j * (FW_TRAIL + 1) + s;
+      ps.setXYZ(idx, H[0] + q.v.x * ex, H[1] + (q.v.y + g / k) * ex - g * tau / k, H[2] + q.v.z * ex);   // v' = -k v - g: closed form
+      const f = fade * tw * (1 - s / (FW_TRAIL + 1)) ** 1.6;
+      cs.setXYZ(idx, (b.c1[0] + (b.c2[0] - b.c1[0]) * m) * f, (b.c1[1] + (b.c2[1] - b.c1[1]) * m) * f, (b.c1[2] + (b.c2[2] - b.c1[2]) * m) * f);
+    }
+  });
+  ps.needsUpdate = cs.needsUpdate = true; b.pts.material.size = CINE ? (b.type === 'willow' ? 0.07 : 0.085) : (b.type === 'willow' ? 5 : 6) * zoom;
+  return alive;
+}
+function fwLight(t) {   // the newest burst lights the roofs for a moment
+  let best = Infinity, at = null; for (const b of fwBursts) { const a = t - b.t0 - FW_UP; if (a >= 0 && a < best) { best = a; at = b; } }
+  fwFlash.intensity = at && best < 0.45 ? 9 * (1 - best / 0.45) ** 2 : 0;
+  if (at) { const h = fwHead(at, FW_UP); fwFlash.position.set(h[0], h[1], h[2]); fwFlash.color.setRGB(...at.c1); }
+}
+function fireworkStep(t) {
   const pyros = FILM ? [] : stadt.citizens.filter(c => /pyrotech|feuerwerker|sprengmeister/i.test(c.beruf ?? ''));
   if (pyros.length && DAYNIGHT.night > 0.5 && t > fwNext) {
-    fwNext = t + 1.5 + Math.random() * 3.5;
+    fwNext = t + (Math.random() < 0.25 ? 0.4 : 1.8 + Math.random() * 3.5);   // now and then a quick double shot
     const pl = plots.find(q => q.id === pyros[Math.floor(Math.random() * pyros.length)].plot);
-    const x0 = pl ? pl.x + 1 : mid + 3.5, z0 = pl ? pl.z + 1 : mid + 3.5, g = new THREE.Group();
-    const m = new THREE.MeshBasicMaterial({ color: FW_COLS[Math.floor(Math.random() * FW_COLS.length)], transparent: true, toneMapped: false });
-    const rocket = new THREE.Mesh(fwGeo, new THREE.MeshBasicMaterial({ color: 0xffe08a, toneMapped: false })); rocket.scale.setScalar(0.22); g.add(rocket);
-    const stars = []; for (let i = 0; i < 36; i++) { const o = new THREE.Mesh(fwGeo, m); o.visible = false; o.userData.v = new THREE.Vector3().randomDirection(); g.add(o); stars.push(o); }
-    scene.add(g);
-    fwBursts.push({ g, rocket, stars, m, t0: t, x0, z0, h: 5 + Math.random() * 3, dx: (mid + 3.5 - x0) * 0.6 + (Math.random() - 0.5) * 8, dz: (mid + 3.5 - z0) * 0.6 + (Math.random() - 0.5) * 8, r: 1.8 + Math.random() * 1.4 });   // bursts drift over the town centre, low enough to stay in view
+    const x0 = pl ? pl.x + 1 : mid + 3.5, z0 = pl ? pl.z + 1 : mid + 3.5;
+    // bursts over the town centre, where the camera looks
+    fwMake(t, x0, z0, x0 + (mid + 3.5 - x0) * 0.85 + (Math.random() - 0.5) * 7, z0 + (mid + 3.5 - z0) * 0.85 + (Math.random() - 0.5) * 7, 4.5 + Math.random() * 2.5, Math.random() * 1e9 | 0);
   }
-  for (let i = fwBursts.length - 1; i >= 0; i--) {
-    const b = fwBursts[i], a = t - b.t0, up = 1.1;
-    if (a < up) { const k = a / up; b.rocket.position.set(b.x0 + b.dx * k, 0.6 + (b.h - 0.6) * (1 - (1 - k) * (1 - k)), b.z0 + b.dz * k); continue; }
-    b.rocket.visible = false; const k = (a - up) / 2.4;
-    if (k >= 1) { scene.remove(b.g); b.m.dispose(); b.rocket.material.dispose(); fwBursts.splice(i, 1); continue; }
-    const e = 1 - (1 - k) * (1 - k);
-    for (const o of b.stars) { o.visible = true; o.position.set(b.x0 + b.dx, b.h, b.z0 + b.dz).addScaledVector(o.userData.v, b.r * e); o.position.y -= 1.2 * k * k; o.scale.setScalar(0.32 * (1 - k) + 0.06); }
-    b.m.opacity = 1 - k * k;
-  }
+  const zoom = camera.zoom ?? 1;
+  for (const b of [...fwBursts]) if (!fwDraw(b, t, zoom) && t - b.t0 > FW_UP + 3) fwFree(b);
+  fwLight(t);
+}
+// films: a fixed schedule [launch time, target fn () => { x, z, h }, seed]; bursts exist only while they burn, so any start time works
+function fireworkFilm(t, sched, from) {
+  sched.forEach(([t0, tgt, seed], i) => {
+    const on = t >= t0 - 0.05 && t < t0 + FW_UP + 3.2, b = fwBursts.find(x => x.id === i);
+    if (on && !b) { const f = from(), g = tgt(); fwMake(t0, f.x, f.z, g.x, g.z, g.h, seed).id = i; }
+    if (!on && b) fwFree(b);
+  });
+  for (const b of fwBursts) fwDraw(b, t, 1);
+  fwLight(t);
 }
 
 const clock = new THREE.Clock();
@@ -2731,7 +2803,7 @@ function frame(skipRender) {
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0.12 + Math.min(1, Math.max(0, (camera.zoom - 1.5) / 5)) * 0.6);
   }
   anim.foliage(t);
-  tractorStep(t); handStep(t); horseStep(t); jobStep(t); snowStep(t, dt); fireworkStep(t, dt);
+  tractorStep(t); handStep(t); horseStep(t); jobStep(t); snowStep(t, dt); if (!FILM) fireworkStep(t);
   for (const c of anim.clouds) { c.position.x += dt * 0.6; if (c.position.x > N + 12) c.position.x = -12; }
   for (const s of anim.smoke) {
     const k = (t * 0.35 + s.p) % 1;
@@ -2757,7 +2829,9 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG2 ? ['Jeder, der mir folgt, kriegt ein Haus. Auch der hier.', 'Bei zehntausend Talern kriege ich ein Rathaus. Mit goldener Kuppel! Und jeder von euch zahlt mit.',
+const CINE_TEXT = TAG3 ? ['Einer von euch will einen Tornado. In meiner Stadt!', 'Schützenfest liegt vorne. Party knapp dahinter. Tornado: null Likes. Gut so!',
+  'Morgen Abend wird gezählt. Link steht im Kommentar.', 'Und wer einziehen will: Abo und Traumjob in die Kommentare.', 'Wer hat das Feuerwerk erlaubt?!',
+  'Unser neuer Pyrotechniker.', '', 'Läuft da wenigstens ein Film über mich?'] : TAG2 ? ['Jeder, der mir folgt, kriegt ein Haus. Auch der hier.', 'Bei zehntausend Talern kriege ich ein Rathaus. Mit goldener Kuppel! Und jeder von euch zahlt mit.',
   'Ihr entscheidet, was hier passiert. Schreibt es in die Kommentare: Party, Sturm, Drachenangriff. Der Kommentar mit den meisten Likes passiert. Wirklich.',
   'Vierzehn, die ihr noch nicht kennt! Fitness, Feld, Pferde, Blaulicht, Gericht, Feuer, Polizei, Zocken, Zeichnen, Friseur, Döner! Und einer ohne Job.',
   'Wer einziehen will: Abo und Traumjob in die Kommentare.', 'Bitte. Er hat sonst keine Freunde.'] : TAG1 ? ['Jeder, der mir folgt, kriegt ein Haus in meiner Stadt. Gestern sind sieben Neue eingezogen.',
@@ -2934,7 +3008,25 @@ const T2_PLAN = !TAG2 ? null : [
   { card: [0.1, 3.6, 'minka-h7d', 'Ich will Landwirtin'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30), SH(2.4, H_('minka-h7d'), [2.4, 1.9], [30, 5], [30, 24], 36, true)] },
   { mark: () => ({ x: cx + 0.6, z: cz + 3.4 }), shots: [SH(0, MH, [2.0, 1.6], [-15, -5], [-3, -1], 32, true)] },   // facing him; own mark: at plazaMark a plant pot crowded Manni; no duo pull-back: a bush hid Manni there, and the end card covers it
 ];
-const CINE_PLAN = TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+// ---- Tag-3 short (?film=tag3): vote interim result, night falls, AdlerICE's fireworks, Adeline Kino (shorts/tag-3-skript.md) ----
+const plotOf = n => plots.find(p => p.id === stadt.citizens.find(c => c.name === n)?.plot);
+const kinoPlot = () => { const c = stadt.citizens.find(x => x.name === 'adelinbot'), id = [].concat(c?.annex ?? []).at(-1); return plots.find(p => p.id === id) ?? plotOf('adelinbot'); };
+const kinoT = () => { const p = kinoPlot(); return { x: p.x + 1, y: 0.7, z: p.z + 1, r: 1.6, rot: 0 }; };
+const pyroSky = () => { const p = plotOf('AdlerICE'); return { x: p.x + 1, y: 2.6, z: p.z + 1, r: 4, rot: 0 }; };   // shop below, sky above
+const plazaSky = () => ({ x: mid + 3.5, y: 2.8, z: mid + 3.5, r: 5, rot: 0 });
+const T3_PLAN = !TAG3 ? null : [
+  { mark: plazaMark, hook: true, shots: [SH(-0.35, demoT, [3.4, 2.7], [20, 45], [26, 18], 34)] },
+  { vote3: true, shots: [SH(0, townT, [2.1, 1.8], [20, 70], [48, 34], 32)] },
+  { hint3: true, mark: () => ({ x: cx + 0.6, z: cz + 3.4 }), shots: [SH(0, MH, [2.0, 1.6], [-15, -5], [-3, -1], 32, true)] },   // Tag-2 mark: at plazaMark a plant pot covers Manni
+  { card: [0.1, 2.0, 'AdlerICE', 'Pyrotechniker würde ich gerne sein'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30), SH(1.9, H_('AdlerICE'), [2.6, 2.1], [20, 0], [24, 16], 36, true)] },
+  { lt: ['AdlerICE', 'Pyrotechniker'], shots: [SH(-0.7, pyroSky, [2.6, 2.3], [10, 30], [4, 9], 44, true), SH(1.2, KH, [1.4, 1.15], [15, 22], [-6, -9], 30)] },   // 40° had a lamp post in the lens
+  { shots: [SH(0, plazaSky, [2.5, 2.0], [190, 230], [6, 10], 46)] },   // Manni's line over the fireworks: a close-up of him at night had the mayor's back in the lens
+  { lt: ['Adeline', 'Rettungssanitäterin · eigenes Kino'], shots: [SH(0, kinoT, [3.0, 2.2], [-4, 14], [13, 8], 38)] },   // from -30° a neighbour house filled the frame
+  { mark: () => { const p = kinoPlot(); return { x: p.x + 1.2, z: p.z + 3.1 }; }, shots: [SH(0, kinoT, [3.0, 3.8], [5, 20], [10, 15], 38)] },   // wide: the mayor small in front of the marquee (a close-up had a house wall in the lens)
+];
+// night falls in Tag 3: dusk until the call to action ends, then the sun sinks over two seconds; fireworks follow the mix (cues.json fw)
+function t3Sky(t) { const c = CUES[4].s, k = Math.min(1, Math.max(0, (t - (c - 2.4)) / 2.2)); return { el: lerp(3, -14, k), p: lerp(0.93, 1, k), lift: 0.8 * k }; }
+const CINE_PLAN = TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -2964,12 +3056,16 @@ let cineShot = null, cineCue = -1;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const ease = k => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k;
 const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _dir = new THREE.Vector3();
-function blocked(g, azDeg, elDeg, dist) {   // anything (except the two actors) between the face and the lens?
+function blocked(g, azDeg, elDeg, dist) {   // anything (except the two actors) between the face or the body and the lens?
   const a = THREE.MathUtils.degToRad(azDeg), e = THREE.MathUtils.degToRad(elDeg);
-  _o.set(g.x, g.y, g.z); _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-  _ray.set(_o, _dir); _ray.far = dist + 0.2;
-  return _ray.intersectObjects(scene.children, true).some(h => h.object.visible && !h.object.isSprite && h.distance > 0.35 &&
-    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id));
+  _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  // the body too (user 12.12.: Manni stood in a bush/plant pot again); merged plaza props cannot be hidden, so the camera turns away
+  for (const dy of [0, -0.25, -0.45]) {
+    _o.set(g.x, g.y + dy, g.z); _ray.set(_o, _dir); _ray.far = dist + 0.2;
+    if (_ray.intersectObjects(scene.children, true).some(h => h.object.visible && !h.object.isSprite && h.distance > 0.3 &&
+      !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id))) return true;
+  }
+  return false;
 }
 function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of the move a free view
   const d0 = Array.isArray(sh.d) ? Math.max(...sh.d) : sh.d;
@@ -2986,6 +3082,11 @@ function cineStep(t, dt) {
   }
   if (!flight && t >= f0 && t < f0 + FLIGHT_S) { nextFlight = f0; flightStep(t, 0); }
   if (flight) flightStep(t, dt); else nextFlight = Infinity;
+  if (TAG3) { DAYNIGHT.apply(t3Sky(t)); fireworkFilm(t, (CINE_T.fw ?? []).map((t0, i) => [t0, () => {   // each burst where its shot looks: shop sky, above Manni, plaza sky, behind the cinema
+      if (i < 2) { const g = pyroSky(); return { x: g.x + (i ? 1.4 : -1.2), z: g.z - 1.2, h: 4.8 + i * 0.7 }; }
+      if (i === 2) { const g = plazaSky(); return { x: g.x - 1.5, z: g.z + 0.5, h: 4.6 }; }
+      if (i === 3) { const g = plazaSky(); return { x: g.x + 1, z: g.z - 1, h: 5.2 }; }
+      const g = kinoT(); return { x: g.x + [-1.2, 0.9, 0.1, -0.6, 1.3][i - 4], z: g.z - 4, h: 2.8 + ((i * 3) % 4) * 0.25 }; }, 1000 + i * 77]), () => { const p = plotOf('AdlerICE'); return { x: p.x + 1, z: p.z + 1 }; }); }
   const now = performance.now();
   // the mayor stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = now + 1e9; }
@@ -3137,6 +3238,22 @@ function t1Hud() {
       hud.font = '900 64px system-ui'; const tw = hud.measureText(txt).width + 70; rrect(-tw / 2, -62, tw, 90, 28); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#0f0f0f'; hud.fillText(txt, 0, 4); hud.restore(); });
     hud.globalAlpha = 1; }
+  // Tag 3: interim result of the vote, rows pop in with the words of the line
+  if (plan.vote3) { const a = Math.min(1, rt / 0.25); hud.globalAlpha = a; hud.textAlign = 'center';
+    rrect(70, 280, W - 140, 640, 34); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(70, 280, W - 140, 16);
+    hud.font = '900 84px system-ui'; outlined('ZWISCHENSTAND', W / 2, 400, '#fff', '#b3262a', 16);
+    hud.font = '700 40px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText('Das Volk entscheidet · noch 1 Tag', W / 2, 458);
+    [['Schützenfest', 'Luis', '3', 0.1], ['Party', 'Artur + Kyra', '2', 1.9], ['Tornado', 'Charlie', '0', 3.5]].forEach(([what, who, likes, o], i) => { if (rt < o) return;
+      const k = Math.min(1, (rt - o) / 0.25), y = 560 + i * 120; hud.save(); hud.globalAlpha = a * k; hud.translate((1 - k) * 60, 0);
+      rrect(110, y - 70, W - 220, 100, 24); hud.fillStyle = i === 0 ? '#ffe08a' : '#fff'; hud.fill(); hud.textAlign = 'left';
+      hud.font = '900 54px system-ui'; hud.fillStyle = '#0f0f0f'; hud.fillText(what, 140, y); const ww = hud.measureText(what).width; hud.font = '600 34px system-ui'; hud.fillStyle = '#606060'; hud.fillText(who, 140 + ww + 24, y - 4);
+      hud.textAlign = 'right'; hud.font = '900 56px system-ui'; hud.fillStyle = i === 2 ? '#b3262a' : '#0f0f0f'; hud.fillText(likes + ' 👍', W - 140, y); hud.restore(); });
+    hud.textAlign = 'center'; hud.globalAlpha = 1; }
+  if (plan.hint3) { const a = Math.min(1, (rt - 0.1) / 0.25, (cue.d + 0.2 - rt) / 0.25); if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'center';
+    rrect(80, 300, W - 160, 250, 30); hud.fillStyle = 'rgba(15,18,24,.86)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(80, 300, W - 160, 14);
+    hud.font = '900 64px system-ui'; outlined('NOCH 1 TAG', W / 2, 395, '#ffe08a', '#000', 12);
+    hud.font = '700 40px system-ui'; hud.fillStyle = '#fff'; hud.fillText('Abstimmen: Kommentar liken unter', W / 2, 465); hud.fillText('„Ihr entscheidet …“ · Link im Kommentar', W / 2, 518);
+    hud.globalAlpha = 1; } }
   // stat card
   if (plan.stats) plan.stats.filter(x => rt >= x[0]).forEach(([o, a, b], i) => {
     hud.globalAlpha = Math.min(1, (rt - o) / 0.25); const y0 = 300 + i * 200; hud.textAlign = 'left';
@@ -3315,7 +3432,7 @@ if (LIVE) {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
   const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
-    w.append(el('span', '', c.name), el('span', 'likes', `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
+    w.append(el('span', '', c.name), el('span', 'likes', c.punkte != null ? `${c.punkte} ${c.punkte === 1 ? 'Punkt' : 'Punkte'}` : `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
   // Tagebuch: the day's moves, new jobs and 2-3 made-up town stories, seeded by the date (same stories for everyone, all day)
   const STORIES = [
     [/landwirt|^bauer|bäuerin|farmer/i, ['{n} hätte mit dem Traktor fast das Feld abgefackelt. Die Kartoffeln sind jetzt vorgegart.', '{n} hat eine Kuh gefunden, die nicht im Register steht. Die Stadtverwaltung prüft noch.', '{n} hat beim Pflügen einen alten Gartenzwerg ausgegraben. Er wird jetzt verehrt.']],
@@ -3393,11 +3510,11 @@ if (LIVE) {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
         const cd = el('span', 'cd', rest(a.ende - Date.now())); cd.dataset.ende = a.ende;
-        const hint = el('p', 'hint', `Zu „${a.title}“: Schreib unters neueste Video, was in Tubetal passieren soll. Der Kommentar mit den meisten Likes passiert. `);
+        const hint = el('p', 'hint', 'Schreib unter irgendein Tubetal-Video, was passieren soll, oder like einen Vorschlag. Jede Person 1 Punkt, jedes Like 1 Punkt. Der Vorschlag mit den meisten Punkten passiert. ');
         hint.append(cd); parts.push(hint);
         const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Tubetal passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
-      if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(`„${last.text}“ – von ${last.name}, ${last.likes} Likes`)); parts.push(d); }
+      if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(`„${last.text}“ – von ${last.name}, ${last.punkte ?? last.likes} ${last.punkte != null ? 'Punkte' : 'Likes'}`)); parts.push(d); }
       const mit = el('a', 'mit', 'Mitbestimmen auf YouTube'); mit.href = CITY.channel + '/videos'; mit.target = '_blank'; mit.rel = 'noopener'; parts.push(mit);
       vb.replaceChildren(...parts);
     } else if (vTab === 't') vb.replaceChildren(...tagebuch(st));
