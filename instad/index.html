@@ -359,7 +359,7 @@ controls.addEventListener('change', () => {   // keep the view over the map
 controls.update();
 
 // Post-processing: ambient occlusion gives the cosy "tabletop model" depth, a soft bloom makes lamps glow.
-window.__dbg = { renderer, scene, camera };   // console debugging
+window.__dbg = { renderer, scene, camera, controls };   // console debugging
 const NOFX = new URLSearchParams(location.search).has('nofx');   // debug: plain rendering without post-processing
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -836,6 +836,33 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
       const f = new THREE.Mesh(flowerGeo, mat(pick(rand, C.flower)));
       f.position.set(x + 0.15 + rand() * 0.7, y0 + 0.04, z + 0.15 + rand() * 0.7); scene.add(f);
     }
+  }
+}
+// Mastbaum (ps_9_44's wish, owner 12.12.): one storm-bent pine at the forest edge nearest the harbour, with coast nearby.
+// Picked after the tree loop (uses no rand(), so the rest of the forest stays as it was). Next step (Tag 3+): felled, log at the boat yard.
+let MASTBAUM = null;
+if (!TAG1) {
+  const isForest = (x, z) => fbm(x / 6 + 40, z / 6 + 40) > 0.55;
+  const free = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1 && !inTown(x, z) && !waterAt(x, z) && !isSand(x, z)
+    && !PATH_TILES.has(x * N + z) && !SITE_TILES.has(x * N + z) && ground[x * N + z] <= 1.2;
+  let bd = Infinity;
+  for (let x = 1; x < N - 1; x++) for (let z = 1; z < N - 1; z++) {
+    if (!free(x, z) || !isForest(x, z)) continue;
+    let edge = false, coast = false;
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const a = x + dx, b = z + dz; if (a < 0 || b < 0 || a >= N || b >= N) continue;
+      if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && !isForest(a, b)) edge = true; if (waterAt(a, b)) coast = true; }
+    if (!edge || !coast) continue;
+    const d = Math.hypot(x + 0.5 - HARBOUR.x, z + 0.5 - HARBOUR.z); if (d < bd) { bd = d; MASTBAUM = { x: x + 0.5, z: z + 0.5 }; }
+  }
+  if (MASTBAUM) {
+    const y0 = ground[Math.floor(MASTBAUM.x) * N + Math.floor(MASTBAUM.z)], g = new THREE.Group(); g.position.set(MASTBAUM.x, y0, MASTBAUM.z); scene.add(g);
+    const lean = new THREE.Group(); lean.rotation.z = 0.14; lean.rotation.x = -0.06; g.add(lean);   // bent by the coastal wind
+    const t = new THREE.Mesh(trunkGeo, mat(0x5a3b24)); t.scale.set(1.6, 2.6, 1.6); t.position.y = 0.3 * 2.6; t.castShadow = true; lean.add(t);
+    const crown = new THREE.Group(); crown.position.y = 2.1; crown.scale.setScalar(1.9); lean.add(crown);
+    const lc = mat(0x23523a); [[1, 0], [0.75, 0.42], [0.5, 0.8]].forEach(([s, y]) => { const m = new THREE.Mesh(leafGeo, lc); m.scale.setScalar(s); m.position.y = y; m.castShadow = true; crown.add(m); });
+    anim.sway.push({ o: crown, p: 1.3 });
+    const label = nameLabel('🌲 Mastbaum'); label.position.y = 4.6; g.add(label);
+    window.__dbg.mastbaum = g;   // console debugging
   }
 }
 
