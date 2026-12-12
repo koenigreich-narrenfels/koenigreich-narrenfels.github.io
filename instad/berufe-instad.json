@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "berufe": {
     "Gerber": "gerber",
     "Gerberin": "gerber",
@@ -314,7 +314,24 @@
     "Trödler": "troedler",
     "Trödlerin": "troedler",
     "Altwarenhändler": "troedler",
-    "Küchenmeisterin": "koch"
+    "Küchenmeisterin": "koch",
+    "Sägewerkmeister": "saegewerk",
+    "Sägewerker": "saegewerk",
+    "Säger": "saegewerk",
+    "Sägemüller": "saegewerk",
+    "Milchmann": "milchmann",
+    "Milchbauer": "milchmann",
+    "Melker": "milchmann",
+    "Molkerei": "milchmann",
+    "Sprengstoffexperte": "sprengmeister",
+    "Sprengmeister": "sprengmeister",
+    "Sprengstoffmeister": "sprengmeister",
+    "Drachenzähmer": "drachenzaehmer",
+    "Drachenreiter": "drachenzaehmer",
+    "Drachenzüchter": "drachenzaehmer",
+    "Huskarl": "code:krieger",
+    "Huskal": "code:krieger",
+    "Huscarl": "code:krieger"
   },
   "stile": {
     "gerber": {
@@ -1515,6 +1532,56 @@
         "truhe",
         "schubkarre",
         "buecherstapel"
+      ]
+    },
+    "saegewerk": {
+      "form": "bootsschuppen",
+      "wand": "#8a6440",
+      "dach": "#5a4a32",
+      "akzent": "#d9b27a",
+      "schild": "Sägewerk",
+      "deko": [
+        "holzstapel",
+        "werkbank",
+        "hackklotz"
+      ],
+      "nahe": "holz"
+    },
+    "milchmann": {
+      "form": "langhaus",
+      "wand": "#efe6d2",
+      "dach": "#6e7f45",
+      "akzent": "#4a7fb5",
+      "schild": "Molkerei",
+      "deko": [
+        "ziege",
+        "fass",
+        "schubkarre"
+      ]
+    },
+    "sprengmeister": {
+      "form": "grubenhaus",
+      "wand": "#4a4440",
+      "dach": "#3a3a3a",
+      "akzent": "#c0392b",
+      "schild": "Sprengmeister",
+      "deko": [
+        "fass",
+        "truhe",
+        "laterne"
+      ],
+      "nahe": "mine"
+    },
+    "drachenzaehmer": {
+      "form": "halle",
+      "wand": "#3f4a3a",
+      "dach": "#2f5d4a",
+      "akzent": "#b3262a",
+      "schild": "Drachenhort",
+      "deko": [
+        "schaedelpfahl",
+        "totempfahl",
+        "lagerfeuer"
       ]
     }
   }

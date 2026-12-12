@@ -2042,9 +2042,11 @@ const plotAt = (x, z) => plots.find(p => p.x === x && p.z === z);
 function annexIds(c) { return c.annex == null ? [] : [].concat(c.annex); }
 function releaseAnnex(c) { for (const id of annexIds(c)) { const a = plots.find(p => p.id === id); if (a?.owner === '#annex') a.owner = null; } c.annex = null; }
 // n plots in shape: first a placement that keeps the current plot, else the free spot nearest the plaza; front to +z, then +x, -x, -z
-function placeWorkplace(host, n, mine, harbour = false) {   // harbour: boat builders take the free spot nearest the fjord
+function placeWorkplace(host, n, mine, harbour = false, near = null) {   // harbour: boat builders take the free spot nearest the fjord; near {x, z}: the free spot nearest that point
   const shape = SHAPES[n], ok = p => p && !p.site && (!p.owner || mine.has(p.id));
-  const order = harbour ? plots.slice().sort((a, b) => fjordDist(a.x + 1, a.z + 1) - fjordDist(b.x + 1, b.z + 1)) : [host, ...plots.filter(q => q !== host)];
+  const order = harbour ? plots.slice().sort((a, b) => fjordDist(a.x + 1, a.z + 1) - fjordDist(b.x + 1, b.z + 1))
+    : near ? plots.filter(q => !q.site).sort((a, b) => Math.hypot(a.x + 1 - near.x, a.z + 1 - near.z) - Math.hypot(b.x + 1 - near.x, b.z + 1 - near.z))
+    : [host, ...plots.filter(q => q !== host)];
   for (const p of order) for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
     if (n === 1 && turn) continue;
     const cs = Math.round(Math.cos(turn)), sn = Math.round(Math.sin(turn)), rot = ([x, z]) => [x * cs + z * sn, -x * sn + z * cs];
@@ -2071,7 +2073,9 @@ function applyWorkplace(c) {
   } else if (wk) {
     const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
     const shapeOf = m => m;   // one plot per worker: 2 workers -> 2 plots, up to 4 (owner wish 12.12.)
-    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, shapeOf(m), mine); if (pl) n = shapeOf(m); }   // no room anywhere: a smaller building
+    // style "nahe": the house goes to the free plot nearest that place (owner wish 12.12.: Sägewerk by the woodcutters' camp, Sprengmeister by the mine)
+    const nahe = wk.stil?.nahe, near = nahe === 'mine' ? MINE : nahe ? SITES[nahe] : null;
+    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, shapeOf(m), mine, false, near); if (pl) n = shapeOf(m); }   // no room anywhere: a smaller building
     if (pl) {
       if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
         const to = pl.cells[0]; scene.remove(plot.house); plot.house = null; plot.owner = null;
