@@ -393,6 +393,46 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.75, bottom: -N * 0.75, far: 200 });
 scene.add(sun, sun.target);
+// Day and night after the real sun over Berlin (52.5 N, 13.4 E): sunrise and sunset follow the season, the light the clock.
+// Films keep the fixed afternoon look. ?uhr=HH(.h) previews another Berlin hour.
+const DAYNIGHT = { night: 0 }, GLOWS = [];   // GLOWS: lamp materials, they glow brighter at night
+{
+  const SKY_DAY = ['#8fcdf0', '#cfe9f5', '#fbe8d2'], SKY_DUSK = ['#4a5a9a', '#e8a07a', '#ffc98a'], SKY_NIGHT = ['#0a1230', '#1b2a55', '#33406e'];
+  const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
+  const hemi = scene.children.find(o => o.isHemisphereLight), base = sun.position.clone().sub(sun.target.position);
+  const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+  const uhr = parseFloat(new URLSearchParams(location.search).get('uhr'));
+  const berlinHour = d => { const p = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d);
+    return +p.find(x => x.type === 'hour').value + p.find(x => x.type === 'minute').value / 60; };
+  function sunNow() {
+    let d = new Date(); if (!isNaN(uhr)) d = new Date(d - (berlinHour(d) - uhr) * 3600e3);
+    const doy = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, rad = Math.PI / 180, lat = 52.5 * rad;
+    const dec = -23.44 * rad * Math.cos(2 * Math.PI / 365 * (doy + 10));
+    const H = ((d.getUTCHours() + d.getUTCMinutes() / 60 + 13.4 / 15 - 12) * 15) * rad;   // hour angle, 0 = solar noon
+    const el = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H));
+    const H0 = Math.acos(-Math.tan(lat) * Math.tan(dec));   // hour angle of sunset
+    return { el: el / rad, p: Math.atan2(Math.sin(H), Math.cos(H)) / H0 };   // p: -1 sunrise, 0 noon, +1 sunset
+  }
+  function dayNight() {
+    const { el, p } = sunNow(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const day = sm(-7, 5, el), dusk = Math.max(0, 1 - Math.abs(el - 1) / 7) * (1 - day * 0.4);   // 0 at night, 1 by day; dusk peaks around the horizon
+    DAYNIGHT.night = 1 - day;
+    const x = sky.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
+    [0, 0.6, 1].forEach((s, i) => { const c = mix(SKY_NIGHT[i], SKY_DAY[i], day).lerp(new THREE.Color(SKY_DUSK[i]), dusk * 0.6); gr.addColorStop(s, '#' + c.getHexString()); });
+    x.fillStyle = gr; x.fillRect(0, 0, 2, 256); skyTex.needsUpdate = true; scene.background = skyTex;
+    scene.fog.color.copy(mix(0x1c2648, 0xf3e6d6, day));
+    // by day the sun walks east to west (visual height kept pleasant); at night a weak blue moon light from the opposite side
+    const vis = Math.abs(p) <= 1 ? p : Math.sign(p), a = vis * 1.1, h = 0.35 + 0.65 * Math.cos(vis * Math.PI / 2);
+    const dir = base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), day > 0.05 ? a : a + Math.PI); dir.y = base.length() * (day > 0.05 ? 0.45 + 0.55 * h : 0.8);
+    sun.position.copy(sun.target.position).add(dir);
+    sun.color.copy(mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = 0.8 + 2.0 * day;
+    if (hemi) { hemi.intensity = 0.65 + 0.5 * day; hemi.color.copy(mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(mix(0x2a2030, 0xb08a5a, day)); }
+    renderer.toneMappingExposure = 0.95 + 0.2 * day;
+    for (const m of GLOWS) m.emissiveIntensity = 1.6 * (1 + 1.2 * DAYNIGHT.night);
+    try { cloudMat.emissiveIntensity = 0.15 * day; cloudMat.color.copy(mix(0x5a6488, 0xffffff, day)); } catch {}   // clouds are made further down
+  }
+  if (!FILM) { dayNight(); setInterval(dayNight, 60e3); setTimeout(dayNight, 3000); }
+}
 if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO, the render time does
   renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1;
   ao.updateGtaoMaterial({ samples: 8 }); ao.blendIntensity = 0.6;
@@ -414,7 +454,7 @@ function autoQuality(t) {
 // Shared materials per color: thousands of tiles, few draw states.
 const matCache = new Map();
 const mat = c => { if (!matCache.has(c)) matCache.set(c, new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.85 })); return matCache.get(c); };
-const glow = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6, flatShading: true });
+const glow = c => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6 * (1 + 1.2 * DAYNIGHT.night), flatShading: true }); GLOWS.push(m); return m; };
 // smooth (non-faceted) material for rounded, toy-like shapes
 const smatCache = new Map();
 const smat = c => { if (!smatCache.has(c)) smatCache.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })); return smatCache.get(c); };
@@ -908,7 +948,9 @@ function mergeHouse(grp) {
 }
 // House wishes from comments the owner approved (keys: channel names in lower case).
 // wall: wall colour; stable: a horse stable with paddock on the neighbouring plot (reserved like a workplace annex).
-const HOUSE_WISH = { 'lina-p8y5s': { wall: 0xffffff, stable: true } };   // 10.12.: "weißes Haus mit Pferdestall nebenan"
+// kino: a cinema with this name on its marquee on the neighbouring plot (reserved the same way as the stable).
+const HOUSE_WISH = { 'lina-p8y5s': { wall: 0xffffff, stable: true },   // 10.12.: "weißes Haus mit Pferdestall nebenan"
+  'adelinbot': { kino: 'Adeline Kino' } };                               // 10.12.: "Haus mit dem Namen Adeline und daneben ein Kino, Adeline Kino"
 const wishOf = name => HOUSE_WISH[name.toLowerCase()];
 function buildHouse(name, vacant = false) {
   const r = mulberry32(hashName(name)), grp = new THREE.Group();
@@ -1656,7 +1698,7 @@ function placeWorkplace(host, n, mine) {
 }
 function applyWorkplace(c) {
   let plot = plots.find(p => p.id === c.plot); const wk = workKind(c.beruf), rs = residentsOf(plot.id);
-  const stable = !wk && !!wishOf(c.name)?.stable;   // a house plus a horse stable on the next plot
+  const stable = !wk && !!(wishOf(c.name)?.stable || wishOf(c.name)?.kino);   // a house plus a horse stable or a cinema on the next plot
   const mine = new Set([plot.id, ...annexIds(c)]); releaseAnnex(c);
   let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
   if (wk || stable) {
@@ -1677,10 +1719,43 @@ function applyWorkplace(c) {
   scene.remove(plot.house);
   plot.house = wk ? buildWorkplace(wk, c.name, n) : buildHouse(c.name);
   if (stable && n === 2) {   // the house stays on its own plot, the stable sits on the reserved one next to it
-    const a = plots.find(q => q.id === c.annex[0]), st = buildStable(c.name); st.position.set(a.x - plot.x, 0, a.z - plot.z); plot.house.add(st);
+    const a = plots.find(q => q.id === c.annex[0]), kino = wishOf(c.name)?.kino, st = kino ? buildCinema(kino) : buildStable(c.name); st.position.set(a.x - plot.x, 0, a.z - plot.z); plot.house.add(st);
     ox = plot.x + 1; oz = plot.z + 1; turn = 0;
   }
   plot.house.position.set(ox, 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
+  const kino = wishOf(c.name)?.kino;
+  if (kino && wk) {   // the job building stays as it is, the cinema takes a free plot right next to it
+    const own = [plot, ...annexIds(c).map(id => plots.find(p => p.id === id))];
+    const free = plots.find(q => !q.owner && own.some(h => Math.abs(q.x - h.x) + Math.abs(q.z - h.z) === 2));
+    if (free) {
+      free.owner = '#annex'; if (free.house) { scene.remove(free.house); free.house = null; } c.annex = [...annexIds(c), free.id];
+      plot.house.updateMatrixWorld(true); const k = buildCinema(kino);
+      k.position.copy(plot.house.worldToLocal(new THREE.Vector3(free.x + 1, 0.05, free.z + 1))); k.rotation.y = -turn; plot.house.add(k);
+    }
+  }
+}
+// Cinema on a neighbouring plot: dark red hall, lit marquee with the wished name, posters, red carpet, ticket booth (front towards +z)
+const cinSph = new THREE.SphereGeometry(1, 8, 6), cinCyl = new THREE.CylinderGeometry(1, 1, 1, 8);
+function buildCinema(title) {
+  const g = new THREE.Group(), sph = cinSph, cyl = cinCyl;
+  const put = (geo, c, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const glow = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 });
+  put(rbox, 0x8a1f2a, 0, 0.5, -0.15, 1.5, 1.0, 1.2);                 // hall
+  put(box, 0x4a1016, 0, 1.03, -0.15, 1.58, 0.07, 1.28);              // flat roof rim
+  put(box, 0x2d2d2d, 0, 0.26, 0.455, 0.42, 0.5, 0.02);               // glass doors
+  put(box, 0xf2c12e, 0, 0.26, 0.46, 0.02, 0.5, 0.025);
+  const sign = signBoard(title, '#1d1d2b', '#f2c12e', 1.36, 0.3, 60, true); sign.position.set(0, 0.78, 0.5); g.add(sign);   // marquee
+  for (let i = 0; i < 10; i++) for (const y of [0.61, 0.95]) put(sph, glow(0xffe08a), -0.66 + i * 0.147, y, 0.53, 0.03, 0.03, 0.03);   // bulbs
+  for (const x of [-0.5, 0.5]) {                                     // film posters in lit frames
+    put(box, 0xf2c12e, x, 0.32, 0.456, 0.3, 0.42, 0.02);
+    put(box, x < 0 ? 0x2f6fb0 : 0x3a8a4a, x, 0.32, 0.468, 0.24, 0.36, 0.01);
+  }
+  put(box, 0xc0392b, 0, 0.012, 0.7, 0.34, 0.02, 0.5);               // red carpet
+  for (const x of [-0.24, 0.24]) { put(cyl, 0xd4af37, x, 0.12, 0.72, 0.025, 0.22, 0.025); }   // rope posts
+  put(box, 0xb22234, 0, 0.2, 0.72, 0.48, 0.015, 0.015);             // velvet rope
+  put(rbox, 0xf4efe2, 0.68, 0.22, 0.68, 0.26, 0.44, 0.26);          // ticket booth
+  put(box, 0x8a1f2a, 0.68, 0.47, 0.68, 0.3, 0.06, 0.3);
+  return g;
 }
 // Horse stable with a paddock and a horse that grazes in it (one 2x2 plot, open side towards +x)
 const horses = [];
@@ -1771,9 +1846,11 @@ let departures = [];      // names moved out since the last refresh
 const pops = [];
 let arrivals = [];        // names added since the last refresh
 const greet = [];         // new houses the mayor walks to
+// the town's own channel never lives in the town (user, 12.12.)
+const KANAL_NAMEN = ['königreich_narrenfels_tubetal', 'königreich narrenfels tubetal'];
 function addCitizen(raw, animate = true) {
   const name = raw.trim().replace(/^@/, '');
-  if (!name || stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
+  if (!name || KANAL_NAMEN.includes(name.toLowerCase()) || stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
   const plot = plots.find(p => !p.owner);
   if (!plot) return false;
   plot.owner = name;
@@ -1783,7 +1860,7 @@ function addCitizen(raw, animate = true) {
   if (animate) { house.scale.setScalar(0.001); pops.push({ obj: house, t0: performance.now() }); arrivals.push(name); greet.push(plot); }
   scene.add(house);
   stadt.citizens.push({ name, plot: plot.id, beruf: null, seit: heute() });
-  if (wishOf(name)?.stable) { const c = stadt.citizens.at(-1); applyWorkplace(c); if (animate) { plot.house.scale.setScalar(0.001); pops.push({ obj: plot.house, t0: performance.now() }); } }
+  if (wishOf(name)?.stable || wishOf(name)?.kino) { const c = stadt.citizens.at(-1); applyWorkplace(c); if (animate) { plot.house.scale.setScalar(0.001); pops.push({ obj: plot.house, t0: performance.now() }); } }
   const reg = stadt.register.find(e => e.name.toLowerCase() === name.toLowerCase());
   if (reg) reg.bis = null; else stadt.register.push({ name, seit: heute(), bis: null });   // a returning follower keeps the entry
   stadt.kasse += KAPITAL_PRO_EINWOHNER;
@@ -2181,6 +2258,7 @@ if (saved) {
   for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   setAnonym(saved.anonym ?? 0);
+  if (saved.register) saved.register = saved.register.filter(e => !KANAL_NAMEN.includes(String(e.name).toLowerCase()));   // the channel moved in once by mistake
   Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
 }
 
@@ -2577,6 +2655,66 @@ window.__dbg.truck = () => { nextPatrol = 0; };   // console debugging: send the
 window.__dbg.fly = (t, dt = 0.05) => { if (!flight) nextFlight = Math.min(nextFlight, t); flightStep(t, dt); return !!flight; };   // console debugging
 window.__dbg.sfx = sfx;
 
+// Christmas 24.-26.12. (Berlin date): snowfall, snowy meadows, a lit Christmas tree and snowmen on the plaza. ?weihnacht previews it.
+const XMAS = !FILM && ((() => { const p = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+  const m = +p.find(x => x.type === 'month').value, d = +p.find(x => x.type === 'day').value; return m === 12 && d >= 24 && d <= 26; })() || new URLSearchParams(location.search).has('weihnacht'));
+let snowStep = () => {};
+if (XMAS) {
+  for (const c of [...C.grass, ...C.hill, C.plot, ...C.puff]) { const m = matCache.get(c); if (m) m.color.lerp(new THREE.Color(C.snow), 0.78); }   // meadows under snow
+  const n = 2200, pos = new Float32Array(n * 3), sp = new Float32Array(n);
+  for (let i = 0; i < n; i++) { pos[i * 3] = Math.random() * (N + 20) - 10; pos[i * 3 + 1] = Math.random() * 30; pos[i * 3 + 2] = Math.random() * (N + 20) - 10; sp[i] = 0.8 + Math.random() * 0.9; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const flakes = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false }));
+  flakes.frustumCulled = false; scene.add(flakes);
+  snowStep = (t, dt) => {
+    for (let i = 0; i < n; i++) { let y = pos[i * 3 + 1] - dt * sp[i]; if (y < 0) y += 30; pos[i * 3 + 1] = y; pos[i * 3] += Math.sin(t * 0.7 + i) * dt * 0.15; }
+    geo.attributes.position.needsUpdate = true;
+  };
+  // Christmas tree beside the fountain: three green cones, a gold star, coloured baubles that glow at night
+  const tx = mid + 1.5, tz = mid + 5.3, tree = new THREE.Group(); tree.position.set(tx, 0.06, tz); scene.add(tree);
+  const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; tree.add(o); return o; };
+  put(new THREE.CylinderGeometry(0.08, 0.1, 0.3, 8), smat(0x6b4a2f), 0, 0.15, 0);
+  [[0.75, 0.7, 0.55], [0.58, 0.6, 0.95], [0.4, 0.5, 1.3]].forEach(([r, h, y]) => put(new THREE.ConeGeometry(r, h, 10), smat(0x2f7a3a), 0, y, 0));
+  put(new THREE.OctahedronGeometry(0.11), glow(0xffd23a), 0, 1.62, 0);
+  const ball = new THREE.SphereGeometry(0.045, 8, 6), cols = [0xe8402f, 0xf2c12e, 0x3d7dff, 0xffffff];
+  for (let i = 0; i < 18; i++) { const a = i * 2.4, k = (i % 6) / 6, y = 0.4 + k * 1.0, r = 0.7 - k * 0.5; put(ball, glow(cols[i % 4]), Math.cos(a) * r, y, Math.sin(a) * r); }
+  put(new THREE.CylinderGeometry(0.85, 0.85, 0.04, 20), smat(C.snow), 0, 0.02, 0);
+  // two snowmen
+  for (const [x, z] of [[mid + 0.6, mid + 4.2], [mid + 6.3, mid + 6.2]]) {
+    const g = new THREE.Group(); g.position.set(x, 0.06, z); scene.add(g); const w = smat(0xfbfcff);
+    for (const [r, y] of [[0.22, 0.2], [0.16, 0.52], [0.11, 0.76]]) { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), w); o.position.y = y; o.castShadow = true; g.add(o); }
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 6), smat(0xf28a2e)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.76, 0.15); g.add(nose);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 10), smat(0x2d2d2d)); hat.position.y = 0.91; g.add(hat);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 6, 14), smat(0xe8402f)); scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.64; g.add(scarf);
+  }
+}
+
+// Pyrotechnician (user, 12.12.): when it is dark, rockets rise from the pyro shop and burst into coloured stars over the town
+const FW_COLS = [0xff4a4a, 0xffd23f, 0x4ad0ff, 0x9bff4a, 0xff7ae0, 0xffffff, 0xff9a2e], fwGeo = new THREE.SphereGeometry(1, 6, 4), fwBursts = [];
+let fwNext = 0; window.__dbg.fw = fwBursts;
+function fireworkStep(t, dt) {
+  const pyros = FILM ? [] : stadt.citizens.filter(c => /pyrotech|feuerwerker|sprengmeister/i.test(c.beruf ?? ''));
+  if (pyros.length && DAYNIGHT.night > 0.5 && t > fwNext) {
+    fwNext = t + 1.5 + Math.random() * 3.5;
+    const pl = plots.find(q => q.id === pyros[Math.floor(Math.random() * pyros.length)].plot);
+    const x0 = pl ? pl.x + 1 : mid + 3.5, z0 = pl ? pl.z + 1 : mid + 3.5, g = new THREE.Group();
+    const m = new THREE.MeshBasicMaterial({ color: FW_COLS[Math.floor(Math.random() * FW_COLS.length)], transparent: true, toneMapped: false });
+    const rocket = new THREE.Mesh(fwGeo, new THREE.MeshBasicMaterial({ color: 0xffe08a, toneMapped: false })); rocket.scale.setScalar(0.22); g.add(rocket);
+    const stars = []; for (let i = 0; i < 36; i++) { const o = new THREE.Mesh(fwGeo, m); o.visible = false; o.userData.v = new THREE.Vector3().randomDirection(); g.add(o); stars.push(o); }
+    scene.add(g);
+    fwBursts.push({ g, rocket, stars, m, t0: t, x0, z0, h: 5 + Math.random() * 3, dx: (mid + 3.5 - x0) * 0.6 + (Math.random() - 0.5) * 8, dz: (mid + 3.5 - z0) * 0.6 + (Math.random() - 0.5) * 8, r: 1.8 + Math.random() * 1.4 });   // bursts drift over the town centre, low enough to stay in view
+  }
+  for (let i = fwBursts.length - 1; i >= 0; i--) {
+    const b = fwBursts[i], a = t - b.t0, up = 1.1;
+    if (a < up) { const k = a / up; b.rocket.position.set(b.x0 + b.dx * k, 0.6 + (b.h - 0.6) * (1 - (1 - k) * (1 - k)), b.z0 + b.dz * k); continue; }
+    b.rocket.visible = false; const k = (a - up) / 2.4;
+    if (k >= 1) { scene.remove(b.g); b.m.dispose(); b.rocket.material.dispose(); fwBursts.splice(i, 1); continue; }
+    const e = 1 - (1 - k) * (1 - k);
+    for (const o of b.stars) { o.visible = true; o.position.set(b.x0 + b.dx, b.h, b.z0 + b.dz).addScaledVector(o.userData.v, b.r * e); o.position.y -= 1.2 * k * k; o.scale.setScalar(0.32 * (1 - k) + 0.06); }
+    b.m.opacity = 1 - k * k;
+  }
+}
+
 const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
 function frame(skipRender) {
@@ -2592,7 +2730,7 @@ function frame(skipRender) {
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0.12 + Math.min(1, Math.max(0, (camera.zoom - 1.5) / 5)) * 0.6);
   }
   anim.foliage(t);
-  tractorStep(t); handStep(t); horseStep(t); jobStep(t);
+  tractorStep(t); handStep(t); horseStep(t); jobStep(t); snowStep(t, dt); fireworkStep(t, dt);
   for (const c of anim.clouds) { c.position.x += dt * 0.6; if (c.position.x > N + 12) c.position.x = -12; }
   for (const s of anim.smoke) {
     const k = (t * 0.35 + s.p) % 1;
