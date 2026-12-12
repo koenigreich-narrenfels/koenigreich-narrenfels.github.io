@@ -44,7 +44,7 @@
 <body>
 <header>
   <h1>🏰 Königreich <span>Narrenfels</span></h1>
-  <div class="tabs"><button data-city="tubetal">▶ Tubetal</button><button data-city="instad">⚔ Instad</button></div>
+  <div class="tabs"><button data-city="tubetal">▶ Tubetal</button><button data-city="instad">⚔ Instad</button><button data-city="tokmond">🌙 Tokmond</button></div>
   <span class="mut" id="upd">lädt …</span>
   <span class="sp"></span>
   <a class="btn pri" id="live" href="https://koenigreich-narrenfels.github.io/tubetal/" target="_blank">Live-Seite</a>
@@ -55,18 +55,14 @@
 <main>
   <section class="kpis" id="kpis"></section>
 
-  <section class="card s12 hide" id="manuell">
-    <h2>Aktualisierung</h2>
-    <div class="mut">Instad wird nicht automatisch aktualisiert: Claude liest Follower und Kommentare beim Bau des passenden Tages-Reels aus und veröffentlicht dann den neuen Stand.</div>
-  </section>
-
-  <section class="card s7 yt">
-    <h2>Updates (letzte 30 Läufe)</h2>
+  <section class="card s7">
+    <h2>Updates</h2>
+    <div class="mut hide" id="manuell" style="margin-bottom:8px"></div>
     <div class="strip" id="strip"></div>
     <table><thead><tr><th>Status</th><th>Start</th><th>Dauer</th><th>Auslöser</th></tr></thead><tbody id="runs"></tbody></table>
   </section>
 
-  <section class="card s5 yt">
+  <section class="card s5">
     <h2>Abstimmung</h2>
     <div id="vote" class="mut">–</div>
   </section>
@@ -92,15 +88,18 @@
 <script>
 const REPO = 'koenigreich-narrenfels/koenigreich-narrenfels.github.io';
 const BASE = 'https://koenigreich-narrenfels.github.io/';   // absolute: this file also runs from the desktop (file://)
-// town shown: #instad or #tubetal (default); Instad is updated by hand with each day reel, so it has no runs and no vote
+// town shown: #tubetal (default), #instad, #tokmond. Every town shows the same cards. Tubetal updates in the cloud (GitHub runs);
+// Instad and Tokmond are updated by a task on the owner's PC every evening (lauf = Berlin time), so their runs come from the daily log.
 const CITIES = { tubetal: { geld: 'T', geldName: 'Taler', anonym: 'private Abos', gesamt: 'Abonnenten gesamt' },
-  instad: { geld: 'S', geldName: 'Silberlinge', anonym: 'ohne Namen', gesamt: 'Follower gesamt' } };
+  instad: { geld: 'S', geldName: 'Silberlinge', anonym: 'ohne Namen', gesamt: 'Follower gesamt', lauf: '23:50' },
+  tokmond: { geld: 'St', geldName: 'Sternis', anonym: 'ohne Namen', gesamt: 'Follower gesamt', lauf: '23:40' } };
 let city = CITIES[location.hash.slice(1)] ? location.hash.slice(1) : 'tubetal';
 function setCity(c) {
   city = c; location.hash = c;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.city === c));
   document.querySelectorAll('.yt').forEach(e => e.classList.toggle('hide', c !== 'tubetal'));
   $('manuell').classList.toggle('hide', c === 'tubetal');
+  $('manuell').textContent = CITIES[c].lauf ? `Läuft nicht über GitHub: Eine Aufgabe auf dem PC liest jeden Abend um ${CITIES[c].lauf} Follower und Kommentare und veröffentlicht den Stand. Der PC muss dafür an sein.` : '';
   $('live').href = BASE + c + '/';
   $('q').value = ''; load();
 }
@@ -119,7 +118,7 @@ async function load() {
     ]);
     if (c !== city) return;   // switched town while loading
     state = st; nextAt = st.naechste ? Date.parse(st.naechste) : null;
-    renderState(st); renderLog(st.protokoll ?? []); if (rr) renderRuns(rr.workflow_runs ?? []); tick();
+    renderState(st); renderLog(st.protokoll ?? []); renderRuns(rr ? rr.workflow_runs ?? [] : localRuns(st.protokoll ?? [])); tick();
   } catch (e) { $('upd').innerHTML = `<span class="err">Laden fehlgeschlagen: ${esc(e.message)}</span>`; }
 }
 
@@ -153,7 +152,7 @@ function renderState(s) {
   const v = s.abstimmung;
   $('vote').innerHTML = !v?.aktuell ? 'Keine laufende Abstimmung.' :
     `<b>${esc(v.aktuell.title)}</b><br><span class="mut">endet ${dt(v.aktuell.ende)}</span>
-     <table>${(v.aktuell.top ?? []).map((t, i) => `<tr><td>${i + 1}.</td><td>${esc(t.text)}<br><span class="mut">${esc(t.name)}</span></td><td>👍 ${t.likes}</td></tr>`).join('') || '<tr><td class="mut">Noch keine Vorschläge.</td></tr>'}</table>`
+     <table>${(v.aktuell.top ?? []).map((t, i) => `<tr><td>${i + 1}.</td><td>${esc(t.text)}<br><span class="mut">${esc(t.name)}</span></td><td>${v.aktuell.art === 'janein' ? '🗳️' : '👍'} ${t.likes}</td></tr>`).join('') || '<tr><td class="mut">Noch keine Vorschläge.</td></tr>'}</table>`
     + ((v.chronik ?? []).length ? `<h2 style="margin-top:16px">Frühere Gewinner</h2><table>${v.chronik.map(c => `<tr><td>${esc(c.title)}<br><span class="mut">${esc(c.name)}: ${esc(c.text)}</span></td><td>👍 ${c.likes}</td></tr>`).join('')}</table>` : '');
 }
 
@@ -166,7 +165,7 @@ function renderLog(days) {
       `<div class="snap"><span>Einwohner <b>${d.einwohner}</b>${delta(d.einwohner, prev.einwohner)}</span><span>Anonym <b>${d.anonym}</b>${delta(d.anonym, prev.anonym)}</span>
        <span>Kasse <b>${num(d.kasse)} ${CITIES[city].geld}</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(d.glueck)}</b>${delta(d.glueck, prev.glueck)}</span><span>Updates <b>${d.updates}</b></span></div>`;
     const ev = [];
-    if (d.tag != null && city === 'instad') ev.push(`📅 <em>Stadttag:</em> Tag ${esc(d.tag)}`);
+    if (d.tag != null && city !== 'tubetal') ev.push(`📅 <em>Stadttag:</em> Tag ${esc(d.tag)}`);
     if (d.eingezogen?.length) ev.push(`🏠 <em>Eingezogen (${d.eingezogen.length}):</em> ${d.eingezogen.map(esc).join(', ')}`);
     if (d.ausgezogen?.length) ev.push(`📦 <em>Ausgezogen (${d.ausgezogen.length}):</em> ${d.ausgezogen.map(esc).join(', ')}`);
     if (d.berufe?.length) ev.push(`🔨 <em>Neue Berufe (${d.berufe.length}):</em> ${d.berufe.map(([n, b]) => esc(n) + ' → ' + esc(b)).join(', ')}`);
@@ -175,18 +174,24 @@ function renderLog(days) {
   }).join('') || '<span class="mut">Das Protokoll startet mit dem nächsten Update.</span>';
 }
 
+// PC towns: one row per day with updates, shaped like a GitHub run (time of the last update that day)
+function localRuns(days) {
+  return days.filter(d => d.updates).slice(0, 30).map(d => ({ status: 'completed', conclusion: 'success', run_started_at: d.letztes,
+    updated_at: d.letztes, html_url: BASE + city + '/', event: 'schedule', anzahl: d.updates }));
+}
+
 function renderRuns(runs) {
   const cls = r => r.status !== 'completed' ? 'run' : r.conclusion === 'success' ? 'ok' : 'bad';
   const word = r => r.status !== 'completed' ? 'läuft' : r.conclusion === 'success' ? 'OK' : 'Fehler';
-  const dur = r => r.status === 'completed' ? Math.round((Date.parse(r.updated_at) - Date.parse(r.run_started_at)) / 1000) + ' s' : '…';
+  const dur = r => r.anzahl ? '–' : r.status === 'completed' ? Math.round((Date.parse(r.updated_at) - Date.parse(r.run_started_at)) / 1000) + ' s' : '…';
   $('strip').innerHTML = [...runs].reverse().map(r => `<a class="${cls(r)}" href="${r.html_url}" target="_blank" title="${dt(r.run_started_at)} · ${word(r)}"></a>`).join('');
-  $('runs').innerHTML = runs.slice(0, 10).map(r => `<tr><td><span class="dot ${cls(r)}"></span><a href="${r.html_url}" target="_blank" style="color:inherit">${word(r)}</a></td><td>${dt(r.run_started_at)}</td><td>${dur(r)}</td><td class="mut">${r.event === 'schedule' ? 'automatisch' : 'manuell'}</td></tr>`).join('')
+  $('runs').innerHTML = runs.slice(0, 10).map(r => `<tr><td><span class="dot ${cls(r)}"></span><a href="${r.html_url}" target="_blank" style="color:inherit">${word(r)}</a></td><td>${dt(r.run_started_at)}</td><td>${dur(r)}</td><td class="mut">${r.anzahl ? 'PC-Aufgabe' + (r.anzahl > 1 ? ' (' + r.anzahl + '×)' : '') : r.event === 'schedule' ? 'automatisch' : 'manuell'}</td></tr>`).join('')
     || '<tr><td class="mut" colspan="4">Noch keine Läufe.</td></tr>';
 }
 
 function tick() {
   if (!state) return;
-  if (nextAt == null) { $('upd').textContent = `Stand: ${dt(state.stand)} · wird beim nächsten Tages-Reel aktualisiert`; return; }
+  if (nextAt == null) { $('upd').textContent = `Stand: ${dt(state.stand)} · nächstes Update ${CITIES[city].lauf ? 'um ' + CITIES[city].lauf + ' Uhr' : 'bald'}`; return; }
   const rest = Math.round((nextAt - Date.now()) / 1000);
   $('upd').textContent = `Stand: ${dt(state.stand)} · ` + (rest > 0 ? `nächstes Update in ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : 'Update kommt gleich …');
 }

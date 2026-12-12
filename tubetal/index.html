@@ -3301,9 +3301,9 @@ if (LIVE) {
   const brand = document.createElement('div'); brand.id = 'brand';
   const bt = document.createElement('a'); bt.href = '../'; bt.textContent = '🏰 Königreich Narrenfels'; bt.style.cssText = 'color:inherit;text-decoration:none;font-weight:700'; brand.append(bt);   // realm start page
   const tabs = document.createElement('div'); tabs.className = 'tabs';
-  for (const [id, label, ready] of [['youtube', 'YouTube · Tubetal', true], ['instagram', 'Instagram · Instad', true], ['tiktok', 'TikTok · bald', false]]) {
+  for (const [id, label, ready] of [['youtube', 'YouTube · Tubetal', true], ['instagram', 'Instagram · Instad', true], ['tiktok', 'TikTok · Tokmond', true]]) {
     const b = document.createElement('button'); b.textContent = label; b.disabled = !ready; if (id === CITY.id) b.className = 'on'; tabs.append(b);
-    const ziel = { youtube: '../tubetal/', instagram: '../instad/' }[id]; if (ready && id !== CITY.id) b.onclick = () => { location.href = ziel; };   // switch town
+    const ziel = { youtube: '../tubetal/', instagram: '../instad/', tiktok: '../tokmond/' }[id]; if (ready && id !== CITY.id) b.onclick = () => { location.href = ziel; };   // switch town
   }
   const upd = document.createElement('small');
   // last update and a countdown to the next one (the sync runs hourly and writes `naechste`)
