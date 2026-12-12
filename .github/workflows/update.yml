@@ -1,5 +1,8 @@
 # Tubetal update: every 10 minutes (hh:05, hh:15 … hh:55), day and night, without the owner's PC.
 # Off the full hour on purpose: GitHub delays or drops scheduled runs at busy times (hh:30 hourly ran only every ~2 h).
+# Even so the schedule fired only every 60-90 min (12.12.), so each run starts the next one itself after ~8 min (last step):
+# a workflow_dispatch made with the job token does start a new run. The schedule stays as the restart if the chain ever breaks;
+# the concurrency group keeps at most one run plus one waiting, so two chains cannot pile up.
 # YouTube quota: a run makes a handful of 1-unit list calls; 144 runs/day stay far below the 10,000 units/day.
 # Code + encrypted town state live on the branch "quelle"; the built site is published to this branch (main, GitHub Pages).
 # Secrets (Settings > Secrets and variables > Actions): FS_YOUTUBE_APIKEY, FS_YOUTUBE_CLIENTID, FS_YOUTUBE_CLIENTSECRET,
@@ -11,13 +14,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: tubetal-update
   cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Code and state (branch quelle)
         uses: actions/checkout@v4
@@ -63,3 +67,11 @@ jobs:
           if git diff --cached --quiet; then echo "state unchanged"; exit 0; fi
           git -c user.name=Tubetal -c user.email=tubetal@users.noreply.github.com commit -q -m "State $(date -u +%FT%TZ)"
           git push -q origin quelle
+      - name: Start the next run in about 10 minutes
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 480
+          waiting=$(gh run list -R "$GITHUB_REPOSITORY" -w update.yml --status queued --json databaseId -q length)
+          if [ "$waiting" = "0" ]; then gh workflow run update.yml -R "$GITHUB_REPOSITORY" --ref main; else echo "a run is already waiting"; fi
