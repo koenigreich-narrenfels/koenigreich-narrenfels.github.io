@@ -2034,6 +2034,7 @@ function abgleich(text) {
     (platzWeg ? ` · ${platzWeg} ohne Grundstück (Stadt voll)` : '');
 }
 // For connectors/sync.mjs: new followers only move in (never out: an API list is never complete), comments set jobs.
+window.townReady = false;   // set true at the end of this module
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
   kommentare: text => kommentarAbgleich(text),
@@ -3467,6 +3468,7 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
     addEventListener('pointerdown', e => { if (e.target !== tb && !sfx.on) sfx.set(true).then(show); }, { once: true });
 }   // daily taxes, also when the page stays open past midnight
 // (above) not frame directly: the loop passes a timestamp, which frame() would read as skipRender
+window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble further down
 </script>
 </body>
 </html>
