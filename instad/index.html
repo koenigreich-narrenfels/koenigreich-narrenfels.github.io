@@ -2381,6 +2381,9 @@ function checkRathaus() {
   if (refreshedOnce) say('DIE METHALLE STEHT! 10.000 Silberlinge, und ich krieg endlich einen Thron mit Fell. Mehr Met für mich!', 0.3);
 }
 
+// Kassenwart (owner wish 12.12.): goth_hunter_hb manages the treasury while he follows (non-followers move out of Instad)
+const KASSENWART = 'goth_hunter_hb';
+const kassenwart = () => { const c = stadt.citizens.find(x => x.name.toLowerCase() === KASSENWART); if (!c) return ''; const s = document.createElement('span'); s.textContent = c.alias ?? c.name; return ` (Kassenwart: ${s.innerHTML})`; };
 function refresh() {
   const a = stadt.anon.length, n = stadt.citizens.length + a, m = mood();
   checkRathaus(); refreshedOnce = true;
@@ -2393,7 +2396,7 @@ function refresh() {
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🍺 Methalle steht!' : ` · 🍺 <span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   else document.getElementById('money').innerHTML =
-    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Silberlinge</b> · Steuern: ${steuernProTag()}/Tag · ` +
+    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Silberlinge</b>${kassenwart()} · Steuern: ${steuernProTag()}/Tag · ` +
     `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Jarl Brüllbart:${stadt.glueck.toLocaleString('de-DE')} / ${GLUECK_MAX.toLocaleString('de-DE')} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🍺 Methalle gebaut!'
@@ -3757,6 +3760,24 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
     addEventListener('pointerdown', e => { if (e.target !== tb && !sfx.on) sfx.set(true).then(show); }, { once: true });
 }   // daily taxes, also when the page stays open past midnight
 // (above) not frame directly: the loop passes a timestamp, which frame() would read as skipRender
+// Übungsplatz der Krieger (owner wish 12.12.): two free neighbouring plots at the town edge, modelled with sculta
+// (modelle/uebungsplatz.sculta -> uebungsplatz-instad.glb). Reserved before the sync moves anyone in.
+if (!FILM) {
+  let best = null, bd = -1;
+  for (const p of plots) { const q = plots.find(o => o.x === p.x + 2 && o.z === p.z);
+    if (!q || !isFree(p) || !isFree(q)) continue; const d = Math.hypot(p.x + 2 - cx, p.z + 1 - cz); if (d > bd) { bd = d; best = [p, q]; } }
+  if (best) {
+    for (const p of best) { p.owner = '#uebung'; if (p.house) { scene.remove(p.house); p.house = null; } }
+    const grp = new THREE.Group(); grp.position.set(best[0].x + 2, 0.05, best[0].z + 1);
+    if (best[0].z + 1 < cz) grp.rotation.y = Math.PI;   // fenced back side to the palisade, open side to the street
+    scene.add(grp);
+    window.__dbg.uebung = grp;   // console debugging
+    const label = nameLabel('⚔️ Übungsplatz'); label.position.y = 1.2; grp.add(label);
+    import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load('uebungsplatz-instad.glb', g => {
+      g.scene.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); grp.add(g.scene); renderer.shadowMap.needsUpdate = true; }))
+      .catch(e => console.warn('Übungsplatz:', e));
+  }
+}
 window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble below it
 </script>
 </body>
