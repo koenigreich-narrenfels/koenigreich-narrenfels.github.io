@@ -1845,9 +1845,27 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       if (!TAG1 || TAG4) {   // owner wish 13.12.: the finished ship has the striped leather sail and is launched down the slipway into the water
         [0xb83a32, 0xefe4cc, 0xb83a32, 0xefe4cc, 0xb83a32].forEach((c, i) => ls.p(box, c, 0.02, 0.62, -0.2 + i * 0.1, 0.008, 0.36, 0.1));
         const dx = Math.cos(0.25), dz = -Math.sin(0.25), back = 0.62;   // slipway direction (sub ry 0.25); the ship starts this far up the slipway, on land
-        live(ls, t => { const k = TAG4 ? Math.min(1, Math.max(0, (t - (CUES[4].s + 0.3)) / 2.6)) : 1, e = 1 - k * k;   // Tag-4 film: launched during line 5, live map: already afloat
-          ls.position.set(0.36 - dx * back * e, 0.08 + 0.05 * e + (k >= 1 ? Math.sin(t * 1.6) * 0.01 : 0), 0.45 - dz * back * e);
-          ls.rotation.z = (k >= 1 ? Math.sin(t * 1.1) * 0.02 : -0.07 * e); });
+        // owner wish 13.12.: down the slipway, out of the yard's inlet into the fjord, then along the fjord towards the open sea
+        // (u = 0 is the map edge where the fjord meets the sea); the path follows the fjord's centre line, never over land
+        let path = null; const P = new THREE.Vector3();
+        window.__dbg.launch = ls;   // console debugging, and the Tag-4 camera follows it
+        live(ls, t => {
+          if (!path && ls.parent) { ls.parent.updateMatrixWorld(true); ls.parent.localToWorld(P.set(0.36, 0, 0.45));
+            let u0 = FJ.end, bd = Infinity; for (let u = 0; u <= FJ.end; u += 0.25) { const [x, z] = fjXZ(u, fjCentre(u)), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; u0 = u; } }
+            const wpts = [P.clone()]; for (let u = u0; u >= Math.max(1, u0 - 7); u -= 0.5) { const [x, z] = fjXZ(u, fjCentre(u)); wpts.push(new THREE.Vector3(x, 0, z)); }
+            ls.userData.seaW = wpts[wpts.length - 1]; ls.userData.pathW = wpts;
+            path = wpts.map(w => ls.parent.worldToLocal(w.clone())); path[0].set(0.36, 0.08, 0.45);
+            let L = 0; path.forEach((q, i) => { q.L = i ? (L += q.distanceTo(path[i - 1])) : 0; }); path.len = L; }
+          if (!path) return;
+          const k = TAG4 ? Math.min(1, Math.max(0, (t - (CUES[4].s + 0.2)) / 4.2)) : 1;   // Tag-4 film: launched during line 5, live map: out on the fjord
+          const k1 = Math.min(1, k / 0.3), k2 = Math.max(0, (k - 0.3) / 0.7), e1 = k1 * k1, e2 = k2 * (2 - k2);   // slide (speeding up), then sail out (easing off)
+          let px = 0.36 - dx * back * (1 - e1), py = 0.13 - 0.05 * e1, pz = 0.45 - dz * back * (1 - e1), ry = 0.25;
+          if (k2 > 0) { const want = e2 * path.len; let i = 1; while (i < path.length - 1 && path[i].L < want) i++;
+            const A = path[i - 1], B = path[i], f = Math.min(1, (want - A.L) / Math.max(1e-6, B.L - A.L));
+            px = A.x + (B.x - A.x) * f; pz = A.z + (B.z - A.z) * f; py = 0.08 + (B.y - 0.08) * Math.min(1, want / 0.6);
+            const hy = Math.atan2(-(B.z - A.z), B.x - A.x); ry = 0.25 + Math.atan2(Math.sin(hy - 0.25), Math.cos(hy - 0.25)) * Math.min(1, want / 0.5); }   // turn into the fjord
+          ls.position.set(px, py + (k >= 1 ? Math.sin(t * 1.6) * 0.01 : 0), pz); ls.rotation.y = ry;
+          ls.rotation.z = k1 < 1 ? -0.07 * (1 - e1) : Math.sin(t * 1.1) * 0.02 + (k2 > 0 && k2 < 0.15 ? Math.sin(k2 / 0.15 * Math.PI) * 0.05 : 0); });
       }
       deck(0.86, 0.5, 0.14, 0.75); for (const z of [0.2, 0.8]) piece(cyl(0.02, 0.02, 0.16, 6), 0x5e3f28, 0.93, 0.06, z);   // pier
       const rb = sub(0.6, 0.1, 0.85, 0.1); rb.p(rbox, 0x8a6240, 0, 0.04, 0, 0.3, 0.06, 0.12); rb.p(box, 0x6e4a2e, 0, 0.07, 0, 0.03, 0.02, 0.11); rb.p(box, 0x6e4a2e, 0.08, 0.07, 0, 0.03, 0.02, 0.11);   // rowboat
@@ -2153,7 +2171,7 @@ function applyWorkplace(c) {
     const want = nbP ? 1 : Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
     const shapeOf = m => m;   // one plot per worker: 2 workers -> 2 plots, up to 4 (owner wish 12.12.)
     // style "nahe": the house goes to the free plot nearest that place (owner wish 12.12.: Sägewerk by the woodcutters' camp, Sprengmeister by the mine)
-    const nahe = wk.stil?.nahe, near = nbP ? { x: nbP.x + 1, z: nbP.z + 1 } : nahe === 'mine' ? MINE : nahe ? SITES[nahe] : null;
+    const nahe = wk.stil?.nahe, near = nbP ? { x: nbP.x + 1, z: nbP.z + 1 } : nahe === 'mine' ? MINE : nahe === 'hafen' ? HARBOUR : nahe ? SITES[nahe] : null;   // hafen: the Admiral lives by the harbour (owner wish 13.12.)
     let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, shapeOf(m), mine, false, near); if (pl) n = shapeOf(m); }   // no room anywhere: a smaller building
     if (pl) {
       if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
@@ -3488,6 +3506,7 @@ const T3_PLAN = !TAG3 ? null : [
 const T4 = { hut: () => { const h = mineHut.position, r = Math.atan2(-MINE.dx, -MINE.dz); return { x: (h.x + MINE.x) / 2, y: h.y + 0.5, z: (h.z + MINE.z) / 2, r: Math.hypot(h.x - MINE.x, h.z - MINE.z) + 1.6, rot: r }; },   // hut and tunnel
   hunt: () => { const p = huntHold.position, q = deer.position; return { x: (p.x + q.x) / 2, y: p.y + 0.3, z: (p.z + q.z) / 2, r: 2.2, rot: huntHold.rotation.y }; },   // hunter and deer
   fool: () => { const p = foolHold.position; return { x: p.x, y: p.y + 0.3, z: p.z, r: 1.6, rot: 0 }; },
+  launch: () => { const s = window.__dbg.launch; if (!s?.parent) return siteT('boot')(); s.getWorldPosition(_c); return { x: _c.x, y: 0.3, z: _c.z, r: 3.4, rot: 0 }; },   // follows the ship out
   pair: () => { const a = frameObj(houseObj('niklas_eckold')), b = frameObj(houseObj('pa5cal3005'));
     return { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) * 0.8, z: (a.z + b.z) / 2, r: Math.hypot(a.x - b.x, a.z - b.z) + 1.6, rot: 0 }; } };
 if (TAG4) Object.assign(window.__dbg, { T4, houseObj, frameObj });   // console debugging
@@ -3500,8 +3519,8 @@ const T4_PLAN = !TAG4 ? null : [
       SH(4.4, T4.pair, [2.0, 1.8], [200, 215], [50, 42], 34, false, ['niklas_eckold · pa5cal3005', 'Feuerwehr neben dem Milchmann'])] },
   { sign: ['FOLGEN', '+ KOMMENTAR', '= DEIN BERUF'], shots: [SH(0, KH, [2.3, 1.7], [330, 320], [-6, -4], 30)] },
   { card: [2.7, 5.9, 'tanjuro.42', 'Ich möchte Admiral einer Schiffs Crew werden ich brauche Krieger für die Reise nach Northumbria'],
-    shots: [SH(0, siteT('boot'), [1.9, 1.6], [345, 320], [34, 26], 36, false, ['Stapellauf!', 'Mast aus dem Mastbaum · Segel aus der Gerberei']),   // the stump at the forest edge hides behind trees and cliff
-      SH(3.6, H_('tanjuro.42'), [2.6, 2.1], [-20, 10], [26, 20], 34, true, ['tanjuro.42', 'Admiral'])] },
+    shots: [SH(0, T4.launch, [3.2, 2.8], [345, 325], [46, 38], 36, false, ['Stapellauf!', 'Mast aus dem Mastbaum · Segel aus der Gerberei']),   // the stump at the forest edge hides behind trees and cliff
+      SH(4.4, H_('tanjuro.42'), [2.6, 2.1], [-20, 10], [26, 20], 34, true, ['tanjuro.42', 'Admiral · wohnt am Hafen'])] },
   { sign: ['MINE AUFBRECHEN?', '⚒️ JA 11 · 💰 NEIN 0'], shots: [SH(0, KH, [2.2, 1.7], [30, 45], [-8, -4], 30), SH(2.4, mineT, [2.2, 2.8], [-10, 10], [14, 20], 34, true)] },
   { shots: [SH(0, T4.fool, [2.4, 2.0], [200, 230], [24, 18], 34, false, ['marcbrnk', 'Dorftrottel'])] },
 ];

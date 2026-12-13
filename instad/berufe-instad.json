@@ -335,7 +335,7 @@
     "Schiffsbauer": "code:boot",
     "Tavernenwirt": "code:brau",
     "Kommandant": "code:kommandant",
-    "Admiral": "code:boot",
+    "Admiral": "admiral",
     "Dorftrottel": "hofnarr"
   },
   "stile": {
@@ -1588,6 +1588,19 @@
         "totempfahl",
         "lagerfeuer"
       ]
+    },
+    "admiral": {
+      "form": "halle",
+      "wand": "#5a3b24",
+      "dach": "#2f4a66",
+      "akzent": "#b3262a",
+      "schild": "Admiralität",
+      "deko": [
+        "anker",
+        "laterne",
+        "seilrolle"
+      ],
+      "nahe": "hafen"
     }
   }
 }
