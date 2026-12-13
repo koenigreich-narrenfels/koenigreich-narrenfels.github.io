@@ -331,7 +331,12 @@
     "Drachenzüchter": "drachenzaehmer",
     "Huskarl": "code:krieger",
     "Huskal": "code:krieger",
-    "Huscarl": "code:krieger"
+    "Huscarl": "code:krieger",
+    "Schiffsbauer": "code:boot",
+    "Tavernenwirt": "code:brau",
+    "Kommandant": "code:kommandant",
+    "Admiral": "code:boot",
+    "Dorftrottel": "hofnarr"
   },
   "stile": {
     "gerber": {
