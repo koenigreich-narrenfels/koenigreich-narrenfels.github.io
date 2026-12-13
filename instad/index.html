@@ -860,12 +860,21 @@ if (!TAG1 || TAG3) {
   if (MASTBAUM) {
     const y0 = ground[Math.floor(MASTBAUM.x) * N + Math.floor(MASTBAUM.z)], g = new THREE.Group(); g.position.set(MASTBAUM.x, y0, MASTBAUM.z); scene.add(g);
     MASTBAUM.y = y0; MASTBAUM.g = g;   // the Tag-3 film fells it (t3Step)
-    const lean = new THREE.Group(); lean.rotation.z = 0.14; lean.rotation.x = -0.06; g.add(lean);   // bent by the coastal wind
+    if (!TAG3) {   // live map after Tag 3 (owner wish 13.12.): the tree is felled for the mast, a fresh stump with an axe remains
+      const s = new THREE.Mesh(trunkGeo, mat(0x5a3b24)); s.scale.set(1.9, 0.35, 1.9); s.position.y = 0.0875; s.castShadow = true; g.add(s);
+      const cut = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.01, 5), mat(0xd9b383)); cut.position.y = 0.18; g.add(cut);
+      const ax = new THREE.Group(); ax.position.set(0.05, 0.3, 0); ax.rotation.z = 0.5; g.add(ax);
+      const hv = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.03), mat(0x8a6240)); ax.add(hv);
+      const bl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.015), mat(0x9aa0a6)); bl.position.set(0.04, 0.14, 0); ax.add(bl);
+      const label = nameLabel('🪓 Mastbaum gefällt'); label.position.y = 0.9; g.add(label);
+      window.__dbg.mastbaum = g;
+    }
+    const lean = new THREE.Group(); lean.rotation.z = 0.14; lean.rotation.x = -0.06; if (TAG3) g.add(lean);   // bent by the coastal wind; only the Tag-3 film still has the tree
     const t = new THREE.Mesh(trunkGeo, mat(0x5a3b24)); t.scale.set(1.6, 2.6, 1.6); t.position.y = 0.3 * 2.6; t.castShadow = true; lean.add(t);
     const crown = new THREE.Group(); crown.position.y = 2.1; crown.scale.setScalar(1.9); lean.add(crown);
     const lc = mat(0x23523a); [[1, 0], [0.75, 0.42], [0.5, 0.8]].forEach(([s, y]) => { const m = new THREE.Mesh(leafGeo, lc); m.scale.setScalar(s); m.position.y = y; m.castShadow = true; crown.add(m); });
     anim.sway.push({ o: crown, p: 1.3 });
-    const label = nameLabel('🌲 Mastbaum'); label.position.y = 4.6; g.add(label);
+    if (TAG3) { const label = nameLabel('🌲 Mastbaum'); label.position.y = 4.6; g.add(label); }
     window.__dbg.mastbaum = g;   // console debugging
   }
 }
@@ -1819,6 +1828,11 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       for (const s of [-1, 1]) { rib.p(box, 0x5e3f28, 0, 0.17, s * 0.31, 0.04, 0.3, 0.04).rotation.x = -s * 0.35; rib.p(box, WP_DARK, 0, 0.012, s * 0.2, 0.3, 0.025, 0.05); }
       [0.09, 0.12, 0.14, 0.12, 0.09].forEach((rad, i) => rib.p(new THREE.TorusGeometry(rad, 0.012, 4, 10, Math.PI), 0xa8794a, 0, 0.05 + rad, (i - 2) * 0.11, 1, 0.9, 1).rotation.z = Math.PI);
       rib.p(box, 0xc9a26b, -0.13, 0.08, 0.0, 0.012, 0.02, 0.4).rotation.z = 0.6;   // first strake
+      if (!TAG1) {   // the Mastbaum is felled (owner wish 13.12.): its trunk stands as the mast, yard and striped leather sail from the Gerberei
+        rib.p(cyl(0.016, 0.022, 0.95, 6), 0x8a5a32, 0, 0.5, 0); rib.p(box, 0x6e4a2e, 0, 0.86, 0, 0.5, 0.018, 0.018);
+        [0xb83a32, 0xefe4cc, 0xb83a32, 0xefe4cc, 0xb83a32].forEach((c, i) => rib.p(box, c, -0.18 + i * 0.09, 0.66, 0.02, 0.09, 0.38, 0.008));
+        rib.p(box, 0x3a2a1e, 0, 0.98, 0, 0.012, 0.012, 0.012);
+      }
       for (let i = 0; i < 3; i++) piece(box, 0x9a6a3e, -0.62 + i * 0.1, 0.32, 0.03, 0.025, 0.5, 0.012).rotation.x = -0.25;   // oars against the gable
       const tar = sub(0.8, 0.08, -0.22); for (let i = 0; i < 3; i++) tar.p(new THREE.IcosahedronGeometry(0.03, 0), 0x8f8c86, Math.cos(i * 2.1) * 0.06, 0.02, Math.sin(i * 2.1) * 0.06);
       tar.p(cyl(0.06, 0.05, 0.08, 10), 0x1b1b1f, 0, 0.08, 0); tar.p(cyl(0.05, 0.05, 0.005, 10), 0x0c0c0c, 0, 0.122, 0); smokeAt(0.8, 0.24, -0.22);   // pitch pot for caulking
@@ -2110,7 +2124,7 @@ function applyWorkplace(c) {
     if (site !== plot) moveTo(site);
     n = rs.length >= 2 ? 4 : 1; ox = site.x + 1; oz = site.z + 1; turn = site.turn;
   } else if (wk) {
-    const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
+    const want = wk.stil?.klein ? 1 : Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));   // style "klein": one small hut, however many live in it (Minenhütte, 13.12.)
     const shapeOf = m => m;   // one plot per worker: 2 workers -> 2 plots, up to 4 (owner wish 12.12.)
     // style "nahe": the house goes to the free plot nearest that place (owner wish 12.12.: Sägewerk by the woodcutters' camp, Sprengmeister by the mine)
     const nahe = wk.stil?.nahe, near = nahe === 'mine' ? MINE : nahe ? SITES[nahe] : null;
@@ -2281,7 +2295,26 @@ function rebuildPlot(plot) {
       house.add(mergeStatic(p.grp));
     });
   }
+  const rd = rs.map(c => ROOF_DEKO[c.name]).find(Boolean); if (rd) roofDeko(house, rd);
   relabel(rs[0]);
+}
+// roof decorations wished in comments (13.12.): marcbrnk, the Dorftrottel, has a giant banana peel on his longhouse
+const ROOF_DEKO = { marcbrnk: 'banane' };
+function roofDeko(house, kind) {
+  if (kind !== 'banane') return;
+  house.updateMatrixWorld(true);
+  const bb = new THREE.Box3(); house.traverse(o => { if (o.isMesh) bb.expandByObject(o); });
+  const top = house.worldToLocal(new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2));
+  const g = new THREE.Group(); g.position.set(top.x + 0.12, top.y - 0.06, top.z); g.rotation.y = 0.7;
+  const yel = smat(0xf2cf3a), tip = mat(0x5a4a22);
+  const body = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 14, 2.1), yel); body.rotation.z = Math.PI * 0.95; body.position.y = 0.36; g.add(body);   // the peeled fruit's curve
+  for (const s of [-1, 1]) {   // peel flaps hanging down both sides
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.03), yel); f.position.set(-0.3 + s * 0.04, 0.17, s * 0.06); f.rotation.set(s * 0.6, 0, 0.3); g.add(f);
+  }
+  const f3 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.1), yel); f3.position.set(-0.4, 0.2, 0); f3.rotation.z = 0.9; g.add(f3);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.05), tip); stem.position.set(0.31, 0.38, 0); g.add(stem);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  house.add(g);
 }
 // Leaves the current plot: the flatmates keep the house, or the plot is free again.
 function leavePlot(c) {
@@ -2291,6 +2324,17 @@ function leavePlot(c) {
   if (rest.length) rebuildPlot(old);
   else { scene.remove(old.house); old.house = null; old.owner = null; }
   return old;
+}
+// neighbour wishes (owner, 13.12.): [who, next to whom]; who moves to the free plot nearest the other, only from an own, non-workplace house
+const NACHBARN = [['niklas_eckold', 'pa5cal3005']];
+function nachbarn() {
+  for (const [a, b] of NACHBARN) {
+    const c = stadt.citizens.find(x => x.name === a), t = stadt.citizens.find(x => x.name === b); if (!c || !t) continue;
+    const mine = plots.find(p => p.id === c.plot), tp = plots.find(p => p.id === t.plot); if (!mine || !tp || mine.site || residentsOf(mine.id).length > 1) continue;
+    const d = p => Math.hypot(p.x - tp.x, p.z - tp.z), free = plots.filter(isFree).sort((p, q) => d(p) - d(q))[0];
+    if (!free || d(free) >= d(mine)) continue;
+    leavePlot(c); free.owner = c.name; if (free.house) scene.remove(free.house); free.house = null; c.plot = free.id; rebuildPlot(free);
+  }
 }
 function setJob(c, beruf) {
   c.beruf = beruf; c.berufSeit = heute();
@@ -2505,6 +2549,7 @@ if (saved) {
   for (const n of saved.names ?? []) addCitizen(n, false);
   for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
+  nachbarn();
   setAnonym(saved.anonym ?? 0);
   Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
 }
@@ -3026,6 +3071,87 @@ function patrolStep(t) {
   guard.legs.forEach((l, j) => l.rotation.x = Math.sin(t * 7 + j * Math.PI) * 0.5);
   guard.arms[1].rotation.x = -0.25; guard.arms[0].rotation.x = Math.sin(t * 7) * 0.3;
 }
+// Jäger (owner wish 13.12.): in the forest nearest his hut he stalks a deer, draws the bow and shoots; he misses, the deer leaps off, a new one comes.
+const huntHold = new THREE.Group(), hunter = person(0x5f6a3a, 0x6b4a2f), deer = new THREE.Group(), deerLegs = [], arrow = new THREE.Group();
+{ hunter.grp.scale.setScalar(PERSON_SCALE); huntHold.add(hunter.grp);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), smat(0x4a5a2e)); hood.position.y = 0.56; hunter.grp.add(hood);
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.01, 4, 12, Math.PI), smat(0x6e4a2e)); bow.rotation.z = Math.PI / 2; bow.position.set(0, -0.2, 0.04); hunter.arms[0].add(bow);
+  const qv = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.22, 8), smat(0x7a4a2a)); qv.position.set(0.06, 0.38, -0.13); qv.rotation.z = 0.3; hunter.grp.add(qv);
+  const D = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, smat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; deer.add(m); return m; };
+  D(rbox, 0x9a6a3e, 0, 0.3, 0, 0.18, 0.14, 0.38); D(box, 0x9a6a3e, 0, 0.42, 0.2, 0.07, 0.16, 0.07).rotation.x = -0.4; D(rbox, 0x9a6a3e, 0, 0.5, 0.28, 0.08, 0.08, 0.12);
+  D(box, 0xf2ede0, 0, 0.33, -0.2, 0.06, 0.06, 0.03);   // white tail
+  for (const s of [-1, 1]) { D(box, 0x5a3b24, s * 0.06, 0.62, 0.25, 0.015, 0.12, 0.015).rotation.z = s * 0.4; D(box, 0x5a3b24, s * 0.09, 0.66, 0.27, 0.06, 0.012, 0.012); }   // antlers
+  for (const [x, z] of [[-0.06, 0.13], [0.06, 0.13], [-0.06, -0.13], [0.06, -0.13]]) { const l = new THREE.Group(); l.position.set(x, 0.24, z); deer.add(l); deerLegs.push(l);
+    const m = new THREE.Mesh(box, smat(0x7a5232)); m.scale.set(0.035, 0.24, 0.035); m.position.y = -0.12; m.castShadow = true; l.add(m); }
+  deer.scale.setScalar(0.85);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 4), smat(0x8a6240)); sh.rotation.x = Math.PI / 2; arrow.add(sh);
+  const tp = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.04, 4), smat(0xc0c4c8)); tp.rotation.x = Math.PI / 2; tp.position.z = 0.18; arrow.add(tp);
+  for (const o of [huntHold, deer, arrow]) { o.visible = false; scene.add(o); } }
+let huntSpot = null, huntFor = null, huntCheck = -9;
+const groundY = (x, z) => ground[Math.floor(x) * N + Math.floor(z)] ?? 0;
+function findHuntSpot(c) {   // the deep-forest tile nearest the hunter's house (all eight neighbours forest, dry, low)
+  const p = plots.find(q => q.id === c.plot), rx = p ? p.x + 1 : mid + 3.5, rz = p ? p.z + 1 : mid + 3.5, fo = (x, z) => fbm(x / 6 + 40, z / 6 + 40) > 0.55;
+  let best = null, bd = Infinity;
+  for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) {
+    if (inTown(x, z) || waterAt(x, z) || ground[x * N + z] > 1.6) continue;
+    let ok = true; for (let dx = -2; dx <= 2 && ok; dx++) for (let dz = -2; dz <= 2 && ok; dz++) if (!fo(x + dx, z + dz) || waterAt(x + dx, z + dz)) ok = false;
+    const d = Math.hypot(x - rx, z - rz); if (ok && d < bd) { bd = d; best = { x: x + 0.5, z: z + 0.5 }; }
+  }
+  return best;
+}
+function hunterStep(t) {
+  if (t - huntCheck > 2 || t < huntCheck) { huntCheck = t; const c = stadt.citizens.find(x => workKind(x.beruf)?.id === 'jaeger');
+    if (c?.name !== huntFor) { huntFor = c?.name ?? null; huntSpot = c ? findHuntSpot(c) : null; }
+    walkerTag(hunter.grp, nameOf(c), 1.15); }
+  const on = !!huntSpot; huntHold.visible = on; if (!on) { deer.visible = arrow.visible = false; return; }
+  const T = 11, n = Math.floor(t / T), u = t - n * T, th = n * 2.1, C = huntSpot;
+  const dir = [Math.cos(th), Math.sin(th)], D0 = { x: C.x + dir[0] * 0.8, z: C.z + dir[1] * 0.8 };   // where the deer grazes
+  const back = [Math.cos(th + 2.6), Math.sin(th + 2.6)], H0 = { x: C.x + back[0] * 1.6, z: C.z + back[1] * 1.6 };
+  const toD = [D0.x - H0.x, D0.z - H0.z], tl = Math.hypot(...toD), H1 = { x: D0.x - toD[0] / tl * 1.1, z: D0.z - toD[1] / tl * 1.1 };
+  const k = Math.min(1, u / 6), hx = H0.x + (H1.x - H0.x) * k, hz = H0.z + (H1.z - H0.z) * k;
+  huntHold.position.set(hx, groundY(hx, hz) + 0.06, hz); huntHold.rotation.y = Math.atan2(toD[0], toD[1]);
+  const walking = u < 6; hunter.grp.rotation.x = walking ? 0.25 : 0;   // crouched while stalking
+  hunter.legs.forEach((l, j) => l.rotation.x = walking ? Math.sin(t * 5 + j * Math.PI) * 0.35 : 0);
+  hunter.arms[0].rotation.x = u >= 6 && u < 7.6 ? -1.5 : -0.2; hunter.arms[1].rotation.x = u >= 6 && u < 7.3 ? -1.3 - Math.min(1, u - 6) * 0.3 : 0;   // draw and loose
+  if (u >= 9.5) { hunter.arms[1].rotation.x = -2.6 + Math.sin(t * 12) * 0.2; }   // scratches his head: missed again
+  // the deer: grazes, startles at the shot, leaps away and fades; a new one walks in next round
+  const flee = Math.max(0, u - 7.4), fx = D0.x + dir[0] * flee * 1.6, fz = D0.z + dir[1] * flee * 1.6;
+  deer.visible = u < 9.6; deer.position.set(fx, groundY(fx, fz) + (flee > 0 ? Math.abs(Math.sin(flee * 7)) * 0.25 : 0), fz);
+  deer.rotation.y = Math.atan2(dir[0], dir[1]) + (flee > 0 ? 0 : Math.PI * 0.5);
+  deer.children[1].rotation.x = flee > 0 ? -0.4 : -0.4 + 0.9 * Math.max(0, Math.sin(t * 1.3));   // head down to graze
+  deerLegs.forEach((l, j) => l.rotation.x = flee > 0 ? Math.sin(flee * 14 + j * 1.6) * 0.6 : 0);
+  // the arrow: flies from the bow to where the deer stood and sticks in the ground
+  arrow.visible = u >= 7.3 && u < 10.8;
+  if (arrow.visible) { const a = Math.min(1, (u - 7.3) / 0.35), ax = hx + (D0.x - hx) * a, az = hz + (D0.z - hz) * a;
+    arrow.position.set(ax, groundY(ax, az) + 0.32 * (1 - a) + 0.05 + Math.sin(a * Math.PI) * 0.12, az); arrow.rotation.set(a >= 1 ? 0.5 : 0, Math.atan2(D0.x - hx, D0.z - hz), 0); }
+}
+// Dorftrottel (owner wish 13.12.): pot on the head, buck teeth, banana in hand; wobbles round the plaza and trips, spins and jumps.
+const foolHold = new THREE.Group(), fool = person(0xc47a2a, 0xe0b25a);
+{ fool.grp.scale.setScalar(PERSON_SCALE); foolHold.add(fool.grp);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.12, 10), smat(0x6a6e72)); pot.position.set(0.02, 0.68, 0); pot.rotation.z = 0.35; fool.grp.add(pot);
+  const hd = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 4, 8, Math.PI), smat(0x3a3a3a)); hd.position.set(0.14, 0.7, 0); hd.rotation.z = -1.2; fool.grp.add(hd);   // pot handle
+  for (const s of [-1, 1]) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.03, 0.01), smat(0xffffff)); tooth.position.set(s * 0.012, 0.495, 0.124); fool.grp.add(tooth); }
+  for (const [x, y, c] of [[-0.06, 0.32, 0x4a6aa8], [0.05, 0.24, 0x7fa65a]]) { const pt = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.01), smat(c)); pt.position.set(x, y, 0.118); fool.grp.add(pt); }   // patches
+  const ban = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 5, 8, 2.2), smat(0xf2cf3a)); ban.position.set(0, -0.22, 0.04); fool.arms[1].add(ban);
+  foolHold.visible = false; scene.add(foolHold); }
+let foolOn = false, foolCheck = -9;
+function foolStep(t) {
+  if (t - foolCheck > 2 || t < foolCheck) { foolCheck = t; const c = stadt.citizens.find(x => /dorftrottel/i.test(x.beruf ?? '')); foolOn = !!c; walkerTag(fool.grp, nameOf(c), 1.25); }
+  foolHold.visible = foolOn; if (!foolOn) return;
+  const T = 9, n = Math.floor(t / T), u = t - n * T, walk = Math.min(u, 6), trick = n % 3;   // 0 trips over, 1 spins, 2 jumps and waves
+  const a = ROADS[1], b = ROADS[2], side = b - a, s = ((n * 6 + walk) * 0.45) % (side * 4), i = Math.floor(s / side), k = s % side;
+  const [x, z, ry] = [[b, b - k, Math.PI], [b - k, a, -Math.PI / 2], [a, a + k, 0], [a + k, b, Math.PI / 2]][i];   // round the plaza, the other way than the guard
+  const wob = u < 6 ? Math.sin(t * 3) * 0.12 : 0, px = x + Math.cos(ry) * wob, pz = z - Math.sin(ry) * wob;
+  let y = 0, rx = 0, spin = 0, armUp = false;
+  if (u >= 6) { const v = u - 6;
+    if (trick === 0) rx = v < 0.4 ? v / 0.4 * 1.45 : v < 2.2 ? 1.45 : Math.max(0, 1.45 - (v - 2.2) / 0.6 * 1.45);   // trips, lies flat, gets up
+    else if (trick === 1) { spin = Math.min(1, v / 1.5) * Math.PI * 4; armUp = true; }
+    else { y = Math.abs(Math.sin(v * 5)) * 0.25 * (v < 2.5 ? 1 : 0); armUp = true; } }
+  foolHold.position.set(px, groundY(px, pz) + 0.06 + y, pz); foolHold.rotation.y = ry + spin + (u < 6 ? Math.sin(t * 2) * 0.25 : 0);
+  fool.grp.rotation.x = rx;
+  fool.legs.forEach((l, j) => l.rotation.x = u < 6 ? Math.sin(t * 6 + j * Math.PI) * 0.6 : 0);
+  fool.arms.forEach((l, j) => l.rotation.x = armUp ? -2.8 + Math.sin(t * 10 + j) * 0.3 : u < 6 ? Math.sin(t * 6 + j * Math.PI + Math.PI) * 0.8 : -0.3);
+}
 // Stammplatz am Feuer (user wish 10.12.): the Ehrenkrieger sits in a carved high seat at the fire pit, facing the flames.
 const honorSeat = new THREE.Group(); let honorName = null;
 { honorSeat.position.set(mid + 3.5 - 1.05, 0.06, mid + 3.5 - 1.05); honorSeat.rotation.y = Math.PI / 4; honorSeat.visible = false; scene.add(honorSeat);   // between two log benches, facing the flames
@@ -3066,7 +3192,7 @@ function frame(skipRender) {
     if (o === scene) { a.seen = true; a.fn(t); } else if (a.seen) jobAnims.splice(i, 1); }
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
   patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1) t1Cart(t);
-  if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
+  if (!FILM) { flightStep(t, dt); truckStep(t, dt); hunterStep(t); foolStep(t); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
   }
@@ -3651,6 +3777,7 @@ if (LIVE) {
     for (const n of st.names ?? []) addCitizen(n);
     for (const [n, beruf] of st.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c && c.beruf !== beruf) setJob(c, beruf); }
     for (const [n, al] of st.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
+    nachbarn();
     setAnonym(st.anonym ?? 0);
     Object.assign(stadt, { tag: st.tag ?? stadt.tag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck ?? stadt.glueck });
     refresh(); list(); volk(st); window.__setStand?.(st);
@@ -3760,7 +3887,7 @@ if (LIVE) {
       if (a) {
         const cd = el('span', 'cd', rest(a.ende - Date.now())); cd.dataset.ende = a.ende;
         const jn = a.art === 'janein';   // JA/NEIN vote: one vote per commenter, counted from the comments
-        const hint = el('p', 'hint', jn ? `${a.title} Schreib JA oder NEIN unters neueste Video. Jeder zählt einmal. `
+        const hint = el('p', 'hint', jn ? `${a.title} Schreib JA oder NEIN unter eins der Videos. Stimmen aus allen Videos zählen zusammen, jeder einmal. `
           : `Zu „${a.title}“: Schreib unters neueste Video, was in Instad passieren soll. Der Kommentar mit den meisten Likes passiert. `);
         hint.append(cd); parts.push(hint);
         const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0 && c.likes > 0, jn))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Instad passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
