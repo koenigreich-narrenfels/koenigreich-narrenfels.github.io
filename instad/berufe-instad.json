@@ -1268,14 +1268,12 @@
       "wand": "#e8e0d0",
       "dach": "#6a5a40",
       "akzent": "#7fa65a",
-      "schild": "Minenhütte",
+      "schild": "Erzgrube",
       "deko": [
         "schubkarre",
         "laterne",
         "leiter"
-      ],
-      "nahe": "mine",
-      "klein": true
+      ]
     },
     "torfstecher": {
       "form": "grubenhaus",

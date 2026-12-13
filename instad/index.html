@@ -788,6 +788,23 @@ if (MINE) {
   mineGrp.position.set(fx, ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)], fz); mineGrp.rotation.y = Math.atan2(-MINE.dx, -MINE.dz);
   scene.add(mergeStatic(mineGrp));   // static decor: a few draw calls instead of ~40
 }
+// Minenhütte (owner wish 13.12.): the miners set up a small log hut beside the mine pad; its tag names them (mineHutStep)
+const mineHut = new THREE.Group();
+if (MINE && !TAG1) {
+  const sx = -MINE.dz, sz = MINE.dx, hx = MINE.x + sx * 1.15 - MINE.dx * 0.2, hz = MINE.z + sz * 1.15 - MINE.dz * 0.2;   // beside the pad, a step out of the mountain
+  mineHut.position.set(hx, ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)], hz); mineHut.rotation.y = Math.atan2(-MINE.dx, -MINE.dz) + Math.PI / 2;
+  const H = (geo, c, x, y, z, sx2 = 1, sy = 1, sz2 = 1, rz = 0) => { const m = new THREE.Mesh(geo, smat(c)); m.scale.set(sx2, sy, sz2); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = m.receiveShadow = true; mineHut.add(m); return m; };
+  const B = new THREE.BoxGeometry(1, 1, 1);
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) H(new THREE.CylinderGeometry(0.035, 0.035, 0.62, 6), 0x7a5232, 0, 0.04 + i * 0.07, s * 0.27, 1, 1, 1, Math.PI / 2);   // log walls, front and back
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const l = H(new THREE.CylinderGeometry(0.035, 0.035, 0.58, 6), 0x6e4a2e, s * 0.29, 0.07 + i * 0.07, 0); l.rotation.x = Math.PI / 2; }   // side logs
+  for (const s of [-1, 1]) H(B, 0x5a4636, 0, 0.5, s * 0.17, 0.74, 0.03, 0.4, 0).rotation.x = s * 0.62;   // plank roof
+  H(B, 0x3a2a1e, 0.31, 0.15, 0, 0.01, 0.22, 0.13);   // door
+  H(B, 0x8a8a8a, -0.22, 0.04, 0.4, 0.12, 0.08, 0.1); H(B, 0x6a6e72, -0.1, 0.03, 0.42, 0.08, 0.06, 0.08);   // ore lumps
+  const pick = new THREE.Group(); pick.position.set(0.4, 0.14, -0.2); pick.rotation.z = 0.35; mineHut.add(pick);
+  const ph = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.3, 0.02), smat(0x8a6240)), pb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.02), smat(0x9aa0a6)); pb.position.y = 0.14; pick.add(ph, pb);
+  H(B, glow(0xffb347), 0.33, 0.33, 0.12, 0.05, 0.06, 0.05);   // lantern by the door
+  mineHut.scale.setScalar(1.1); mineHut.visible = false; scene.add(mineHut);
+}
 // the outside sites become plots of their own (never handed out as a free plot, only to their trade)
 for (const [kind, s] of Object.entries(SITES)) plots.push({ id: plots.length + 1, x: s.x - 1, z: s.z - 1, owner: null, site: kind, y: ground[Math.floor(s.x) * N + Math.floor(s.z)], turn: s.turn });
 const isFree = p => !p.owner && !p.site;
@@ -2124,7 +2141,7 @@ function applyWorkplace(c) {
     if (site !== plot) moveTo(site);
     n = rs.length >= 2 ? 4 : 1; ox = site.x + 1; oz = site.z + 1; turn = site.turn;
   } else if (wk) {
-    const want = wk.stil?.klein ? 1 : Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));   // style "klein": one small hut, however many live in it (Minenhütte, 13.12.)
+    const want = Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
     const shapeOf = m => m;   // one plot per worker: 2 workers -> 2 plots, up to 4 (owner wish 12.12.)
     // style "nahe": the house goes to the free plot nearest that place (owner wish 12.12.: Sägewerk by the woodcutters' camp, Sprengmeister by the mine)
     const nahe = wk.stil?.nahe, near = nahe === 'mine' ? MINE : nahe ? SITES[nahe] : null;
@@ -2305,7 +2322,7 @@ function roofDeko(house, kind) {
   house.updateMatrixWorld(true);
   const bb = new THREE.Box3(); house.traverse(o => { if (o.isMesh) bb.expandByObject(o); });
   const top = house.worldToLocal(new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2));
-  const g = new THREE.Group(); g.position.set(top.x + 0.12, top.y - 0.06, top.z); g.rotation.y = 0.7;
+  const g = new THREE.Group(); g.position.set(top.x + 0.35, top.y - 0.1, top.z + 0.15); g.rotation.y = 0.7; g.scale.setScalar(1.5);   // giant, beside the roof board
   const yel = smat(0xf2cf3a), tip = mat(0x5a4a22);
   const body = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 14, 2.1), yel); body.rotation.z = Math.PI * 0.95; body.position.y = 0.36; g.add(body);   // the peeled fruit's curve
   for (const s of [-1, 1]) {   // peel flaps hanging down both sides
@@ -3089,13 +3106,17 @@ const huntHold = new THREE.Group(), hunter = person(0x5f6a3a, 0x6b4a2f), deer = 
   for (const o of [huntHold, deer, arrow]) { o.visible = false; scene.add(o); } }
 let huntSpot = null, huntFor = null, huntCheck = -9;
 const groundY = (x, z) => ground[Math.floor(x) * N + Math.floor(z)] ?? 0;
-function findHuntSpot(c) {   // the deep-forest tile nearest the hunter's house (all eight neighbours forest, dry, low)
+function findHuntSpot(c) {   // a clearing at the forest edge nearest the hunter's house: open itself, much forest around, away from the palisade, dry and low
   const p = plots.find(q => q.id === c.plot), rx = p ? p.x + 1 : mid + 3.5, rz = p ? p.z + 1 : mid + 3.5, fo = (x, z) => fbm(x / 6 + 40, z / 6 + 40) > 0.55;
   let best = null, bd = Infinity;
   for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) {
-    if (inTown(x, z) || waterAt(x, z) || ground[x * N + z] > 1.6) continue;
-    let ok = true; for (let dx = -2; dx <= 2 && ok; dx++) for (let dz = -2; dz <= 2 && ok; dz++) if (!fo(x + dx, z + dz) || waterAt(x + dx, z + dz)) ok = false;
-    const d = Math.hypot(x - rx, z - rz); if (ok && d < bd) { bd = d; best = { x: x + 0.5, z: z + 0.5 }; }
+    if (x > T0 - 4 && x < T1 + 4 && z > T0 - 4 && z < T1 + 4) continue;
+    if ([...Object.values(SITES), MINE, MASTBAUM].some(s => s && Math.hypot(s.x - x, s.z - z) < 4.5)) continue;   // not inside a camp, yard or the mine
+    let open = 0, wood = 0, ok = true;
+    for (let dx = -2; dx <= 2 && ok; dx++) for (let dz = -2; dz <= 2 && ok; dz++) { const a = x + dx, b = z + dz;
+      if (waterAt(a, b) || ground[a * N + b] > 1.6) ok = false; else if (fo(a, b)) wood++; else if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) open++; }
+    if (!ok || open < 7 || wood < 5) continue;   // the 3x3 middle mostly open meadow, the ring around it partly forest
+    const d = Math.hypot(x - rx, z - rz); if (d < bd) { bd = d; best = { x: x + 0.5, z: z + 0.5 }; }
   }
   return best;
 }
@@ -3133,7 +3154,13 @@ const foolHold = new THREE.Group(), fool = person(0xc47a2a, 0xe0b25a);
   for (const s of [-1, 1]) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.03, 0.01), smat(0xffffff)); tooth.position.set(s * 0.012, 0.495, 0.124); fool.grp.add(tooth); }
   for (const [x, y, c] of [[-0.06, 0.32, 0x4a6aa8], [0.05, 0.24, 0x7fa65a]]) { const pt = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.01), smat(c)); pt.position.set(x, y, 0.118); fool.grp.add(pt); }   // patches
   const ban = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 5, 8, 2.2), smat(0xf2cf3a)); ban.position.set(0, -0.22, 0.04); fool.arms[1].add(ban);
-  foolHold.visible = false; scene.add(foolHold); }
+  foolHold.visible = false; scene.add(foolHold); window.__dbg.fool = foolHold; window.__dbg.hunter = huntHold; window.__dbg.deer = deer; window.__dbg.mineHut = mineHut; }   // console debugging
+let mineHutCheck = -9;
+function mineHutStep(t) {   // the Minenhütte stands while Instad has miners; its tag names them
+  if (!(t - mineHutCheck > 2 || t < mineHutCheck)) return; mineHutCheck = t;
+  const ms = stadt.citizens.filter(c => workKind(c.beruf)?.id === 'bergmann');
+  mineHut.visible = ms.length > 0; walkerTag(mineHut, ms.length ? '⛏️ Minenhütte · ' + ms.map(nameOf).join(', ') : '', 0.95);
+}
 let foolOn = false, foolCheck = -9;
 function foolStep(t) {
   if (t - foolCheck > 2 || t < foolCheck) { foolCheck = t; const c = stadt.citizens.find(x => /dorftrottel/i.test(x.beruf ?? '')); foolOn = !!c; walkerTag(fool.grp, nameOf(c), 1.25); }
@@ -3192,7 +3219,7 @@ function frame(skipRender) {
     if (o === scene) { a.seen = true; a.fn(t); } else if (a.seen) jobAnims.splice(i, 1); }
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
   patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1) t1Cart(t);
-  if (!FILM) { flightStep(t, dt); truckStep(t, dt); hunterStep(t); foolStep(t); }
+  if (!FILM) { flightStep(t, dt); truckStep(t, dt); hunterStep(t); foolStep(t); mineHutStep(t); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
   }
