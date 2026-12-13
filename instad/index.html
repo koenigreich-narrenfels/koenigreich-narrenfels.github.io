@@ -393,7 +393,7 @@ Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.
 scene.add(sun, sun.target);
 // Day and night after the real sun over Berlin (52.5 N, 13.4 E), 24 h (owner wish 12.12., same model as Tubetal): sunrise and sunset
 // follow the season, the light the clock. Films keep the fixed afternoon look. ?uhr=HH(.h) previews another Berlin hour.
-const DAYNIGHT = { night: 0 }, GLOWS = [];   // GLOWS: lamp and fire materials, they glow brighter at night
+const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set();   // GLOWS: lamp and fire materials, they glow brighter at night
 {
   const SKY_DAY = ['#7fb2d8', '#c9dcea', '#eee6dc'], SKY_DUSK = ['#3f4f8a', '#d98f78', '#f2b98a'], SKY_NIGHT = ['#081028', '#16254d', '#2c3a66'];   // cool northern sky
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
@@ -427,6 +427,9 @@ const DAYNIGHT = { night: 0 }, GLOWS = [];   // GLOWS: lamp and fire materials, 
     if (hemi) { hemi.intensity = 0.65 + 0.5 * day; hemi.color.copy(mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(mix(0x2a2030, 0xb08a5a, day)); }
     renderer.toneMappingExposure = 0.95 + 0.2 * day;
     for (const m of GLOWS) m.emissiveIntensity = 1.6 * (1 + 1.2 * DAYNIGHT.night);
+    const dark = DAYNIGHT.night > 0.5;
+    if (dark !== DAYNIGHT.dark) { DAYNIGHT.dark = dark;   // swap name tags only when day turns into night or back; drop tags that left the scene
+      for (const l of LABELS) { if (!l.s.parent && l.seen) { LABELS.delete(l); continue; } l.seen ||= !!l.s.parent; l.s.material.map = dark ? l.night : l.day; l.s.material.needsUpdate = true; } }
     try { cloudMat.emissiveIntensity = 0.15 * day; cloudMat.color.copy(mix(0x5a6488, 0xffffff, day)); } catch {}   // clouds are made further down
     renderer.shadowMap.needsUpdate = true;
   }
@@ -1033,13 +1036,21 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
   }
 }
 
+// name tags: light card by day, dark translucent card with warm letters at night (Notion wish, 13.12.; same as Tubetal), swapped by dayNight
 function nameLabel(text, color = '#2d3a2e') {
-  const c = document.createElement('canvas'); const x = c.getContext('2d');
-  x.font = 'bold 40px system-ui'; c.width = Math.ceil(x.measureText(text).width) + 32; c.height = 60;
-  x.font = 'bold 40px system-ui'; x.fillStyle = 'rgba(255,255,255,.9)';
-  x.beginPath(); x.roundRect(0, 0, c.width, c.height, 18); x.fill();
-  x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 32);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, depthTest: false }));
+  const draw = (bg, fg) => {
+    const c = document.createElement('canvas'); const x = c.getContext('2d');
+    x.font = 'bold 40px system-ui'; c.width = Math.ceil(x.measureText(text).width) + 32; c.height = 60;
+    x.font = 'bold 40px system-ui'; x.fillStyle = bg;
+    x.beginPath(); x.roundRect(0, 0, c.width, c.height, 18); x.fill();
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 32);
+    return new THREE.CanvasTexture(c);
+  };
+  const day = draw('rgba(255,255,255,.9)', color);
+  const night = draw('rgba(20,24,42,.78)', color === '#2d3a2e' ? '#f3e6c8' : '#' + new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.45).getHexString());
+  const c = day.image;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: DAYNIGHT.night > 0.5 ? night : day, depthWrite: false, depthTest: false }));
+  LABELS.add({ s, day, night });
   s.layers.set(1);
   s.scale.set(c.width / 170, 60 / 170, 1); return s;
 }

@@ -165,7 +165,7 @@ function renderLog(days) {
       `<div class="snap"><span>Einwohner <b>${d.einwohner}</b>${delta(d.einwohner, prev.einwohner)}</span><span>Anonym <b>${d.anonym}</b>${delta(d.anonym, prev.anonym)}</span>
        <span>Kasse <b>${num(d.kasse)} ${CITIES[city].geld}</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(d.glueck)}</b>${delta(d.glueck, prev.glueck)}</span><span>Updates <b>${d.updates}</b></span></div>`;
     const ev = [];
-    if (d.tag != null && city !== 'tubetal') ev.push(`📅 <em>Stadttag:</em> Tag ${esc(d.tag)}`);
+    if (d.tag != null) ev.push(`📅 <em>Stadttag:</em> Tag ${esc(d.tag)}`);
     if (d.eingezogen?.length) ev.push(`🏠 <em>Eingezogen (${d.eingezogen.length}):</em> ${d.eingezogen.map(esc).join(', ')}`);
     if (d.ausgezogen?.length) ev.push(`📦 <em>Ausgezogen (${d.ausgezogen.length}):</em> ${d.ausgezogen.map(esc).join(', ')}`);
     if (d.berufe?.length) ev.push(`🔨 <em>Neue Berufe (${d.berufe.length}):</em> ${d.berufe.map(([n, b]) => esc(n) + ' → ' + esc(b)).join(', ')}`);
