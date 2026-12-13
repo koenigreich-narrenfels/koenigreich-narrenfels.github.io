@@ -630,7 +630,13 @@
     "Feuerwerker": "pyrotechnik",
     "Feuerwerkerin": "pyrotechnik",
     "Sprengmeister": "pyrotechnik",
-    "Sprengmeisterin": "pyrotechnik"
+    "Sprengmeisterin": "pyrotechnik",
+    "Burgerverkäufer": "burgerladen",
+    "Burgerverkäuferin": "burgerladen",
+    "Burgerbrater": "burgerladen",
+    "Burgerbraterin": "burgerladen",
+    "Burgerladen": "burgerladen",
+    "Burger": "burgerladen"
   },
   "stile": {
     "imkerei": {
@@ -1871,6 +1877,19 @@
         "feuerwerk",
         "lagerfeuer"
       ]
+    },
+    "burgerladen": {
+      "form": "laden",
+      "wand": "#f6d27a",
+      "dach": "#c0392b",
+      "akzent": "#e8402f",
+      "schild": "Burgerladen",
+      "deko": [
+        "grill",
+        "sonnenschirm",
+        "kaffeetisch"
+      ],
+      "dachdeko": "burger"
     }
   }
 }

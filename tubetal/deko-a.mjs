@@ -561,4 +561,20 @@ export const DEKO_A = {
     const q = gk(g, k.u, ctx.box); q.sph(glow(k.T, 0xffe08a), 0, 0, 0, 0.03);
     for (let i = 0; i < 10; i++) q.sph(glow(k.T, cols[i % cols.length]), 0, 0, 0, 0.03);
   },
+
+  burger(ctx) {   // burger shop: a hamburger that slowly turns (as "dachdeko" it stands scaled up on the roof)
+    const k = kit(ctx);
+    const g = ctx.live((o, t) => { o.rotation.y = (t + ctx.ph) * 0.4; o.position.y = 0.01 * Math.sin((t + ctx.ph) * 1.5); });
+    const q = gk(g, k.u, ctx.box);
+    q.cyl(0xd9913f, 0, 0.03, 0, 0.32, 0.06, 0.32);                      // bottom bun
+    q.cyl(0x5a3420, 0, 0.085, 0, 0.34, 0.05, 0.34);                     // patty
+    q.box(0xffc928, 0, 0.116, 0, 0.27, 0.012, 0.27).rotation.y = PI / 4; // cheese slice, corners stick out
+    q.cyl(0x6cc24a, 0, 0.129, 0, 0.36, 0.018, 0.36);                    // lettuce
+    q.cyl(0xe8402f, 0, 0.146, 0, 0.3, 0.018, 0.3);                      // tomato
+    g.p(k.u.dome, 0xe0a04a, 0, 0.155, 0, 0.33, 0.32, 0.33);             // top bun
+    for (let i = 0; i < 7; i++) {                                        // sesame seeds on the bun
+      const a = i * TAU / 7, r = i % 2 ? 0.1 : 0.06, y = 0.155 + 0.16 * Math.sqrt(1 - (r / 0.165) ** 2);
+      q.sph(0xfff4d6, Math.cos(a) * r, y, Math.sin(a) * r, 0.022, 0.012, 0.016);
+    }
+  },
 };

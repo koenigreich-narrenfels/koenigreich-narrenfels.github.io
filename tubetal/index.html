@@ -1217,9 +1217,8 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     board = [S.schild || wk.id, '#' + AK.toString(16).padStart(6, '0'), lum > 0.62 ? '#2d2d2d' : '#ffffff', (S.schild ?? '').length > 11 ? 52 : 70];
     // yard props from deko.mjs, in the order the style lists them; an unknown name is skipped
     const SLOTS = [[-0.62, 0.6], [0.7, 0.62], [0.74, -0.15], [-0.2, 0.8]];
-    (S.deko ?? []).slice(0, 4).forEach((nameD, i) => {
+    const runDeko = (nameD, g, i) => {
       const fn = DEKO[nameD]; if (!fn) return;
-      const g = sub(SLOTS[i][0], 0, SLOTS[i][1]);
       const ctx = { THREE, box, rbox, mat: smat, accent: AK, ph: ph + i * 1.3,
         add: (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => g.p(geo, c, x, y, z, sx, sy, sz),
         live: fn2 => { const h = new THREE.Group(), o = new THREE.Group(); h.add(o); g.add(h);
@@ -1227,7 +1226,11 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
           JOBANIM.push({ o, fn: fn2 }); return o; },
         sign: (text, bg, fg, w, hh, font) => signBoard(text, bg, fg, w, hh, font) };
       try { fn(ctx); } catch (e) { console.warn('deko', nameD, e); }
-    });
+    };
+    (S.deko ?? []).slice(0, 4).forEach((nameD, i) => runDeko(nameD, sub(SLOTS[i][0], 0, SLOTS[i][1]), i));
+    // optional giant prop on a flat roof (style field "dachdeko", e.g. the burger shop's burger); the name tag moves above it
+    const ROOF = { laden: 0.93, halle: 0.88, glas: 1.11 }[f];
+    if (ROOF && DEKO[S.dachdeko]) { const K = 2.6, g = sub(cx, ROOF, cz); g.scale.setScalar(K); runDeko(S.dachdeko, g, 4); top = Math.max(top, ROOF + 0.32 * K); }   // the roof sign floats just above it
   } else if (wk.kind === 'fussball') {        // football clubhouse: club colours, banners, a goal on the lawn and a ball being kicked about
     const GREEN = 0x1f8a3a, CLUB = 'FC Güntherhausen';
     piece(rbox, 0x63b552, 0, 0.04, 0, 1.85, 0.08, 1.85);                                   // lawn with pitch lines
