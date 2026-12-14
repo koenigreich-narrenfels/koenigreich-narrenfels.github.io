@@ -3682,7 +3682,8 @@ if (LIVE) {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
         const cd = el('span', 'cd', rest(a.ende - Date.now())); cd.dataset.ende = a.ende;
-        const hint = el('p', 'hint', `Zu „${a.title}“: Schreib unters neueste Video, was in Tubetal passieren soll. Der Kommentar mit den meisten Likes passiert. `);
+        const hint = el('p', 'hint', a.art === 'janein' ? `${a.title} Schreib JA oder NEIN unter eins der Videos. Stimmen aus allen Videos zählen zusammen, jeder einmal. `   // same as Instad
+          : `Zu „${a.title}“: Schreib unters neueste Video, was auf Tokmond passieren soll. Der Kommentar mit den meisten Likes passiert. `);
         hint.append(cd); parts.push(hint);
         const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Tubetal passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
