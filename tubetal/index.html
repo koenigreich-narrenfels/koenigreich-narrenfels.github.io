@@ -117,6 +117,9 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #brand .tabs button:disabled { opacity: .55; cursor: default; }
   #brand a.sub { display: block; margin: 8px 0 4px; padding: 7px 12px; border-radius: 999px; background: #e62117; color: #fff; font: 700 13px system-ui; text-align: center; text-decoration: none; }
   #brand small { display: block; margin-top: 6px; color: #6b766a; }
+  #brand a.portal { display: block; margin: 6px 0 0; padding: 5px 10px; border-radius: 999px; background: #fff4d6; color: #8a5a00; font: 700 12px system-ui; text-align: center; text-decoration: none; white-space: nowrap; border: 1px solid #ead9a4; }
+  #brand a.portal:hover { background: #ffe9a8; }
+  body.film #brand a.portal, body.cine #brand a.portal, body.clean #brand a.portal { display: none !important; }   /* the link belongs to the live page only (films show it in their end card) */
   #dir { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 270px; background: rgba(255,255,255,.93); border-radius: 14px;
          box-shadow: 0 4px 14px rgba(0,0,0,.15); display: flex; flex-direction: column; font: 14px system-ui; color: #2d3a2e; overflow: hidden; }
   #dir header { padding: 12px 14px 8px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
@@ -163,7 +166,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
     body.live #hud p { font-size: 12px; margin-top: 1px; } body.live .bar { width: 44px; height: 7px; }
     #brand { top: 104px; left: 8px; right: 8px; max-width: none; padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } #brand b { display: none; }
     #brand .tabs { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 100%; } #brand .tabs button { white-space: nowrap; font-size: 12px; padding: 4px 9px; }
-    #brand a.sub { margin: 0; padding: 5px 12px; font-size: 12px; flex: 0 0 auto; } #brand small { margin: 0; font-size: 11px; flex: 1 1 0; min-width: 0; }
+    #brand a.sub { margin: 0; padding: 5px 12px; font-size: 12px; flex: 0 0 auto; } #brand a.portal { margin: 0; padding: 4px 9px; font-size: 11px; flex: 0 0 auto; } #brand small { margin: 0; font-size: 11px; flex: 1 1 0; min-width: 0; }
     #dir { top: auto; height: 42vh; left: 8px; right: 8px; width: auto; bottom: 8px; } #dir.closed { height: auto; bottom: 8px; }
     #dir header { padding: 9px 12px; }
     #ton { left: auto; right: 54px; transform: none; padding: 6px 11px; font-size: 12px; box-shadow: none; }
@@ -179,7 +182,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <div id="hud"><p id="realm">Königreich Narrenfels</p><h1><i class="yt"></i>Tubetal</h1><p id="stats"></p><p id="money"></p></div>
 <div id="bubble"></div>
 <div id="bubble2"></div>
-<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small><small class="url">koenigreich-narrenfels.github.io/tubetal</small></div>
+<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small><small class="url">koenigreich-narrenfels.github.io</small></div>
 <div id="list" hidden>
   <b>Follower-Liste abgleichen</b>
   <small>Komplette aktuelle Follower-Liste einfügen (ein Name pro Zeile). Neue ziehen ein, fehlende ziehen aus.</small>
@@ -310,6 +313,7 @@ const GLUECK = { einzug: 150, auszug: -300, proArbeiter: 20, tagOhneEinzug: -250
 
 const N = 48;                 // map is N x N tiles
 const T0 = 13, T1 = 34;       // town area (inclusive tile range), centered
+const TR = 41;                // outer ring road of the Neubaugebiet (new district): the road grid continues east and south of the town up to here
 const C = {
   grass: [0x9fd16b, 0x96cb62, 0xa8d775], hill: [0x84bd5c, 0x7bb556], road: 0xa79d90, plot: 0xbfe07c, plaza: 0xe6dac2,
   water: 0x67c6ea, deep: 0x4fa9dc, sand: 0xf3e3b3, trunk: 0x8a5a36, leaf: [0x4f9e4c, 0x5fb256, 0x438c45, 0x78c25a],
@@ -559,11 +563,12 @@ function mergeStatic(root, skip = () => false) {
 const box = new THREE.BoxGeometry(1, 1, 1);
 
 const ground = new Float32Array(N * N);   // top surface height per tile
+const TILES = [];                          // the tile mesh per tile (the Neubaugebiet swaps the countryside tiles under it)
 function tile(x, z, color, h) {
   const m = new THREE.Mesh(box, typeof color === 'number' ? mat(color) : color);
   m.scale.y = h; m.position.set(x + 0.5, h / 2 - 0.5, z + 0.5);
   m.receiveShadow = true; m.castShadow = h > 1; scene.add(m);
-  ground[x * N + z] = h - 0.5; return m;
+  ground[x * N + z] = h - 0.5; TILES[x * N + z] = m; return m;
 }
 
 // Smooth value noise for mountains, hills and forests
@@ -577,7 +582,9 @@ const fbm = (x, z) => vn(x, z) * 0.55 + vn(x * 2, z * 2) * 0.3 + vn(x * 4, z * 4
 
 const inTown = (x, z) => x >= T0 && x <= T1 && z >= T0 && z <= T1;
 const nearTown = (x, z) => x >= T0 - 3 && x <= T1 + 3 && z >= T0 - 3 && z <= T1 + 3;
-const isRoad = (x, z) => inTown(x, z) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);
+// Neubaugebiet: the same 7-tile block grid, east and south of the old town (an L-shaped ring of 7 blocks up to the road at TR)
+const inNeu = (x, z) => x >= T0 && x <= TR && z >= T0 && z <= TR && !inTown(x, z);
+const isRoad = (x, z) => (inTown(x, z) || inNeu(x, z)) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);
 const mid = T0 + 7;           // center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
 const isPlaza = (x, z) => x > mid && x < mid + 7 && z > mid && z < mid + 7;
 
@@ -624,6 +631,23 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   }
   const hill = nearTown(x, z) ? 0 : Math.max(0, fbm(x / 5 + 20, z / 5) - 0.6) * 2;
   tile(x, z, hill > 0.15 ? pick(rand, C.hill) : pick(rand, C.grass), 0.5 + rand() * 0.1 + hill);
+}
+
+// Neubaugebiet: 63 more plots in 7 new blocks, appended AFTER the 72 old ones. The old ids 1..72 and their order stay as they were,
+// so every resident, workplace and anonymous house keeps its plot. The countryside tiles under it were drawn by the loop above (so its
+// random stream is untouched); here they are swapped for road and grass tiles, and clearDecor (field block) takes the trees away.
+const PLOTS_OLD = plots.length;
+for (let x = T0; x <= TR; x++) for (let z = T0; z <= TR; z++) {
+  if (!inNeu(x, z)) continue;
+  scene.remove(TILES[x * N + z]);
+  if (isRoad(x, z)) { tile(x, z, roadMat, 0.52); continue; }
+  tile(x, z, C.grass[0], 0.5);
+  const lx = (x - T0) % 7, lz = (z - T0) % 7;
+  if (lx % 2 === 1 && lz % 2 === 1) {
+    const p = new THREE.Mesh(box, mat(C.plot));
+    p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
+    plots.push({ id: plots.length + 1, x, z, owner: null });
+  }
 }
 
 // Diorama base: the island sits on a slab of soil, like a tabletop model
@@ -719,10 +743,11 @@ const FIELD = { x0: 14, x1: 25, z0: 10, z1: 12 };   // tiles, inclusive
 const inField = (px, pz) => px >= FIELD.x0 && px < FIELD.x1 + 1 && pz >= FIELD.z0 && pz < FIELD.z1 + 1;
 let FIELD_Y = 0;
 {
-  for (let i = puffs.length - 1; i >= 0; i--) if (inField(puffs[i].x, puffs[i].z)) puffs.splice(i, 1);
-  for (let i = trunks.length - 1; i >= 0; i--) if (inField(trunks[i].x, trunks[i].z)) trunks.splice(i, 1);
-  const loose = new Set([rockGeo, bushGeo, flowerGeo, trunkGeo]), crowns = new Set(anim.sway.map(s => s.o));
-  for (const o of [...scene.children]) if ((loose.has(o.geometry) || crowns.has(o)) && inField(o.position.x, o.position.z)) scene.remove(o);
+  const gone = (px, pz) => inField(px, pz) || inNeu(Math.floor(px), Math.floor(pz));   // the Neubaugebiet is cleared the same way
+  for (let i = puffs.length - 1; i >= 0; i--) if (gone(puffs[i].x, puffs[i].z)) puffs.splice(i, 1);
+  for (let i = trunks.length - 1; i >= 0; i--) if (gone(trunks[i].x, trunks[i].z)) trunks.splice(i, 1);
+  const loose = new Set([rockGeo, bushGeo, flowerGeo, trunkGeo]), crowns = new Set(anim.sway.map(s => s.o)), reeds = new Set([mat(0x6a9a3a), mat(0x6b4a2f)]);
+  for (const o of [...scene.children]) if ((loose.has(o.geometry) || crowns.has(o) || reeds.has(o.material)) && gone(o.position.x, o.position.z)) scene.remove(o);
   anim.sway = anim.sway.filter(s => s.o.parent);
   for (let x = FIELD.x0; x <= FIELD.x1; x++) for (let z = FIELD.z0; z <= FIELD.z1; z++) FIELD_Y = Math.max(FIELD_Y, ground[x * N + z]);
   const y = FIELD_Y + 0.02, soil = smat(0x8a5a36), ridge = smat(0x9c6a42), sprout = smat(0x5fa83e), wheat = smat(0xd9b44a);
@@ -845,12 +870,18 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
     for (let k = 0; k < 4; k++) put(pot, new THREE.IcosahedronGeometry(0.045, 1), smat(C.flower[(k + Math.round(qx)) % 5]), Math.cos(k * 1.6) * 0.13, 0.4, Math.sin(k * 1.6) * 0.13);
   }
   const lampGlow = glow(0xffd27a);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-    const lx = T0 + 7 * i + 1.05, lz = T0 + 7 * j + 1.05;
+  const lampOff = k => k === 4 ? -0.05 : 1.05;   // the outer ring road (k = 4) has no block behind it: the lamp stands on the block side
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+    const lx = T0 + 7 * i + lampOff(i), lz = T0 + 7 * j + lampOff(j);
     add(new THREE.CylinderGeometry(0.03, 0.045, 0.8, 8), smat(0x2f5d4a), lx, 0.4, lz);
     add(new THREE.BoxGeometry(0.12, 0.12, 0.12), lampGlow, lx, 0.84, lz);
     add(new THREE.ConeGeometry(0.11, 0.09, 8), smat(0x2f5d4a), lx, 0.94, lz);
   }
+  // entrance sign of the Neubaugebiet: on the west edge of the south branch road, where it leaves the old town (the Pappnasen-Gasse sign stands on the east side)
+  const nb = new THREE.Group(); nb.position.set(T1 + 0.18, 0.05, T1 + 1.3); nb.rotation.y = Math.PI / 4; scene.add(nb);
+  const nbPost = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.6, 8), smat(0x8a8f96)); nbPost.position.y = 0.8; nb.add(nbPost);
+  const nbBoard = signBoard('Neubaugebiet', '#2f6f4a', '#ffffff', 1.9, 0.46, 88, true, 1024); nbBoard.position.y = 1.5; nb.add(nbBoard);
+  nb.traverse(m => { if (m.isMesh) m.castShadow = true; });
 }
 
 // name tags: light card by day, dark translucent card with warm letters at night (user, 12.12.), swapped by dayNight
@@ -1952,7 +1983,8 @@ const ANON = '#anon';
 function setAnonym(n) {
   n = Math.max(0, Math.round(n) || 0);
   while (stadt.anon.length < n) {               // edge quarter: farthest free plot from the plaza
-    const plot = [...plots].reverse().find(p => !p.owner); if (!plot) break;
+    // the old quarter first (these plots decide where the anonymous houses stood before the Neubaugebiet), then the new district's far edge
+    const far = [...plots].reverse(), plot = far.find(p => !p.owner && p.id <= PLOTS_OLD) ?? far.find(p => !p.owner); if (!plot) break;
     plot.owner = ANON; if (plot.house) scene.remove(plot.house);
     const house = plot.house = buildAnonHouse(); house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(house);
     stadt.anon.push(plot.id);
@@ -1966,7 +1998,7 @@ function setAnonym(n) {
 
 // ---- Town state ----
 const cx = mid + 3.5, cz = mid + 3.5;   // town grows from the plaza outward
-plots.sort((a, b) => Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));
+plots.sort((a, b) => (a.id > PLOTS_OLD) - (b.id > PLOTS_OLD) || Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));   // the old quarter fills first, the Neubaugebiet after it
 const KEY = 'followerstadt-v2';
 // register = every follower ever seen (also those who moved out); citizens = who lives here now
 const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, plots, citizens: [], register: [], kommentare: [], anon: [] };
@@ -2550,7 +2582,7 @@ function tageNachholen() {
 }
 
 // ---- Mayor movement: wanders the road grid, visits the plaza and new houses ----
-const ROADS = [0, 1, 2, 3].map(i => T0 + 7 * i + 0.5);
+const ROADS = [0, 1, 2, 3, 4].map(i => T0 + 7 * i + 0.5);   // 4 = the Neubaugebiet's outer ring road
 const nearestRoad = v => ROADS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 const onRoad = v => ROADS.some(l => Math.abs(l - v) < 0.01);
 // Manhattan route along roads; `to` lies on a road line.
@@ -2578,7 +2610,7 @@ function nextGoal() {
     const p = { x: rr(mid + 1.3, mid + 6.7), z: rr(mid + 1.3, mid + 6.7) };
     return [...route(from, { x: mid + 0.5, z: p.z }), p];
   }
-  const L = pick(Math.random, ROADS), o = rr(ROADS[0], ROADS[3]);
+  const L = pick(Math.random, ROADS), o = rr(ROADS[0], ROADS[4]);
   return route(from, r < 0.65 ? { x: L, z: o } : { x: o, z: L });
 }
 const M = { mode: 'idle', until: performance.now() + 4000, path: [], yaw: Math.PI / 4, look: 0 };
@@ -2680,7 +2712,7 @@ if (DEMO) setTimeout(() => {   // fill all 72 plots with test names so the full 
   for (let i = 0; i < 72; i++) { n.value = a[i % 24] + b[(i * 7) % 9] + (i >= 24 ? i : ''); document.getElementById('add').click(); }
   n.value = '';
 }, 1500);
-if (new URLSearchParams(location.search).has('clean')) document.getElementById('test').style.display = 'none'; // recording mode
+if (new URLSearchParams(location.search).has('clean')) { document.body.classList.add('clean'); document.getElementById('test').style.display = 'none'; } // recording mode
 if (!ECHT && !LIVE && !FILM && !DEMO) document.body.insertAdjacentHTML('beforeend',
   '<div style="position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:50;background:#7c3aed;color:#fff;font:bold 13px system-ui;padding:5px 12px;border-radius:999px;pointer-events:none">🧪 TESTSTADT: speichert nur in data/stadt-test.json, die Live-Seite bleibt unberührt</div>');
 // stills (branding renders): no name labels, camera/mayor reachable from a script
@@ -2745,9 +2777,9 @@ function truckStep(t, dt) {
     const start = truck.getWorldPosition(new THREE.Vector3());
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(house.quaternion);   // the station faces local +z
     const along = Math.abs(fwd.x) > 0.5 ? 'x' : 'z', other = along === 'x' ? 'z' : 'x';
-    const pick7 = (v, dir) => { let r = roadLine(v); if ((r - v) * dir <= 0.2) r += 7 * dir; return Math.min(T1 + 0.5, Math.max(T0 + 0.5, r)); };
+    const pick7 = (v, dir) => { let r = roadLine(v); if ((r - v) * dir <= 0.2) r += 7 * dir; return Math.min(TR + 0.5, Math.max(T0 + 0.5, r)); };
     const a1 = pick7(start[along], Math.sign(fwd[along])), b0 = pick7(start[other], -1), b1 = pick7(start[other], 1);
-    const a2 = a1 - 7 * Math.sign(fwd[along]) * (a1 === T0 + 0.5 || a1 === T1 + 0.5 ? 1 : (Math.random() < 0.5 ? 1 : -1));
+    const a2 = a1 - 7 * Math.sign(fwd[along]) * (a1 === T0 + 0.5 || a1 === TR + 0.5 ? 1 : (Math.random() < 0.5 ? 1 : -1));
     const P = (av, ov) => { const v = new THREE.Vector3(0, ROAD_Y, 0); v[along] = av; v[other] = ov; return v; };
     const entry = P(a1, start[other]);
     const path = [start.clone().setY(ROAD_Y), entry, P(a1, b1), P(a2, b1), P(a2, b0), P(a1, b0), entry, start.clone().setY(ROAD_Y)];
@@ -2844,7 +2876,7 @@ if (XMAS) {
 // Live: setParty() from the vote panel when the newest decision reads "Party" and is younger than 24 h. ?party previews it.
 const partyG = new THREE.Group(); partyG.visible = false; scene.add(partyG);
 let partyBuilt = false, partyFwNext = 0;
-const party = { guests: [], balloons: [], ball: null, bulbs: [], conf: null };
+const party = { guests: [], balloons: [], ball: null, ballMat: null, halo: null, glints: [], spots: [], bulbs: [], conf: null };
 function buildParty() {
   partyBuilt = true;
   const px = mid + 3.5, pz = mid + 3.5, y = 0.06;
@@ -2861,10 +2893,30 @@ function buildParty() {
   const banner = put(new THREE.PlaneGeometry(1.5, 0.37), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(ban), toneMapped: false }), 0, 1.05, -0.3, st);
   for (const s of [-1, 1]) put(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 6), smat(0x55585e), s * 0.78, 0.68, -0.3, st);
   banner.castShadow = false;
-  // mast over the fountain with the disco ball; string lights from the mast top to four corner poles
-  const top = new THREE.Vector3(px, 2.35, pz);
-  put(new THREE.CylinderGeometry(0.035, 0.045, 1.6, 8), smat(0x8a8f99), px, 1.55, pz);   // stands in the fountain's top basin
-  party.ball = put(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0xdfe6f0, metalness: 0.9, roughness: 0.15, flatShading: true, emissive: 0x6070a0, emissiveIntensity: 0.4 }), px, 2.1, pz);
+  // The disco ball sits right on the fountain: a stem rises from the top basin, the ball floats just above the spray, a thin rod above
+  // it holds the apex of the string lights. Mirror tiles = one colour per facet, glow = emissive + bloom, glints/halo/floor spots = additive, unlit.
+  const BY = 1.35, BR = 0.34, top = new THREE.Vector3(px, 2.35, pz);   // ball centre height and radius, string-light apex
+  put(new THREE.CylinderGeometry(0.03, 0.045, 0.5, 8), smat(0x8a8f99), px, 0.99, pz);   // stem: from the upper bowl (y 0.78) into the ball
+  put(new THREE.CylinderGeometry(0.02, 0.02, 2.35 - BY - BR, 6), smat(0x8a8f99), px, (BY + BR + 2.35) / 2, pz);   // rod above the ball
+  const bg = new THREE.IcosahedronGeometry(BR, 2), bc = new Float32Array(bg.attributes.position.count * 3), TILE = [0xffffff, 0xdfe8ff, 0xffe3f6, 0xd9fff0, 0xb4c4ff, 0xfff0b8, 0x9fb0d8], tc = new THREE.Color();
+  for (let f = 0; f < bc.length / 9; f++) { tc.setHex(TILE[(f * 7 + (f >> 2)) % TILE.length]).multiplyScalar(0.55 + 0.45 * ((f * 37) % 11) / 10); for (let v = 0; v < 3; v++) tc.toArray(bc, f * 9 + v * 3); }
+  bg.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+  party.ballMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, metalness: 0.5, roughness: 0.2, emissive: 0x7f8fd0, emissiveIntensity: 1 });
+  party.ball = put(bg, party.ballMat, px, BY, pz);
+  const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sx = sc.getContext('2d'), sg = sx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  sg.addColorStop(0, 'rgba(255,255,255,1)'); sg.addColorStop(0.25, 'rgba(255,255,255,.55)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = sg; sx.fillRect(0, 0, 64, 64);
+  const softTex = new THREE.CanvasTexture(sc), ADD = { map: softTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false };
+  party.halo = new THREE.Sprite(new THREE.SpriteMaterial({ ...ADD, color: 0xaab8ff, opacity: 0.5 })); party.halo.scale.setScalar(2.3); party.halo.position.set(px, BY, pz); partyG.add(party.halo);
+  party.glints = [0, 1].map(k => {   // two sets of sparkles on the ball (they turn with it), twinkling out of step
+    const gp = new Float32Array(8 * 3);
+    for (let i = 0; i < 8; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, rr2 = Math.sqrt(1 - u * u); gp.set([rr2 * Math.cos(a) * BR * 1.03, u * BR * 1.03, rr2 * Math.sin(a) * BR * 1.03], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(gp, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ ...ADD, color: 0xffffff, size: 12, sizeAttenuation: !!CINE })); pts.frustumCulled = false; party.ball.add(pts); return pts;
+  });
+  party.spots = Array.from({ length: 8 }, (_, i) => {   // coloured light spots sweeping over the plaza floor
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), new THREE.MeshBasicMaterial({ ...ADD, color: [0xff4b4b, 0xffd23f, 0x4ad0ff, 0x7dff6a, 0xff6ad5, 0xffffff][i % 6], opacity: 0.6 }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y + 0.015; partyG.add(m); return { m, a0: i / 8 * Math.PI * 2, r: 1.5 + (i % 4) * 0.45, w: (i % 2 ? 1 : -1) * (0.45 + 0.1 * i) };
+  });
   const BULB = [0xff4b4b, 0xffd23f, 0x4ad0ff, 0x7dff6a, 0xff6ad5], bulb = new THREE.SphereGeometry(0.04, 6, 5);
   [[mid + 0.35, mid + 0.35], [mid + 6.65, mid + 0.35], [mid + 0.35, mid + 6.65], [mid + 6.65, mid + 6.65]].forEach(([x, z], k) => {
     put(new THREE.CylinderGeometry(0.03, 0.04, 1.5, 6), smat(0x7a5232), x, y + 0.75, z);
@@ -2908,6 +2960,13 @@ function partyStep(t, dt) {
     g.legs.forEach((l, s) => { l.rotation.x = Math.sin(b + s * Math.PI) * 0.3; });
   }
   party.ball.rotation.y = t * 1.5;
+  const night = DAYNIGHT.night, tw = 0.8 + 0.2 * Math.sin(t * 5);
+  party.ballMat.emissiveIntensity = (0.3 + 0.5 * night) * tw; party.halo.material.opacity = 0.22 + 0.2 * night + 0.06 * Math.sin(t * 5);
+  party.glints.forEach((g, k) => { g.material.size = (CINE ? 0.11 : Math.min(28, Math.max(8, 9 * (camera.zoom ?? 1)))) * (0.35 + 0.65 * Math.abs(Math.sin(t * 6 + k * 1.57))); });
+  for (const [i, sp] of party.spots.entries()) {
+    const a = sp.a0 + t * sp.w, r = sp.r * (1 + 0.15 * Math.sin(t * 1.7 + i));
+    sp.m.position.x = mid + 3.5 + Math.cos(a) * r; sp.m.position.z = mid + 3.5 + Math.sin(a) * r; sp.m.material.opacity = (0.3 + 0.35 * night) * (0.7 + 0.3 * Math.sin(t * 3 + i * 2));
+  }
   party.bulbs.forEach((b, i) => { b.material.emissiveIntensity = (1.2 + 1.4 * DAYNIGHT.night) * (0.55 + 0.45 * Math.sin(t * 4 + i * 0.9)); });
   for (const b of party.balloons) b.g.position.y = b.y0 + Math.sin(t * 1.3 + b.p) * 0.05;
   const ps = party.conf.geometry.attributes.position;
@@ -3167,7 +3226,7 @@ function filmStep(t, dt) {
 // the shot), field of view fov. Azimuth 0 = camera on the +z side. `rel` turns az with the subject's own rotation.
 const cineUI = document.createElement('div'); cineUI.id = 'cine';
 cineUI.innerHTML = '<div id="ttl"><b>TAG 0</b><small>Tubetal · 08.12.</small></div><div id="lt"><b></b><small></small></div>' +
-  '<div id="link"><small>LIVE ANSEHEN</small><b>koenigreich-narrenfels.github.io/tubetal</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
+  '<div id="link"><small>LIVE ANSEHEN</small><b>koenigreich-narrenfels.github.io</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
 if (CINE && !TAG1) document.body.append(cineUI);
 const cz$ = id => cineUI.querySelector(id);
 const citizen = n => stadt.citizens.find(c => c.name.toLowerCase() === n.toLowerCase());
@@ -3258,7 +3317,7 @@ const T4_PLAN = !TAG4 ? null : [
 ];
 // ---- Tag-5 short (?film=tag5): vote result Party, new vote, the party on the plaza, night with fireworks (shorts/tag-5-skript.md) ----
 const nightT = () => ({ x: mid + 3.5, y: 3.6, z: mid + 3.5, r: 5, rot: 0 });
-const partyT = () => ({ x: mid + 3.5, y: 0.6, z: mid + 3.5, r: 3.2, rot: 0 }), ballT = () => ({ x: mid + 3.5, y: 1.8, z: mid + 3.5, r: 2.2, rot: 0 });
+const partyT = () => ({ x: mid + 3.5, y: 0.6, z: mid + 3.5, r: 3.2, rot: 0 }), ballT = () => ({ x: mid + 3.5, y: 1.5, z: mid + 3.5, r: 2.2, rot: 0 });
 // final board: [proposal, who, points]; refresh from connectors/state/abstimmung-youtube.json after 19:28 before the last render
 const T5_VOTE = [['Party', 'Kyra + Artur', 10], ['Schützenfest', 'Luis', 4], ['Halloween', 'Lokman', 3], ['Tornado', 'Charlie', 2]];
 const T5_PLAN = !TAG5 ? null : [
@@ -3572,7 +3631,7 @@ function t1Hud() {
     for (const [txt, y] of [['FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
-    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io/tubetal', W / 2, 1120);
+    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io', W / 2, 1120);
     if (TAG5) { hud.font = '800 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText('🎉 Party: 24 Stunden live', W / 2, 1230); hud.fillText('Neue Abstimmung bis 17.12.', W / 2, 1300); }
     hud.globalAlpha = 1; }
   hudTex.needsUpdate = true;
@@ -3616,7 +3675,9 @@ if (LIVE) {
   tick(); setInterval(tick, 1000);
   const sub = document.createElement('a'); sub.className = 'sub'; sub.textContent = 'Abonnieren = einziehen';
   sub.href = CITY.channel + '?sub_confirmation=1'; sub.target = '_blank'; sub.rel = 'noopener';
-  brand.append(tabs, sub, upd); document.body.append(brand);
+  const portal = document.createElement('a'); portal.className = 'portal'; portal.textContent = '🏰 koenigreich-narrenfels.github.io';   // realm portal (root, not /tubetal)
+  portal.href = 'https://koenigreich-narrenfels.github.io/'; portal.target = '_blank'; portal.rel = 'noopener';
+  brand.append(tabs, sub, portal, upd); document.body.append(brand);
 
   const dir = document.createElement('div'); dir.id = 'dir';
   const head = document.createElement('header'); const ht = document.createElement('span'); const tog = document.createElement('button');
