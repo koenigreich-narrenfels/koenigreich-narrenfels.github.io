@@ -108,6 +108,9 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <style>
   /* Public live view (?live or window.LIVE): read-only town with a resident directory */
   body.live #test, body.live #list, body.live #comments { display: none !important; }
+  /* portal badge in the live HUD (hidden in film/cine modes) */
+  #hud a.portal { display: inline-block; margin-top: 5px; padding: 3px 11px; border-radius: 999px; background: #1b1f3a; color: #ffe9a8; font: 700 12px system-ui; text-decoration: none; pointer-events: auto; }
+  body.film #hud a.portal, body.cine #hud a.portal { display: none; }
   #brand { position: fixed; top: 16px; left: 16px; background: rgba(255,255,255,.9); border-radius: 14px; padding: 10px 14px;
            box-shadow: 0 4px 14px rgba(0,0,0,.12); font: 14px system-ui; color: #2d3a2e; max-width: 260px; }
   #brand b { display: block; font-size: 18px; margin-bottom: 6px; }
@@ -179,7 +182,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <div id="hud"><p id="realm">Königreich Narrenfels</p><h1>🌙 Tokmond</h1><p id="stats"></p><p id="money"></p></div>
 <div id="bubble"></div>
 <div id="bubble2"></div>
-<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small><small class="url">koenigreich-narrenfels.github.io/tubetal</small></div>
+<div id="endcard"><span>FOLGEN = EIGENES HAUS</span><span>KOMMENTAR = DEIN BERUF</span><small>Morgen: Tag 1</small><small class="url">koenigreich-narrenfels.github.io</small></div>
 <div id="list" hidden>
   <b>Follower-Liste abgleichen</b>
   <small>Komplette aktuelle Follower-Liste einfügen (ein Name pro Zeile). Neue ziehen ein, fehlende ziehen aus.</small>
@@ -2138,7 +2141,7 @@ function placeGasse() {
 }
 const ANON = '#anon';
 function setAnonym(n) {
-  n = Math.max(0, Math.round(n) || 0);
+  n = 0;   // TikTok shows every follower by name: no anonymous residents here, houses from old saves/state are removed
   while (stadt.anon.length < n) {               // edge quarter: farthest free plot from the plaza
     const plot = [...plots].reverse().find(p => !p.owner); if (!plot) break;
     plot.owner = ANON; if (plot.house) scene.remove(plot.house);
@@ -2356,8 +2359,8 @@ window.townApi = {
   kommentare: text => kommentarAbgleich(text),
   stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck,
     jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
-  // subscriber count from the platform: everyone not known by name lives anonymously in the edge quarter
-  abonnenten(count) { setAnonym(count - stadt.citizens.length); refresh(); return stadt.anon.length; },
+  // follower count from the platform: only named followers move in (TikTok lists them all), so nobody lives anonymously
+  abonnenten(count) { setAnonym(0); refresh(); return stadt.anon.length; },
   // a reviewed comment the owner approved: moves in with the given job
   zuziehen(name, beruf, alias) {
     let c = stadt.citizens.find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -3189,7 +3192,7 @@ function filmStep(t, dt) {
 // the shot), field of view fov. Azimuth 0 = camera on the +z side. `rel` turns az with the subject's own rotation.
 const cineUI = document.createElement('div'); cineUI.id = 'cine';
 cineUI.innerHTML = '<div id="ttl"><b>TAG 0</b><small>Tubetal · 08.12.</small></div><div id="lt"><b></b><small></small></div>' +
-  '<div id="link"><small>LIVE ANSEHEN</small><b>koenigreich-narrenfels.github.io/tubetal</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
+  '<div id="link"><small>LIVE ANSEHEN</small><b>koenigreich-narrenfels.github.io</b></div><div id="stat"></div><div id="sub"><small></small><span></span></div><div id="bars"></div>';
 if (CINE && !TAG1) document.body.append(cineUI);
 const cz$ = id => cineUI.querySelector(id);
 const citizen = n => stadt.citizens.find(c => c.name.toLowerCase() === n.toLowerCase());
@@ -3561,7 +3564,7 @@ function t1Hud() {
     for (const [txt, y] of TM2 ? [['MOND-STADION?', 760], ['SCHREIB JA ODER NEIN', 940]] : [[TMX ? 'FOLGEN = GLASKUPPEL' : 'FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
-    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText(TMX ? 'Live: koenigreich-narrenfels.github.io/tokmond' : 'Live: koenigreich-narrenfels.github.io/tubetal', W / 2, 1120); hud.globalAlpha = 1; }
+    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io', W / 2, 1120); hud.globalAlpha = 1; }
   hudTex.needsUpdate = true;
   renderer.autoClear = false; renderer.render(hudScene, hudCam); renderer.autoClear = true;
 }
@@ -3710,6 +3713,7 @@ if (LIVE) {
   vt.onclick = () => { vk.classList.toggle('closed'); vt.textContent = vk.classList.contains('closed') ? '+' : '–'; };
   if (innerWidth < 700) vt.click();
   const hudEl = document.getElementById('hud');
+  { const pa = document.createElement('a'); pa.className = 'portal'; pa.href = 'https://koenigreich-narrenfels.github.io/'; pa.target = '_blank'; pa.rel = 'noopener'; pa.textContent = '🏰 koenigreich-narrenfels.github.io'; hudEl.append(pa); }   // realm start page
   function layoutPhone() {   // phone: realm bar right under the HUD, vote panel under it, sound button above the list
     const tb = document.getElementById('ton');
     if (innerWidth >= 700) { brand.style.top = vk.style.top = ''; if (tb) tb.style.bottom = ''; return; }
