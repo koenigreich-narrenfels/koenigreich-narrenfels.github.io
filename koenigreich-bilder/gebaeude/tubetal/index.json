@@ -1,0 +1,1808 @@
+[
+ {
+  "beruf": "Fußballer",
+  "gebaeude": "Fußballclub",
+  "form": "fussball",
+  "datei": "fussballer.webp",
+  "stil": "code:fussball",
+  "berufe": [
+   "Fußballer",
+   "Fußballerin",
+   "Fußballspieler",
+   "Fußballspielerin",
+   "Kicker",
+   "Kickerin",
+   "Torwart",
+   "Torhüterin",
+   "Stürmer",
+   "Stürmerin",
+   "Fußballprofi"
+  ]
+ },
+ {
+  "beruf": "Landwirt",
+  "gebaeude": "Bauernhof",
+  "form": "hof",
+  "datei": "landwirt.webp",
+  "stil": "code:hof",
+  "berufe": [
+   "Landwirt",
+   "Landwirtin",
+   "Bauer",
+   "Bäuerin",
+   "Bauerin",
+   "Farmer",
+   "Farmerin"
+  ]
+ },
+ {
+  "beruf": "Nageldesigner",
+  "gebaeude": "Nagelstudio",
+  "form": "nagel",
+  "datei": "nageldesigner.webp",
+  "stil": "code:nagel",
+  "berufe": [
+   "Nageldesigner",
+   "Nageldesignerin",
+   "Kosmetiker",
+   "Kosmetikerin"
+  ]
+ },
+ {
+  "beruf": "Feuerwehr",
+  "gebaeude": "Feuerwache",
+  "form": "feuer",
+  "datei": "feuerwehr.webp",
+  "stil": "code:feuer",
+  "berufe": [
+   "Feuerwehr",
+   "Feuerwehrmann",
+   "Feuerwehrfrau",
+   "Feuerwehrler"
+  ]
+ },
+ {
+  "beruf": "Pilot",
+  "gebaeude": "Flugschule",
+  "form": "flug",
+  "datei": "pilot.webp",
+  "stil": "code:flug",
+  "berufe": [
+   "Pilot",
+   "Pilotin",
+   "Flugbegleiter",
+   "Flugbegleiterin",
+   "Düsenjetpilot"
+  ]
+ },
+ {
+  "beruf": "Bauarbeiter",
+  "gebaeude": "Baufirma",
+  "form": "bau",
+  "datei": "bauarbeiter.webp",
+  "stil": "code:bau",
+  "berufe": [
+   "Bauarbeiter",
+   "Bauarbeiterin",
+   "Maurer",
+   "Maurerin",
+   "Dachdecker",
+   "Dachdeckerin",
+   "Architekt",
+   "Architektin",
+   "Hausbauer"
+  ]
+ },
+ {
+  "beruf": "Soldat",
+  "gebaeude": "Bundeswehr-Posten",
+  "form": "bw",
+  "datei": "soldat.webp",
+  "stil": "code:bw",
+  "berufe": [
+   "Soldat",
+   "Soldatin",
+   "Bundeswehrsoldat"
+  ]
+ },
+ {
+  "beruf": "Youtuber",
+  "gebaeude": "YouTuber-Haus",
+  "form": "yt",
+  "datei": "youtuber.webp",
+  "stil": "code:yt",
+  "berufe": [
+   "Youtuber",
+   "Youtuberin"
+  ]
+ },
+ {
+  "beruf": "PC-Bauer",
+  "gebaeude": "PC-Laden",
+  "form": "pc",
+  "datei": "pc-bauer.webp",
+  "stil": "code:pc",
+  "berufe": [
+   "PC-Bauer",
+   "PC-Bauerin"
+  ]
+ },
+ {
+  "beruf": "Mechaniker",
+  "gebaeude": "Autowerkstatt",
+  "form": "werk",
+  "datei": "mechaniker.webp",
+  "stil": "code:werk",
+  "berufe": [
+   "Mechaniker",
+   "Mechanikerin",
+   "Kfz-Mechaniker",
+   "Kfz-Mechanikerin"
+  ]
+ },
+ {
+  "beruf": "Autohändler",
+  "gebaeude": "Autohaus",
+  "form": "auto",
+  "datei": "autohaendler.webp",
+  "stil": "code:auto",
+  "berufe": [
+   "Autohändler",
+   "Autohändlerin"
+  ]
+ },
+ {
+  "beruf": "E-Sportler",
+  "gebaeude": "E-Sport-Haus",
+  "form": "esport",
+  "datei": "e-sportler.webp",
+  "stil": "code:esport",
+  "berufe": [
+   "E-Sportler",
+   "E-Sportlerin",
+   "Esportler",
+   "Esportlerin",
+   "Progamer",
+   "Gamer",
+   "Gamerin",
+   "Zocker",
+   "Profi-Gamer",
+   "Profigamer",
+   "Profi-Gamerin"
+  ]
+ },
+ {
+  "beruf": "Dönerverkäufer",
+  "gebaeude": "Döner",
+  "form": "laden-code",
+  "datei": "doenerverkaeufer.webp",
+  "stil": "code:laden:Döner",
+  "berufe": [
+   "Dönerverkäufer",
+   "Dönerverkäuferin",
+   "Imbissbesitzer"
+  ]
+ },
+ {
+  "beruf": "Tierarzt",
+  "gebaeude": "Tierpraxis",
+  "form": "laden-code",
+  "datei": "tierarzt.webp",
+  "stil": "code:laden:Tierpraxis",
+  "berufe": [
+   "Tierarzt",
+   "Tierärztin",
+   "Tierpfleger",
+   "Tierpflegerin"
+  ]
+ },
+ {
+  "beruf": "Bäcker",
+  "gebaeude": "Bäckerei",
+  "form": "laden-code",
+  "datei": "baecker.webp",
+  "stil": "code:laden:Bäckerei",
+  "berufe": [
+   "Bäcker",
+   "Bäckerin",
+   "Konditor",
+   "Konditorin"
+  ]
+ },
+ {
+  "beruf": "Polizist",
+  "gebaeude": "Polizei",
+  "form": "laden-code",
+  "datei": "polizist.webp",
+  "stil": "code:laden:Polizei",
+  "berufe": [
+   "Polizist",
+   "Polizistin",
+   "Polizeibeamter"
+  ]
+ },
+ {
+  "beruf": "Arzt",
+  "gebaeude": "Praxis",
+  "form": "laden-code",
+  "datei": "arzt.webp",
+  "stil": "code:laden:Praxis",
+  "berufe": [
+   "Arzt",
+   "Ärztin",
+   "Zahnarzt",
+   "Zahnärztin",
+   "Pfleger",
+   "Pflegerin",
+   "Krankenpfleger",
+   "Krankenpflegerin",
+   "Apotheker",
+   "Apothekerin"
+  ]
+ },
+ {
+  "beruf": "Friseur",
+  "gebaeude": "Friseur",
+  "form": "laden-code",
+  "datei": "friseur.webp",
+  "stil": "code:laden:Friseur",
+  "berufe": [
+   "Friseur",
+   "Friseurin"
+  ]
+ },
+ {
+  "beruf": "Koch",
+  "gebaeude": "Bistro",
+  "form": "laden-code",
+  "datei": "koch.webp",
+  "stil": "code:laden:Bistro",
+  "berufe": [
+   "Koch",
+   "Köchin",
+   "Kellner",
+   "Kellnerin",
+   "Barista",
+   "Metzger",
+   "Metzgerin"
+  ]
+ },
+ {
+  "beruf": "Elektriker",
+  "gebaeude": "Werkstatt",
+  "form": "laden-code",
+  "datei": "elektriker.webp",
+  "stil": "code:laden:Werkstatt",
+  "berufe": [
+   "Elektriker",
+   "Elektrikerin",
+   "Klempner",
+   "Klempnerin"
+  ]
+ },
+ {
+  "beruf": "Florist",
+  "gebaeude": "Blumen",
+  "form": "laden-code",
+  "datei": "florist.webp",
+  "stil": "code:laden:Blumen",
+  "berufe": [
+   "Florist",
+   "Floristin",
+   "Gärtner",
+   "Gärtnerin"
+  ]
+ },
+ {
+  "beruf": "Lehrer",
+  "gebaeude": "Schule",
+  "form": "laden-code",
+  "datei": "lehrer.webp",
+  "stil": "code:laden:Schule",
+  "berufe": [
+   "Lehrer",
+   "Lehrerin",
+   "Erzieher",
+   "Erzieherin"
+  ]
+ },
+ {
+  "beruf": "Tätowierer",
+  "gebaeude": "Tattoo",
+  "form": "laden-code",
+  "datei": "taetowierer.webp",
+  "stil": "code:laden:Tattoo",
+  "berufe": [
+   "Tätowierer",
+   "Tätowiererin"
+  ]
+ },
+ {
+  "beruf": "Bibliothekar",
+  "gebaeude": "Bücherei",
+  "form": "laden-code",
+  "datei": "bibliothekar.webp",
+  "stil": "code:laden:Bücherei",
+  "berufe": [
+   "Bibliothekar",
+   "Bibliothekarin"
+  ]
+ },
+ {
+  "beruf": "Verkäufer",
+  "gebaeude": "Laden",
+  "form": "laden-code",
+  "datei": "verkaeufer.webp",
+  "stil": "code:laden:Laden",
+  "berufe": [
+   "Verkäufer",
+   "Verkäuferin",
+   "Kassierer",
+   "Kassiererin"
+  ]
+ },
+ {
+  "beruf": "Bademeister",
+  "gebaeude": "Schwimmbad",
+  "form": "laden-code",
+  "datei": "bademeister.webp",
+  "stil": "code:laden:Schwimmbad",
+  "berufe": [
+   "Bademeister",
+   "Bademeisterin"
+  ]
+ },
+ {
+  "beruf": "Imker",
+  "gebaeude": "Imkerei",
+  "form": "haus",
+  "datei": "imker.webp",
+  "stil": "imkerei",
+  "berufe": [
+   "Imker",
+   "Imkerin"
+  ]
+ },
+ {
+  "beruf": "Tischler",
+  "gebaeude": "Tischlerei",
+  "form": "haus",
+  "datei": "tischler.webp",
+  "stil": "tischlerei",
+  "berufe": [
+   "Tischler",
+   "Tischlerin",
+   "Schreiner",
+   "Schreinerin"
+  ]
+ },
+ {
+  "beruf": "Schmied",
+  "gebaeude": "Schmiede",
+  "form": "haus",
+  "datei": "schmied.webp",
+  "stil": "schmiede",
+  "berufe": [
+   "Schmied",
+   "Schmiedin",
+   "Hufschmied"
+  ]
+ },
+ {
+  "beruf": "Förster",
+  "gebaeude": "Försterei",
+  "form": "haus",
+  "datei": "foerster.webp",
+  "stil": "foersterei",
+  "berufe": [
+   "Förster",
+   "Försterin",
+   "Jäger",
+   "Jägerin"
+  ]
+ },
+ {
+  "beruf": "Töpfer",
+  "gebaeude": "Töpferei",
+  "form": "haus",
+  "datei": "toepfer.webp",
+  "stil": "toepferei",
+  "berufe": [
+   "Töpfer",
+   "Töpferin"
+  ]
+ },
+ {
+  "beruf": "Schneider",
+  "gebaeude": "Schneiderei",
+  "form": "haus",
+  "datei": "schneider.webp",
+  "stil": "schneiderei",
+  "berufe": [
+   "Schneider",
+   "Schneiderin",
+   "Änderungsschneider"
+  ]
+ },
+ {
+  "beruf": "Autor",
+  "gebaeude": "Schreibstube",
+  "form": "haus",
+  "datei": "autor.webp",
+  "stil": "schreibstube",
+  "berufe": [
+   "Schriftsteller",
+   "Schriftstellerin",
+   "Autor",
+   "Autorin",
+   "Buchautor",
+   "Dichter"
+  ]
+ },
+ {
+  "beruf": "Hebamme",
+  "gebaeude": "Geburtshaus",
+  "form": "haus",
+  "datei": "hebamme.webp",
+  "stil": "hebamme",
+  "berufe": [
+   "Hebamme",
+   "Geburtshelfer"
+  ]
+ },
+ {
+  "beruf": "Hundefriseur",
+  "gebaeude": "Hundesalon",
+  "form": "haus",
+  "datei": "hundefriseur.webp",
+  "stil": "hundesalon",
+  "berufe": [
+   "Hundefriseur",
+   "Hundefriseurin",
+   "Hundefrisör"
+  ]
+ },
+ {
+  "beruf": "Goldschmied",
+  "gebaeude": "Goldschmiede",
+  "form": "haus",
+  "datei": "goldschmied.webp",
+  "stil": "goldschmiede",
+  "berufe": [
+   "Goldschmied",
+   "Goldschmiedin"
+  ]
+ },
+ {
+  "beruf": "Winzer",
+  "gebaeude": "Weingut",
+  "form": "haus",
+  "datei": "winzer.webp",
+  "stil": "weingut",
+  "berufe": [
+   "Winzer",
+   "Winzerin",
+   "Weinbauer",
+   "Sommelier"
+  ]
+ },
+ {
+  "beruf": "Glasbläser",
+  "gebaeude": "Glasbläserei",
+  "form": "haus",
+  "datei": "glasblaeser.webp",
+  "stil": "glasblaeserei",
+  "berufe": [
+   "Glasbläser",
+   "Glasbläserin"
+  ]
+ },
+ {
+  "beruf": "Hausmeister",
+  "gebaeude": "Hausmeisterei",
+  "form": "haus",
+  "datei": "hausmeister.webp",
+  "stil": "hausmeisterei",
+  "berufe": [
+   "Hausmeister",
+   "Hausmeisterin"
+  ]
+ },
+ {
+  "beruf": "Fischer",
+  "gebaeude": "Fischerhütte",
+  "form": "haus",
+  "datei": "fischer.webp",
+  "stil": "fischerhuette",
+  "berufe": [
+   "Fischer",
+   "Fischerin",
+   "Fischwirt"
+  ]
+ },
+ {
+  "beruf": "Optiker",
+  "gebaeude": "Optik",
+  "form": "laden",
+  "datei": "optiker.webp",
+  "stil": "optik",
+  "berufe": [
+   "Optiker",
+   "Optikerin",
+   "Augenoptiker"
+  ]
+ },
+ {
+  "beruf": "Schuhmacher",
+  "gebaeude": "Schuhmacher",
+  "form": "laden",
+  "datei": "schuhmacher.webp",
+  "stil": "schuhmacher",
+  "berufe": [
+   "Schuhmacher",
+   "Schuhmacherin",
+   "Schuster",
+   "Schusterin"
+  ]
+ },
+ {
+  "beruf": "Käser",
+  "gebaeude": "Käserei",
+  "form": "laden",
+  "datei": "kaeser.webp",
+  "stil": "kaeserei",
+  "berufe": [
+   "Käser",
+   "Käserin",
+   "Käsehändler"
+  ]
+ },
+ {
+  "beruf": "Buchhändler",
+  "gebaeude": "Buchladen",
+  "form": "laden",
+  "datei": "buchhaendler.webp",
+  "stil": "buchladen",
+  "berufe": [
+   "Buchhändler",
+   "Buchhändlerin"
+  ]
+ },
+ {
+  "beruf": "Zoohändler",
+  "gebaeude": "Zoohandlung",
+  "form": "laden",
+  "datei": "zoohaendler.webp",
+  "stil": "zoohandlung",
+  "berufe": [
+   "Zoohändler",
+   "Zoohändlerin",
+   "Aquarianer"
+  ]
+ },
+ {
+  "beruf": "Radhändler",
+  "gebaeude": "Radladen",
+  "form": "laden",
+  "datei": "radhaendler.webp",
+  "stil": "radladen",
+  "berufe": [
+   "Fahrradhändler",
+   "Fahrradhändlerin",
+   "Radhändler",
+   "Fahrradmonteur"
+  ]
+ },
+ {
+  "beruf": "Spielzeughändler",
+  "gebaeude": "Spielwaren",
+  "form": "laden",
+  "datei": "spielzeughaendler.webp",
+  "stil": "spielwaren",
+  "berufe": [
+   "Spielzeughändler",
+   "Spielzeughändlerin",
+   "Spielzeugbauer"
+  ]
+ },
+ {
+  "beruf": "Stylist",
+  "gebaeude": "Boutique",
+  "form": "laden",
+  "datei": "stylist.webp",
+  "stil": "boutique",
+  "berufe": [
+   "Modedesigner",
+   "Modedesignerin",
+   "Stylist",
+   "Stylistin",
+   "Modeverkäufer"
+  ]
+ },
+ {
+  "beruf": "Gemüsehändler",
+  "gebaeude": "Obst und Gemüse",
+  "form": "laden",
+  "datei": "gemuesehaendler.webp",
+  "stil": "gemuese",
+  "berufe": [
+   "Gemüsehändler",
+   "Gemüsehändlerin",
+   "Obsthändler",
+   "Marktverkäufer"
+  ]
+ },
+ {
+  "beruf": "Antiquar",
+  "gebaeude": "Antiquariat",
+  "form": "laden",
+  "datei": "antiquar.webp",
+  "stil": "antiquariat",
+  "berufe": [
+   "Antiquar",
+   "Antiquarin",
+   "Antiquitätenhändler"
+  ]
+ },
+ {
+  "beruf": "Masseur",
+  "gebaeude": "Physio",
+  "form": "laden",
+  "datei": "masseur.webp",
+  "stil": "physio",
+  "berufe": [
+   "Physiotherapeut",
+   "Physiotherapeutin",
+   "Masseur",
+   "Masseurin"
+  ]
+ },
+ {
+  "beruf": "Uhrmacher",
+  "gebaeude": "Uhrmacher",
+  "form": "laden",
+  "datei": "uhrmacher.webp",
+  "stil": "uhrmacher",
+  "berufe": [
+   "Uhrmacher",
+   "Uhrmacherin"
+  ]
+ },
+ {
+  "beruf": "Juwelier",
+  "gebaeude": "Juwelier",
+  "form": "laden",
+  "datei": "juwelier.webp",
+  "stil": "juwelier",
+  "berufe": [
+   "Juwelier",
+   "Juwelierin"
+  ]
+ },
+ {
+  "beruf": "Spediteur",
+  "gebaeude": "Spedition",
+  "form": "halle",
+  "datei": "spediteur.webp",
+  "stil": "spedition",
+  "berufe": [
+   "Spediteur",
+   "Spediteurin",
+   "LKW-Fahrer",
+   "Trucker",
+   "Truckerin",
+   "Fernfahrer"
+  ]
+ },
+ {
+  "beruf": "Lagerist",
+  "gebaeude": "Lagerhalle",
+  "form": "halle",
+  "datei": "lagerist.webp",
+  "stil": "lagerhalle",
+  "berufe": [
+   "Lagerist",
+   "Lageristin",
+   "Logistiker",
+   "Logistikerin",
+   "Gabelstaplerfahrer"
+  ]
+ },
+ {
+  "beruf": "Paketbote",
+  "gebaeude": "Paketzentrum",
+  "form": "halle",
+  "datei": "paketbote.webp",
+  "stil": "paketzentrum",
+  "berufe": [
+   "Paketbote",
+   "Paketbotin",
+   "Paketzusteller",
+   "Paketzustellerin",
+   "Kurier",
+   "Kurierfahrer",
+   "Postbote",
+   "Postbotin"
+  ]
+ },
+ {
+  "beruf": "Trainer",
+  "gebaeude": "Fitnessstudio",
+  "form": "halle",
+  "datei": "trainer.webp",
+  "stil": "fitnessstudio",
+  "berufe": [
+   "Fitnesstrainer",
+   "Fitnesstrainerin",
+   "Personal Trainer",
+   "Bodybuilder",
+   "Trainer",
+   "Trainerin"
+  ]
+ },
+ {
+  "beruf": "Basketballer",
+  "gebaeude": "Basketballhalle",
+  "form": "halle",
+  "datei": "basketballer.webp",
+  "stil": "basketballhalle",
+  "berufe": [
+   "Basketballer",
+   "Basketballerin",
+   "Basketballspieler",
+   "Basketballspielerin"
+  ]
+ },
+ {
+  "beruf": "Boxer",
+  "gebaeude": "Boxhalle",
+  "form": "halle",
+  "datei": "boxer.webp",
+  "stil": "boxhalle",
+  "berufe": [
+   "Boxer",
+   "Boxerin",
+   "Kampfsportler",
+   "Kampfsportlerin",
+   "Ringer"
+  ]
+ },
+ {
+  "beruf": "Tänzer",
+  "gebaeude": "Tanzstudio",
+  "form": "halle",
+  "datei": "taenzer.webp",
+  "stil": "tanzstudio",
+  "berufe": [
+   "Tänzer",
+   "Tänzerin",
+   "Choreograf",
+   "Choreografin",
+   "Balletttänzer"
+  ]
+ },
+ {
+  "beruf": "Maler",
+  "gebaeude": "Lackiererei",
+  "form": "halle",
+  "datei": "maler.webp",
+  "stil": "lackiererei",
+  "berufe": [
+   "Lackierer",
+   "Lackiererin",
+   "Autolackierer",
+   "Maler",
+   "Malerin"
+  ]
+ },
+ {
+  "beruf": "Brauer",
+  "gebaeude": "Brauerei",
+  "form": "halle",
+  "datei": "brauer.webp",
+  "stil": "brauerei",
+  "berufe": [
+   "Brauer",
+   "Brauerin",
+   "Bierbrauer"
+  ]
+ },
+ {
+  "beruf": "Fabrikarbeiter",
+  "gebaeude": "Fabrik",
+  "form": "halle",
+  "datei": "fabrikarbeiter.webp",
+  "stil": "fabrik",
+  "berufe": [
+   "Fabrikarbeiter",
+   "Fabrikarbeiterin",
+   "Fließbandarbeiter",
+   "Industriearbeiter"
+  ]
+ },
+ {
+  "beruf": "Müllmann",
+  "gebaeude": "Recyclinghof",
+  "form": "halle",
+  "datei": "muellmann.webp",
+  "stil": "recyclinghof",
+  "berufe": [
+   "Müllmann",
+   "Müllfrau",
+   "Müllwerker",
+   "Entsorger",
+   "Entsorgerin",
+   "Recycler"
+  ]
+ },
+ {
+  "beruf": "Rennfahrer",
+  "gebaeude": "Rennstall",
+  "form": "halle",
+  "datei": "rennfahrer.webp",
+  "stil": "rennstall",
+  "berufe": [
+   "Rennfahrer",
+   "Rennfahrerin",
+   "Formel-1-Fahrer",
+   "Motorradfahrer",
+   "Motorradfahrerin"
+  ]
+ },
+ {
+  "beruf": "Eismann",
+  "gebaeude": "Eisdiele",
+  "form": "kiosk",
+  "datei": "eismann.webp",
+  "stil": "eisdiele",
+  "berufe": [
+   "Eisverkäufer",
+   "Eisverkäuferin",
+   "Eismann",
+   "Eisdielenbesitzer"
+  ]
+ },
+ {
+  "beruf": "Grillmeister",
+  "gebaeude": "Wurstbude",
+  "form": "kiosk",
+  "datei": "grillmeister.webp",
+  "stil": "wurstbude",
+  "berufe": [
+   "Wurstverkäufer",
+   "Wurstverkäuferin",
+   "Grillmeister",
+   "Grillchef",
+   "Currywurstverkäufer"
+  ]
+ },
+ {
+  "beruf": "Pizzaiolo",
+  "gebaeude": "Pizzeria",
+  "form": "kiosk",
+  "datei": "pizzaiolo.webp",
+  "stil": "pizzeria",
+  "berufe": [
+   "Pizzaiolo",
+   "Pizzakoch",
+   "Pizzaköchin",
+   "Pizzabote"
+  ]
+ },
+ {
+  "beruf": "Markthändler",
+  "gebaeude": "Marktstand",
+  "form": "kiosk",
+  "datei": "markthaendler.webp",
+  "stil": "marktstand",
+  "berufe": [
+   "Markthändler",
+   "Markthändlerin",
+   "Marktfrau",
+   "Obstverkäufer",
+   "Obstverkäuferin"
+  ]
+ },
+ {
+  "beruf": "Kioskbesitzer",
+  "gebaeude": "Zeitungskiosk",
+  "form": "kiosk",
+  "datei": "kioskbesitzer.webp",
+  "stil": "zeitungskiosk",
+  "berufe": [
+   "Kioskbesitzer",
+   "Kioskbesitzerin",
+   "Kioskverkäufer",
+   "Zeitungsverkäufer"
+  ]
+ },
+ {
+  "beruf": "Tankwart",
+  "gebaeude": "Tankstelle",
+  "form": "kiosk",
+  "datei": "tankwart.webp",
+  "stil": "tankstelle",
+  "berufe": [
+   "Tankwart",
+   "Tankwartin",
+   "Tankstellenwart",
+   "Tankstellenpächter"
+  ]
+ },
+ {
+  "beruf": "Zauberer",
+  "gebaeude": "Zauberbude",
+  "form": "kiosk",
+  "datei": "zauberer.webp",
+  "stil": "zauberer",
+  "berufe": [
+   "Zauberer",
+   "Zaubererin",
+   "Magier",
+   "Magierin",
+   "Wahrsager",
+   "Wahrsagerin"
+  ]
+ },
+ {
+  "beruf": "Barkeeper",
+  "gebaeude": "Cocktailbar",
+  "form": "kiosk",
+  "datei": "barkeeper.webp",
+  "stil": "cocktailbar",
+  "berufe": [
+   "Barkeeper",
+   "Barkeeperin",
+   "Bartender",
+   "Mixologe",
+   "Mixologin"
+  ]
+ },
+ {
+  "beruf": "Zuckerbäcker",
+  "gebaeude": "Naschladen",
+  "form": "kiosk",
+  "datei": "zuckerbaecker.webp",
+  "stil": "naschladen",
+  "berufe": [
+   "Süßwarenverkäufer",
+   "Süßwarenverkäuferin",
+   "Zuckerbäcker",
+   "Chocolatier",
+   "Schokoladenmacher"
+  ]
+ },
+ {
+  "beruf": "Straßenmusiker",
+  "gebaeude": "Straßenbühne",
+  "form": "kiosk",
+  "datei": "strassenmusiker.webp",
+  "stil": "strassenmusik",
+  "berufe": [
+   "Straßenmusiker",
+   "Straßenmusikerin",
+   "Straßenkünstler",
+   "Straßenkünstlerin"
+  ]
+ },
+ {
+  "beruf": "Schausteller",
+  "gebaeude": "Jahrmarkt",
+  "form": "kiosk",
+  "datei": "schausteller.webp",
+  "stil": "jahrmarkt",
+  "berufe": [
+   "Schausteller",
+   "Schaustellerin",
+   "Karussellbetreiber"
+  ]
+ },
+ {
+  "beruf": "Busfahrer",
+  "gebaeude": "Taxistand",
+  "form": "kiosk",
+  "datei": "busfahrer.webp",
+  "stil": "taxistand",
+  "berufe": [
+   "Taxifahrer",
+   "Taxifahrerin",
+   "Busfahrer",
+   "Busfahrerin",
+   "Fahrer",
+   "Fahrerin"
+  ]
+ },
+ {
+  "beruf": "Astronom",
+  "gebaeude": "Sternwarte",
+  "form": "turm",
+  "datei": "astronom.webp",
+  "stil": "sternwarte",
+  "berufe": [
+   "Astronom",
+   "Astronomin",
+   "Sterngucker"
+  ]
+ },
+ {
+  "beruf": "Astronaut",
+  "gebaeude": "Raumfahrt",
+  "form": "turm",
+  "datei": "astronaut.webp",
+  "stil": "raumfahrt",
+  "berufe": [
+   "Astronaut",
+   "Astronautin",
+   "Raumfahrer",
+   "Raumfahrerin"
+  ]
+ },
+ {
+  "beruf": "Kapitän",
+  "gebaeude": "Leuchtturm",
+  "form": "turm",
+  "datei": "kapitaen.webp",
+  "stil": "leuchtturm",
+  "berufe": [
+   "Kapitän",
+   "Kapitänin",
+   "Leuchtturmwärter",
+   "Matrose",
+   "Seemann",
+   "Schiffskapitän"
+  ]
+ },
+ {
+  "beruf": "Radio-DJ",
+  "gebaeude": "Radiosender",
+  "form": "turm",
+  "datei": "radio-dj.webp",
+  "stil": "radiosender",
+  "berufe": [
+   "Radiomoderator",
+   "Radiomoderatorin",
+   "Radio-DJ",
+   "Funker",
+   "Funkerin"
+  ]
+ },
+ {
+  "beruf": "Meteorologe",
+  "gebaeude": "Wetterwarte",
+  "form": "turm",
+  "datei": "meteorologe.webp",
+  "stil": "wetterwarte",
+  "berufe": [
+   "Meteorologe",
+   "Meteorologin",
+   "Wettermoderator",
+   "Wettermoderatorin"
+  ]
+ },
+ {
+  "beruf": "Bergretter",
+  "gebaeude": "Bergwacht",
+  "form": "turm",
+  "datei": "bergretter.webp",
+  "stil": "bergwacht",
+  "berufe": [
+   "Bergretter",
+   "Bergretterin",
+   "Bergführer",
+   "Bergführerin",
+   "Bergsteiger",
+   "Bergsteigerin"
+  ]
+ },
+ {
+  "beruf": "Historiker",
+  "gebaeude": "Museum",
+  "form": "turm",
+  "datei": "historiker.webp",
+  "stil": "museum",
+  "berufe": [
+   "Historiker",
+   "Historikerin",
+   "Archäologe",
+   "Archäologin",
+   "Museumsführer",
+   "Kurator"
+  ]
+ },
+ {
+  "beruf": "Pfarrer",
+  "gebaeude": "Kirche",
+  "form": "turm",
+  "datei": "pfarrer.webp",
+  "stil": "kirche",
+  "berufe": [
+   "Pfarrer",
+   "Pfarrerin",
+   "Pastor",
+   "Priester",
+   "Mönch",
+   "Nonne"
+  ]
+ },
+ {
+  "beruf": "Banker",
+  "gebaeude": "Bank",
+  "form": "turm",
+  "datei": "banker.webp",
+  "stil": "bank",
+  "berufe": [
+   "Banker",
+   "Bankerin",
+   "Bankkaufmann",
+   "Bankkauffrau",
+   "Finanzberater",
+   "Finanzberaterin"
+  ]
+ },
+ {
+  "beruf": "Richter",
+  "gebaeude": "Gericht",
+  "form": "turm",
+  "datei": "richter.webp",
+  "stil": "gericht",
+  "berufe": [
+   "Richter",
+   "Richterin",
+   "Anwalt",
+   "Anwältin",
+   "Staatsanwalt",
+   "Staatsanwältin",
+   "Jurist",
+   "Juristin"
+  ]
+ },
+ {
+  "beruf": "Solarteur",
+  "gebaeude": "Energiewerk",
+  "form": "turm",
+  "datei": "solarteur.webp",
+  "stil": "energiewerk",
+  "berufe": [
+   "Energietechniker",
+   "Energietechnikerin",
+   "Solarteur",
+   "Windkrafttechniker"
+  ]
+ },
+ {
+  "beruf": "Politiker",
+  "gebaeude": "Rathaus",
+  "form": "turm",
+  "datei": "politiker.webp",
+  "stil": "rathaus",
+  "berufe": [
+   "Bürgermeister",
+   "Bürgermeisterin",
+   "Politiker",
+   "Politikerin",
+   "Kanzler",
+   "Kanzlerin"
+  ]
+ },
+ {
+  "beruf": "Coder",
+  "gebaeude": "Code Lab",
+  "form": "glas",
+  "datei": "coder.webp",
+  "stil": "codelab",
+  "berufe": [
+   "Softwareentwickler",
+   "Softwareentwicklerin",
+   "Entwickler",
+   "Entwicklerin",
+   "Programmierer",
+   "Programmiererin",
+   "Informatiker",
+   "Informatikerin",
+   "Webentwickler",
+   "Webentwicklerin",
+   "Coder",
+   "Developer",
+   "Spieleentwickler",
+   "Spieleentwicklerin"
+  ]
+ },
+ {
+  "beruf": "Hacker",
+  "gebaeude": "Rechenzentrum",
+  "form": "glas",
+  "datei": "hacker.webp",
+  "stil": "rechenzentrum",
+  "berufe": [
+   "Admin",
+   "Systemadministrator",
+   "Systemadministratorin",
+   "IT-Techniker",
+   "IT-Technikerin",
+   "Hacker",
+   "Hackerin"
+  ]
+ },
+ {
+  "beruf": "KI-Forscher",
+  "gebaeude": "KI Labor",
+  "form": "glas",
+  "datei": "ki-forscher.webp",
+  "stil": "kilabor",
+  "berufe": [
+   "KI-Forscher",
+   "KI-Forscherin",
+   "Roboterbauer",
+   "Roboterbauerin",
+   "Robotiker"
+  ]
+ },
+ {
+  "beruf": "Forscher",
+  "gebaeude": "Forschungslabor",
+  "form": "glas",
+  "datei": "forscher.webp",
+  "stil": "forschung",
+  "berufe": [
+   "Wissenschaftler",
+   "Wissenschaftlerin",
+   "Forscher",
+   "Forscherin",
+   "Chemiker",
+   "Chemikerin",
+   "Physiker",
+   "Physikerin",
+   "Biologe",
+   "Biologin"
+  ]
+ },
+ {
+  "beruf": "Erfinder",
+  "gebaeude": "Ideenfabrik",
+  "form": "glas",
+  "datei": "erfinder.webp",
+  "stil": "ideenfabrik",
+  "berufe": [
+   "Erfinder",
+   "Erfinderin",
+   "Tüftler",
+   "Tüftlerin"
+  ]
+ },
+ {
+  "beruf": "Fotograf",
+  "gebaeude": "Foto Studio",
+  "form": "glas",
+  "datei": "fotograf.webp",
+  "stil": "fotostudio",
+  "berufe": [
+   "Fotograf",
+   "Fotografin"
+  ]
+ },
+ {
+  "beruf": "Regisseur",
+  "gebaeude": "Filmstudio",
+  "form": "glas",
+  "datei": "regisseur.webp",
+  "stil": "filmstudio",
+  "berufe": [
+   "Regisseur",
+   "Regisseurin",
+   "Filmemacher",
+   "Filmemacherin",
+   "Kameramann",
+   "Kamerafrau",
+   "Cutter",
+   "Cutterin",
+   "Videoeditor",
+   "Videoeditorin"
+  ]
+ },
+ {
+  "beruf": "Streamer",
+  "gebaeude": "Streamer Studio",
+  "form": "glas",
+  "datei": "streamer.webp",
+  "stil": "streamerstudio",
+  "berufe": [
+   "Streamer",
+   "Streamerin",
+   "Influencer",
+   "Influencerin",
+   "Content Creator",
+   "TikToker",
+   "TikTokerin",
+   "Vlogger",
+   "Vloggerin"
+  ]
+ },
+ {
+  "beruf": "Designer",
+  "gebaeude": "Design Studio",
+  "form": "glas",
+  "datei": "designer.webp",
+  "stil": "designstudio",
+  "berufe": [
+   "Designer",
+   "Designerin",
+   "Grafikdesigner",
+   "Grafikdesignerin",
+   "Webdesigner",
+   "Webdesignerin",
+   "Illustrator",
+   "Illustratorin"
+  ]
+ },
+ {
+  "beruf": "Journalist",
+  "gebaeude": "Redaktion",
+  "form": "glas",
+  "datei": "journalist.webp",
+  "stil": "redaktion",
+  "berufe": [
+   "Journalist",
+   "Journalistin",
+   "Reporter",
+   "Reporterin",
+   "Nachrichtensprecher",
+   "Moderator",
+   "Moderatorin"
+  ]
+ },
+ {
+  "beruf": "Psychologe",
+  "gebaeude": "Psychologie",
+  "form": "glas",
+  "datei": "psychologe.webp",
+  "stil": "psychologie",
+  "berufe": [
+   "Psychologe",
+   "Psychologin",
+   "Therapeut",
+   "Therapeutin"
+  ]
+ },
+ {
+  "beruf": "CEO",
+  "gebaeude": "Start-up",
+  "form": "glas",
+  "datei": "ceo.webp",
+  "stil": "startup",
+  "berufe": [
+   "Unternehmer",
+   "Unternehmerin",
+   "Gründer",
+   "Gründerin",
+   "Manager",
+   "Managerin",
+   "Geschäftsführer",
+   "Geschäftsführerin",
+   "CEO"
+  ]
+ },
+ {
+  "beruf": "Ingenieur",
+  "gebaeude": "Ingenieurbüro",
+  "form": "glas",
+  "datei": "ingenieur.webp",
+  "stil": "ingenieurbuero",
+  "berufe": [
+   "Ingenieur",
+   "Ingenieurin",
+   "Techniker",
+   "Technikerin",
+   "Raketenbauer"
+  ]
+ },
+ {
+  "beruf": "Reiter",
+  "gebaeude": "Reiterhof",
+  "form": "scheune",
+  "datei": "reiter.webp",
+  "stil": "reiterhof",
+  "berufe": [
+   "Reiter",
+   "Reiterin",
+   "Pferdewirt",
+   "Pferdewirtin",
+   "Reitlehrer",
+   "Reitlehrerin",
+   "Pferdepfleger",
+   "Springreiter",
+   "Springreiterin"
+  ]
+ },
+ {
+  "beruf": "Schäfer",
+  "gebaeude": "Schäferei",
+  "form": "scheune",
+  "datei": "schaefer.webp",
+  "stil": "schaeferei",
+  "berufe": [
+   "Schäfer",
+   "Schäferin",
+   "Hirte",
+   "Hirtin"
+  ]
+ },
+ {
+  "beruf": "Geflügelzüchter",
+  "gebaeude": "Hühnerstall",
+  "form": "scheune",
+  "datei": "gefluegelzuechter.webp",
+  "stil": "huehnerstall",
+  "berufe": [
+   "Geflügelzüchter",
+   "Geflügelzüchterin",
+   "Hühnerzüchter",
+   "Hühnerzüchterin"
+  ]
+ },
+ {
+  "beruf": "Tierschützer",
+  "gebaeude": "Tierheim",
+  "form": "scheune",
+  "datei": "tierschuetzer.webp",
+  "stil": "tierheim",
+  "berufe": [
+   "Tierschützer",
+   "Tierschützerin",
+   "Tierheimmitarbeiter",
+   "Tierheimleiter"
+  ]
+ },
+ {
+  "beruf": "Hundetrainer",
+  "gebaeude": "Hundeschule",
+  "form": "scheune",
+  "datei": "hundetrainer.webp",
+  "stil": "hundeschule",
+  "berufe": [
+   "Hundetrainer",
+   "Hundetrainerin"
+  ]
+ },
+ {
+  "beruf": "Müller",
+  "gebaeude": "Mühle",
+  "form": "scheune",
+  "datei": "mueller.webp",
+  "stil": "muehle",
+  "berufe": [
+   "Müller",
+   "Müllerin",
+   "Mühlenbauer"
+  ]
+ },
+ {
+  "beruf": "Säger",
+  "gebaeude": "Sägewerk",
+  "form": "scheune",
+  "datei": "saeger.webp",
+  "stil": "saegewerk",
+  "berufe": [
+   "Holzfäller",
+   "Holzfällerin",
+   "Zimmermann",
+   "Zimmerfrau",
+   "Säger",
+   "Sägerin",
+   "Holzarbeiter"
+  ]
+ },
+ {
+  "beruf": "Bootsbauer",
+  "gebaeude": "Bootswerft",
+  "form": "scheune",
+  "datei": "bootsbauer.webp",
+  "stil": "bootswerft",
+  "berufe": [
+   "Bootsbauer",
+   "Bootsbauerin",
+   "Schiffsbauer",
+   "Schiffsbauerin"
+  ]
+ },
+ {
+  "beruf": "Obstbauer",
+  "gebaeude": "Obsthof",
+  "form": "scheune",
+  "datei": "obstbauer.webp",
+  "stil": "obsthof",
+  "berufe": [
+   "Obstbauer",
+   "Obstbäuerin",
+   "Apfelbauer",
+   "Obstgärtner"
+  ]
+ },
+ {
+  "beruf": "Melker",
+  "gebaeude": "Milchhof",
+  "form": "scheune",
+  "datei": "melker.webp",
+  "stil": "milchhof",
+  "berufe": [
+   "Melker",
+   "Melkerin",
+   "Milchmann",
+   "Milchwirt"
+  ]
+ },
+ {
+  "beruf": "Züchter",
+  "gebaeude": "Katzenzucht",
+  "form": "scheune",
+  "datei": "zuechter.webp",
+  "stil": "katzenzucht",
+  "berufe": [
+   "Katzenzüchter",
+   "Katzenzüchterin",
+   "Hundezüchter",
+   "Hundezüchterin",
+   "Züchter",
+   "Züchterin"
+  ]
+ },
+ {
+  "beruf": "Schrauber",
+  "gebaeude": "Schrauberbude",
+  "form": "scheune",
+  "datei": "schrauber.webp",
+  "stil": "schrauberbude",
+  "berufe": [
+   "Schrauber",
+   "Schrauberin",
+   "Bastler",
+   "Bastlerin",
+   "Heimwerker",
+   "Heimwerkerin"
+  ]
+ },
+ {
+  "beruf": "Clown",
+  "gebaeude": "Zirkus",
+  "form": "pavillon",
+  "datei": "clown.webp",
+  "stil": "zirkus",
+  "berufe": [
+   "Clown",
+   "Clownin",
+   "Artist",
+   "Artistin",
+   "Jongleur",
+   "Jongleurin",
+   "Akrobat",
+   "Akrobatin"
+  ]
+ },
+ {
+  "beruf": "Yogi",
+  "gebaeude": "Yogastudio",
+  "form": "pavillon",
+  "datei": "yogi.webp",
+  "stil": "yogastudio",
+  "berufe": [
+   "Yogalehrer",
+   "Yogalehrerin",
+   "Yogi",
+   "Yogini"
+  ]
+ },
+ {
+  "beruf": "Musiker",
+  "gebaeude": "Musikpavillon",
+  "form": "pavillon",
+  "datei": "musiker.webp",
+  "stil": "musikpavillon",
+  "berufe": [
+   "Musiker",
+   "Musikerin",
+   "Gitarrist",
+   "Gitarristin",
+   "Pianist",
+   "Pianistin",
+   "Geiger",
+   "Geigerin",
+   "Schlagzeuger",
+   "Schlagzeugerin",
+   "Drummer",
+   "Drummerin"
+  ]
+ },
+ {
+  "beruf": "Sänger",
+  "gebaeude": "Gesangsbühne",
+  "form": "pavillon",
+  "datei": "saenger.webp",
+  "stil": "buehne",
+  "berufe": [
+   "Sänger",
+   "Sängerin",
+   "Rapper",
+   "Rapperin",
+   "Songwriter",
+   "Songwriterin"
+  ]
+ },
+ {
+  "beruf": "DJ",
+  "gebaeude": "DJ Pavillon",
+  "form": "pavillon",
+  "datei": "dj.webp",
+  "stil": "djpavillon",
+  "berufe": [
+   "DJ",
+   "DJane",
+   "Disc Jockey",
+   "Musikproduzent",
+   "Musikproduzentin"
+  ]
+ },
+ {
+  "beruf": "Comedian",
+  "gebaeude": "Theater",
+  "form": "pavillon",
+  "datei": "comedian.webp",
+  "stil": "theater",
+  "berufe": [
+   "Schauspieler",
+   "Schauspielerin",
+   "Comedian",
+   "Komiker",
+   "Komikerin",
+   "Synchronsprecher",
+   "Synchronsprecherin"
+  ]
+ },
+ {
+  "beruf": "Künstler",
+  "gebaeude": "Atelier",
+  "form": "pavillon",
+  "datei": "kuenstler.webp",
+  "stil": "atelier",
+  "berufe": [
+   "Künstler",
+   "Künstlerin",
+   "Zeichner",
+   "Zeichnerin",
+   "Kunstmaler",
+   "Kunstmalerin"
+  ]
+ },
+ {
+  "beruf": "Hochzeitsplaner",
+  "gebaeude": "Hochzeitswelt",
+  "form": "pavillon",
+  "datei": "hochzeitsplaner.webp",
+  "stil": "hochzeit",
+  "berufe": [
+   "Hochzeitsplaner",
+   "Hochzeitsplanerin",
+   "Eventmanager",
+   "Eventmanagerin",
+   "Konditormeister"
+  ]
+ },
+ {
+  "beruf": "Gartenbauer",
+  "gebaeude": "Gartenbau",
+  "form": "pavillon",
+  "datei": "gartenbauer.webp",
+  "stil": "gartenbau",
+  "berufe": [
+   "Landschaftsbauer",
+   "Landschaftsbauerin",
+   "Gartenbauer",
+   "Gartenbauerin",
+   "Rasenmäher"
+  ]
+ },
+ {
+  "beruf": "Ranger",
+  "gebaeude": "Waldlager",
+  "form": "pavillon",
+  "datei": "ranger.webp",
+  "stil": "waldlager",
+  "berufe": [
+   "Pfadfinder",
+   "Pfadfinderin",
+   "Ranger",
+   "Rangerin",
+   "Naturführer",
+   "Naturführerin",
+   "Camper"
+  ]
+ },
+ {
+  "beruf": "Sportler",
+  "gebaeude": "Sportplatz",
+  "form": "pavillon",
+  "datei": "sportler.webp",
+  "stil": "sportplatz",
+  "berufe": [
+   "Sportler",
+   "Sportlerin",
+   "Leichtathlet",
+   "Leichtathletin",
+   "Läufer",
+   "Läuferin",
+   "Radfahrer",
+   "Radfahrerin"
+  ]
+ },
+ {
+  "beruf": "Angler",
+  "gebaeude": "Angelteich",
+  "form": "pavillon",
+  "datei": "angler.webp",
+  "stil": "angelteich",
+  "berufe": [
+   "Angler",
+   "Anglerin",
+   "Hobbyangler"
+  ]
+ },
+ {
+  "beruf": "Sanitäter",
+  "gebaeude": "Rettungswache",
+  "form": "halle",
+  "datei": "sanitaeter.webp",
+  "stil": "rettungswache",
+  "berufe": [
+   "Rettungssanitäter",
+   "Rettungssanitäterin",
+   "Sanitäter",
+   "Sanitäterin",
+   "Notfallsanitäter",
+   "Notfallsanitäterin"
+  ]
+ },
+ {
+  "beruf": "Stangentänzer",
+  "gebaeude": "Pole Dance",
+  "form": "halle",
+  "datei": "stangentaenzer.webp",
+  "stil": "poledance",
+  "berufe": [
+   "Stangentänzer",
+   "Stangentänzerin",
+   "Poledancer",
+   "Poledancerin",
+   "Poletänzer",
+   "Poletänzerin"
+  ]
+ },
+ {
+  "beruf": "Pyrotechniker",
+  "gebaeude": "Pyrotechnik",
+  "form": "laden",
+  "datei": "pyrotechniker.webp",
+  "stil": "pyrotechnik",
+  "berufe": [
+   "Pyrotechniker",
+   "Pyrotechnikerin",
+   "Pyrotechnik",
+   "Feuerwerker",
+   "Feuerwerkerin",
+   "Sprengmeister",
+   "Sprengmeisterin"
+  ]
+ },
+ {
+  "beruf": "Burger",
+  "gebaeude": "Burgerladen",
+  "form": "laden",
+  "datei": "burger.webp",
+  "stil": "burgerladen",
+  "berufe": [
+   "Burgerverkäufer",
+   "Burgerverkäuferin",
+   "Burgerbrater",
+   "Burgerbraterin",
+   "Burgerladen",
+   "Burger"
+  ]
+ }
+]

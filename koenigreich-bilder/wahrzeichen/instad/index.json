@@ -1,0 +1,32 @@
+[
+ {
+  "name": "Methalle",
+  "datei": "methalle.webp",
+  "text": "Die große Methalle mit Rauchabzug, die Instad bekommt, sobald die Stadtkasse 10.000 Silberlinge erreicht."
+ },
+ {
+  "name": "Übungsplatz",
+  "datei": "uebungsplatz.webp",
+  "text": "Der Übungsplatz der Krieger mit Strohpuppen, Zielscheiben und Waffenständern."
+ },
+ {
+  "name": "Minenhütte",
+  "datei": "minenhuette.webp",
+  "text": "Die Blockhütte der Bergleute vor der Mine, mit Tür zum Stollen."
+ },
+ {
+  "name": "Mine",
+  "datei": "mine.webp",
+  "text": "Der verbarrikadierte Stolleneingang im Berg mit Erzkarren auf Schienen und Laterne."
+ },
+ {
+  "name": "Hafen mit Steg",
+  "datei": "hafen.webp",
+  "text": "Der Hafen am inneren Ende des Fjords mit langem Holzsteg vor der Palisade."
+ },
+ {
+  "name": "Feuerstelle am Marktplatz",
+  "datei": "feuerstelle.webp",
+  "text": "Die zentrale Feuerstelle auf dem Marktplatz, um die sich das Dorf versammelt."
+ }
+]

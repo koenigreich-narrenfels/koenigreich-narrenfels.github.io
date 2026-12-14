@@ -1,0 +1,1401 @@
+[
+ {
+  "beruf": "Gerber",
+  "gebaeude": "Gerberei",
+  "form": "langhaus",
+  "datei": "gerber.webp",
+  "stil": "gerber",
+  "berufe": [
+   "Gerber",
+   "Gerberin",
+   "Lederer"
+  ]
+ },
+ {
+  "beruf": "Weber",
+  "gebaeude": "Weberei",
+  "form": "langhaus",
+  "datei": "weber.webp",
+  "stil": "weber",
+  "berufe": [
+   "Weber",
+   "Weberin",
+   "Tuchmacher"
+  ]
+ },
+ {
+  "beruf": "Töpfer",
+  "gebaeude": "Töpferei",
+  "form": "langhaus",
+  "datei": "toepfer.webp",
+  "stil": "toepfer",
+  "berufe": [
+   "Töpfer",
+   "Töpferin",
+   "Hafner"
+  ]
+ },
+ {
+  "beruf": "Müller",
+  "gebaeude": "Mühle",
+  "form": "langhaus",
+  "datei": "mueller.webp",
+  "stil": "mueller",
+  "berufe": [
+   "Müller",
+   "Müllerin",
+   "Mehlmahler"
+  ]
+ },
+ {
+  "beruf": "Färber",
+  "gebaeude": "Färberei",
+  "form": "langhaus",
+  "datei": "faerber.webp",
+  "stil": "faerber",
+  "berufe": [
+   "Färber",
+   "Färberin",
+   "Tuchfärber"
+  ]
+ },
+ {
+  "beruf": "Näher",
+  "gebaeude": "Schneiderei",
+  "form": "langhaus",
+  "datei": "naeher.webp",
+  "stil": "schneider",
+  "berufe": [
+   "Schneider",
+   "Schneiderin",
+   "Näher"
+  ]
+ },
+ {
+  "beruf": "Bauer",
+  "gebaeude": "Bauernhof",
+  "form": "langhaus",
+  "datei": "bauer.webp",
+  "stil": "bauer",
+  "berufe": [
+   "Bauer",
+   "Bäuerin",
+   "Ackerbauer",
+   "Landwirt",
+   "Landwirtin"
+  ]
+ },
+ {
+  "beruf": "Viehzüchter",
+  "gebaeude": "Viehhof",
+  "form": "langhaus",
+  "datei": "viehzuechter.webp",
+  "stil": "viehzuechter",
+  "berufe": [
+   "Viehzüchter",
+   "Viehzüchterin",
+   "Rinderzüchter"
+  ]
+ },
+ {
+  "beruf": "Heiler",
+  "gebaeude": "Heilerhaus",
+  "form": "langhaus",
+  "datei": "heiler.webp",
+  "stil": "heiler",
+  "berufe": [
+   "Heiler",
+   "Heilerin",
+   "Heilkundiger",
+   "Medicus"
+  ]
+ },
+ {
+  "beruf": "Küchenmeister",
+  "gebaeude": "Küche",
+  "form": "langhaus",
+  "datei": "kuechenmeister.webp",
+  "stil": "koch",
+  "berufe": [
+   "Küchenmeister",
+   "Küchenmeisterin"
+  ]
+ },
+ {
+  "beruf": "Fleischer",
+  "gebaeude": "Fleischerei",
+  "form": "langhaus",
+  "datei": "fleischer.webp",
+  "stil": "fleischer",
+  "berufe": [
+   "Fleischer",
+   "Fleischerin",
+   "Schlachter"
+  ]
+ },
+ {
+  "beruf": "Schreiber",
+  "gebaeude": "Schreibstube",
+  "form": "langhaus",
+  "datei": "schreiber.webp",
+  "stil": "schreiber",
+  "berufe": [
+   "Schreiber",
+   "Schreiberin",
+   "Chronist"
+  ]
+ },
+ {
+  "beruf": "Lehrer",
+  "gebaeude": "Lehrhaus",
+  "form": "langhaus",
+  "datei": "lehrer.webp",
+  "stil": "lehrer",
+  "berufe": [
+   "Lehrer",
+   "Lehrerin",
+   "Gelehrter"
+  ]
+ },
+ {
+  "beruf": "Magier",
+  "gebaeude": "Magierhalle",
+  "form": "halle",
+  "datei": "magier.webp",
+  "stil": "magier",
+  "berufe": [
+   "Magier",
+   "Magierin",
+   "Zauberer",
+   "Zauberin"
+  ]
+ },
+ {
+  "beruf": "Skalde",
+  "gebaeude": "Skaldenhalle",
+  "form": "halle",
+  "datei": "skalde.webp",
+  "stil": "skalde",
+  "berufe": [
+   "Skalde",
+   "Skaldin",
+   "Dichter",
+   "Barde"
+  ]
+ },
+ {
+  "beruf": "Musiker",
+  "gebaeude": "Spielleute",
+  "form": "halle",
+  "datei": "musiker.webp",
+  "stil": "musiker",
+  "berufe": [
+   "Musiker",
+   "Musikerin",
+   "Spielmann",
+   "Flötist"
+  ]
+ },
+ {
+  "beruf": "Richter",
+  "gebaeude": "Thingplatz",
+  "form": "halle",
+  "datei": "richter.webp",
+  "stil": "thingsprecher",
+  "berufe": [
+   "Thingsprecher",
+   "Gesetzessprecher",
+   "Richter",
+   "Richterin"
+  ]
+ },
+ {
+  "beruf": "Hofnarr",
+  "gebaeude": "Narrenhalle",
+  "form": "halle",
+  "datei": "hofnarr.webp",
+  "stil": "hofnarr",
+  "berufe": [
+   "Hofnarr",
+   "Narr",
+   "Spaßmacher",
+   "Dorftrottel"
+  ]
+ },
+ {
+  "beruf": "Berserker",
+  "gebaeude": "Berserkerhalle",
+  "form": "halle",
+  "datei": "berserker.webp",
+  "stil": "berserker",
+  "berufe": [
+   "Berserker",
+   "Berserkerin",
+   "Bärenhäuter"
+  ]
+ },
+ {
+  "beruf": "Wolfszüchter",
+  "gebaeude": "Wolfszucht",
+  "form": "halle",
+  "datei": "wolfszuechter.webp",
+  "stil": "kriegswolfzuechter",
+  "berufe": [
+   "Kriegswolfzüchter",
+   "Kriegswolfzüchterin",
+   "Wolfszüchter",
+   "Wolfsflüsterer"
+  ]
+ },
+ {
+  "beruf": "Waffenmeister",
+  "gebaeude": "Waffenkammer",
+  "form": "halle",
+  "datei": "waffenmeister.webp",
+  "stil": "waffenmeister",
+  "berufe": [
+   "Waffenmeister",
+   "Rüstmeister",
+   "Waffenhändler"
+  ]
+ },
+ {
+  "beruf": "Kostmeister",
+  "gebaeude": "Metkeller",
+  "form": "halle",
+  "datei": "kostmeister.webp",
+  "stil": "honigweinpruefer",
+  "berufe": [
+   "Honigweinprüfer",
+   "Kostmeister",
+   "Honigweinkoster"
+  ]
+ },
+ {
+  "beruf": "Kontorist",
+  "gebaeude": "Kontor",
+  "form": "halle",
+  "datei": "kontorist.webp",
+  "stil": "gildenmeister",
+  "berufe": [
+   "Gildenmeister",
+   "Schatzmeister",
+   "Kontorist"
+  ]
+ },
+ {
+  "beruf": "Trollfänger",
+  "gebaeude": "Trollhalle",
+  "form": "halle",
+  "datei": "trollfaenger.webp",
+  "stil": "trollfaenger",
+  "berufe": [
+   "Trollfänger",
+   "Trollfängerin",
+   "Trolljäger"
+  ]
+ },
+ {
+  "beruf": "Späher",
+  "gebaeude": "Ausguck",
+  "form": "turm",
+  "datei": "spaeher.webp",
+  "stil": "spaeher",
+  "berufe": [
+   "Späher",
+   "Späherin",
+   "Kundschafter",
+   "Ausguck"
+  ]
+ },
+ {
+  "beruf": "Leuchtwärter",
+  "gebaeude": "Leuchtfeuer",
+  "form": "turm",
+  "datei": "leuchtwaerter.webp",
+  "stil": "leuchtturmwaerter",
+  "berufe": [
+   "Leuchtturmwärter",
+   "Leuchtwärter",
+   "Feuerwärter"
+  ]
+ },
+ {
+  "beruf": "Falkner",
+  "gebaeude": "Falknerei",
+  "form": "turm",
+  "datei": "falkner.webp",
+  "stil": "falkner",
+  "berufe": [
+   "Falkner",
+   "Falknerin",
+   "Vogelzüchter"
+  ]
+ },
+ {
+  "beruf": "Sterndeuter",
+  "gebaeude": "Sternwarte",
+  "form": "turm",
+  "datei": "sterndeuter.webp",
+  "stil": "sterndeuter",
+  "berufe": [
+   "Sterndeuter",
+   "Astronom",
+   "Sternkundler"
+  ]
+ },
+ {
+  "beruf": "Bote",
+  "gebaeude": "Botenturm",
+  "form": "turm",
+  "datei": "bote.webp",
+  "stil": "bote",
+  "berufe": [
+   "Bote",
+   "Botin",
+   "Kurier",
+   "Läufer"
+  ]
+ },
+ {
+  "beruf": "Herold",
+  "gebaeude": "Hornturm",
+  "form": "turm",
+  "datei": "herold.webp",
+  "stil": "hornblaeser",
+  "berufe": [
+   "Hornbläser",
+   "Herold",
+   "Signalgeber"
+  ]
+ },
+ {
+  "beruf": "Taubenzüchter",
+  "gebaeude": "Taubenschlag",
+  "form": "turm",
+  "datei": "taubenzuechter.webp",
+  "stil": "taubenzuechter",
+  "berufe": [
+   "Taubenzüchter",
+   "Taubenzüchterin",
+   "Brieftaubenwart"
+  ]
+ },
+ {
+  "beruf": "Windmüller",
+  "gebaeude": "Windmühle",
+  "form": "turm",
+  "datei": "windmueller.webp",
+  "stil": "windmueller",
+  "berufe": [
+   "Windmüller",
+   "Windmüllerin",
+   "Mühlenbauer"
+  ]
+ },
+ {
+  "beruf": "Wetterprophet",
+  "gebaeude": "Wetterwarte",
+  "form": "turm",
+  "datei": "wetterprophet.webp",
+  "stil": "wetterprophet",
+  "berufe": [
+   "Wetterprophet",
+   "Wetterkundler",
+   "Wolkenleser"
+  ]
+ },
+ {
+  "beruf": "Zöllner",
+  "gebaeude": "Zollturm",
+  "form": "turm",
+  "datei": "zoellner.webp",
+  "stil": "zoellner",
+  "berufe": [
+   "Zöllner",
+   "Zöllnerin",
+   "Zolleintreiber"
+  ]
+ },
+ {
+  "beruf": "Gode",
+  "gebaeude": "Tempel",
+  "form": "stabkirche",
+  "datei": "gode.webp",
+  "stil": "priester",
+  "berufe": [
+   "Priester",
+   "Priesterin",
+   "Gode",
+   "Gothi"
+  ]
+ },
+ {
+  "beruf": "Runenmeister",
+  "gebaeude": "Runenstube",
+  "form": "stabkirche",
+  "datei": "runenmeister.webp",
+  "stil": "runenmeister",
+  "berufe": [
+   "Runenmeister",
+   "Runenmeisterin",
+   "Runenritzer",
+   "Runenschreiber"
+  ]
+ },
+ {
+  "beruf": "Bestatter",
+  "gebaeude": "Totenhaus",
+  "form": "stabkirche",
+  "datei": "bestatter.webp",
+  "stil": "bestatter",
+  "berufe": [
+   "Bestatter",
+   "Totengräber",
+   "Grabmacher"
+  ]
+ },
+ {
+  "beruf": "Mönch",
+  "gebaeude": "Kloster",
+  "form": "stabkirche",
+  "datei": "moench.webp",
+  "stil": "moench",
+  "berufe": [
+   "Mönch",
+   "Nonne",
+   "Missionar"
+  ]
+ },
+ {
+  "beruf": "Orakel",
+  "gebaeude": "Orakelhaus",
+  "form": "stabkirche",
+  "datei": "orakel.webp",
+  "stil": "orakel",
+  "berufe": [
+   "Orakel",
+   "Weissagerin",
+   "Prophet"
+  ]
+ },
+ {
+  "beruf": "Glöckner",
+  "gebaeude": "Glockenhaus",
+  "form": "stabkirche",
+  "datei": "gloeckner.webp",
+  "stil": "gloeckner",
+  "berufe": [
+   "Glöckner",
+   "Glöcknerin",
+   "Läuter"
+  ]
+ },
+ {
+  "beruf": "Reliquienhüter",
+  "gebaeude": "Reliquien",
+  "form": "stabkirche",
+  "datei": "reliquienhueter.webp",
+  "stil": "reliquienhueter",
+  "berufe": [
+   "Reliquienhüter",
+   "Schreinhüter",
+   "Reliquienhändler"
+  ]
+ },
+ {
+  "beruf": "Archivar",
+  "gebaeude": "Bibliothek",
+  "form": "stabkirche",
+  "datei": "archivar.webp",
+  "stil": "bibliothekar",
+  "berufe": [
+   "Bibliothekar",
+   "Bibliothekarin",
+   "Archivar"
+  ]
+ },
+ {
+  "beruf": "Kerzenzieher",
+  "gebaeude": "Kerzenzieherei",
+  "form": "stabkirche",
+  "datei": "kerzenzieher.webp",
+  "stil": "kerzenzieher",
+  "berufe": [
+   "Kerzenzieher",
+   "Kerzenmacher",
+   "Lichtzieher"
+  ]
+ },
+ {
+  "beruf": "Maler",
+  "gebaeude": "Malerstube",
+  "form": "stabkirche",
+  "datei": "maler.webp",
+  "stil": "maler",
+  "berufe": [
+   "Maler",
+   "Malerin",
+   "Ikonenmaler"
+  ]
+ },
+ {
+  "beruf": "Bäcker",
+  "gebaeude": "Bäckerei",
+  "form": "rundhaus",
+  "datei": "baecker.webp",
+  "stil": "baecker",
+  "berufe": [
+   "Bäcker",
+   "Bäckerin",
+   "Brotbäcker"
+  ]
+ },
+ {
+  "beruf": "Imker",
+  "gebaeude": "Imkerei",
+  "form": "rundhaus",
+  "datei": "imker.webp",
+  "stil": "imker",
+  "berufe": [
+   "Imker",
+   "Imkerin",
+   "Bienenzüchter",
+   "Honigmann"
+  ]
+ },
+ {
+  "beruf": "Köhler",
+  "gebaeude": "Köhlerei",
+  "form": "rundhaus",
+  "datei": "koehler.webp",
+  "stil": "koehler",
+  "berufe": [
+   "Köhler",
+   "Köhlerin",
+   "Kohlenbrenner"
+  ]
+ },
+ {
+  "beruf": "Hexe",
+  "gebaeude": "Kräuterfrau",
+  "form": "rundhaus",
+  "datei": "hexe.webp",
+  "stil": "kraeuterfrau",
+  "berufe": [
+   "Kräuterfrau",
+   "Kräutersammler",
+   "Kräuterhexe",
+   "Hexe"
+  ]
+ },
+ {
+  "beruf": "Spinner",
+  "gebaeude": "Spinnerei",
+  "form": "rundhaus",
+  "datei": "spinner.webp",
+  "stil": "spinner",
+  "berufe": [
+   "Spinner",
+   "Spinnerin",
+   "Wollspinner"
+  ]
+ },
+ {
+  "beruf": "Schnitzer",
+  "gebaeude": "Schnitzerei",
+  "form": "rundhaus",
+  "datei": "schnitzer.webp",
+  "stil": "schnitzer",
+  "berufe": [
+   "Schnitzer",
+   "Schnitzerin",
+   "Holzschnitzer"
+  ]
+ },
+ {
+  "beruf": "Korbmacher",
+  "gebaeude": "Korbflechterei",
+  "form": "rundhaus",
+  "datei": "korbmacher.webp",
+  "stil": "korbflechter",
+  "berufe": [
+   "Korbflechter",
+   "Korbmacher",
+   "Flechter"
+  ]
+ },
+ {
+  "beruf": "Seifensieder",
+  "gebaeude": "Seifensiederei",
+  "form": "rundhaus",
+  "datei": "seifensieder.webp",
+  "stil": "seifensieder",
+  "berufe": [
+   "Seifensieder",
+   "Seifenmacher",
+   "Seifensiederin"
+  ]
+ },
+ {
+  "beruf": "Salzsieder",
+  "gebaeude": "Saline",
+  "form": "rundhaus",
+  "datei": "salzsieder.webp",
+  "stil": "salzsieder",
+  "berufe": [
+   "Salzsieder",
+   "Salzsiederin",
+   "Salzbauer"
+  ]
+ },
+ {
+  "beruf": "Bernsteinschleifer",
+  "gebaeude": "Bernsteinschliff",
+  "form": "rundhaus",
+  "datei": "bernsteinschleifer.webp",
+  "stil": "bernsteinschleifer",
+  "berufe": [
+   "Bernsteinschleifer",
+   "Bernsteinschleiferin",
+   "Bernsteinsucher"
+  ]
+ },
+ {
+  "beruf": "Glasbläser",
+  "gebaeude": "Glashütte",
+  "form": "rundhaus",
+  "datei": "glasblaeser.webp",
+  "stil": "glasblaeser",
+  "berufe": [
+   "Glasbläser",
+   "Glasbläserin",
+   "Glasmacher"
+  ]
+ },
+ {
+  "beruf": "Hebamme",
+  "gebaeude": "Hebammenhaus",
+  "form": "rundhaus",
+  "datei": "hebamme.webp",
+  "stil": "hebamme",
+  "berufe": [
+   "Hebamme",
+   "Geburtshelferin",
+   "Wehmutter"
+  ]
+ },
+ {
+  "beruf": "Hundezüchter",
+  "gebaeude": "Hundehütte",
+  "form": "rundhaus",
+  "datei": "hundezuechter.webp",
+  "stil": "hundezuechter",
+  "berufe": [
+   "Hundezüchter",
+   "Hundezüchterin",
+   "Hundeführer"
+  ]
+ },
+ {
+  "beruf": "Brenner",
+  "gebaeude": "Brennerei",
+  "form": "rundhaus",
+  "datei": "brenner.webp",
+  "stil": "schnapsbrenner",
+  "berufe": [
+   "Schnapsbrenner",
+   "Branntweinbrenner",
+   "Brenner"
+  ]
+ },
+ {
+  "beruf": "Fischer",
+  "gebaeude": "Fischerei",
+  "form": "bootsschuppen",
+  "datei": "fischer.webp",
+  "stil": "fischer",
+  "berufe": [
+   "Fischer",
+   "Fischerin",
+   "Angler"
+  ]
+ },
+ {
+  "beruf": "Walfänger",
+  "gebaeude": "Walfang",
+  "form": "bootsschuppen",
+  "datei": "walfaenger.webp",
+  "stil": "walfaenger",
+  "berufe": [
+   "Walfänger",
+   "Walfängerin",
+   "Harpunier"
+  ]
+ },
+ {
+  "beruf": "Netzflicker",
+  "gebaeude": "Netzflickerei",
+  "form": "bootsschuppen",
+  "datei": "netzflicker.webp",
+  "stil": "netzflicker",
+  "berufe": [
+   "Netzflicker",
+   "Netzmacher",
+   "Netzknüpfer"
+  ]
+ },
+ {
+  "beruf": "Segelmacher",
+  "gebaeude": "Segelmacherei",
+  "form": "bootsschuppen",
+  "datei": "segelmacher.webp",
+  "stil": "segelmacher",
+  "berufe": [
+   "Segelmacher",
+   "Segelnäher",
+   "Segelmacherin"
+  ]
+ },
+ {
+  "beruf": "Seiler",
+  "gebaeude": "Seilerei",
+  "form": "bootsschuppen",
+  "datei": "seiler.webp",
+  "stil": "seiler",
+  "berufe": [
+   "Seiler",
+   "Seilerin",
+   "Taumacher"
+  ]
+ },
+ {
+  "beruf": "Fährmann",
+  "gebaeude": "Fähre",
+  "form": "bootsschuppen",
+  "datei": "faehrmann.webp",
+  "stil": "faehrmann",
+  "berufe": [
+   "Fährmann",
+   "Fährfrau",
+   "Fährmeister"
+  ]
+ },
+ {
+  "beruf": "Lotse",
+  "gebaeude": "Lotsenhaus",
+  "form": "bootsschuppen",
+  "datei": "lotse.webp",
+  "stil": "lotse",
+  "berufe": [
+   "Lotse",
+   "Lotsin",
+   "Steuermann"
+  ]
+ },
+ {
+  "beruf": "Muschelsammler",
+  "gebaeude": "Muschelsammler",
+  "form": "bootsschuppen",
+  "datei": "muschelsammler.webp",
+  "stil": "muschelsammler",
+  "berufe": [
+   "Muschelsammler",
+   "Austernfischer",
+   "Strandsammler"
+  ]
+ },
+ {
+  "beruf": "Strandräuber",
+  "gebaeude": "Strandgut",
+  "form": "bootsschuppen",
+  "datei": "strandraeuber.webp",
+  "stil": "strandgutsammler",
+  "berufe": [
+   "Strandgutsammler",
+   "Strandräuber",
+   "Wrackplünderer"
+  ]
+ },
+ {
+  "beruf": "Räucherer",
+  "gebaeude": "Räucherei",
+  "form": "bootsschuppen",
+  "datei": "raeucherer.webp",
+  "stil": "raeucherer",
+  "berufe": [
+   "Räucherer",
+   "Fischräucherer",
+   "Räucherin"
+  ]
+ },
+ {
+  "beruf": "Robbenjäger",
+  "gebaeude": "Robbenjagd",
+  "form": "bootsschuppen",
+  "datei": "robbenjaeger.webp",
+  "stil": "robbenjaeger",
+  "berufe": [
+   "Robbenjäger",
+   "Robbenjägerin",
+   "Eisjäger"
+  ]
+ },
+ {
+  "beruf": "Taucher",
+  "gebaeude": "Taucherei",
+  "form": "bootsschuppen",
+  "datei": "taucher.webp",
+  "stil": "taucher",
+  "berufe": [
+   "Taucher",
+   "Perlentaucher",
+   "Muscheltaucher"
+  ]
+ },
+ {
+  "beruf": "Eisfischer",
+  "gebaeude": "Eisfischerei",
+  "form": "bootsschuppen",
+  "datei": "eisfischer.webp",
+  "stil": "eisfischer",
+  "berufe": [
+   "Eisfischer",
+   "Eisfischerin",
+   "Eisangler"
+  ]
+ },
+ {
+  "beruf": "Jäger",
+  "gebaeude": "Jagdhütte",
+  "form": "grubenhaus",
+  "datei": "jaeger.webp",
+  "stil": "jaeger",
+  "berufe": [
+   "Jäger",
+   "Jägerin",
+   "Waidmann"
+  ]
+ },
+ {
+  "beruf": "Bogner",
+  "gebaeude": "Bogenbauer",
+  "form": "grubenhaus",
+  "datei": "bogner.webp",
+  "stil": "bogenbauer",
+  "berufe": [
+   "Bogenbauer",
+   "Bogner",
+   "Bogenmacher"
+  ]
+ },
+ {
+  "beruf": "Pfeilmacher",
+  "gebaeude": "Pfeilmacher",
+  "form": "grubenhaus",
+  "datei": "pfeilmacher.webp",
+  "stil": "pfeilmacher",
+  "berufe": [
+   "Pfeilmacher",
+   "Pfeilschnitzer",
+   "Pfeilbauer"
+  ]
+ },
+ {
+  "beruf": "Sattler",
+  "gebaeude": "Sattlerei",
+  "form": "grubenhaus",
+  "datei": "sattler.webp",
+  "stil": "sattler",
+  "berufe": [
+   "Sattler",
+   "Sattlerin",
+   "Riemenmacher"
+  ]
+ },
+ {
+  "beruf": "Schlosser",
+  "gebaeude": "Schlosserei",
+  "form": "grubenhaus",
+  "datei": "schlosser.webp",
+  "stil": "schlosser",
+  "berufe": [
+   "Schlosser",
+   "Schlosserin",
+   "Schlüsselmacher"
+  ]
+ },
+ {
+  "beruf": "Steinmetz",
+  "gebaeude": "Steinmetz",
+  "form": "grubenhaus",
+  "datei": "steinmetz.webp",
+  "stil": "steinmetz",
+  "berufe": [
+   "Steinmetz",
+   "Steinmetzin",
+   "Steinhauer"
+  ]
+ },
+ {
+  "beruf": "Bergmann",
+  "gebaeude": "Erzgrube",
+  "form": "grubenhaus",
+  "datei": "bergmann.webp",
+  "stil": "bergmann",
+  "berufe": [
+   "Bergmann",
+   "Bergarbeiter",
+   "Minenarbeiter",
+   "Erzgräber"
+  ]
+ },
+ {
+  "beruf": "Torfstecher",
+  "gebaeude": "Torfstich",
+  "form": "grubenhaus",
+  "datei": "torfstecher.webp",
+  "stil": "torfstecher",
+  "berufe": [
+   "Torfstecher",
+   "Torfsammler",
+   "Torfbauer"
+  ]
+ },
+ {
+  "beruf": "Schleifer",
+  "gebaeude": "Schleiferei",
+  "form": "grubenhaus",
+  "datei": "schleifer.webp",
+  "stil": "messerschleifer",
+  "berufe": [
+   "Messerschleifer",
+   "Scherenschleifer",
+   "Schleifer"
+  ]
+ },
+ {
+  "beruf": "Böttcher",
+  "gebaeude": "Böttcherei",
+  "form": "grubenhaus",
+  "datei": "boettcher.webp",
+  "stil": "boettcher",
+  "berufe": [
+   "Böttcher",
+   "Fassbinder",
+   "Küfer"
+  ]
+ },
+ {
+  "beruf": "Wagner",
+  "gebaeude": "Wagnerei",
+  "form": "grubenhaus",
+  "datei": "wagner.webp",
+  "stil": "wagner",
+  "berufe": [
+   "Wagner",
+   "Wagenbauer",
+   "Radmacher"
+  ]
+ },
+ {
+  "beruf": "Dachdecker",
+  "gebaeude": "Dachdecker",
+  "form": "grubenhaus",
+  "datei": "dachdecker.webp",
+  "stil": "dachdecker",
+  "berufe": [
+   "Dachdecker",
+   "Strohdecker",
+   "Reetdecker"
+  ]
+ },
+ {
+  "beruf": "Wilderer",
+  "gebaeude": "Wildhütte",
+  "form": "grubenhaus",
+  "datei": "wilderer.webp",
+  "stil": "wilderer",
+  "berufe": [
+   "Wilderer",
+   "Fallensteller",
+   "Trapper"
+  ]
+ },
+ {
+  "beruf": "Rattenfänger",
+  "gebaeude": "Rattenfänger",
+  "form": "grubenhaus",
+  "datei": "rattenfaenger.webp",
+  "stil": "rattenfaenger",
+  "berufe": [
+   "Rattenfänger",
+   "Kammerjäger",
+   "Rattenjäger"
+  ]
+ },
+ {
+  "beruf": "Händler",
+  "gebaeude": "Handel",
+  "form": "marktstand",
+  "datei": "haendler.webp",
+  "stil": "haendler",
+  "berufe": [
+   "Händler",
+   "Händlerin",
+   "Kaufmann",
+   "Krämer"
+  ]
+ },
+ {
+  "beruf": "Fischhändler",
+  "gebaeude": "Fischhandel",
+  "form": "marktstand",
+  "datei": "fischhaendler.webp",
+  "stil": "fischhaendler",
+  "berufe": [
+   "Fischhändler",
+   "Fischverkäufer",
+   "Fischweib"
+  ]
+ },
+ {
+  "beruf": "Gemüsehändler",
+  "gebaeude": "Gemüsestand",
+  "form": "marktstand",
+  "datei": "gemuesehaendler.webp",
+  "stil": "gemuesehaendler",
+  "berufe": [
+   "Gemüsehändler",
+   "Gemüsebauer",
+   "Gemüsefrau"
+  ]
+ },
+ {
+  "beruf": "Obsthändler",
+  "gebaeude": "Obststand",
+  "form": "marktstand",
+  "datei": "obsthaendler.webp",
+  "stil": "obsthaendler",
+  "berufe": [
+   "Obsthändler",
+   "Obsthändlerin",
+   "Obstbauer"
+  ]
+ },
+ {
+  "beruf": "Gewürzhändler",
+  "gebaeude": "Gewürze",
+  "form": "marktstand",
+  "datei": "gewuerzhaendler.webp",
+  "stil": "gewuerzhaendler",
+  "berufe": [
+   "Gewürzhändler",
+   "Gewürzkrämer",
+   "Gewürzhändlerin"
+  ]
+ },
+ {
+  "beruf": "Tuchhändler",
+  "gebaeude": "Tuchstand",
+  "form": "marktstand",
+  "datei": "tuchhaendler.webp",
+  "stil": "tuchhaendler",
+  "berufe": [
+   "Tuchhändler",
+   "Stoffhändler",
+   "Tuchhändlerin"
+  ]
+ },
+ {
+  "beruf": "Pelzhändler",
+  "gebaeude": "Pelzhandel",
+  "form": "marktstand",
+  "datei": "pelzhaendler.webp",
+  "stil": "pelzhaendler",
+  "berufe": [
+   "Pelzhändler",
+   "Pelzhändlerin",
+   "Fellhändler"
+  ]
+ },
+ {
+  "beruf": "Bernsteinhändler",
+  "gebaeude": "Bernsteinstand",
+  "form": "marktstand",
+  "datei": "bernsteinhaendler.webp",
+  "stil": "bernsteinhaendler",
+  "berufe": [
+   "Bernsteinhändler",
+   "Bernsteinhändlerin",
+   "Bernsteinverkäufer"
+  ]
+ },
+ {
+  "beruf": "Salzhändler",
+  "gebaeude": "Salzstand",
+  "form": "marktstand",
+  "datei": "salzhaendler.webp",
+  "stil": "salzhaendler",
+  "berufe": [
+   "Salzhändler",
+   "Salzhändlerin",
+   "Salzverkäufer"
+  ]
+ },
+ {
+  "beruf": "Ausrufer",
+  "gebaeude": "Marktschreier",
+  "form": "marktstand",
+  "datei": "ausrufer.webp",
+  "stil": "marktschreier",
+  "berufe": [
+   "Marktschreier",
+   "Ausrufer",
+   "Marktschreierin"
+  ]
+ },
+ {
+  "beruf": "Gaukler",
+  "gebaeude": "Gaukler",
+  "form": "marktstand",
+  "datei": "gaukler.webp",
+  "stil": "gaukler",
+  "berufe": [
+   "Gaukler",
+   "Gauklerin",
+   "Jongleur",
+   "Feuerspucker"
+  ]
+ },
+ {
+  "beruf": "Hausierer",
+  "gebaeude": "Hausierer",
+  "form": "marktstand",
+  "datei": "hausierer.webp",
+  "stil": "hausierer",
+  "berufe": [
+   "Hausierer",
+   "Hausiererin",
+   "Wanderhändler"
+  ]
+ },
+ {
+  "beruf": "Eierhändler",
+  "gebaeude": "Eierstand",
+  "form": "marktstand",
+  "datei": "eierhaendler.webp",
+  "stil": "eierhaendler",
+  "berufe": [
+   "Eierhändler",
+   "Eierfrau",
+   "Geflügelhändler"
+  ]
+ },
+ {
+  "beruf": "Honigverkäufer",
+  "gebaeude": "Honigstand",
+  "form": "marktstand",
+  "datei": "honigverkaeufer.webp",
+  "stil": "honigverkaeufer",
+  "berufe": [
+   "Honigverkäufer",
+   "Honigverkäuferin",
+   "Honighändler"
+  ]
+ },
+ {
+  "beruf": "Trödler",
+  "gebaeude": "Trödelstand",
+  "form": "marktstand",
+  "datei": "troedler.webp",
+  "stil": "troedler",
+  "berufe": [
+   "Trödler",
+   "Trödlerin",
+   "Altwarenhändler"
+  ]
+ },
+ {
+  "beruf": "Säger",
+  "gebaeude": "Sägewerk",
+  "form": "bootsschuppen",
+  "datei": "saeger.webp",
+  "stil": "saegewerk",
+  "berufe": [
+   "Sägewerkmeister",
+   "Sägewerker",
+   "Säger",
+   "Sägemüller"
+  ]
+ },
+ {
+  "beruf": "Milchmann",
+  "gebaeude": "Molkerei",
+  "form": "langhaus",
+  "datei": "milchmann.webp",
+  "stil": "milchmann",
+  "berufe": [
+   "Milchmann",
+   "Milchbauer",
+   "Melker",
+   "Molkerei"
+  ]
+ },
+ {
+  "beruf": "Sprengmeister",
+  "gebaeude": "Sprengmeister",
+  "form": "grubenhaus",
+  "datei": "sprengmeister.webp",
+  "stil": "sprengmeister",
+  "berufe": [
+   "Sprengstoffexperte",
+   "Sprengmeister",
+   "Sprengstoffmeister"
+  ]
+ },
+ {
+  "beruf": "Drachenzähmer",
+  "gebaeude": "Drachenhort",
+  "form": "halle",
+  "datei": "drachenzaehmer.webp",
+  "stil": "drachenzaehmer",
+  "berufe": [
+   "Drachenzähmer",
+   "Drachenreiter",
+   "Drachenzüchter"
+  ]
+ },
+ {
+  "beruf": "Huskarl",
+  "gebaeude": "Außenposten",
+  "form": "krieger",
+  "datei": "huskarl.webp",
+  "stil": "code:krieger",
+  "berufe": [
+   "Huskarl",
+   "Huskal",
+   "Huscarl"
+  ]
+ },
+ {
+  "beruf": "Schiffsbauer",
+  "gebaeude": "Bootsbauerei",
+  "form": "boot",
+  "datei": "schiffsbauer.webp",
+  "stil": "code:boot",
+  "berufe": [
+   "Schiffsbauer"
+  ]
+ },
+ {
+  "beruf": "Tavernenwirt",
+  "gebaeude": "Brauerei mit Taverne",
+  "form": "brau",
+  "datei": "tavernenwirt.webp",
+  "stil": "code:brau",
+  "berufe": [
+   "Tavernenwirt"
+  ]
+ },
+ {
+  "beruf": "Kommandant",
+  "gebaeude": "Kommandantur",
+  "form": "kommandant",
+  "datei": "kommandant.webp",
+  "stil": "code:kommandant",
+  "berufe": [
+   "Kommandant"
+  ]
+ },
+ {
+  "beruf": "Admiral",
+  "gebaeude": "Admiralität",
+  "form": "halle",
+  "datei": "admiral.webp",
+  "stil": "admiral",
+  "berufe": [
+   "Admiral"
+  ]
+ },
+ {
+  "beruf": "Wikinger Nr. 1",
+  "gebaeude": "Wikinger-Nr.-1-Halle",
+  "form": "sonder",
+  "datei": "wikinger-nr-1.webp",
+  "stil": "nr1",
+  "berufe": [
+   "Wikinger Nr. 1"
+  ]
+ },
+ {
+  "beruf": "Bordell",
+  "gebaeude": "Badehaus",
+  "form": "sonder",
+  "datei": "bordell.webp",
+  "stil": "bordell",
+  "berufe": [
+   "Bordell"
+  ]
+ },
+ {
+  "beruf": "Schäfer",
+  "gebaeude": "Schäferei",
+  "form": "sonder",
+  "datei": "schaefer.webp",
+  "stil": "schaefer",
+  "berufe": [
+   "Schäfer"
+  ]
+ },
+ {
+  "beruf": "Casinowirt",
+  "gebaeude": "Spielhalle",
+  "form": "sonder",
+  "datei": "casinowirt.webp",
+  "stil": "casino",
+  "berufe": [
+   "Casinowirt"
+  ]
+ },
+ {
+  "beruf": "Schamane",
+  "gebaeude": "Schamanenhütte",
+  "form": "sonder",
+  "datei": "schamane.webp",
+  "stil": "schamane",
+  "berufe": [
+   "Schamane"
+  ]
+ },
+ {
+  "beruf": "Schmied",
+  "gebaeude": "Schmiede",
+  "form": "sonder",
+  "datei": "schmied.webp",
+  "stil": "schmied",
+  "berufe": [
+   "Schmied"
+  ]
+ },
+ {
+  "beruf": "Holzfäller",
+  "gebaeude": "Holzfällerhütte",
+  "form": "sonder",
+  "datei": "holzfaeller.webp",
+  "stil": "holz",
+  "berufe": [
+   "Holzfäller"
+  ]
+ },
+ {
+  "beruf": "Zimmermann",
+  "gebaeude": "Zimmerei",
+  "form": "sonder",
+  "datei": "zimmermann.webp",
+  "stil": "zimmer",
+  "berufe": [
+   "Zimmermann"
+  ]
+ }
+]

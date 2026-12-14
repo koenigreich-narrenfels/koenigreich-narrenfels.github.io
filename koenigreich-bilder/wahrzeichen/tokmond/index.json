@@ -1,0 +1,22 @@
+[
+ {
+  "name": "Mondrathaus",
+  "datei": "mondrathaus.webp",
+  "text": "Das Mondrathaus mit Glaskuppel und Fahne von Kommandant Kometzki, sobald die Kasse 10.000 Sternis erreicht."
+ },
+ {
+  "name": "Rakete Heimweh I",
+  "datei": "rakete.webp",
+  "text": "Die Rakete „Heimweh I“ auf ihrem Startturm: Bei 1000 Einwohnern soll sie die Stadt nach Hause fliegen."
+ },
+ {
+  "name": "Einschlagkrater",
+  "datei": "einschlagkrater.webp",
+  "text": "Der Krater, in den die Narrenkanone die Stadt auf den Mond geschossen hat, samt Kanonenkugel."
+ },
+ {
+  "name": "Funkmast und Landering",
+  "datei": "funkmast.webp",
+  "text": "Der Funkmast mit Schüssel auf dem Marktplatz, umgeben vom leuchtenden Landering und Handelsmodulen; ab 100 Einwohnern funkt er nach Hause."
+ }
+]

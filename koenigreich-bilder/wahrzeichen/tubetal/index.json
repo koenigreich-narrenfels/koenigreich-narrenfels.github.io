@@ -1,0 +1,32 @@
+[
+ {
+  "name": "Rathaus",
+  "datei": "rathaus.webp",
+  "text": "Das Rathaus mit goldener Kuppel, das Tubetal baut, sobald die Stadtkasse 10.000 Taler erreicht."
+ },
+ {
+  "name": "Marktplatz mit Brunnen",
+  "datei": "marktplatz-brunnen.webp",
+  "text": "Der Marktplatz in der Stadtmitte mit Brunnen, Bänken, Beeten und warmen Laternen."
+ },
+ {
+  "name": "Kino",
+  "datei": "kino.webp",
+  "text": "Das dunkelrote Kino mit beleuchtetem Giebelschild, Filmplakaten und rotem Teppich, gebaut auf Kommentar-Wunsch."
+ },
+ {
+  "name": "Pferdestall",
+  "datei": "pferdestall.webp",
+  "text": "Ein offener Pferdestall mit Koppel und grasendem Pferd, ein Wunsch-Gebäude für Tierfreunde."
+ },
+ {
+  "name": "Karlitos Feld",
+  "datei": "karlitos-feld.webp",
+  "text": "Karlitos Acker südlich der Stadt: gepflügte Reihen, auf denen der grüne Traktor seine Runden dreht."
+ },
+ {
+  "name": "Partybühne",
+  "datei": "partybuehne.webp",
+  "text": "Die DJ-Bühne mit Discokugel, Lichterkette und Luftballons, die nach dem Volksentscheid „Party“ auf dem Marktplatz steht."
+ }
+]

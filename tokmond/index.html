@@ -233,7 +233,8 @@ const CITY = { id: 'tiktok', name: 'Tokmond', realm: 'Königreich Narrenfels', g
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
 const TM0 = FILM === 'tokmond-tag0';   // Tokmond Tag-0 short: canvas-overlay technique, camera follows the bent moon
-const TM1 = FILM === 'tokmond-tag1', TMX = TM0 || TM1;   // Tokmond Tag-1 short (first residents): same technique as Tag 0
+const TM1 = FILM === 'tokmond-tag1', TM2 = FILM === 'tokmond-tag2', TMX = TM0 || TM1 || TM2;   // TM2: Tag-2 short (the penguin, the football vote)
+// TM1: Tokmond Tag-1 short (first residents): same technique as Tag 0
 const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || TMX;   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
 const TAG2 = FILM === 'tag2';   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list
 const TAG1 = FILM === 'tag1' || TAG2 || TMX;   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
@@ -3064,7 +3065,9 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TM1 ? ['Drei Leute sind auf meinen Mond gezogen. Drei! Freiwillig!', 'BIEP! Sandkasten32 hat die erste Kuppel. Direkt am Landeplatz!',
+const CINE_TEXT = TM2 ? ['Ich hab einen Pinguin auf meinem Mond. Einen PINGUIN!', 'BIEP! Jutta wollte Pinguin sein. Ich hab ihr ein Mond-Iglu gebaut. Mit Klimaanlage.',
+  'Und über Nacht: acht Neue! Elf Leute auf meinem Mond!', 'Du willst auch eine Kuppel? Dann folg mir und schreib deinen Beruf in die Kommentare.',
+  'BIEP. Jemand will einen Fußballplatz.', 'Fußball? Auf dem Mond? Der Ball fliegt doch bis zur Erde!', 'BIEP. Ihr entscheidet. Schreibt JA oder NEIN drunter.'] : TM1 ? ['Drei Leute sind auf meinen Mond gezogen. Drei! Freiwillig!', 'BIEP! Sandkasten32 hat die erste Kuppel. Direkt am Landeplatz!',
   'Louiz wohnt gleich daneben. Noch ohne Beruf.', 'Rxbin will Verkäufer werden. Ich hab ihm einen Mond-Markt gebaut. BIEP!',
   'Du willst auch einen Beruf? Folg mir und schreib ihn in die Kommentare.', 'Vierhundert Sternis. Für mein Mondrathaus brauch ich zehntausend. Das dauert ja Jahrhunderte!',
   'BIEP. Also folgt. Sonst schießt er mich zur Erde zurück.'] : TM0 ? ['Die haben mich mit einer Kanone auf den Mond geschossen. MICH! Den Kommandanten!',
@@ -3093,7 +3096,7 @@ const CINE_TEXT = TM1 ? ['Drei Leute sind auf meinen Mond gezogen. Drei! Freiwil
   'Und wer mir live beim Leiden zuschauen will: Tubetal gibt’s auch im Netz. Link in der Beschreibung.',
   'Bitte. Sonst explodiert er.'];
 // seconds into a line where the mayor stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TM1 ? { 0: 2.3, 5: 4.4 } : TM0 ? { 0: 3.3 } : TAG2 ? {} : TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
+const CINE_RAGE = TM2 ? { 0: 1.9, 5: 2.0 } : TM1 ? { 0: 2.3, 5: 4.4 } : TM0 ? { 0: 3.3 } : TAG2 ? {} : TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i) => ({ ...c, text: CINE_TEXT[i] })) : [
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -3284,6 +3287,30 @@ function tm1Step(t) {   // pure function of t, like tmStep()
   pop(demoHouse, CUES[0].s + T1_HOUSE);
   TM1_WHO.forEach((n, i) => pop(houseObj(n), CUES[i + 1].s + (i === 2 ? 1.9 : 0.3)));
 }
+// ---- Tokmond Tag-2 short (?film=tokmond-tag2): the penguin (jutta.neukamp, Mond-Iglu), 8 new domes, CTA, the football vote ----
+const TM2_NEW = [['sanderpander83', 'Messerschleifer · Mond-Schmiede'], ['benjamin.schmidt729', 'Hausmeister · Mond-Putz'], ['jutta.neukamp', 'Pinguin · Mond-Iglu'],
+  ['julien_150', 'neu eingezogen'], ['user1170923920752', 'neu eingezogen'], ['burgy_vr', 'neu eingezogen'], ['anna.rommel33', 'neu eingezogen'], ['banana61289', 'Dönerverkäufer · Mond-Döner']];
+const TM2_STEP = 0.55, TM2_BALL = 1.9;   // montage: one dome per 0.55 s; the ball leaves 1.9 s into line 6 (video/tokmond-tag2-mix.py)
+const TM2_PLAN = !TM2 ? null : [
+  { mark: plazaMark, shots: [SH(-0.3, H_('jutta.neukamp'), [3.2, 2.0], [20, 45], [24, 14], 34, true), SH(2.0, KH, [2.2, 1.6], [30, 42], [-6, -3], 30)] },
+  { card: [0.1, 2.6, 'jutta.neukamp', 'will ein Pinguin sein'], shots: [SH(0, MH, [2.6, 2.1], [200, 215], [4, 8], 32),
+      { ...SH(2.6, H_('jutta.neukamp'), [2.6, 1.5], [-20, 15], [22, 10], 34, true), lt: ['jutta.neukamp', 'Pinguin · Mond-Iglu'] }] },
+  { stats: [[0.2, 'Einwohner', '3 → 11']], shots: TM2_NEW.map(([n, b], i) => ({ ...SH(i * TM2_STEP, H_(n), [2.6, 2.1], [-25 + (i % 4) * 15, 10 + (i % 3) * 10], [26, 18], 34, true), lt: [n, b] })) },
+  { sign: ['FOLGEN = KUPPEL', 'KOMMENTAR', '= BERUF'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30)] },
+  { card: [0.1, 3.3, 'user1170923920752', 'Hi grig ich ein Fußballplatz?'], shots: [SH(0, MH, [2.4, 1.9], [200, 212], [2, 6], 32)] },
+  { shots: [SH(0, KH, [2.0, 1.6], [30, 40], [-6, -4], 30), SH(1.8, duoT, [3.4, 5.5], [190, 205], [10, 35], 34)] },
+  { sign: ['IHR ENTSCHEIDET:', 'MOND-STADION', 'JA oder NEIN?'], shots: [SH(0, moonT, [1.55, 1.3], [200, 250], [46, 34], 34)] },
+];
+let tm2Ball = null;
+function tm2Step(t) {   // pure function of t, like tm1Step()
+  const pop = (o, t0) => { if (!o) return; const k = (t - t0) / 0.35; o.visible = t >= t0;
+    if (o.visible) o.scale.setScalar(k >= 1 ? 1 : Math.max(0.001, 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2)); };
+  TM2_NEW.forEach(([n], i) => { if (n !== 'jutta.neukamp') pop(houseObj(n), CUES[2].s + i * TM2_STEP + 0.05); });   // the iglu is there from frame 0
+  if (!tm2Ball) { tm2Ball = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); scene.add(tm2Ball); }
+  const k = t - (CUES[5].s + TM2_BALL);   // kicked from the commander's feet: up and away, smaller and smaller
+  tm2Ball.visible = k >= 0 && k < 3;
+  if (tm2Ball.visible) tm2Ball.position.set(mayor.position.x + 0.2 + k * 0.35, 0.3 + k * 0.8 + k * k * 0.25, mayor.position.z + 0.3 + k * 0.2);
+}
 function tmStep(t) {   // pure function of t: a render worker that starts mid-film sees the same picture
   if (!tmObjs) {
     const at = (o, p) => { o.position.set(p.x + 1, 0.05, p.z + 1); scene.add(o); return o; };
@@ -3303,7 +3330,7 @@ function bendDirJS(p, v) {   // same as bendDir() in the shader
   const th = r / BEND_R, c = Math.cos(th), sn = Math.sin(th); _bk.set(dz / r, 0, -dx / r); _bkv.crossVectors(_bk, v); const kd = _bk.dot(v);
   return v.multiplyScalar(c).addScaledVector(_bkv, sn).addScaledVector(_bk, kd * (1 - c));
 }
-const CINE_PLAN = TM1 ? TM1_PLAN : TM0 ? TM_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+const CINE_PLAN = TM2 ? TM2_PLAN : TM1 ? TM1_PLAN : TM0 ? TM_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -3349,7 +3376,7 @@ function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of t
 function cineStep(t, dt) {
   // the jet: takes off on its cue; a render worker that starts mid-flight joins it in the air (fixed start time)
   const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = fi < 0 ? Infinity : CUES[fi].s + CINE_PLAN[fi].fly;
-  if (TM0) tmStep(t); else if (TM1) tm1Step(t);
+  if (TM0) tmStep(t); else if (TM1) tm1Step(t); else if (TM2) tm2Step(t);
   if (TAG1 && !TMX && !demoHouse && t >= CUES[0].s + T1_HOUSE) {   // the hook: a house for "DEIN NAME" pops up on a free plot
     demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse);
@@ -3464,8 +3491,8 @@ function t1Hud() {
   // the hook: on screen from frame 0, no fade-in
   if (ci === 0 && rt < cue.d + 0.3) {
     hud.globalAlpha = Math.min(1, (cue.d + 0.3 - rt) / 0.3);
-    hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
-    hud.font = '900 92px system-ui'; outlined(TMX ? 'DEINE' : 'DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined(TMX ? 'GLASKUPPEL' : 'EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
+    hud.font = '900 104px system-ui'; outlined(TM2 ? 'EIN PINGUIN' : 'FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
+    hud.font = '900 92px system-ui'; outlined(TM2 ? 'AUF DEM' : TMX ? 'DEINE' : 'DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined(TM2 ? 'MOND?!' : TMX ? 'GLASKUPPEL' : 'EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
     if (demoHouse && sh.tgt === demoT) {   // name sign over the new house
       bendJS(_proj.set(t1Plot.x + 1, 1.9, t1Plot.z + 1)).project(camera);
       const x = (_proj.x + 1) / 2 * W, y = Math.max(700, (1 - _proj.y) / 2 * H), k = Math.min(1, Math.max(0, (rt - T1_HOUSE - 0.3) / 0.3));
@@ -3531,7 +3558,7 @@ function t1Hud() {
   const ek = Math.max(0, Math.min(1, (t - (FILM_END - (TMX ? 1.9 : 2.6))) / 0.4));
   if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = TMX ? 'rgba(26,24,44,.88)' : 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
     hud.font = TMX ? '900 64px system-ui' : '900 76px system-ui';
-    for (const [txt, y] of [[TMX ? 'FOLGEN = GLASKUPPEL' : 'FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
+    for (const [txt, y] of TM2 ? [['MOND-STADION?', 760], ['SCHREIB JA ODER NEIN', 940]] : [[TMX ? 'FOLGEN = GLASKUPPEL' : 'FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
     hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText(TMX ? 'Live: koenigreich-narrenfels.github.io/tokmond' : 'Live: koenigreich-narrenfels.github.io/tubetal', W / 2, 1120); hud.globalAlpha = 1; }
