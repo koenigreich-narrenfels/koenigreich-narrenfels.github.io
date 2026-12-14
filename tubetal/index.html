@@ -2400,7 +2400,8 @@ function newDay(quiet = false) {
   stadt.tag++;
   const w = workers(), h = houses(), tax = steuernProTag(), n = stadt.citizens.length;
   stadt.kasse += tax;
-  const d = w * GLUECK.proArbeiter + (stadt.neuHeute ? 0 : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
+  // a day without move-ins always lowers the mood: the worker bonus counts only on days someone moved in (Notion 2026-12-14)
+  const d = (stadt.neuHeute ? w * GLUECK.proArbeiter : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
   changeGlueck(d);
   const grund = !stadt.neuHeute ? 'Heute ist NIEMAND eingezogen!' : !w ? 'Und keiner arbeitet!' : 'Na also.';
   stadt.neuHeute = 0;
