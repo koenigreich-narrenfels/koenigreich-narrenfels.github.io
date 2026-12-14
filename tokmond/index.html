@@ -2139,7 +2139,7 @@ function findJob(text) {
   text = text.replace(/([A-Za-zÄÖÜäöüß]+)\s+laden\b/gi, '$1laden');   // "Döner laden" = "Dönerladen"
   // a workplace word alone ("Bundeswehr") or with a verb ("will einen Dönerladen haben", "bei denn Döner laden arbeiten")
   const words = text.toLowerCase().split(/[^a-z0-9äöüß-]+/).filter(Boolean);
-  if (words.length <= 3 || /\b(arbeiten|jobben|sein|werden|haben|eröffnen|aufmachen|betreiben|gehen)\b/i.test(text)) {
+  if (words.length <= 3 || /\b(arbeiten|jobben|sein|werden|haben|eröffnen|aufmachen|betreiben|gehen|kriege?|krieg|grieg|grig|bekomme?)\b/i.test(text)) {   // "Krieg ich ein Döner laden?" (TikTok, 14.12.)
     const w = words.find(x => WORKPLACE[x]); if (w) return WORKPLACE[w];
   }
   const wp = text.match(/\b(?:in|im|bei)\s+(?:einem|einer|einen|der|dem|den)?\s*([A-Za-zÄÖÜäöüß-]{3,})\s+(?:arbeiten|jobben|sein)\b/i);
