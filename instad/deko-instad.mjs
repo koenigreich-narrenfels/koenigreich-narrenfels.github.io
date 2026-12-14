@@ -88,8 +88,8 @@ export const DEKO_INSTAD = {
   fischgestell(ctx) {
     const k = kit(ctx);
     [-1, 1].forEach(s => {
-      rot(k.box(WOOD, s * 0.1, 0.25, 0.0, 0.03, 0.54, 0.03), 0, 0, -s * 0.22);
-      rot(k.box(WOOD, s * 0.1, 0.25, 0.1, 0.03, 0.54, 0.03), 0, 0, -s * 0.22);
+      rot(k.box(WOOD, s * 0.1, 0.268, 0.0, 0.03, 0.54, 0.03), 0, 0, -s * 0.22);   // AUDIT: legs were 0.017 below the ground, raised
+      rot(k.box(WOOD, s * 0.1, 0.268, 0.1, 0.03, 0.54, 0.03), 0, 0, -s * 0.22);
     });
     k.box(WOOD2, 0, 0.5, 0, 0.1, 0.03, 0.03);
     k.box(WOOD2, 0, 0.5, 0.1, 0.1, 0.03, 0.03);
@@ -109,7 +109,7 @@ export const DEKO_INSTAD = {
     [0.18, 0.3, 0.42].forEach(y => rot(k.box(ROPE, 0, y, 0.025 + (0.58 - y) * 0.0, 0.29, 0.012, 0.012), 0.3, 0, 0));
     [-0.1, 0, 0.1].forEach(x => rot(k.box(ROPE, x, 0.3, 0.025, 0.012, 0.5, 0.012), 0.3, 0, 0));
     [-0.1, 0, 0.1].forEach((x, i) => k.sph(i === 1 ? ctx.accent : RED, x, 0.54, 0.03, 0.04));
-    k.sph(IRON, 0.1, 0.06, 0.13, 0.04);
+    k.sph(IRON, 0.1, 0.02, 0.13, 0.04);   // AUDIT: net weight hovered 0.04 above the ground
   },
 
   anker(ctx) {
@@ -122,7 +122,7 @@ export const DEKO_INSTAD = {
       rot(k.cone4(IRON, s * 0.14, 0.15, 0, 0.06, 0.08, 0.03), 0, 0, -s * 0.5);
     });
     k.box(IRON, 0, 0.04, 0, 0.08, 0.04, 0.04);
-    k.cyl(ROPE, 0.13, 0.04, 0.1, 0.1, 0.05, 0.1);
+    k.cyl(ROPE, 0.13, 0.025, 0.1, 0.1, 0.05, 0.1);   // AUDIT: rope coil hovered 0.015 above the ground
     k.box(ctx.accent, 0, 0.42, 0.02, 0.05, 0.05, 0.02);
   },
 
@@ -134,8 +134,8 @@ export const DEKO_INSTAD = {
     for (let i = 0; i < 7; i++) k.box(CREAM, -0.105 + i * 0.035, 0.36, 0.0, 0.008, 0.44, 0.008);
     k.box(ctx.accent, 0, 0.17, 0.005, 0.24, 0.06, 0.012);
     k.box(RED, 0, 0.24, 0.005, 0.24, 0.025, 0.012);
-    const g = ctx.live((o, t) => { t += ctx.ph; o.position.x = Math.sin(t * 1.6) * 0.1; });
-    g.position.set(0, 0.3, 0.035);
+    const g = ctx.live((o, t) => { t += ctx.ph; o.position.x = Math.sin(t * 1.6) * 0.08; });   // AUDIT: 0.1 pushed the shuttle through the frame posts
+    g.position.set(0, 0.3, 0.016);   // AUDIT: shuttle floated 0.018 in front of the warp, now weaves through it
     g.p(ctx.box, WOOD2, 0, 0, 0, 0.07, 0.022, 0.025);
   },
 
@@ -165,7 +165,7 @@ export const DEKO_INSTAD = {
     k.tub(IRON, 0, 0.25, 0, 0.26, 0.2, 0.26);
     k.tor(DARK, 0, 0.35, 0, 0.27, 0.27, 0.27).rotation.x = PI / 2;
     k.cyl(ctx.accent, 0, 0.345, 0, 0.21, 0.02, 0.21);
-    k.box(DARK, 0, 0.5, 0, 0.012, 0.2, 0.012);
+    k.box(DARK, 0, 0.45, 0, 0.012, 0.22, 0.012);   // AUDIT: ladle stick hovered 0.05 above the kettle, now dips into it
     const g = ctx.live((o, t) => {
       t += ctx.ph;
       o.children.forEach((m, i) => {
@@ -184,9 +184,10 @@ export const DEKO_INSTAD = {
     k.box(WOOD, 0, 0.25, 0, 0.34, 0.025, 0.2);
     [[-0.14, -0.07], [0.14, -0.07], [-0.14, 0.07], [0.14, 0.07]].forEach(([x, z]) => k.box(WOOD2, x, 0.12, z, 0.03, 0.24, 0.03));
     k.box(WOOD2, 0, 0.55, -0.08, 0.34, 0.02, 0.02);
+    [-1, 1].forEach(s => k.box(WOOD2, s * 0.16, 0.275, -0.08, 0.025, 0.55, 0.025));   // AUDIT: the drying rail had no posts and floated
     [-0.12, -0.04, 0.04, 0.12].forEach((x, i) => {
       k.cone([0x5a8f3c, 0x7ea04a, ctx.accent, 0x4f9a3c][i], x, 0.46, -0.08, 0.06, 0.14, 0.06).rotation.z = PI;
-      k.box(ROPE, x, 0.54, -0.08, 0.01, 0.04, 0.01);
+      k.box(ROPE, x, 0.535, -0.08, 0.01, 0.03, 0.01);   // AUDIT: top no longer coplanar with the rail top
     });
     k.tub(CREAM, -0.08, 0.3, 0.02, 0.07, 0.07, 0.07);
     k.tub(0xb9794a, 0.0, 0.3, 0.05, 0.07, 0.07, 0.07);
@@ -329,11 +330,11 @@ export const DEKO_INSTAD = {
     const k = kit(ctx);
     k.cyl6(WOOD2, 0, 0.17, 0, 0.05, 0.34, 0.05);
     k.box(WOOD, 0, 0.35, 0, 0.14, 0.03, 0.14);
-    k.box(DARK, 0, 0.5, 0, 0.1, 0.16, 0.18);
-    rot(k.box(0x23262e, -0.07, 0.48, 0, 0.1, 0.05, 0.1), 0, 0, 0.4);
-    k.cone4(ctx.accent, 0, 0.395, 0.0, 0.03, 0.04, 0.03);
+    k.box(DARK, 0, 0.44, 0, 0.1, 0.16, 0.18);   // AUDIT: the raven body floated 0.055 above its perch, lowered onto it
+    rot(k.box(0x23262e, -0.07, 0.42, 0, 0.1, 0.05, 0.1), 0, 0, 0.4);
+    k.cone4(ctx.accent, 0, 0.375, 0.0, 0.03, 0.04, 0.03);
     const g = ctx.live((o, t) => { o.rotation.y = Math.sin((t + ctx.ph) * 0.9) * 0.9; });
-    g.position.set(0.04, 0.6, 0);
+    g.position.set(0.04, 0.54, 0);
     const q = gk(g, k.u, ctx.box);
     q.sph(0x23262e, 0, 0, 0, 0.09, 0.09, 0.08);
     q.cone(DARK, 0.07, -0.005, 0, 0.04, 0.08, 0.03).rotation.z = -PI / 2;
@@ -402,8 +403,8 @@ export const DEKO_INSTAD = {
   metfass(ctx) {
     const k = kit(ctx);
     k.tub(WOOD, 0, 0.17, 0, 0.3, 0.34, 0.3).scale.set(0.3, 0.34, 0.3);
-    [0.06, 0.17, 0.28].forEach(y => k.cyl(IRON, 0, y, 0, 0.31, 0.02, 0.31));
-    k.cyl(ctx.accent, 0, 0.225, 0, 0.312, 0.025, 0.312);
+    [[0.06, 0.266], [0.17, 0.284], [0.28, 0.302]].forEach(([y, d]) => k.cyl(IRON, 0, y, 0, d, 0.02, d));   // AUDIT: hoops followed the taper (bottom hoop floated 0.03 outside the staves)
+    k.cyl(ctx.accent, 0, 0.225, 0, 0.292, 0.025, 0.292);
     k.cyl(WOOD2, 0, 0.345, 0, 0.26, 0.015, 0.26);
     k.box(IRON, 0.0, 0.12, 0.155, 0.03, 0.03, 0.05);
     k.sph(GOLD, 0.0, 0.1, 0.18, 0.025);
@@ -417,10 +418,10 @@ export const DEKO_INSTAD = {
     k.box(STONE, 0, 0.04, 0, 0.34, 0.08, 0.3);
     k.dome(0xa9a49c, 0, 0.08, 0, 0.32, 0.46, 0.28);
     k.box(DARK, 0.0, 0.17, 0.13, 0.12, 0.1, 0.05);
-    k.box(0xe8431f, 0, 0.145, 0.15, 0.08, 0.04, 0.012).material = glow(k.T, 0xe8431f);
+    k.box(0xe8431f, 0, 0.145, 0.158, 0.08, 0.04, 0.012).material = glow(k.T, 0xe8431f);
     k.box(STONE, 0, 0.23, 0.14, 0.16, 0.025, 0.06);
-    k.cyl(STONE, -0.08, 0.36, -0.06, 0.07, 0.14, 0.07);
-    k.cyl(DARK, -0.08, 0.435, -0.06, 0.05, 0.015, 0.05);
+    k.cyl(STONE, -0.08, 0.33, -0.06, 0.07, 0.18, 0.07);   // AUDIT: chimney started 0.036 above the dome surface
+    k.cyl(DARK, -0.08, 0.425, -0.06, 0.05, 0.015, 0.05);
     k.rb(0xc88a3e, 0.12, 0.095, 0.15, 0.06, 0.035, 0.04);
     k.rb(0xc88a3e, 0.14, 0.095, 0.1, 0.05, 0.035, 0.04);
     k.box(ctx.accent, 0.0, 0.265, 0.14, 0.03, 0.03, 0.03);
@@ -432,13 +433,13 @@ export const DEKO_INSTAD = {
     k.box(WOOD2, 0, 0.015, 0, 0.3, 0.03, 0.2);
     k.box(WOOD2, 0, 0.015, 0.1, 0.3, 0.03, 0.03);
     k.cyl(STONE, 0, 0.28, 0, 0.24, 0.06, 0.24).rotation.z = PI / 2;
-    k.box(IRON, 0.0, 0.28, 0.0, 0.2, 0.025, 0.025);
-    k.box(WOOD, 0.12, 0.28, 0.0, 0.015, 0.2, 0.012).rotation.x = 0.0;
-    k.box(WOOD, 0.14, 0.28, 0.1, 0.05, 0.02, 0.02);
+    k.box(IRON, 0.0, 0.28, 0.0, 0.26, 0.025, 0.025);   // AUDIT: axle now reaches the crank
+    k.box(WOOD, 0.12, 0.28, 0.05, 0.015, 0.015, 0.11);   // AUDIT: crank arm and grip were 0.09 apart, now connected
+    k.box(WOOD, 0.12, 0.28, 0.105, 0.02, 0.06, 0.02);
     k.tub(DARK, 0, 0.1, 0.11, 0.1, 0.06, 0.1);
     k.cyl(0x6aa0c0, 0, 0.13, 0.11, 0.08, 0.005, 0.08);
     rot(k.box(IRON, 0.05, 0.2, 0.12, 0.07, 0.014, 0.02), 0, 0, 0.5);
-    k.box(ctx.accent, 0, 0.12, 0.04, 0.04, 0.02, 0.02);
+    k.box(ctx.accent, 0, 0.04, 0.04, 0.04, 0.02, 0.02);   // AUDIT: plate hung in mid-air, now rests on the base
   },
 
   hackklotz(ctx) {
@@ -471,14 +472,14 @@ export const DEKO_INSTAD = {
   truhe(ctx) {
     const k = kit(ctx);
     k.box(WOOD, 0, 0.09, 0, 0.32, 0.18, 0.2);
-    k.rb(WOOD2, 0, 0.215, 0, 0.32, 0.08, 0.2).scale.set(0.32, 0.12, 0.2);
-    [-0.1, 0.1].forEach(x => k.box(IRON, x, 0.14, 0.003, 0.03, 0.26, 0.205));
-    k.box(ctx.accent, 0, 0.1, 0.0, 0.322, 0.03, 0.202);
+    k.rb(WOOD2, 0, 0.215, 0, 0.32, 0.08, 0.2).scale.set(0.33, 0.12, 0.21);   // AUDIT: lid was exactly as wide as the body (coplanar side faces), now a lip
+    [-0.1, 0.1].forEach(x => k.box(IRON, x, 0.14, 0.003, 0.03, 0.26, 0.212));
+    k.box(ctx.accent, 0, 0.1, 0.0, 0.325, 0.03, 0.206);
     k.box(GOLD, 0, 0.17, 0.104, 0.05, 0.06, 0.012);
     k.box(DARK, 0, 0.165, 0.112, 0.012, 0.025, 0.006);
     k.sph(GOLD, 0.08, 0.29, 0.07, 0.04);
     k.sph(RED, 0.115, 0.28, 0.05, 0.03);
-    k.box(GOLD, 0.12, 0.02, 0.13, 0.05, 0.015, 0.04);
+    k.box(GOLD, 0.12, 0.0075, 0.13, 0.05, 0.015, 0.04);   // AUDIT: coin floated 0.0125
   },
 
   salzpfanne(ctx) {
@@ -490,7 +491,7 @@ export const DEKO_INSTAD = {
     k.cone(0xf8f5ec, 0.06, 0.13, 0.03, 0.1, 0.06, 0.09);
     k.cone(CREAM, -0.02, 0.12, 0.06, 0.07, 0.04, 0.06);
     rot(k.box(WOOD, 0.1, 0.2, 0.1, 0.02, 0.3, 0.02), 0, 0, -0.9).position.set(0.07, 0.2, 0.12);
-    k.box(IRON, 0.16, 0.05, 0.12, 0.02, 0.025, 0.1).rotation.y = 0.0;
+    k.box(IRON, 0.175, 0.05, 0.12, 0.02, 0.025, 0.1).rotation.y = 0.0;   // AUDIT: side face was coplanar with the stone base (x=0.17)
     k.cyl(WOOD, 0.14, 0.08, 0.14, 0.07, 0.08, 0.07);
     k.box(ctx.accent, 0.14, 0.13, 0.14, 0.05, 0.02, 0.05);
   },
@@ -503,7 +504,7 @@ export const DEKO_INSTAD = {
     const am = [0xe8a030, 0xf0b840, 0xd98a1e];
     [[-0.1, -0.03, 0.06], [-0.03, 0.05, 0.05], [0.04, -0.04, 0.07], [0.1, 0.04, 0.05], [0.0, 0.0, 0.04]].forEach(([x, z, s], i) =>
       k.sph(i === 4 ? ctx.accent : am[i % 3], x, 0.28 + s * 0.3, z, s, s * 0.8, s));
-    k.box(WOOD2, 0.0, 0.2, 0.1, 0.2, 0.012, 0.012);
+    k.box(WOOD2, 0.0, 0.2, 0.08, 0.28, 0.012, 0.012);   // AUDIT: stretcher stopped 0.025 short of the legs
     k.tub(0xb7742a, 0.12, 0.33, -0.05, 0.07, 0.07, 0.07);
     k.sph(0xe8a030, 0.12, 0.37, -0.05, 0.05);
     k.box(CREAM, -0.12, 0.275, 0.07, 0.06, 0.012, 0.05);
@@ -537,13 +538,14 @@ export const DEKO_INSTAD = {
     }
     k.cyl6(0x6f6c66, 0, 0.03, 0, 0.1, 0.06, 0.1);
     k.cone(0xe8431f, 0, 0.1, 0, 0.05, 0.08, 0.05).material = glow(k.T, 0xe8431f);
-    k.box(ctx.accent, 0.14, 0.2, 0.025, 0.03, 0.08, 0.01);
+    k.box(ctx.accent, 0.168, 0.2, 0.0, 0.01, 0.08, 0.03);   // AUDIT: rune plate sat completely inside the stone, now on its face
     k.box(0x5f8a46, 0, 0.004, 0, 0.34, 0.008, 0.34).scale.set(0.34, 0.008, 0.34);
   },
 
   ruderboot(ctx) {
     const k = kit(ctx);
     k.box(WOOD2, 0, 0.1, 0, 0.3, 0.03, 0.12);
+    [-1, 1].forEach(s => k.box(WOOD2, s * 0.09, 0.045, 0, 0.05, 0.09, 0.09));   // AUDIT: the whole boat hovered 0.085 above the ground, now on two cradle blocks
     [-1, 1].forEach(s => {
       rot(k.box(WOOD, 0, 0.17, s * 0.075, 0.3, 0.1, 0.02), s * 0.3, 0, 0);
       k.box(ctx.accent, 0, 0.21, s * 0.082, 0.3, 0.022, 0.022);

@@ -199,6 +199,7 @@ export const DEKO_A = {
     barrel(-0.075, 0.07, 0.26, 0.085);
     barrel(0.085, -0.075, 0.21, 0.075);
     k.box(0x4a4e55, 0.085, 0.218, -0.075, 0.02, 0.012, 0.06);   // bung on the lid
+    k.box(0xb8860b, -0.075, 0.07, 0.165, 0.018, 0.018, 0.03);   // brass tap on the big barrel
   },
 
   farbeimer(ctx) {
@@ -400,6 +401,8 @@ export const DEKO_A = {
     k.sph(fur, dx, 0.18, dz + 0.04, 0.09);
     k.rb(0xf4e6cf, dx, 0.165, dz + 0.09, 0.045, 0.035, 0.04);
     k.sph(DARK, dx, 0.175, dz + 0.11, 0.018);
+    k.box(0xf29a8e, dx, 0.152, dz + 0.105, 0.014, 0.01, 0.022);               // tongue
+    k.cyl(0xd8463c, dx, 0.137, dz + 0.035, 0.075, 0.012, 0.075);             // collar
     [-1, 1].forEach(s => { k.sph(DARK, dx + s * 0.022, 0.2, dz + 0.082, 0.014); k.box(0x8b5a3c, dx + s * 0.045, 0.18, dz + 0.035, 0.02, 0.07, 0.04).rotation.z = s * 0.25; });
     const g = ctx.live((o, t) => { o.rotation.y = 0.6 * Math.sin((t + ctx.ph) * 12); });
     g.position.set(dx, 0.05, dz - 0.06);
@@ -535,6 +538,7 @@ export const DEKO_A = {
       const a = i * TAU / 4 + 0.4, l = k.cyl(0x7a4f2c, Math.cos(a) * 0.04, 0.085, Math.sin(a) * 0.04, 0.03, 0.17, 0.03);
       l.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
     });
+    k.cyl(0x7a4f2c, -0.12, 0.03, 0.17, 0.05, 0.1, 0.05).rotation.z = PI / 2;   // a log to sit on
     flames(ctx, k, 0, 0.01, 0, 0.11);
     const g = ctx.live((o, t) => {
       t += ctx.ph;

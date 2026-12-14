@@ -207,6 +207,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
@@ -224,8 +225,9 @@ const CITY = { id: 'instagram', name: 'Instad', realm: 'Königreich Narrenfels',
   channel: 'https://www.instagram.com/koenigreich_narrenfels_instad/' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
-const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';
+const TAG5 = FILM === 'tag5', T45 = TAG4 || TAG5;   // TAG5 (14.12.): the mine is blown open; T45: the village state of Tag 4 on (hut, hunter, fool, ship out)   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
@@ -537,7 +539,7 @@ function mergeStatic(root, skip = () => false) {
   for (const list of buckets.values()) {
     if (list.length < 2) { done.splice(done.indexOf(list[0]), 1); continue; }   // nothing to gain
     let n = 0; const geos = list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; n += g.attributes.position.count; return g; });
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), hasCol = list.some(m => m.geometry.attributes.color), col = hasCol ? new Float32Array(n * 3).fill(1) : null;
     let off = 0;
     list.forEach((m, i) => {
       const g = geos[i], p = g.attributes.position, nr = g.attributes.normal, u = g.attributes.uv;
@@ -546,11 +548,13 @@ function mergeStatic(root, skip = () => false) {
         _mv.fromBufferAttribute(p, j).applyMatrix4(_m4); pos.set([_mv.x, _mv.y, _mv.z], off * 3);
         if (nr) { _mv.fromBufferAttribute(nr, j).applyMatrix3(_nm).normalize(); nor.set([_mv.x, _mv.y, _mv.z], off * 3); }
         if (u) uv.set([u.getX(j), u.getY(j)], off * 2);
+        if (hasCol && g.attributes.color) col.set([g.attributes.color.getX(j), g.attributes.color.getY(j), g.attributes.color.getZ(j)], off * 3);   // baked residents keep their vertex colours
       }
       if (g !== m.geometry) g.dispose();
     });
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (hasCol) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeBoundingSphere();
     const merged = new THREE.Mesh(geo, list[0].material);
     merged.castShadow = list[0].castShadow; merged.receiveShadow = list[0].receiveShadow; merged.userData.merged = true;
@@ -759,18 +763,20 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   });
 }
 // Mine teaser: boarded-up entrance in the mountain face, "BALD?" sign, ore cart on rails, lantern (the reel asks whether to open it)
-const mineGrp = new THREE.Group();
+const mineGrp = new THREE.Group(), mineSeal = new THREE.Group();
 if (MINE) {
   const wood = smat(0x7a5232), dark = smat(0x2e2218), iron = smat(0x5a5f66), stone = mat(0x8a8a8a);
   const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; mineGrp.add(o); return o; };
   put(box, new THREE.MeshBasicMaterial({ color: 0x0b0806 }), 0, 0.42, 0.02, 0.66, 0.84, 0.06);   // the dark tunnel mouth
   for (const s of [-1, 1]) put(box, wood, s * 0.39, 0.48, 0.08, 0.12, 0.96, 0.12);              // posts
   put(box, wood, 0, 0.99, 0.08, 1.02, 0.12, 0.16);                                              // lintel
-  put(box, wood, 0, 0.42, 0.15, 0.95, 0.07, 0.04, 0.5); put(box, wood, 0, 0.42, 0.16, 0.95, 0.07, 0.04, -0.5);   // boarded up: not open yet
+  const putS = (...a) => { const o = put(...a); if (TAG5) mineSeal.add(o); return o; };   // Tag-5 film: boards, sign and rock plug are blown away, so they stay a group of their own
+  putS(box, wood, 0, 0.42, 0.15, 0.95, 0.07, 0.04, 0.5); putS(box, wood, 0, 0.42, 0.16, 0.95, 0.07, 0.04, -0.5);   // boarded up: not open yet
   const sign = canvasTex(256, (x, S) => { x.fillStyle = '#b07a44'; x.fillRect(0, 0, S, S); x.fillStyle = '#2b1a0c';
     x.font = 'bold 92px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BALD?', S / 2, S / 2 + 4); });
-  put(box, wood, 0, 1.2, 0.12, 0.62, 0.3, 0.05); put(new THREE.PlaneGeometry(0.56, 0.26), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.9 }), 0, 1.2, 0.146);
-  put(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 5), dark, 0, 1.05, 0.12);                     // sign hanger
+  putS(box, wood, 0, 1.2, 0.12, 0.62, 0.3, 0.05); putS(new THREE.PlaneGeometry(0.56, 0.26), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.9 }), 0, 1.2, 0.146);
+  putS(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 5), dark, 0, 1.05, 0.12);                     // sign hanger
+  if (TAG5) for (const [rx, ry, r] of [[-0.18, 0.16, 0.17], [0.16, 0.14, 0.15], [0, 0.38, 0.14], [-0.2, 0.5, 0.1], [0.2, 0.48, 0.11], [0.02, 0.66, 0.09]]) putS(new THREE.DodecahedronGeometry(r, 0), stone, rx, ry, 0.1);   // rock plug behind the boards
   for (const s of [-1, 1]) put(box, iron, s * 0.14, 0.03, 0.75, 0.03, 0.03, 1.4);              // rails out of the mine
   for (let k = 0; k < 6; k++) put(box, dark, 0, 0.015, 0.15 + k * 0.24, 0.42, 0.03, 0.07);     // sleepers
   const cart = new THREE.Group(); cart.position.set(0, 0, 1.05); mineGrp.add(cart);
@@ -786,12 +792,13 @@ if (MINE) {
   for (const [rx, rz, r] of [[-0.75, 0.55, 0.12], [0.7, 0.6, 0.1], [0.55, 0.9, 0.07]]) put(new THREE.DodecahedronGeometry(r, 0), stone, rx, r * 0.6, rz);   // rubble
   const fx = MINE.x + MINE.dx * 0.5, fz = MINE.z + MINE.dz * 0.5;   // the face between the pad and the mountain tile
   mineGrp.position.set(fx, ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)], fz); mineGrp.rotation.y = Math.atan2(-MINE.dx, -MINE.dz);
+  if (TAG5) { mineSeal.position.copy(mineGrp.position); mineSeal.rotation.copy(mineGrp.rotation); scene.add(mineSeal); }
   scene.add(mergeStatic(mineGrp));   // static decor: a few draw calls instead of ~40
 }
 // Minenhütte (owner wish 13.12.): the miners' log hut out in front of the mine, on open ground, door towards the tunnel;
 // modelled with sculta (modelle/minenhuette.sculta -> minenhuette-instad.glb, ~2 x 1.8 tiles); its tag names them (mineHutStep)
 const mineHut = new THREE.Group();
-if (MINE && (!TAG1 || TAG4)) {
+if (MINE && (!TAG1 || T45)) {
   const padY = ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)], ox = -MINE.dx, oz = -MINE.dz;   // (ox, oz): out of the mountain
   const want = { x: MINE.x + ox * 2.6 - oz * 1.5, z: MINE.z + oz * 2.6 + ox * 1.5 };   // in front of the pad, a little to the side of the path
   let best = null, bd = Infinity;
@@ -832,11 +839,13 @@ function puffTree(px, y0, pz, s, colors) {
   }
   trunks.push(tr); puffs.push(tr);
 }
+const hv = (a, b, k = 0) => { const q = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return q - Math.floor(q); };   // position hash: variety without touching rand()
 function tree(px, y0, pz, s, round) {
   if (round) return puffTree(px, y0, pz, s, rand() < 0.12 ? C.autumn : C.puff);
-  const t = new THREE.Mesh(trunkGeo, mat(C.trunk)); t.position.set(px, y0 + 0.3 * s, pz); t.scale.setScalar(s);
-  const crown = new THREE.Group(); crown.position.set(px, y0 + 0.95 * s, pz); crown.scale.setScalar(s);
-  { const lc = mat(pick(rand, C.leaf)); crown.add(new THREE.Mesh(leafGeo, lc)); const t2 = new THREE.Mesh(leafGeo, lc); t2.scale.setScalar(0.7); t2.position.y = 0.42; crown.add(t2); }   // spruce: two tiers
+  const t = new THREE.Mesh(trunkGeo, mat(C.trunk)); t.position.set(px, y0 + 0.3 * s, pz); t.scale.set(s * (0.9 + 0.25 * hv(px, pz, 1)), s, s * (0.9 + 0.25 * hv(px, pz, 1)));
+  const hh = 0.88 + 0.32 * hv(px, pz, 2), ww = 0.86 + 0.3 * hv(px, pz, 3);   // slim or broad, tall or squat spruces
+  const crown = new THREE.Group(); crown.position.set(px, y0 + 0.95 * s, pz); crown.scale.set(s * ww, s * hh, s * ww);
+  { const lc = mat(pick(rand, C.leaf)); crown.add(new THREE.Mesh(leafGeo, lc)); const t2 = new THREE.Mesh(leafGeo, lc); t2.scale.setScalar(0.62 + 0.14 * hv(px, pz, 4)); t2.position.y = 0.4 + 0.06 * hv(px, pz, 5); crown.add(t2); }   // spruce: two tiers
   crown.rotation.y = rand() * Math.PI;
   crown.traverse(o => { if (o.isMesh) o.castShadow = true; }); t.castShadow = true;
   scene.add(t, crown); anim.sway.push({ o: crown, p: rand() * 6 });
@@ -850,8 +859,11 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   const r = rand(), px = x + 0.3 + rand() * 0.4, pz = z + 0.3 + rand() * 0.4;
   if (r < chance) tree(px, y0, pz, 0.9 + rand() * 0.8, y0 < 1.0 && rand() < (forest ? 0.08 : 0.18));   // Viking north: mostly spruce
   else if (r < chance + (y0 > 1 ? 0.15 : 0.04)) {
-    const k = new THREE.Mesh(rockGeo, mat(C.rock)); k.scale.setScalar(0.2 + rand() * 0.15);
-    k.position.set(px, y0 + 0.12, pz); k.castShadow = true; scene.add(k);
+    const k = new THREE.Mesh(rockGeo, mat(C.rock)), rs = 0.2 + rand() * 0.15, sq = 0.55 + 0.4 * hv(px, pz, 6);
+    k.scale.set(rs * (0.9 + 0.4 * hv(px, pz, 7)), rs * sq, rs * (0.9 + 0.4 * hv(px, pz, 8))); k.rotation.set(0, hv(px, pz, 9) * 6.28, (hv(px, pz, 10) - 0.5) * 0.4);
+    k.position.set(px, y0 + rs * sq * 0.6, pz); k.castShadow = true; scene.add(k);   // sunk 40% into the ground: no floating or perched rocks
+    if (hv(px, pz, 11) < 0.4) { const k2 = new THREE.Mesh(rockGeo, mat(C.rock)), r2 = rs * 0.45; k2.scale.set(r2, r2 * 0.7, r2); k2.rotation.y = hv(px, pz, 12) * 6.28;
+      k2.position.set(px + 0.2 + rs * 0.5, y0 + r2 * 0.7 * 0.6, pz + 0.12); scene.add(k2); }   // a small companion stone
   } else if (y0 < 1 && rand() < (nearTown(x, z) ? 0.35 : 0.15)) {   // meadow: bush or a few flowers
     if (rand() < 0.5) {
       const bsh = new THREE.Mesh(bushGeo, smat(pick(rand, C.puff))); bsh.scale.set(1.1, 0.75, 1.1);
@@ -865,7 +877,7 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
 // Mastbaum (ps_9_44's wish, owner 12.12.): one storm-bent pine at the forest edge nearest the harbour, with coast nearby.
 // Picked after the tree loop (uses no rand(), so the rest of the forest stays as it was). Next step (Tag 3+): felled, log at the boat yard.
 let MASTBAUM = null;
-if (!TAG1 || TAG3 || TAG4) {
+if (!TAG1 || TAG3 || T45) {
   const isForest = (x, z) => fbm(x / 6 + 40, z / 6 + 40) > 0.55;
   const free = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1 && !inTown(x, z) && !waterAt(x, z) && !isSand(x, z)
     && !PATH_TILES.has(x * N + z) && !SITE_TILES.has(x * N + z) && ground[x * N + z] <= 1.2;
@@ -934,7 +946,7 @@ for (let i = 0; i < 7; i++) {
 {
   const wood = smat(0x6e4a2e), dark = smat(0x3a2a1e);
   const ship = new THREE.Group(); ship.position.set(HARBOUR.x, 0.0, HARBOUR.z); ship.rotation.y = HARBOUR.ang;   // moored in the harbour at the fjord's end
-  if (FILM && !TAG4) scene.add(ship);   // owner wish 13.12.: the moored ship is gone (only the older films keep it); the new one is launched at the boat yard
+  if (FILM && !T45) scene.add(ship);   // owner wish 13.12.: the moored ship is gone (only the older films keep it); the new one is launched at the boat yard
   { // wooden jetty from the harbour towards the palisade
     const jt = new THREE.Group(); jt.position.copy(ship.position); jt.rotation.y = HARBOUR.ang; scene.add(jt);
     for (let k = 0; k < 9; k++) { const pl = new THREE.Mesh(box, wood); pl.scale.set(0.9, 0.06, 0.3); pl.position.set(0.9, 0.02, 2.6 + k * 0.34); pl.receiveShadow = pl.castShadow = true; jt.add(pl); }
@@ -959,17 +971,57 @@ for (let i = 0; i < 7; i++) {
   const jx = Math.sin(HARBOUR.ang), jz = Math.cos(HARBOUR.ang);   // jetty axis (local z) and its side offset (local x = 0.9)
   const onJetty = (x, z) => { const dx = x - HARBOUR.x, dz = z - HARBOUR.z, along = dx * jx + dz * jz, side = dx * jz - dz * jx;
     return along > 2.2 && along < 7 && Math.abs(side - 0.9) < 0.9; };
-  for (let v = lo; v <= hi; v += 0.3) for (const [x, z, g] of [[v, lo, v], [v, hi, v], [lo, v, v], [hi, v, v]]) {
-    if (gate(g) || onJetty(x, z)) continue;
-    const st = new THREE.Mesh(stake, wood); st.position.set(x, 0.45, z); st.castShadow = true; scene.add(st);
-    const tp = new THREE.Mesh(tip, wood); tp.position.set(x, 0.99, z); scene.add(tp);
-  }
+  // stakes vary in height and lean, tied with two rails on the outside; all of it merged into ONE draw call (was ~660 meshes)
+  const pal = new THREE.Group(); scene.add(pal);
+  const runs = new Map();   // side -> [start, end] of the current unbroken stretch
+  const flush = side => { const r = runs.get(side); runs.delete(side); if (!r || r[1] - r[0] < 0.5) return;
+    const [axis, fixed, out] = side, len = r[1] - r[0] + 0.1, mid2 = (r[0] + r[1]) / 2;
+    for (const ry of [0.26, 0.62]) { const rl = new THREE.Mesh(box, wood); rl.castShadow = true;
+      if (axis === 'x') { rl.scale.set(len, 0.05, 0.035); rl.position.set(mid2, ry, fixed + out * 0.1); } else { rl.scale.set(0.035, 0.05, len); rl.position.set(fixed + out * 0.1, ry, mid2); }
+      pal.add(rl); } };
+  const sides = [['x', lo, -1], ['x', hi, 1], ['z', lo, -1], ['z', hi, 1]];
+  for (let v = lo; v <= hi; v += 0.3) sides.forEach((sd, i) => {
+    const x = sd[0] === 'x' ? v : sd[1], z = sd[0] === 'x' ? sd[1] : v;
+    if (gate(v) || onJetty(x, z)) { flush(sd); return; }
+    const r = runs.get(sd); if (r) r[1] = v; else runs.set(sd, [v, v]);
+    const sc = 0.82 + 0.38 * hv(x, z, 20), lean = (hv(x, z, 21) - 0.5) * 0.08;
+    const st = new THREE.Mesh(stake, wood); st.scale.y = sc; st.position.set(x, 0.45 * sc, z); st.rotation.set(lean, 0, (hv(x, z, 22) - 0.5) * 0.08); st.castShadow = true; pal.add(st);
+    const tp = new THREE.Mesh(tip, wood); tp.position.set(x, 0.9 * sc + 0.08, z); tp.rotation.copy(st.rotation); tp.castShadow = true; pal.add(tp);
+  });
+  sides.forEach(flush);
+  mergeStatic(pal);
   // rune stones by the gates
   const rune = canvasTex(128, x => { x.fillStyle = '#8f8c86'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#b3262a'; x.lineWidth = 7;
     x.beginPath(); x.moveTo(64, 10); x.lineTo(64, 118); x.moveTo(64, 30); x.lineTo(30, 60); x.moveTo(64, 30); x.lineTo(98, 60); x.moveTo(40, 90); x.lineTo(88, 70); x.stroke(); });
   for (const [x, z] of [[T0 + 7.5 - 1.2, lo - 0.6], [lo - 0.6, T0 + 14.5 + 1.2], [T0 + 21.5 + 1.2, hi + 0.6]]) {
     const rs = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.0, 0.18), new THREE.MeshStandardMaterial({ map: rune, roughness: 0.9 }));
     rs.position.set(x, 0.5, z); rs.rotation.y = Math.PI / 4; rs.castShadow = true; scene.add(rs);
+  }
+}
+
+// Road and shore detail: pebbles on the village roads and the beach, reeds along the water. Two InstancedMeshes (2 draw calls), own RNG.
+{
+  const rr = mulberry32(777), pebs = [], reeds = [];
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+    if (inTown(x, z)) { if (!isRoad(x, z)) continue; for (let i = 0; i < 2; i++) pebs.push([x + 0.1 + rr() * 0.8, ground[x * N + z], z + 0.1 + rr() * 0.8, 0.025 + rr() * 0.03, rr(), 0]); continue; }   // road: warm sand-grey stones
+    if (!isSand(x, z) || Math.hypot(x + 0.5 - HARBOUR.x, z + 0.5 - HARBOUR.z) < 3.2) continue;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => waterAt(x + a, z + b))) continue;
+    const y = ground[x * N + z];
+    if (rr() < 0.7) pebs.push([x + 0.15 + rr() * 0.7, y, z + 0.15 + rr() * 0.7, 0.03 + rr() * 0.04, rr(), 1]);
+    if (rr() < 0.55) { const cx = x + 0.2 + rr() * 0.6, cz = z + 0.2 + rr() * 0.6; for (let k = 0; k < 4; k++) reeds.push([cx + (rr() - 0.5) * 0.14, y, cz + (rr() - 0.5) * 0.14, 0.7 + rr() * 0.7, (rr() - 0.5) * 0.3]); }   // reed tuft
+  }
+  const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), ea = new THREE.Euler(), col = new THREE.Color();
+  if (pebs.length) {
+    const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), pebs.length); im.receiveShadow = true;
+    pebs.forEach(([x, y, z, sc, t, shore], i) => { m4.compose(new THREE.Vector3(x, y + sc * 0.3, z), qa.setFromEuler(ea.set(t * 6, t * 11, 0)), new THREE.Vector3(sc, sc * 0.6, sc * 0.9));
+      im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(shore ? [0xb9b2a4, 0x9e998e, 0xcfc7b4][Math.floor(t * 3)] : [0xb09a76, 0x9a8a6c, 0xc4b08a][Math.floor(t * 3)])); });
+    scene.add(im);
+  }
+  if (reeds.length) {
+    const rg = new THREE.ConeGeometry(0.018, 0.4, 4); rg.translate(0, 0.2, 0);
+    const im = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0x7c8a3e, roughness: 0.9, flatShading: true }), reeds.length);
+    reeds.forEach(([x, y, z, h, lean], i) => { m4.compose(new THREE.Vector3(x, y - 0.01, z), qa.setFromEuler(ea.set(lean, 0, -lean)), new THREE.Vector3(1, h, 1)); im.setMatrixAt(i, m4); });
+    scene.add(im);
   }
 }
 
@@ -993,7 +1045,6 @@ board.position.set(mid + 1.67, 1.12, mid + 5.67);   // high on the post, in fron
 board.rotation.y = Math.PI / 4; board.castShadow = true; scene.add(board);
 
 // Plaza: fountain, benches, flower beds; warm lamps at every road crossing
-const plazaStalls = [];   // the two back stalls make room for the town hall
 {
   const fx = mid + 3.5, fz = mid + 3.5, y = 0.06;
   const add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
@@ -1015,7 +1066,7 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
   const AWN = [smat(0xd8c9a0), smat(0x8a6a48), smat(0x9a3a2e)];   // undyed linen, leather, madder-red wool
   // market stalls: counter, posts, striped awning, goods; local front = +z
   [[mid + 2.1, mid + 1.7, 0], [mid + 4.9, mid + 1.7, 0], [mid + 5.9, mid + 4.6, -Math.PI / 2]].forEach(([px, pz, ry], i) => {
-    const st = grpAt(px, pz, ry); plazaStalls.push(st);
+    const st = grpAt(px, pz, ry);
     put(st, box, darkWood, 0, 0.3, 0.05, 1.0, 0.04, 0.42);                          // plank counter on trestles
     for (const sx of [-0.4, 0.4]) for (const k of [-1, 1]) put(st, box, darkWood, sx, 0.15, 0.05 + k * 0.12, 0.04, 0.3, 0.04).rotation.x = k * 0.3;
     for (const [qx, qz] of [[-0.47, -0.15], [0.47, -0.15], [-0.47, 0.25], [0.47, 0.25]]) put(st, new THREE.CylinderGeometry(0.025, 0.03, 0.8, 6), smat(0x6e4a2e), qx, 0.4, qz);   // rough poles
@@ -1089,43 +1140,67 @@ function nameLabel(text, color = '#2d3a2e') {
 // ---- People: one body plan for residents and the mayor, so they stay proportional ----
 const SKIN = 0xf1c9a5;
 const HAIR = [0x3a2a1e, 0x6b4a2f, 0xe0b25a, 0x1b1b22, 0xa0522d, 0xd8d0c4];
+// Face / boot / hand / belt / hem / beard details are baked into vertex-coloured merged meshes (same approach as Tubetal's bake()):
+// legs and hands are one shared geometry for everybody, the body details are cached per hair + tunic colour. A resident is ~10 meshes
+// (was ~28 originally), so the richer figures cost fewer draw calls than before. dressFor/bald()/animations only use arms[i].children[0],
+// the hip / shoulder groups, body, head and the 0.133-radius hair cap, which all stay as they were.
+const _bo = new THREE.Object3D(), _bcol = new THREE.Color();
+function bake(parts) {   // parts: [geometry, hex colour, x, y, z, sx, sy, sz, rx, rz]
+  return mergeGeometries(parts.map(([geo, c, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0]) => {
+    _bo.position.set(x, y, z); _bo.scale.set(sx, sy, sz); _bo.rotation.set(rx, 0, rz); _bo.updateMatrix();
+    const g = geo.clone().applyMatrix4(_bo.matrix), n = g.attributes.position.count, a = new Float32Array(n * 3); _bcol.setHex(c);
+    for (let k = 0; k < n; k++) a.set([_bcol.r, _bcol.g, _bcol.b], k * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g;
+  }));
+}
+const BAKED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 });
+const PG = {
+  box: new THREE.BoxGeometry(1, 1, 1), sph: new THREE.SphereGeometry(1, 6, 4), sphS: new THREE.SphereGeometry(1, 4, 3),
+  cuff: new THREE.CylinderGeometry(0.03, 0.03, 0.016, 7), hand: new THREE.SphereGeometry(0.032, 6, 5),
+  hem: new THREE.CylinderGeometry(0.12, 0.14, 0.07, 12), trim: new THREE.CylinderGeometry(0.1405, 0.1405, 0.012, 12),
+  belt: new THREE.TorusGeometry(0.118, 0.016, 4, 14), fur: new THREE.CylinderGeometry(0.13, 0.17, 0.07, 10), brooch: new THREE.CylinderGeometry(0.025, 0.025, 0.01, 8),
+};
+const LEG_GEO = bake([[PG.box, 0x8a7a62, 0, -0.08, 0, 0.07, 0.16, 0.07], [PG.box, 0x5e4a36, 0, -0.05, 0, 0.075, 0.014, 0.075], [PG.box, 0x5e4a36, 0, -0.1, 0, 0.075, 0.014, 0.075],   // linen trousers, leg wraps
+  [PG.box, 0x3a2a1e, 0, -0.15, 0.012, 0.08, 0.04, 0.1], [PG.box, 0x2a1d14, 0, -0.158, 0.06, 0.075, 0.022, 0.03], [PG.box, 0x5e4a36, 0, -0.124, 0.012, 0.085, 0.016, 0.085]]);   // shoe, toe cap, folded boot top
+const HAND_GEO = bake([[PG.hand, SKIN, 0, -0.2, 0], [PG.cuff, 0x5e4a36, 0, -0.178, 0], [PG.box, SKIN, 0, -0.205, 0.028, 0.014, 0.03, 0.014]]);   // hand, leather cuff, thumb
+const DETAIL_GEO = new Map();
+function detailGeo(shirt, hair) {
+  const key = hair + '|' + shirt;
+  if (!DETAIL_GEO.has(key)) {
+    const B = PG.box, S = PG.sph, parts = [[S, 0xe3ac86, 0, 0.535, 0.125, 0.018, 0.0162, 0.0198], [B, 0xa0523c, 0, 0.498, 0.121, 0.03, 0.006, 0.01],   // nose, mouth
+      [PG.belt, 0x4a3424, 0, 0.23, 0, 1, 1, 1, Math.PI / 2], [B, 0xc9a14a, 0, 0.23, 0.124, 0.035, 0.03, 0.012], [PG.hem, shirt, 0, 0.19, 0], [PG.trim, 0xc9a14a, 0, 0.162, 0]];   // belt + buckle, tunic skirt + woven border
+    for (const s of [-1, 1]) {
+      parts.push([S, 0x1b1b22, s * 0.045, 0.56, 0.113, 0.0176, 0.0253, 0.0132], [PG.sphS, 0xffffff, s * 0.045 + 0.007, 0.57, 0.126, 0.007, 0.007, 0.007], [S, 0xf29a8e, s * 0.075, 0.52, 0.098, 0.02, 0.012, 0.008],   // eye, highlight, cheek
+        [S, 0xe8b896, s * 0.123, 0.54, 0, 0.012, 0.02, 0.02], [B, hair !== undefined ? hair : 0x4a3424, s * 0.045, 0.59, 0.113, 0.04, 0.009, 0.012, 0, s * 0.12]);   // ear, eyebrow
+    }
+    if (hair !== undefined) {
+      const look = (hair * 7 + shirt * 13) % 5;           // same colours -> same look
+      if (look < 3) {                                     // full beard with moustache, sometimes braided
+        parts.push([B, hair, 0, 0.45, 0.1, 0.15, 0.1, 0.05], [B, hair, 0, 0.512, 0.118, 0.13, 0.025, 0.025]);
+        if (look === 0) for (const s of [-1, 1]) parts.push([B, hair, s * 0.04, 0.38, 0.115, 0.03, 0.08, 0.03]);
+      } else for (const s of [-1, 1]) parts.push([B, hair, s * 0.12, 0.45, -0.03, 0.035, 0.2, 0.035]);   // long braids
+    }
+    if ((shirt >> 3) % 2) parts.push([PG.fur, [0x8a7a66, 0x6b5a48, 0xb0a490][shirt % 3], 0, 0.43, 0], [PG.brooch, 0xc9a14a, 0.06, 0.42, 0.14, 1, 1, 1, Math.PI / 2]);   // fur mantle + brooch
+    DETAIL_GEO.set(key, bake(parts));
+  }
+  return DETAIL_GEO.get(key);
+}
 function person(shirt, hair) {
   const grp = new THREE.Group(), legs = [], arms = [];
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip);
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.07), mat(0x8a7a62)); leg.position.y = -0.08; hip.add(leg); legs.push(hip);   // linen trousers
-    for (const wy of [-0.05, -0.1]) { const wr = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.075), mat(0x5e4a36)); wr.position.y = wy; hip.add(wr); }   // leg wraps
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.1), mat(0x3a2a1e)); boot.position.set(0, -0.15, 0.012); hip.add(boot);   // leather shoe
+    hip.add(new THREE.Mesh(LEG_GEO, BAKED_MAT)); legs.push(hip);
     const sh = new THREE.Group(); sh.position.set(s * 0.15, 0.39, 0); grp.add(sh);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.19, 0.05), mat(shirt)); arm.position.y = -0.095;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), mat(SKIN)); hand.position.y = -0.2;
-    sh.add(arm, hand); arms.push(sh);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.19, 0.05), mat(shirt)); arm.position.y = -0.095;   // stays children[0]: dressFor recolours it
+    sh.add(arm, new THREE.Mesh(HAND_GEO, BAKED_MAT)); arms.push(sh);
   }
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.12, 4, 10), smat(shirt)); body.position.y = 0.3; grp.add(body);
-  // cartoon proportions: a big head with expressive eyes and rosy cheeks
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), smat(SKIN)); head.position.y = 0.545; grp.add(head);
-  for (const s of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), mat(0x1b1b22)); e.scale.set(0.8, 1.15, 0.6); e.position.set(s * 0.045, 0.56, 0.113); grp.add(e);
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.007, 4, 3), mat(0xffffff)); hl.position.set(s * 0.045 + 0.007, 0.57, 0.126); grp.add(hl);
-    const ch = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 4), mat(0xf29a8e)); ch.scale.set(1, 0.6, 0.4); ch.position.set(s * 0.075, 0.52, 0.098); grp.add(ch);
-  }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), smat(SKIN)); head.position.y = 0.545; grp.add(head);   // cartoon proportions: a big head
   if (hair !== undefined) {   // hair cap, tilted back so the face stays free
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair));
     cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; grp.add(cap);
-    const look = (hair * 7 + shirt * 13) % 5;           // same colours -> same look
-    if (look < 3) {                                     // full beard with moustache, sometimes braided
-      const bd = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.05), mat(hair)); bd.position.set(0, 0.45, 0.1); grp.add(bd);
-      const mo = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.025), mat(hair)); mo.position.set(0, 0.512, 0.118); grp.add(mo);
-      if (look === 0) for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.03), mat(hair)); br.position.set(s * 0.04, 0.38, 0.115); grp.add(br); }
-    } else for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.035), mat(hair)); pl.position.set(s * 0.12, 0.45, -0.03); grp.add(pl); }   // long braids
   }
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.016, 4, 14), mat(0x4a3424)); belt.rotation.x = Math.PI / 2; belt.position.y = 0.23; grp.add(belt);
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.03, 0.012), mat(0xc9a14a)); buckle.position.set(0, 0.23, 0.124); grp.add(buckle);
-  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.07, 12), mat(shirt)); hem.position.y = 0.19; grp.add(hem);   // tunic skirt over the hips
-  if ((shirt >> 3) % 2) {                               // half the village wears a fur mantle with a brooch
-    const fur = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.07, 10), mat([0x8a7a66, 0x6b5a48, 0xb0a490][shirt % 3])); fur.position.y = 0.43; grp.add(fur);
-    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 8), mat(0xc9a14a)); br.rotation.x = Math.PI / 2; br.position.set(0.06, 0.42, 0.14); grp.add(br);
-  }
+  grp.add(new THREE.Mesh(detailGeo(shirt, hair), BAKED_MAT));
   grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return { grp, legs, arms, body, head };
 }
@@ -1220,6 +1295,9 @@ part(new THREE.TorusGeometry(0.14, 0.015, 4, 16), 0xd9a930, 0, 0.59, 0).rotation
 for (const s of [-1, 1]) { const horn = part(new THREE.ConeGeometry(0.035, 0.2, 8), 0xf2ead8, s * 0.17, 0.7, 0); horn.rotation.z = -s * 0.7; }   // horns (pure legend, he insists)
 part(new THREE.CylinderGeometry(0.17, 0.2, 0.08, 10), 0x6b5a48, 0, 0.42, -0.01);                             // fur collar
 part(new THREE.BoxGeometry(0.3, 0.32, 0.03), 0x8a2424, 0, 0.26, -0.13);                                      // red cloak
+part(new THREE.BoxGeometry(0.31, 0.022, 0.034), 0xd9a930, 0, 0.115, -0.13);                                   // gold cloak hem
+part(new THREE.BoxGeometry(0.022, 0.09, 0.022), 0x8a8a8a, 0, 0.545, 0.134);                                   // helmet nose guard
+for (const s of [-1, 1]) part(new THREE.SphereGeometry(0.022, 6, 4), 0xd9a930, s * 0.13, 0.4, -0.1);          // cloak clasps
 const steam = [0, 1, 2].map(() => {
   const p = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0 }));
   mayor.add(p); return p;
@@ -1302,21 +1380,25 @@ function buildHouse(name, vacant = false) {
   const top = 0.1 + h, [roofC, roofKind] = pick(r, ROOFS);
   const roofM = roofKind === 'shingle' ? roofMat(roofC) : smat(roofC);
   const rh = 0.62 + r() * 0.12;                                                       // steep, the eaves hang low
-  const roof = piece(new THREE.CylinderGeometry(0.5, 0.5, d + 0.24, 3), roofM, 0, top + rh * 0.42, 0, (w * 1.35) / 0.87, rh / 0.75, 1);
+  const RH = rh + 0.12;   // roof height: as tall as the old (accidentally constant) roof, now varying per house
+  // FLAW FIX: the old scale put rh on the prism LENGTH (roof shorter than the walls on tall houses, gable gaps, fixed height) and its base
+  // 0.036 above the wall top; now rh scales the height (as in buildWorkplace/roofOf), full length, base 0.02 below the wall top
+  const roof = piece(new THREE.CylinderGeometry(0.5, 0.5, d + 0.24, 3), roofM, 0, top + RH / 3 - 0.02, 0, (w * 1.35) / 0.87, 1, RH / 0.75);
   roof.rotation.x = -Math.PI / 2;
   if (roofKind === 'turf') for (let i = 0; i < 5; i++) {                              // a few tufts and flowers on the turf
     const tz = (r() - 0.5) * d * 0.8, ts = r() < 0.5 ? 1 : -1;
-    piece(new THREE.IcosahedronGeometry(0.06, 0), smat(0x7fae55), ts * w * 0.3, top + rh * 0.42, tz);
-    if (r() < 0.4) piece(flowerGeo, C.flower[i % 5], ts * w * 0.3, top + rh * 0.48, tz + 0.05);
+    piece(new THREE.IcosahedronGeometry(0.06, 0), smat(0x7fae55), ts * w * 0.3, top + RH * 0.55, tz);   // sits on the slope (was buried in the roof)
+    if (r() < 0.4) piece(flowerGeo, C.flower[i % 5], ts * w * 0.3, top + RH * 0.6, tz + 0.05);
   }
   // crossed dragon heads on both gable ends
-  const ridgeY = top + rh * 0.78;
+  const ridgeY = top + RH - 0.02;   // true ridge height of the roof above
   for (const s of [-1, 1]) {
     for (const side of [-1, 1]) piece(box, dark, side * 0.12, ridgeY - 0.05, s * (d / 2 + 0.1), 0.035, 0.3, 0.03).rotation.z = side * 0.95;   // barge boards
     dragonHead(grp, 0, ridgeY - 0.04, s * (d / 2 + 0.08), s, 0.78);
   }
   // smoke hole on the ridge; inhabited houses smoke
-  piece(box, dark, 0, ridgeY + 0.02, -d * 0.15, 0.16, 0.06, 0.16);
+  piece(box, dark, 0, ridgeY + 0.005, -d * 0.15, 0.18, 0.06, 0.18);                    // vent hood now actually sits on the ridge (was buried)
+  piece(box, 0x241a12, 0, ridgeY + 0.037, -d * 0.15, 0.1, 0.004, 0.1);                 // dark opening
   if (!vacant) for (let i = 0; i < 3; i++) {
     const puff = piece(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshStandardMaterial({ color: 0xe8e8e8, transparent: true, opacity: 0.8, flatShading: true }), 0, ridgeY + 0.1, -d * 0.15);
     anim.smoke.push({ o: puff, x: 0, y: ridgeY + 0.1, z: -d * 0.15, p: i / 3 });
@@ -1326,13 +1408,16 @@ function buildHouse(name, vacant = false) {
   piece(box, pick(r, [0x8a5a2b, 0x7a3d2e, 0x5a6a4a]), w / 2 + 0.016, 0.31, -d / 6, 0.02, 0.42, 0.24);
   piece(box, 0x8f8c86, w / 2 + 0.12, 0.06, -d / 6, 0.2, 0.06, 0.36);
   piece(new THREE.SphereGeometry(0.035, 6, 5), glow(0xffa64d), w / 2 + 0.05, 0.62, -d / 6 + 0.22);   // torch glow
+  piece(box, dark, w / 2 + 0.03, 0.57, -d / 6 + 0.22, 0.05, 0.025, 0.025); piece(box, dark, w / 2 + 0.05, 0.585, -d / 6 + 0.22, 0.025, 0.06, 0.025);   // wall bracket so the flame no longer floats
+  piece(box, dark, w / 2 + 0.028, 0.31, -d / 6 + 0.08, 0.008, 0.05, 0.03);                                 // door handle plate
+  piece(new THREE.SphereGeometry(0.014, 5, 4), smat(0xc9a14a), w / 2 + 0.03, 0.31, -d / 6 + 0.08);  // door handle
   // small shuttered window with warm light on the gable front
   piece(box, 0xffc46b, 0, 0.1 + h * 0.6, d / 2 + 0.008, 0.18, 0.14, 0.01);
   piece(box, dark, 0, 0.1 + h * 0.6, d / 2 + 0.012, 0.22, 0.02, 0.01);
   // painted round shields along the long side
   const nS = 1 + Math.floor(r() * 3);
   for (let i = 0; i < nS; i++) {
-    const sz = d / 6 + 0.18 + i * 0.2, sc = pick(r, SHIELD);
+    const sz = d / 2 - 0.14 - i * 0.23, sc = pick(r, SHIELD);   // FLAW FIX: shields used to hang past the gable end on short houses
     const sh = piece(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 14), smat(sc), w / 2 + 0.02, 0.1 + h * 0.55, sz); sh.rotation.z = Math.PI / 2;
     const boss = piece(new THREE.SphereGeometry(0.025, 6, 5), smat(0xb0b0b0), w / 2 + 0.035, 0.1 + h * 0.55, sz);
     if (r() < 0.6) piece(box, smat(sc === 0xf2ede0 ? 0xb3262a : 0xf2ede0), w / 2 + 0.032, 0.1 + h * 0.55, sz, 0.004, 0.19, 0.03);   // painted stripe
@@ -1378,6 +1463,16 @@ function buildAnonHouse() {
   piece(box, 0x6b5a48, w / 2 + 0.005, 0.3, 0, 0.02, 0.42, 0.24);                              // door
   piece(box, 0xe8e2c8, 0, 0.08 + h * 0.6, d / 2 + 0.005, 0.22, 0.16, 0.02);                    // one small window
   if (r() < 0.5) piece(box, 0x8a8f86, -w / 2 - 0.12, 0.12, d / 4, 0.14, 0.24, 0.14);          // a bin
+  // detail: timber door frame + handle + step, window frame and sill, roof fascia, a stone chimney with cap
+  piece(box, 0x4a3f34, w / 2 + 0.003, 0.3, 0, 0.012, 0.46, 0.3);                                // door frame, behind the door slab
+  piece(new THREE.SphereGeometry(0.014, 5, 4), 0xc9a14a, w / 2 + 0.024, 0.3, 0.07);             // door handle
+  piece(box, 0xa9a49a, w / 2 + 0.1, 0.095, 0, 0.16, 0.03, 0.34);                               // doorstep (top 0.11, above the plinth top 0.08)
+  piece(box, 0x4a3f34, 0, 0.08 + h * 0.6, d / 2 + 0.002, 0.27, 0.21, 0.012);                    // window frame, behind the pane
+  piece(box, 0xa9a49a, 0, 0.08 + h * 0.6 - 0.1, d / 2 + 0.03, 0.3, 0.025, 0.06);               // sill
+  piece(box, 0x4a3f34, 0, 0.08 + h * 0.6, d / 2 + 0.014, 0.012, 0.16, 0.004);                  // window mullion
+  for (const sx of [-1, 1]) piece(box, 0x5e5548, sx * (w / 2 + 0.065), 0.08 + h + 0.04, 0, 0.012, 0.09, d + 0.14);        // roof fascia, long sides
+  for (const sz of [-1, 1]) piece(box, 0x5e5548, 0, 0.08 + h + 0.04, sz * (d / 2 + 0.065), w + 0.14, 0.09, 0.012);        // roof fascia, gable sides
+  piece(box, 0xa9a49a, -w * 0.25, 0.08 + h + 0.16, -d * 0.2, 0.1, 0.2, 0.1); piece(box, 0x6b655a, -w * 0.25, 0.08 + h + 0.27, -d * 0.2, 0.13, 0.03, 0.13);   // chimney + cap (sits on the roof slab)
   grp.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   const label = nameLabel('Anonym', '#8a8f86'); label.position.y = h + 0.7; grp.add(label);
   grp.userData = { label, h: h + 0.1, anon: true };
@@ -1724,7 +1819,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     }
     bp = [gx, gz]; const lum = ((AK >> 16) * 0.299 + ((AK >> 8) & 255) * 0.587 + (AK & 255) * 0.114) / 255;   // bright accents get dark letters
     board = [S.schild || wk.id, '#' + AK.toString(16).padStart(6, '0'), lum > 0.62 ? '#2d2d2d' : '#ffffff'];
-    const SLOTS = [[0.62, 0.62], [0.72, -0.2], [-0.6, 0.68], [0.05, 0.8]];   // yard props, in the order the style lists them; unknown names are skipped
+    const SLOTS = [[0.62, 0.62], [0.8, 0.25], [-0.6, 0.68], [0.05, 0.8]];   // AUDIT: slot 1 stood on the longhouse door step (door +x, z -0.35..-0.03); moved clear of it   // yard props, in the order the style lists them; unknown names are skipped
     (S.deko ?? []).slice(0, 4).forEach((nameD, i) => {
       const fn = DEKO[nameD]; if (!fn) return;
       const g = sub(SLOTS[i][0], 0.08, SLOTS[i][1]);
@@ -1842,7 +1937,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       chimney(gx - 0.15, gz + 0.15, top - 0.3, 0.28); forge(gx + 0.55, gz + 0.25);
       for (const k of [-1, 1]) piece(box, 0x6e4a2e, 0.28, 0.1, 0.42 + k * 0.08, 1.1, 0.03, 0.04).rotation.y = 0.25;   // slipway rails
       const ls = longship(0.36, 0.45, 0.25, 1.3); pennant(ls, 0.008, 0.93, 0, WP_RED, 0.26);   // red pennant on the mast top
-      if (!TAG1 || TAG4) {   // owner wish 13.12.: the finished ship has the striped leather sail and is launched down the slipway into the water
+      if (!TAG1 || T45) {   // owner wish 13.12.: the finished ship has the striped leather sail and is launched down the slipway into the water
         [0xb83a32, 0xefe4cc, 0xb83a32, 0xefe4cc, 0xb83a32].forEach((c, i) => ls.p(box, c, 0.02, 0.62, -0.2 + i * 0.1, 0.008, 0.36, 0.1));
         const dx = Math.cos(0.25), dz = -Math.sin(0.25), back = 0.62;   // slipway direction (sub ry 0.25); the ship starts this far up the slipway, on land
         // owner wish 13.12.: down the slipway, out of the yard's inlet into the fjord, then along the fjord towards the open sea
@@ -2474,36 +2569,77 @@ const houses = () => new Set(stadt.citizens.map(c => c.plot)).size + stadt.anon.
 const steuernProTag = () => houses() * HAUSSTEUER + workers() * STEUER_PRO_ARBEITER;
 const mood = () => stadt.glueck / GLUECK_MAX;   // 0 = furious, 1 = happiest
 
-// Treasury goal: at RATHAUS_ZIEL Silberlinge the town hall rises at the back of the plaza (the money is not spent)
+// Treasury goal: at RATHAUS_ZIEL Silberlinge the Methalle (mead hall) is built (the money is not spent)
 const RATHAUS_ZIEL = 10000;
 let rathaus = null, refreshedOnce = false;
+// Methalle (owner wish 14.12.): sculta model (modelle/methalle.sculta -> methalle-instad.glb, 6 x 2 tiles) on the three plots in a row north-east of the
+// plaza fire pit, across the road. The plots are reserved with owner '#methalle' once the town is loaded; whoever lived there gets a house on the
+// nearest free plot (same name, job and stats: only citizen.plot changes, and the save file stores names and jobs, never plots, so a reload repeats it).
+// Until the treasury goal is reached a construction site stands there.
+const METHALLE_ON = (!FILM || TAG3) && !DEMO;
+let methalleOK = false, methalleSite = null;
+const methalleGrp = new THREE.Group(); methalleGrp.position.set(mid + 4, 0.05, mid - 1);   // centre of the three plots (x mid+1..mid+6, z mid-2..mid)
+function reserveMethalle() {
+  const mp = [mid + 1, mid + 3, mid + 5].map(x => plotAt(x, mid - 2)); if (mp.some(q => !q || q.site)) return;
+  const moving = mp.filter(q => q.owner && !q.owner.startsWith('#')).map(q => ({ q, rs: residentsOf(q.id) })).filter(m => m.rs.length);
+  const hosts = []; for (const q of mp) if (q.owner === '#annex') { const h = stadt.citizens.find(c => annexIds(c).includes(q.id)); if (h && !hosts.includes(h)) hosts.push(h); }
+  if (mp.some(q => q.owner === ANON) || plots.filter(isFree).length < moving.length) { console.warn('Methalle: no room to move the residents, hall not built'); return; }
+  for (const h of hosts) releaseAnnex(h);   // an extra plot of a workplace: the workplace is placed again below, without these plots
+  for (const q of mp) { if (q.house) scene.remove(q.house); q.house = null; q.owner = '#methalle'; }
+  for (const { q, rs } of moving) {
+    releaseAnnex(rs[0]);
+    const to = plots.filter(isFree).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0];
+    for (const o of rs) o.plot = to.id; to.owner = rs[0].name; if (to.house) scene.remove(to.house); to.house = null; rebuildPlot(to);
+  }
+  for (const h of hosts) rebuildPlot(plots.find(p => p.id === h.plot));
+  methalleOK = true; scene.add(methalleGrp); window.__dbg.methalle = methalleGrp;
+  methalleSite = buildMethalleSite(); methalleGrp.add(methalleSite);
+}
+function buildMethalleSite() {   // fence, timber frame, log piles and a sign; local +z = the plaza side
+  const g = new THREE.Group(), wood = smat(0x7a5232), dark = smat(0x4a321f), earth = smat(0x8a6a46), plank = smat(0xc9a26b);
+  const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const cyl = new THREE.CylinderGeometry(1, 1, 1, 7);
+  put(box, earth, 0, -0.015, 0, 5.7, 0.07, 1.8);                                           // trodden earth over the three plot slabs, down to the grass
+  for (const sz of [-0.85, 0.85]) {                                                         // long fences
+    for (let i = 0; i < 9; i++) put(box, dark, -2.7 + i * 0.675, 0.27, sz, 0.07, 0.54, 0.07);
+    for (const y of [0.2, 0.4]) put(box, wood, 0, y, sz, 5.5, 0.04, 0.03);
+  }
+  for (const sx of [-2.7, 2.7]) {                                                           // short fences
+    for (const z of [-0.425, 0, 0.425]) put(box, dark, sx, 0.27, z, 0.07, 0.54, 0.07);
+    for (const y of [0.2, 0.4]) put(box, wood, sx, y, 0, 0.03, 0.04, 1.7);
+  }
+  for (const x of [-1.3, 0, 1.3]) for (const z of [-0.4, 0.4]) put(box, wood, x, 0.45, z, 0.08, 0.9, 0.08);   // the frame of the hall: posts and two beams
+  for (const z of [-0.4, 0.4]) put(box, wood, 0, 0.92, z, 2.8, 0.08, 0.08);
+  for (const x of [-1.3, 0, 1.3]) put(box, wood, x, 0.8, 0, 0.08, 0.08, 0.8);
+  const logs = (x, z, ry, rows) => { const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p);   // log pile, pyramid
+    for (let r = 0; r < rows; r++) for (let i = 0; i < rows - r; i++) { const l = new THREE.Mesh(cyl, smat(i % 2 ? 0x8a6240 : 0x6e4a2e)); l.scale.set(0.075, 1.0, 0.075); l.rotation.z = Math.PI / 2;
+      l.position.set(0, 0.07 + r * 0.13, (i - (rows - r - 1) / 2) * 0.16); l.castShadow = l.receiveShadow = true; p.add(l); } };
+  logs(-2.1, 0.25, 0, 3); logs(2.0, -0.35, 0.1, 3); logs(1.0, 0.2, Math.PI / 2, 2);
+  for (let i = 0; i < 4; i++) put(box, plank, -0.5, 0.03 + i * 0.05, -0.62, 0.9, 0.04, 0.22);   // plank stack
+  put(box, plank, 0.7, 0.03, -0.55, 0.9, 0.04, 0.22); put(box, plank, 0.72, 0.08, -0.55, 0.9, 0.04, 0.22);
+  for (const sx of [-0.8, 0.8]) put(box, dark, sx, 0.45, 0.85, 0.07, 0.9, 0.07);               // sign posts on the front fence
+  const sign = signBoard('Bauplatz Methalle', '#4a3324', '#ffd98a', 1.7, 0.34, 56, false, 1024); sign.position.set(0, 0.66, 0.885); g.add(sign);
+  const label = nameLabel('🏗️ Bauplatz Methalle'); label.position.y = 1.5; g.add(label);
+  return g;
+}
 function buildRathaus() {
-  const g0 = new THREE.Group(); g0.position.set(mid + 3.5, 0.06, mid + 1.3);
-  const put = (geo, m, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; g0.add(o); return o; };
-  const stone = smat(0xcfc6b4), wall = smat(0xf4efe2), roof = smat(0x8a3b2e), gold = smat(0xd4a83a), glass = smat(0x9fd3e8), dark = smat(0x5a3a22);
-  put(box, stone, 0, 0.06, 0.05, 3.6, 0.12, 1.5);                                   // plinth
-  for (const [sy, sz, pz] of [[0.06, 0.25, 0.86], [0.12, 0.18, 0.8]]) put(box, stone, 0, sy / 2, pz, 1.2, sy, sz);   // steps
-  put(rbox, wall, 0, 0.67, 0, 3.2, 1.1, 1.1);                                         // main hall
-  for (const wx of [-1.2, -0.7, 0.7, 1.2]) for (const wy of [0.45, 0.9]) put(box, glass, wx, wy, 0.56, 0.26, 0.3, 0.02);
-  put(box, dark, 0, 0.45, 0.56, 0.45, 0.62, 0.03);                                    // door
-  const col = new THREE.CylinderGeometry(0.055, 0.065, 1.0, 12);
-  for (const cx of [-0.95, -0.55, 0.55, 0.95]) put(col, wall, cx, 0.62, 0.7);         // columns
-  put(box, stone, 0, 1.24, 0.05, 3.4, 0.06, 1.35);                                    // cornice
-  const tri = new THREE.Shape([new THREE.Vector2(-1.75, 0), new THREE.Vector2(1.75, 0), new THREE.Vector2(0, 0.5)]);
-  put(new THREE.ExtrudeGeometry(tri, { depth: 1.35, bevelEnabled: false }), roof, 0, 1.27, -0.62);   // gable roof
-  put(new THREE.ExtrudeGeometry(tri, { depth: 0.02, bevelEnabled: false }), wall, 0, 1.27, 0.74, 0.92, 0.85, 1);   // pediment face
-  const sign = signBoard('Methalle', '#4a3324', '#ffd98a', 1.3, 0.24, 64); sign.position.set(0, 1.42, 0.77); g0.add(sign);
-  put(box, wall, 0, 1.85, -0.1, 0.6, 1.0, 0.6);                                       // clock tower
-  put(new THREE.CircleGeometry(0.2, 24), smat(0xffffff), 0, 2.05, 0.205);
-  put(box, dark, 0, 2.1, 0.21, 0.025, 0.12, 0.01); put(box, dark, 0.04, 2.05, 0.21, 0.09, 0.025, 0.01);   // clock hands
-  put(new THREE.SphereGeometry(0.33, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), gold, 0, 2.35, -0.1);        // dome
-  put(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6), smat(0x555555), 0, 2.95, -0.1);
-  put(box, smat(0xe8473c), 0.16, 3.12, -0.1, 0.3, 0.18, 0.01);                         // flag
-  scene.add(g0); return g0;
+  // GLB hall, built when the goal is reached (the site stays until it has loaded)
+  const hall = new THREE.Group(); hall.position.set(mid + 4, 0, mid - 1); scene.add(hall); window.__dbg.methalleHall = hall;
+  const label = nameLabel('🍺 Methalle'); label.position.y = 3.2; hall.add(label);
+  for (let i = 0; i < 2; i++) {   // smoke from the ridge hood
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 0), new THREE.MeshStandardMaterial({ color: 0xe8e8e8, transparent: true, opacity: 0.8, flatShading: true })); hall.add(puff);
+    anim.smoke.push({ o: puff, x: 0, y: 2.3, z: 0, p: i / 2 });
+  }
+  import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load('methalle-instad.glb', g => {
+    const byName = new Map();   // one material per sculta material name, so mergeStatic leaves about 15 draw calls
+    g.scene.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const k = m.material.name; if (!byName.has(k)) byName.set(k, m.material); m.material = byName.get(k); });
+    hall.add(mergeStatic(g.scene)); if (methalleSite) { methalleGrp.remove(methalleSite); methalleSite = null; }
+    renderer.shadowMap.needsUpdate = true;
+  }, undefined, e => console.warn('Methalle:', e)));
+  return hall;
 }
 function checkRathaus() {
-  if (rathaus || stadt.kasse < RATHAUS_ZIEL) return;
-  plazaStalls.slice(0, 2).forEach(s => { s.visible = false; });
+  if (rathaus || !methalleOK || stadt.kasse < RATHAUS_ZIEL) return;
   rathaus = buildRathaus();
   if (refreshedOnce) say('DIE METHALLE STEHT! 10.000 Silberlinge, und ich krieg endlich einen Thron mit Fell. Mehr Met für mich!', 0.3);
 }
@@ -2597,6 +2733,7 @@ if (saved) {
   setAnonym(saved.anonym ?? 0);
   Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
 }
+if (METHALLE_ON) reserveMethalle();   // before anyone else moves in (sync, new followers): the hall plots are never handed out
 
 // ---- Kotzbrocken's lines, by mood tier ----
 const LINES_BY_TIER = [
@@ -2711,7 +2848,8 @@ function newDay(quiet = false) {
   stadt.tag++;
   const w = workers(), h = houses(), tax = steuernProTag(), n = stadt.citizens.length;
   stadt.kasse += tax;
-  const d = w * GLUECK.proArbeiter + (stadt.neuHeute ? 0 : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
+  // a day without move-ins always lowers the mood: the worker bonus counts only on days someone moved in (Notion 2026-12-14)
+  const d = (stadt.neuHeute ? w * GLUECK.proArbeiter : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
   changeGlueck(d);
   const grund = !stadt.neuHeute ? 'Heute ist NIEMAND eingezogen!' : !w ? 'Und keiner arbeitet!' : 'Na also.';
   stadt.neuHeute = 0;
@@ -3262,7 +3400,7 @@ function frame(skipRender) {
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
   patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1) t1Cart(t);
   if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
-  if (!FILM || TAG4) { hunterStep(t); foolStep(t); mineHutStep(t); }
+  if (!FILM || T45) { hunterStep(t); foolStep(t); mineHutStep(t); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
   }
@@ -3294,7 +3432,10 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/instad-${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG4 ? ['Neunundsechzig Wikinger! Wer mir folgt, kriegt ein eigenes Langhaus.',
+const CINE_TEXT = TAG5 ? ['Elf zu null! Heute wird die Mine gesprengt.', 'Anton jammert schon: Seiner Schmiede geht das Erz aus!',
+  'Vorher hält Paul noch ein Ritual. Sein Trank lässt die Arbeiter im Dunkeln sehen.', 'Bevor es knallt: Folg mir und schreib deinen Beruf in die Kommentare!',
+  'Erik zündet die Ladung. Drei, zwei, eins …', 'Justus geht als Erster rein, Chrisha und Basti hinterher. Pascal bringt Milch für die Überstunden.',
+  'Deite hatte recht! Da drin liegt Eisenerz. Und eine Goldader!', 'Neue Abstimmung: Segelt die Steinkopflager nach Northumbria? JA oder NEIN!'] : TAG4 ? ['Neunundsechzig Wikinger! Wer mir folgt, kriegt ein eigenes Langhaus.',
   'Vor dem Stollen wohnen schon zwei Minenarbeiter. Paul braut ihnen einen Zaubertrank.', 'Neu dabei: ein Jäger und ein Tavernenwirt. Die Feuerwehr wohnt jetzt neben dem Milchmann.',
   'Du willst auch rein? Folg mir und schreib deinen Beruf in die Kommentare!', 'Der Mastbaum ist gefällt, das Segel ist fertig. Unser Admiral will nach Northumbria.',
   'Und die Mine? Elf zu null! Abgestimmt wird noch bis Montagabend.', 'Der Dorftrottel ist gerade auf seiner eigenen Banane ausgerutscht.'] : TAG3 ? ['Achtundfünfzig Wikinger! Und jeder, der mir folgt, kriegt ein eigenes Langhaus.',
@@ -3318,7 +3459,7 @@ const CINE_TEXT = TAG4 ? ['Neunundsechzig Wikinger! Wer mir folgt, kriegt ein ei
   'Schick das jemandem, der noch auf TikTok festsitzt. Den retten wir mit dem Langschiff!',
   'Also: Folgt! Der Erste kriegt das Haus am Feuer. Der Rest kriegt Nebel.'];
 // seconds into a line where the Jarl stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
+const CINE_RAGE = TAG5 ? { 0: 0, 7: 4.4 } : TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i, a) => ({ ...c, s: i ? c.s : 0, d: i === a.length - 1 ? CINE_T.end - c.s : i ? c.d : c.s + c.d, text: CINE_TEXT[i] })) : [   // first line from 0, last to the end: the Jarl faces the lens on the loop frames
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -3524,6 +3665,127 @@ const T4_PLAN = !TAG4 ? null : [
   { sign: ['MINE AUFBRECHEN?', '⚒️ JA 11 · 💰 NEIN 0'], shots: [SH(0, KH, [2.2, 1.7], [30, 45], [-8, -4], 30), SH(2.4, mineT, [2.2, 2.8], [-10, 10], [14, 20], 34, true)] },
   { shots: [SH(0, T4.fool, [2.4, 2.0], [200, 230], [24, 18], 34, false, ['marcbrnk', 'Dorftrottel'])] },
 ];
+// ---- Tag-5 short (?film=tag5): the vote won 11:0, Paul's ritual, Erik blows the rock plug, the miners go in, ore and a gold vein ----
+// Everything stands in the mine's frame (as mineGrp): local +z out of the mountain, +x along the face; all motion is a pure function of t.
+const T5 = (() => {
+  if (!TAG5 || !MINE) return null;
+  const ry = Math.atan2(-MINE.dx, -MINE.dz), fx = MINE.x + MINE.dx * 0.5, fz = MINE.z + MINE.dz * 0.5, padY = ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)];
+  const W = (lx, lz, ly = 0) => { const x = fx + Math.cos(ry) * lx + Math.sin(ry) * lz, z = fz - Math.sin(ry) * lx + Math.cos(ry) * lz;
+    return new THREE.Vector3(x, (lz < 0.8 ? padY : groundY(x, z)) + ly, z); };
+  const man = (shirt, hair, beruf, lx, lz, face) => { const p = person(shirt, hair); if (beruf) dressFor(p, beruf); p.grp.scale.setScalar(PERSON_SCALE);
+    p.hold = new THREE.Group(); p.hold.add(p.grp); p.hold.position.copy(W(lx, lz, 0.06)); p.hold.rotation.y = ry + face;
+    p.grp.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(p.hold); return p; };
+  const add = (o, at) => { o.position.copy(at); o.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(o); return o; };
+  // Paul's ritual: a small fire ringed by four rune stones, Paul behind it facing out
+  const fire = add(new THREE.Group(), W(-0.8, 1.55)), flames = [];
+  for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.28, 5), smat(0x5a3b24)); l.rotation.set(Math.PI / 2, 0, i * Math.PI / 4); l.rotation.order = 'ZXY'; l.position.y = 0.03; fire.add(l); }
+  for (const [c, s, y] of [[0xff7a1a, 0.11, 0.14], [0xffc23d, 0.07, 0.12]]) { const f = new THREE.Mesh(new THREE.ConeGeometry(s, s * 3, 6), glow(c)); f.position.y = y; fire.add(f); flames.push(f); }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, st = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.05), smat(0x8f8c86));
+    st.position.set(Math.cos(a) * 0.36, 0.08, Math.sin(a) * 0.36); st.rotation.y = -a + Math.PI / 2; fire.add(st);
+    const rune = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.08), glow(0x7fe3ff)); rune.position.set(0, 0.01, 0.027); st.add(rune); }
+  const paul = man(0x6a4a6a, 0xd8d0c4, 'Schamane', -0.8, 1.2, 0);
+  // Erik with the plunger box; the fuse runs to the plug
+  const erik = man(0x8a3a2e, 0x1b1b22, 'Sprengmeister', 1.05, 2.0, -0.35);
+  const plunger = add(new THREE.Group(), W(0.95, 1.72)), handle = new THREE.Group();
+  plunger.rotation.y = ry; { const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.12), smat(0x8a3a2e)); b.position.y = 0.06; plunger.add(b); }
+  handle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), smat(0x3a3a3a))); const bar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.025), smat(0x2e2218)); bar.position.y = 0.08; handle.add(bar);
+  plunger.add(handle);
+  const fusePts = [W(0.95, 1.65, 0.02), W(0.7, 1.2, 0.02), W(0.35, 0.7, 0.02), W(0.1, 0.25, 0.1)];
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fusePts), new THREE.LineBasicMaterial({ color: 0x2a1a10 })));
+  const spark = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), glow(0xffe08a)), fusePts[0]);
+  // the miners wait by the hut path with lamps; Pascal with a crate of milk
+  const miners = [[0x52688a, 0x6b4a2f], [0x8a3a2e, 0x1b1b22], [0x5e7a4a, 0xe0b25a]].map(([s, h], i) => {
+    const p = man(s, h, 'Minenarbeiter', 0.45 + i * 0.24, 2.35 + i * 0.22, Math.PI);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.05), glow(0xffb347)); lamp.position.set(0, -0.24, 0.03); p.arms[1].add(lamp); p.start = [0.45 + i * 0.24, 2.35 + i * 0.22]; return p; });
+  const pascal = man(0xa08a62, 0x3a2a1e, 'Milchmann', -1.2, 2.15, 0.5);
+  { const crate = new THREE.Group(); crate.position.set(0.24, 0, 0.12); pascal.hold.add(crate);
+    { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.14), smat(0x8a5a36)); b.position.y = 0.04; crate.add(b); }
+    for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.09, 6), smat(0xf6f3ea)); b.position.set(-0.06 + (i % 3) * 0.06, 0.1, i < 3 ? -0.03 : 0.03); crate.add(b); } }
+  // behind the plug: iron ore and a gold vein in the tunnel face, a few nuggets thrown out front
+  const goldM = glow(0xffc23d), vein = new THREE.Group(); vein.position.copy(W(0, 0)); vein.rotation.y = ry; scene.add(vein);
+  for (const [x, y, s] of [[-0.18, 0.62, 0.05], [-0.08, 0.5, 0.06], [0.04, 0.58, 0.045], [0.14, 0.46, 0.055], [0.22, 0.34, 0.04], [-0.24, 0.3, 0.045], [0.0, 0.72, 0.035]]) {
+    const n = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), goldM); n.position.set(x, y, 0.07); vein.add(n); }
+  for (const [x, y, s] of [[-0.12, 0.22, 0.07], [0.1, 0.18, 0.08], [0.24, 0.62, 0.06], [-0.26, 0.5, 0.06]]) {
+    const n = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), smat(0x6e5a4a)); n.position.set(x, y, 0.07); vein.add(n); }
+  for (const [x, z] of [[-0.3, 0.55], [0.25, 0.75], [0.05, 1.0]]) { const n = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), goldM); n.position.set(x, 0.03, z); vein.add(n); }
+  const glints = [0, 1, 2, 3].map(i => { const g = new THREE.Mesh(new THREE.OctahedronGeometry(0.025, 0), new THREE.MeshBasicMaterial({ color: 0xffffff })); g.position.set(-0.2 + i * 0.13, 0.4 + (i % 2) * 0.25, 0.1); vein.add(g); return g; });
+  // the blast: flash, dust, rock chunks flying out and landing (ballistic, gravity 6)
+  const E = W(0, 0.15, 0.45);
+  const flash = add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, depthWrite: false })), E);
+  const rr = mulberry32(5);
+  const dust = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 1), new THREE.MeshStandardMaterial({ color: 0x9a9286, transparent: true, depthWrite: false, roughness: 1 }));
+    const a = (rr() - 0.5) * 2.4; m.userData.d = new THREE.Vector3(Math.sin(ry + a), 0.35 + rr() * 0.6, Math.cos(ry + a)).normalize(); m.userData.s = 0.7 + rr() * 0.7; scene.add(m); return m; });
+  const chunks = Array.from({ length: 14 }, () => { const s = 0.04 + rr() * 0.07, m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat(rr() < 0.25 ? 0x7a5232 : 0x8a8a8a));
+    const lx = (rr() - 0.5) * 2.4, lz = 0.8 + rr() * 1.6, vy = 1.4 + rr() * 1.8, dir = W(lx, lz).sub(W(0, 0.15)).setY(0).normalize(), sp = 0.9 + rr() * 1.4;
+    m.userData = { v: new THREE.Vector3(dir.x * sp, vy, dir.z * sp), s, spin: rr() * 9 }; m.castShadow = true; scene.add(m); return m; });
+  const out = { W, ry, paul, erik, handle, spark, fusePts, miners, pascal, vein, goldM, glints, flames, flash, dust, chunks, E,
+    fire: () => { const p = fire.position; return { x: p.x, y: p.y + 0.3, z: p.z - 0.0, r: 1.1, rot: ry }; },
+    erikT: () => { const p = erik.hold.position; return { x: p.x, y: p.y + 0.32, z: p.z, r: 1.1, rot: ry }; },
+    minersT: () => { const v = miners.filter(m => m.hold.visible), n = v.length || 1, p = v.length ? v : miners;
+      return { x: p.reduce((a, m) => a + m.hold.position.x, 0) / (v.length ? n : 3), y: p[0].hold.position.y + 0.32, z: p.reduce((a, m) => a + m.hold.position.z, 0) / (v.length ? n : 3), r: 1.3, rot: ry }; },
+    milkT: () => { const p = pascal.hold.position; return { x: p.x, y: p.y + 0.3, z: p.z, r: 1.0, rot: ry }; },
+    goldT: () => { const p = W(0, 0.05, 0.45); return { x: p.x, y: p.y, z: p.z, r: 0.85, rot: ry }; },
+    blastT: () => ({ x: E.x, y: E.y + 0.2, z: E.z, r: 2.4, rot: ry }) };
+  window.__dbg.T5 = out; return out;
+})();
+const T5_BOOM = () => CUES[4].s + CUES[4].d + 0.1;   // as video/instad-tag5-mix.py places boom.wav
+function t5Step(t) {
+  if (!T5) return;
+  const S = T5, boom = T5_BOOM(), u = t - boom, c3 = CUES[2], c5 = CUES[4], c6 = CUES[5], c7 = CUES[6];
+  mineSeal.visible = u < 0; S.vein.visible = u >= 0.4;
+  S.flames.forEach((f, i) => f.scale.set(1, 1 + 0.25 * Math.sin(t * 13 + i) + 0.15 * Math.sin(t * 7.3 + i * 2), 1));
+  // Paul: arms up and swaying while he speaks the ritual (line 3), then hands down
+  const rit = t >= c3.s && t < c3.s + c3.d + 0.4;
+  S.paul.arms.forEach((a, j) => a.rotation.x = rit ? -2.6 + Math.sin(t * 4 + j * Math.PI) * 0.35 : -0.25);
+  S.paul.grp.rotation.z = rit ? Math.sin(t * 2) * 0.06 : 0;
+  // Erik: hands on the bar, pushes it down just before the blast; the spark runs along the fuse
+  const push = Math.min(1, Math.max(0, (t - (boom - 0.45)) / 0.3));
+  S.handle.position.y = 0.2 - push * 0.11; S.erik.arms.forEach(a => a.rotation.x = -1.1 + push * 0.35); S.erik.grp.rotation.x = push * 0.22;
+  const s0 = c5.s + 0.5, k = (t - s0) / (boom - s0); S.spark.visible = k >= 0 && k < 1;
+  if (S.spark.visible) { const P = S.fusePts, L = P.length - 1, f = k * L, i = Math.min(L - 1, Math.floor(f)); S.spark.position.lerpVectors(P[i], P[i + 1], f - i); S.spark.scale.setScalar(0.8 + Math.abs(Math.sin(t * 40)) * 0.8); }
+  // the blast
+  S.flash.visible = u >= 0 && u < 0.5; if (S.flash.visible) { S.flash.scale.setScalar(0.6 + u * 9); S.flash.material.opacity = 1 - u * 2; }
+  S.dust.forEach((m, i) => { m.visible = u >= 0 && u < 4; if (!m.visible) return; const e = 1 - Math.exp(-u * 1.6);
+    m.position.copy(S.E).addScaledVector(m.userData.d, 0.2 + e * 2.2 * m.userData.s); m.scale.setScalar((0.9 + e * 2.8) * m.userData.s); m.material.opacity = Math.max(0, 0.95 - u * 0.24); });
+  S.chunks.forEach(m => { m.visible = u >= 0; if (!m.visible) return; const { v, s, spin } = m.userData;
+    const gy0 = groundY(S.E.x, S.E.z), tl = (v.y + Math.sqrt(v.y * v.y + 12 * Math.max(0, S.E.y - gy0))) / 6, tau = Math.min(u, tl);
+    m.position.set(S.E.x + v.x * tau, S.E.y + v.y * tau - 3 * tau * tau, S.E.z + v.z * tau);
+    m.position.y = u >= tl ? groundY(m.position.x, m.position.z) + s * 0.6 : Math.max(m.position.y, groundY(m.position.x, m.position.z) + s * 0.6); m.rotation.set(tau * spin, tau * spin * 0.7, 0); });
+  // the miners walk in one after another (line 6) and vanish into the dark tunnel
+  S.miners.forEach((p, i) => { const w = (t - (c6.s + 0.2 + i * 0.7)) / 3.6, [sx, sz] = p.start;
+    const q = Math.min(1, Math.max(0, w)), a = Math.min(1, q / 0.75), b = Math.max(0, (q - 0.75) / 0.25);
+    const lx = b ? 0.12 - b * 0.04 : sx + (0.12 - sx) * a, lz = b ? 0.5 - b * 0.9 : sz + (0.5 - sz) * a;
+    p.hold.position.copy(S.W(lx, lz, 0.06)); p.hold.visible = lz > -0.15;
+    p.hold.rotation.y = S.ry + Math.PI + (q > 0 && q < 0.75 ? Math.atan2(-(0.12 - sx), -(0.5 - sz)) * 0 : 0);
+    const walking = w > 0 && w < 1; p.legs.forEach((l, j) => l.rotation.x = walking ? Math.sin(t * 7 + j * Math.PI) * 0.5 : 0);
+    p.arms[0].rotation.x = walking ? Math.sin(t * 7) * 0.4 : 0; p.arms[1].rotation.x = -0.6; });
+  // Pascal lifts a bottle when he is in shot (from 4 s into line 6)
+  S.pascal.arms[0].rotation.x = t >= c6.s + 4 ? -2.4 + Math.sin(t * 6) * 0.2 : -0.2;
+  // the gold vein glints while Olaf shouts about it (line 7)
+  const gl = t >= c7.s ? Math.max(0, Math.sin((t - c7.s) * 5)) : 0; S.goldM.emissiveIntensity = 1.6 + gl * 1.8;
+  S.glints.forEach((g, i) => { const a = Math.max(0, Math.sin((t - c7.s) * 4 + i * 1.7)); g.visible = t >= c7.s && a > 0.2; g.scale.setScalar(0.4 + a * 1.4); g.rotation.z = t * 3; });
+}
+function t5Shake(t) {   // the blast shakes the camera for a moment
+  const u = t - T5_BOOM(); if (u < 0 || u > 1.3) return;
+  const a = 0.09 * (1 - u / 1.3); camera.position.x += Math.sin(t * 61) * a; camera.position.y += Math.sin(t * 47 + 1) * a; camera.position.z += Math.sin(t * 53 + 2) * a;
+  camera.lookAt(camAt.x, camAt.y, camAt.z);
+}
+const T5_PLAN = !TAG5 ? null : [
+  { mark: plazaMark, shots: [SH(0, mineT, [3.0, 2.5], [-20, -6], [20, 15], 34, true), SH(2.7, KH, [2.2, 1.7], [30, 45], [-8, -4], 30)] },
+  { card: [0.1, 2.3, 'kidkoex_fotografie_', 'Wir brauchen eine Mine um Schwerter machen zu können'],
+    shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.3, H_('anton_chm'), [2.5, 2.1], [-20, 5], [28, 22], 34, true, ['anton_chm', '„Meiner Schmiede geht der Rohstoff aus!“'])] },
+  { shots: [SH(0, T5 ? T5.fire : mineT, [2.6, 2.1], [15, 35], [22, 16], 34, true, ['koopmannpaul', 'Ritual vor dem Stollen · Trank fürs Dunkle']),
+      SH(3.6, T5 ? T5.minersT : mineT, [2.6, 2.2], [150, 175], [24, 18], 34, true, ['justus_dmb · 420chrisha · cardsbasti', 'Minenarbeiter · warten mit Laternen'])] },
+  { sign: ['FOLGEN', '+ KOMMENTAR', '= DEIN BERUF'], shots: [SH(0, KH, [2.3, 1.7], [330, 320], [-6, -4], 30)] },
+  { shots: [SH(0, T5 ? T5.erikT : mineT, [2.4, 2.0], [60, 42], [20, 15], 34, true, ['erik._.bretti', 'Sprengmeister · Lunte an']),
+      SH(2.3, T5 ? T5.blastT : mineT, [3.6, 3.9], [10, 18], [16, 20], 38, true)] },
+  { card: [3.6, 6.4, 'lulu.a.110', 'Jaaa rein da'],
+    shots: [SH(0, T5 ? T5.minersT : mineT, [3.3, 2.7], [-30, -12], [32, 24], 34, true, ['justus_dmb · 420chrisha · cardsbasti', 'Minenarbeiter · erste Schicht']),
+      SH(4.2, T5 ? T5.milkT : mineT, [2.6, 2.2], [-60, -40], [30, 24], 34, true, ['pa5cal3005', 'Milchmann · Milch für die Überstunden'])] },
+  { card: [0.1, 2.4, 'deite1911', 'Ja! Wir müssen wissen welch Schatz sich dort verbirgt'],
+    shots: [SH(0, mineT, [2.4, 1.9], [25, 15], [22, 16], 32, true), SH(2.6, T5 ? T5.goldT : mineT, [2.6, 2.1], [12, 0], [10, 12], 32, true, ['goth_hunter_hb', '„Ich liebe gold🙏“'])] },
+  { sign: ['NACH NORTHUMBRIA?', 'JA oder NEIN'], shots: [SH(0, T4.launch, [3.2, 2.8], [345, 325], [46, 38], 36, false)] },
+];
 // Mastbaum falls during line 3 (from 1.9 s into it), pure function of t; the log lies by the boat yard from 3.5 s on
 let t3Log = null;
 function t3Step(t) {
@@ -3534,7 +3796,7 @@ function t3Step(t) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.2, 8), mat(0x8a5a32)); m.rotation.z = Math.PI / 2; m.castShadow = true; t3Log.add(m); scene.add(t3Log); }
   if (t3Log) t3Log.visible = felled;
 }
-const CINE_PLAN = TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+const CINE_PLAN = TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, sign: 'WER ZIEHT ALS<br>ERSTES EIN?', shots: [SH(0, villageT, [2.5, 2.2], [195, 215], [42, 36], 34), SH(2.4, KH, [2.4, 2.0], [200, 215], [-8, -5], 32)] },
   { sign: 'FOLGEN = EINZIEHEN', shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.3, duoT, [3.2, 2.8], [180, 195], [8, 12], 34)] },
   { stats: [[0.3, 'Einwohner', '0'], [2.4, 'Silberlinge', '0']], shots: [SH(0, villageT, [1.1, 2.0], [200, 250], [22, 46], 34)] },
@@ -3584,7 +3846,7 @@ function t1Demo(t) {   // the hook: a longhouse for "DEIN NAME" pops up on the f
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse); }
 }
 function cineStep(t, dt) {
-  if (TAG3) t3Step(t); else if (TAG2 || TAG4) {} else if (TAG1) t1Demo(t); else cineDemo(t);
+  if (TAG3) t3Step(t); else if (TAG5) t5Step(t); else if (TAG2 || TAG4) {} else if (TAG1) t1Demo(t); else cineDemo(t);
   // the Jarl stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = performance.now() + 1e9; }
   const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s));   // before the first line: its establishing shot (negative o)
@@ -3610,6 +3872,7 @@ function cineStep(t, dt) {
   camera.position.lerp(camPos, f); camAt.x = lerp(camAt.x, camLook.x, f); camAt.y = lerp(camAt.y, camLook.y, f); camAt.z = lerp(camAt.z, camLook.z, f);
   if (cut) { camera.position.copy(camPos); camAt.x = camLook.x; camAt.y = camLook.y; camAt.z = camLook.z; }
   camera.fov = sh.fov; camera.updateProjectionMatrix(); camera.lookAt(camAt.x, camAt.y, camAt.z);
+  if (TAG5) t5Shake(t);
   if (t < 0.1) M.yaw = mayor.rotation.y = Math.atan2(camera.position.x - mayor.position.x, camera.position.z - mayor.position.z);   // loop frame: already facing the lens
   // overlays: sign, lower third, subtitles, stats (no title card and no end card: the reel loops on its opening frame)
   cz$('#ttl').style.opacity = 0;
@@ -3706,7 +3969,11 @@ function t1Hud() {
     hud.font = '900 132px system-ui'; outlined('69 WIKINGER', W / 2, 360, '#fff', '#b3262a', 24);
     hud.font = '900 76px system-ui'; outlined('FOLG = DEIN LANGHAUS', W / 2, 470, '#ffe08a', '#000', 18);
   }
-  if (!TAG2 && !TAG3 && !TAG4 && ci === 0 && sh.tgt === demoT) {
+  if (TAG5 && ci === 0) {   // the hook, frame 0: the result of the vote and what happens now
+    hud.font = '900 150px system-ui'; outlined('11 : 0', W / 2, 370, '#fff', '#b3262a', 26);
+    hud.font = '900 64px system-ui'; outlined('DIE MINE WIRD GESPRENGT!', W / 2, 475, '#ffe08a', '#000', 16);
+  }
+  if (!TAG2 && !TAG3 && !TAG4 && !TAG5 && ci === 0 && sh.tgt === demoT) {
     const o1 = plan.shots[1].o; hud.globalAlpha = Math.min(1, (o1 - rt) / 0.25);
     hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
     hud.font = '900 92px system-ui'; outlined('DEIN EIGENES', W / 2, 440, '#ffe08a', '#000', 18); outlined('LANGHAUS', W / 2, 545, '#ffe08a', '#000', 18);
