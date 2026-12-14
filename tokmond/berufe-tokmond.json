@@ -4014,7 +4014,9 @@
     "Eremit": "alien",
     "Eremitin": "alien",
     "Wandersmann": "alien",
-    "Wanderer-Alien": "alien"
+    "Wanderer-Alien": "alien",
+    "Pinguin": "pinguin",
+    "Mondpinguin": "pinguin"
   },
   "stile": {
     "baecker": {
@@ -5527,6 +5529,18 @@
         "ufo_wrack",
         "alien_pflanze",
         "kristall"
+      ]
+    },
+    "pinguin": {
+      "form": "kuppel",
+      "wand": "#eef8ff",
+      "dach": "#5aa9e6",
+      "akzent": "#ffffff",
+      "schild": "Mond-Iglu",
+      "deko": [
+        "kristall",
+        "kuehlkapsel",
+        "wassertank"
       ]
     }
   },
