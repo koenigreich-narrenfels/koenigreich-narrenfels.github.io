@@ -679,12 +679,21 @@ function model(file, x, y, z, s = 1, ry = 0, then) {
   }, undefined, e => console.warn('model', file, e));
 }
 
+const SEAM_GEO = (() => {   // inset frame (0.81 from the centre, 0.014 wide) as 4 up-facing quads in one geometry
+  const o = 0.81, w = 0.014, i = o - w, q = [[-o, -o, o, -i], [-o, i, o, o], [-o, -i, -i, i], [i, -i, o, i]], pos = [];
+  for (const [x0, z0, x1, z1] of q) pos.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2)); return g;
+})();
 const plots = [], water = [];
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   if (faceD(x, z) > RM) { ground[x * N + z] = -0.5; continue; }   // outside the moon: empty space
   if (inTown(x, z)) {
-    if (isRoad(x, z)) tile(x, z, roadMat, 0.52);
-    else if (isPlaza(x, z)) tile(x, z, plazaMat, 0.56);
+    if (isRoad(x, z)) {
+      tile(x, z, roadMat, 0.52);
+    } else if (isPlaza(x, z)) {
+      tile(x, z, plazaMat, 0.56);
+    }
     else {
       tile(x, z, C.grass[0], 0.5);
       // 2x2-tile plots: 3x3 per block; the plot slab starts on odd local tiles
@@ -692,6 +701,7 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
       if (lx % 2 === 1 && lz % 2 === 1) {
         const p = new THREE.Mesh(box, mat(C.plot));
         p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
+        const sm = new THREE.Mesh(SEAM_GEO, mat(0x9893ab)); sm.position.set(x + 1, 0.052, z + 1); sm.receiveShadow = true; scene.add(sm);   // panel seam frame: 4 flat quads, 8 triangles
         plots.push({ id: plots.length + 1, x, z, owner: null });
       }
     }
@@ -780,6 +790,7 @@ const LAND = [[CX - 14.85, CZ - 14.85, 2.4], [CX - 14.85, CZ + 14.85, 2.5]];   /
     && !(px > 14.5 && px < 25.5 && pz > 42.5 && pz < 45.5) && LAND.every(([x, z, k]) => Math.hypot(x - px, z - pz) > k + r)
     && used.every(u => Math.hypot(u.x - px, u.z - pz) > u.r + r + 0.3);
   const y0 = -0.2, crystal = [glow(0x9a6aff), glow(C.glowC), glow(0xff6ad0)];
+  const dr = mulberry32(4242), pebbleG = new THREE.OctahedronGeometry(1, 0), terraceG = new THREE.TorusGeometry(1, 0.2, 3, 12);   // 8-triangle pebbles   // detail rng: leaves the main sequence untouched
   for (let tries = 0; tries < 380; tries++) {   // Tokmond: sparse, so the planet stays easy to read
     const px = 1 + rand() * (N - 2), pz = 1 + rand() * (N - 2), kind = rand();
     if (kind < 0.3) {                                        // crater: raised rim, darker floor
@@ -787,12 +798,21 @@ const LAND = [[CX - 14.85, CZ - 14.85, 2.4], [CX - 14.85, CZ + 14.85, 2.5]];   /
       const rimM = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.22, 5, 22), mat(pick(rand, C.hill)));
       rimM.rotation.x = Math.PI / 2; rimM.scale.z = 0.45; rimM.position.set(px, y0, pz); rimM.receiveShadow = true; scene.add(rimM);
       const fl = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 0.95, 0.04, 22), mat(0x4a4656)); fl.position.set(px, y0 + 0.01, pz); scene.add(fl);
+      { const tr = new THREE.Mesh(terraceG, mat(0x5a5666)); tr.rotation.x = Math.PI / 2; tr.scale.set(r * 0.62, r * 0.62, r * 0.1); tr.position.set(px, y0 + 0.03, pz); scene.add(tr);   // inner terrace ring
+      for (let k = 0, nb = 1; k < nb; k++) {   // one boulder that rolled off the rim
+        const a = dr() * 6.28, br = 0.07 + dr() * 0.1, b = new THREE.Mesh(pebbleG, mat(pick(dr, [0x8a8698, 0x77737f, 0x9a96a6])));
+        b.scale.set(br, br * 0.7, br * 0.9); b.rotation.set(dr() * 3, dr() * 6, 0); b.position.set(px + Math.cos(a) * r * 1.12, y0 + br * 0.15, pz + Math.sin(a) * r * 1.12); b.castShadow = true; scene.add(b);
+      } }
       used.push({ x: px, z: pz, r: r * 1.2 });
     } else if (kind < 0.55) {                                // moon rocks
       const r = 0.25 + rand() * 0.6; if (!free(px, pz, r)) continue;
       const rk = new THREE.Mesh(rockGeo0, mat(pick(rand, [0x8a8698, 0x77737f, 0x9a96a6])));
       rk.scale.set(r, r * (0.5 + rand() * 0.4), r * (0.8 + rand() * 0.4)); rk.rotation.set(rand(), rand() * 6, rand()); rk.position.set(px, y0 + r * 0.2, pz);
       rk.castShadow = rk.receiveShadow = true; scene.add(rk); used.push({ x: px, z: pz, r });
+      for (let k = 0, nb = dr() < 0.66 ? 1 : 0; k < nb; k++) {   // at most one pebble next to it, half sunk
+        const a = dr() * 6.28, d = r * (1.1 + dr() * 0.5), pr = 0.05 + dr() * 0.09, pb = new THREE.Mesh(pebbleG, rk.material);
+        pb.scale.set(pr, pr * 0.65, pr * 0.85); pb.rotation.set(dr() * 3, dr() * 6, 0); pb.position.set(px + Math.cos(a) * d, y0 + pr * 0.1, pz + Math.sin(a) * d); scene.add(pb);
+      }
     } else if (kind < 0.72) {                                // crystal cluster
       if (!free(px, pz, 0.5)) continue;
       const m = pick(rand, crystal);
@@ -813,7 +833,8 @@ const LAND = [[CX - 14.85, CZ - 14.85, 2.4], [CX - 14.85, CZ + 14.85, 2.5]];   /
       used.push({ x: px, z: pz, r: 0.7 });
     } else if (kind < 0.82) {                                // flag of Narrenfels, planted by the first settler
       if (!free(px, pz, 0.4)) continue;
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.2, 6), smat(0xdddddd)); pole.position.set(px, y0 + 0.6, pz); scene.add(pole);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 6), smat(0xdddddd)); pole.position.set(px, y0 + 0.65, pz); scene.add(pole);   // pole now taller than the flag: no coplanar top faces
+      const fin = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), smat(0xd4a83a)); fin.position.set(px, y0 + 1.31, pz); scene.add(fin);
       const fl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.32, 0.02), mat(pick(rand, [0xd03a3a, 0xf2c14d, 0x6a4ad8])));
       fl.position.set(px + 0.25, y0 + 1.04, pz); fl.castShadow = true; scene.add(fl);
       used.push({ x: px, z: pz, r: 0.4 });
@@ -1025,38 +1046,65 @@ function nameLabel(text, color = '#2d3a2e') {
 // ---- People: one body plan for residents and the mayor, so they stay proportional ----
 const SKIN = 0xf1c9a5;
 const HAIR = [0x3a2a1e, 0x6b4a2f, 0xe0b25a, 0x1b1b22, 0xa0522d, 0xd8d0c4];
+const PGEO = new Map();   // shared geometries for every figure (built once)
+const pgeo = (k, f) => { let g = PGEO.get(k); if (!g) PGEO.set(k, g = f()); return g; };
+// merges a few parts [geo, x, y, z, rx, ry, rz] into one cached geometry (no vertex colours: mergeStatic would drop them)
+function pmerge(key, parts) {
+  return pgeo(key, () => {
+    const q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), gs = parts.map(([geo, x, y, z, rx = 0, ry = 0, rz = 0]) => {
+      const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), one)); return g; });
+    const n = gs.reduce((a, g) => a + g.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    let o = 0; for (const g of gs) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; g.dispose(); }
+    const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return out;
+  });
+}
 function person(shirt, hair, suit = true) {   // suit: Tokmond residents wear a space suit (glass helmet, tank, gloves, boots)
   const grp = new THREE.Group(), legs = [], arms = [];
+  const M3 = THREE.Mesh, G = THREE;
+  const add = (par, geo, m, x, y, z) => { const o = new M3(geo, m); o.position.set(x, y, z); par.add(o); return o; };
+  const legG = pgeo('leg', () => new G.BoxGeometry(0.07, 0.16, 0.07)), armG = pgeo('arm', () => new G.BoxGeometry(0.05, 0.19, 0.05)), handG = pgeo('hand', () => new G.SphereGeometry(0.032, 6, 5));
+  // NOTE: callers (dressFor, animation) rely on child order: hip.children[0]=leg, [1]=boot; shoulder.children[0]=arm, [1]=hand. Extras are appended after.
   for (const s of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip);
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.07), mat(0x2b2b33)); leg.position.y = -0.08; hip.add(leg); legs.push(hip);
-    const sh = new THREE.Group(); sh.position.set(s * 0.15, 0.39, 0); grp.add(sh);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.19, 0.05), mat(shirt)); arm.position.y = -0.095;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), mat(SKIN)); hand.position.y = -0.2;
-    sh.add(arm, hand); arms.push(sh);
+    const hip = new G.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip);
+    add(hip, legG, mat(0x2b2b33), 0, -0.08, 0); legs.push(hip);
+    const sh = new G.Group(); sh.position.set(s * 0.15, 0.39, 0); grp.add(sh);
+    add(sh, armG, mat(shirt), 0, -0.095, 0); add(sh, handG, mat(SKIN), 0, -0.2, 0); arms.push(sh);
   }
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.12, 4, 10), smat(shirt)); body.position.y = 0.3; grp.add(body);
+  const body = new M3(pgeo('body', () => new G.CapsuleGeometry(0.115, 0.12, 4, 10)), smat(shirt)); body.position.y = 0.3; grp.add(body);
   // cartoon proportions: a big head with expressive eyes and rosy cheeks
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), smat(SKIN)); head.position.y = 0.545; grp.add(head);
+  const head = new M3(pgeo('head', () => new G.SphereGeometry(0.125, 16, 12)), smat(SKIN)); head.position.y = 0.545; grp.add(head);
+  const eyeG = pgeo('eye', () => new G.SphereGeometry(0.022, 6, 5)), hlG = pgeo('hl', () => new G.SphereGeometry(0.007, 4, 3)), chG = pgeo('ch', () => new G.SphereGeometry(0.02, 6, 4));
   for (const s of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), mat(0x1b1b22)); e.scale.set(0.8, 1.15, 0.6); e.position.set(s * 0.045, 0.56, 0.113); grp.add(e);
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.007, 4, 3), mat(0xffffff)); hl.position.set(s * 0.045 + 0.007, 0.57, 0.126); grp.add(hl);
-    const ch = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 4), mat(0xf29a8e)); ch.scale.set(1, 0.6, 0.4); ch.position.set(s * 0.075, 0.52, 0.098); grp.add(ch);
+    add(grp, eyeG, mat(0x1b1b22), s * 0.045, 0.56, 0.113).scale.set(0.8, 1.15, 0.6);
+    add(grp, hlG, mat(0xffffff), s * 0.045 + 0.007, 0.57, 0.126);
+    add(grp, chG, mat(0xf29a8e), s * 0.075, 0.52, 0.098).scale.set(1, 0.6, 0.4);
   }
-  if (hair !== undefined) {   // hair cap, tilted back so the face stays free
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair));
-    cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; grp.add(cap);
+  if (hair !== undefined) {   // hair cap, tilted back so the face stays free; radius 0.133 is how dressFor finds it
+    const cap = add(grp, pgeo('hair', () => new G.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55)), mat(hair), 0, 0.55, -0.012); cap.rotation.x = -0.35;
   }
   if (suit) {   // the suit keeps the shirt colour, so residents (and job outfits) still look different
-    const white = mat(0xe8e8f0);
-    legs.forEach(h => { const boot = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.06, 0.1), white); boot.position.set(0, -0.15, 0.01); h.add(boot); });
-    arms.forEach(a => { a.children[1].material = white; });   // gloves
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 6, 16), mat(0x9aa0b0)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.42; grp.add(ring);
-    const tank = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.17, 0.07), white); tank.position.set(0, 0.32, -0.14); grp.add(tank);
-    const hel = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false }));
-    hel.position.y = 0.56; grp.add(hel);
+    // Detail is baked into a few merged geometries (one per colour) so figures cost only ~7 extra draw calls
+    const white = mat(0xe8e8f0), grey = mat(0x9aa0b0), warm = mat(0xf29a8e);   // only colours the figure already uses: every merged resident folds the extras into existing buckets (no extra draw calls)
+    const X = Math.PI / 2;
+    const legX = pmerge('legx', [[pgeo('kneeG', () => new G.BoxGeometry(0.075, 0.04, 0.02)), 0, -0.07, 0.04], [pgeo('soleG', () => new G.BoxGeometry(0.092, 0.02, 0.112)), 0, -0.15, 0.012]]);   // knee pad + sole (feet end exactly at y 0)
+    const armX = pmerge('armx', [[pgeo('cuffG', () => new G.CylinderGeometry(0.036, 0.036, 0.022, 5)), 0, -0.172, 0], [pgeo('padG', () => new G.SphereGeometry(0.046, 5, 3)), 0, -0.005, 0]]);   // wrist cuff + shoulder pad
+    legs.forEach(h => {
+      add(h, pgeo('boot', () => new G.BoxGeometry(0.085, 0.045, 0.105)), white, 0, -0.1175, 0.012);   // boot shaft: bottom flush with the leg (y -0.14), sole below; keep as children[1]
+      add(h, legX, grey, 0, 0, 0);
+    });
+    arms.forEach(a => { a.children[1].material = white; add(a, armX, grey, 0, 0, 0); });   // gloves; cuff + pad
+    add(grp, pmerge('tg', [[pgeo('ring', () => new G.TorusGeometry(0.12, 0.018, 3, 12)), 0, 0.42, 0, X],                            // collar ring
+      [pgeo('chest', () => new G.BoxGeometry(0.1, 0.055, 0.02)), 0, 0.345, 0.114],                                                  // chest control box
+      [pgeo('vent', () => new G.BoxGeometry(0.1, 0.02, 0.075)), 0, 0.415, -0.14],                                                   // pack vent
+      [pgeo('ant', () => new G.CylinderGeometry(0.006, 0.006, 0.09, 4)), 0.1, 0.735, -0.01]]), grey, 0, 0, 0);                      // helmet antenna (belt, valve and hose dropped: too small to see, too many triangles)
+    add(grp, pmerge('tl', [[pgeo('led', () => new G.SphereGeometry(0.009, 4, 2)), -0.025, 0.345, 0.126], [pgeo('led', () => new G.SphereGeometry(0.009, 4, 2)), 0.025, 0.345, 0.126],
+      [pgeo('antTip', () => new G.SphereGeometry(0.014, 4, 2)), 0.1, 0.785, -0.01]]), warm, 0, 0, 0);                               // status lights + antenna tip
+    add(grp, pgeo('tank', () => new G.BoxGeometry(0.15, 0.17, 0.07)), white, 0, 0.32, -0.14);                                       // life-support pack
+    const hel = add(grp, pgeo('helmet', () => new G.SphereGeometry(0.19, 16, 12)), pgeo('helmetM', () => new G.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false })), 0, 0.56, 0);
+    hel.renderOrder = 1;
   }
-  grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  grp.traverse(m => { if (m.isMesh) m.castShadow = !m.material.transparent; });
   return { grp, legs, arms, body, head };
 }
 // Dresses a resident for their job: hat, coat colour, a small prop. Unknown jobs keep their clothes.
@@ -1202,6 +1250,7 @@ const DOME = {
   base: new THREE.CylinderGeometry(1.06, 1.12, 0.14, 28), floor: new THREE.CylinderGeometry(1, 1, 0.03, 28),
   belt: new THREE.TorusGeometry(1, 0.022, 5, 36), rib: new THREE.TorusGeometry(1, 0.018, 4, 24, Math.PI),
   tube: new THREE.CylinderGeometry(0.18, 0.18, 0.32, 14), door: new THREE.CylinderGeometry(0.14, 0.14, 0.03, 14),
+  frame: new THREE.TorusGeometry(0.15, 0.018, 3, 12), bolt: new THREE.OctahedronGeometry(0.02, 0), handle: new THREE.BoxGeometry(0.02, 0.1, 0.02),
   lamp: new THREE.SphereGeometry(0.035, 6, 5), table: new THREE.CylinderGeometry(0.13, 0.13, 0.03, 14), leg: new THREE.CylinderGeometry(0.025, 0.04, 0.17, 6),
   stool: new THREE.CylinderGeometry(0.06, 0.06, 0.12, 10), mug: new THREE.CylinderGeometry(0.025, 0.022, 0.05, 8), pole: new THREE.CylinderGeometry(0.012, 0.012, 0.36, 5),
   pot: new THREE.CylinderGeometry(0.07, 0.055, 0.1, 10), scope: new THREE.CylinderGeometry(0.025, 0.04, 0.26, 8),
@@ -1222,6 +1271,9 @@ function buildHouse(name, vacant = false) {
   // airlock on +x: a short tube with a round door and a step
   const lock = piece(DOME.tube, smat(0xdfe6ee), R - 0.02, fl + 0.2, -0.05, 1, 1, 1); lock.rotation.z = Math.PI / 2;
   const door = piece(DOME.door, smat(C.brassDark), R + 0.15, fl + 0.2, -0.05); door.rotation.z = Math.PI / 2;
+  piece(DOME.frame, smat(0x8a90a0), R + 0.158, fl + 0.2, -0.05).rotation.y = Math.PI / 2;   // door frame ring (outside the door face, no coplanar faces)
+  piece(DOME.handle, smat(0xdfe6ee), R + 0.18, fl + 0.2, 0.06);                              // door handle
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; piece(DOME.bolt, smat(0xdfe6ee), Math.cos(a) * (R + 0.09), 0.14, Math.sin(a) * (R + 0.09), 1, 0.5, 1); }   // bolts on the base ring rim
   piece(DOME.lamp, glow(vacant ? 0x6a7080 : 0x6af0ff), R + 0.17, fl + 0.4, -0.05);
   piece(box, 0x8a90a0, R + 0.28, 0.06, -0.05, 0.16, 0.04, 0.34);
   if (vacant) {                     // empty: just a few moving crates
@@ -1296,7 +1348,12 @@ function buildAnonHouse() {
   piece(rbox, smat(pick(r, [0xc9c3b6, 0xbfb8aa, 0xd2ccc0])), 0, 0.08 + h / 2, 0, w, h, d);    // plain grey walls
   piece(box, 0x7d776c, 0, 0.08 + h + 0.04, 0, w + 0.12, 0.08, d + 0.12);                      // flat tar-paper roof
   piece(box, 0x6b5a48, w / 2 + 0.005, 0.3, 0, 0.02, 0.42, 0.24);                              // door
-  piece(box, 0xe8e2c8, 0, 0.08 + h * 0.6, d / 2 + 0.005, 0.22, 0.16, 0.02);                    // one small window
+  piece(box, 0x7d776c, 0, 0.08 + h * 0.6, d / 2 + 0.004, 0.27, 0.21, 0.014);                   // window frame
+  piece(box, 0xe8e2c8, 0, 0.08 + h * 0.6, d / 2 + 0.012, 0.22, 0.16, 0.012);                   // one small window
+  piece(box, 0x7d776c, 0, 0.08 + h * 0.6, d / 2 + 0.019, 0.02, 0.16, 0.006);                   // mullion
+  piece(box, 0x7d776c, 0, 0.08 + h * 0.6 - 0.12, d / 2 + 0.03, 0.3, 0.025, 0.06);              // sill
+  piece(box, 0x7d776c, w / 2 + 0.02, 0.3, 0.07, 0.02, 0.03, 0.03);                             // door handle
+  piece(box, 0x7d776c, -w * 0.25, 0.08 + h + 0.1, -d * 0.2, 0.08, 0.1, 0.08);                  // roof vent
   if (r() < 0.5) piece(box, 0x8a8f86, -w / 2 - 0.12, 0.12, d / 4, 0.14, 0.24, 0.14);          // a bin
   grp.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   const label = nameLabel('Anonym', '#8a8f86'); label.position.y = h + 0.7; grp.add(label);
@@ -1416,6 +1473,10 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       const w = 1.25, d = 0.9, h = 0.72; plinth(w, d); piece(rbox, WAND, cx, 0.1 + h / 2, cz, w, h, d);
       piece(box, 0x2a3050, cx - 0.15, 0.46, cz + d / 2 + 0.005, 0.8, 0.3, 0.02); piece(box, glow(0xbfe8ff), cx - 0.15, 0.3, cz + d / 2 + 0.02, 0.84, 0.025, 0.02);
       piece(box, AK, cx, 0.72, cz + d / 2 + 0.01, w + 0.02, 0.06, 0.03); piece(rbox, DACH, cx, 0.1 + h + 0.04, cz, w + 0.08, 0.08, d + 0.08);
+      piece(box, 0x6a7080, cx - 0.15, 0.46, cz + d / 2 + 0.002, 0.86, 0.36, 0.012);                 // window frame (rim around the dark band)
+      piece(box, 0x6a7080, cx - 0.35, 0.1 + h + 0.12, cz - 0.1, 0.18, 0.08, 0.14); piece(box, 0x6a7080, cx + 0.2, 0.1 + h + 0.12, cz + 0.05, 0.14, 0.06, 0.14);   // roof vents (stand on the roof slab, y 0.9)
+      piece(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), 0x6a7080, cx + 0.5, 0.1 + h + 0.23, cz - 0.25);   // roof antenna
+      piece(box, 0x6a7080, cx + w / 2 + 0.004, 0.46, cz - 0.3, 0.012, 0.18, 0.2); piece(box, 0x2a3050, cx + w / 2 + 0.01, 0.46, cz - 0.3, 0.008, 0.14, 0.16);   // side window
       hatch(cx + 0.45, cz + d / 2 + 0.02); port(cx + w / 2 + 0.01, 0.5, cz, 'x'); top = 0.3 + h;
     } else if (f === 'hangar') {       // half-cylinder hall, ribs, big gate on the front
       const L = 1.15, R0 = 0.62; plinth(1.3, L);
@@ -1424,6 +1485,9 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       piece(box, 0x5a6070, cx, 0.35, cz + L / 2 + 0.01, 0.7, 0.5, 0.02);
       for (let i = 0; i < 5; i++) piece(box, i % 2 ? 0x7a8090 : 0xa9aeb8, cx, 0.15 + i * 0.09, cz + L / 2 + 0.02, 0.68, 0.025, 0.01);
       piece(box, AK, cx, 0.64, cz + L / 2 + 0.02, 0.76, 0.05, 0.02); beacon(cx, 0.1 + R0 + 0.04, cz + L / 2 - 0.1); top = 0.2 + R0;
+      for (const sx of [-1, 1]) piece(box, 0x5a6070, cx + sx * 0.375, 0.35, cz + L / 2 + 0.012, 0.05, 0.52, 0.03);   // gate posts
+      for (const k of [-0.26, 0.26]) piece(box, 0x8a90a0, cx, 0.1 + R0 + 0.01, cz + k, 0.14, 0.06, 0.1);               // roof vents (feet 0.02 inside the hull)
+      piece(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 5), 0x8a90a0, cx + 0.2, 0.82, cz - 0.1);                     // roof mast (foot inside the hull)
     } else if (f === 'kapsel') {       // small kiosk capsule on legs with a serving hatch
       const x0 = -0.3, z0 = -0.45; piece(rbox, 0x8a90a0, x0, 0.04, z0, 0.8, 0.08, 0.7);
       for (const [lx, lz] of [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]]) piece(box, 0x6a7080, x0 + lx, 0.14, z0 + lz, 0.04, 0.2, 0.04);
@@ -1431,12 +1495,19 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       piece(box, 0x2a3050, x0, 0.62, z0 + 0.27, 0.36, 0.2, 0.04); piece(rbox, AK, x0, 0.5, z0 + 0.33, 0.44, 0.04, 0.12);
       piece(new THREE.TorusGeometry(0.31, 0.025, 4, 22), DACH, x0, 0.85, z0).rotation.x = Math.PI / 2;
       piece(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), 0x9aa0b0, x0 + 0.1, 1.15, z0); beacon(x0 + 0.1, 1.31, z0); top = 1.3;
+      for (const sz of [-0.2, 0.2]) piece(box, 0x6a7080, x0, 0.14, z0 + sz, 0.44, 0.02, 0.02);                          // leg braces
+      for (const sx of [-0.22, 0.22]) piece(box, 0x6a7080, x0 + sx, 0.14, z0, 0.02, 0.02, 0.4);
+      piece(new THREE.TorusGeometry(0.3, 0.012, 4, 22), DACH, x0, 0.4, z0).rotation.x = Math.PI / 2;                   // capsule seam below the window
+      piece(rbox, 0x8a90a0, x0, 0.035, z0 + 0.41, 0.3, 0.07, 0.1);                                                      // step under the serving hatch
     } else if (f === 'funkturm') {     // base module + lattice mast + dish + blinking light
       plinth(0.95, 0.85); piece(rbox, WAND, cx, 0.4, cz, 0.85, 0.6, 0.75); piece(rbox, DACH, cx, 0.74, cz, 0.9, 0.08, 0.8);
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) piece(box, AK, cx - 0.15 + sx * 0.09, 1.3, cz - 0.1 + sz * 0.09, 0.03, 1.1, 0.03);
       for (let k = 0; k < 4; k++) piece(box, AK, cx - 0.15, 0.9 + k * 0.26, cz - 0.1, 0.22, 0.02, 0.22);
       const dish = piece(new THREE.SphereGeometry(0.32, 14, 6, 0, Math.PI * 2, 0, Math.PI / 3), smat(0xf0f2f6), cx - 0.15, 1.85, cz - 0.1); dish.rotation.x = -Math.PI / 2 - 0.6; dish.material.side = THREE.DoubleSide;
       beacon(cx - 0.15, 2.0, cz - 0.1); hatch(cx + 0.18, cz + 0.39); port(cx - 0.2, 0.45, cz + 0.385, 'z'); top = 2.15;
+      for (let k = 0; k < 3; k++) piece(box, AK, cx - 0.15, 0.9 + k * 0.26 + 0.13, cz - 0.1 + 0.11, 0.02, 0.328, 0.02).rotation.z = (k % 2 ? 1 : -1) * 0.656;   // lattice braces
+      piece(box, 0x6a7080, cx + 0.25, 0.825, cz + 0.2, 0.25, 0.09, 0.2);                                                   // roof air unit (sits on the roof slab)
+      piece(box, 0x6a7080, cx + 0.425 + 0.004, 0.42, cz - 0.1, 0.01, 0.2, 0.24);   // side window panel
     } else if (f === 'labor') {        // glass lab: white frame, glass walls, small roof dome, lab bench inside
       const w = 1.15, d = 0.95, h = 0.85; plinth(w, d); piece(rbox, WAND, cx, 0.12, cz, w, 0.06, d);
       piece(box, GL, cx, 0.12 + h / 2, cz, w - 0.04, h, d - 0.04);
@@ -1445,13 +1516,20 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       piece(new THREE.SphereGeometry(0.28, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), DACH, cx - 0.2, 0.15 + h, cz - 0.1);
       piece(box, 0xdfe6ee, cx, 0.3, cz - 0.15, 0.7, 0.04, 0.3); for (let i = 0; i < 4; i++) piece(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8), glow([0x6af0ff, 0x8aff9a, 0xff9ad0, 0xffd27a][i]), cx - 0.25 + i * 0.16, 0.38, cz - 0.15);
       piece(box, AK, cx + 0.35, 0.36, cz + d / 2 + 0.01, 0.24, 0.48, 0.02); top = 0.45 + h;
+      for (const [lx, lz] of [[-0.3, -0.07], [0.3, -0.07], [-0.3, -0.23], [0.3, -0.23]]) piece(box, 0xdfe6ee, cx + lx, 0.215, cz + lz, 0.03, 0.13, 0.03);   // the bench had no legs and hovered 0.13 above the floor
+      for (const mx of [-0.25, 0.05]) piece(box, WAND, cx + mx, 0.12 + h / 2, cz + d / 2 - 0.01, 0.03, h, 0.03);           // glass mullions
+      piece(box, WAND, cx + 0.3, 1.04, cz + 0.15, 0.18, 0.08, 0.16); piece(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), WAND, cx + 0.4, 1.15, cz - 0.2);   // roof vent and mast
     } else if (f === 'gewaechshaus') { // long glass tunnel with plant beds; solid end walls
       const L = 1.4, R0 = 0.5; plinth(L, 1.0);
-      for (const sz of [-0.22, 0.22]) { piece(box, 0x2a3050, cx, 0.16, cz + sz, L - 0.15, 0.08, 0.26); for (let i = 0; i < 5; i++) piece(new THREE.IcosahedronGeometry(0.09, 0), 0x6ab04c, cx - 0.5 + i * 0.25, 0.27, cz + sz, 1, 1.3, 1); }
+      for (const sz of [-0.22, 0.22]) { piece(box, 0x2a3050, cx, 0.15, cz + sz, L - 0.15, 0.1, 0.26);   // bed now starts at the plinth top (was 0.02 above it)
+         for (let i = 0; i < 5; i++) piece(new THREE.IcosahedronGeometry(0.09, 0), 0x6ab04c, cx - 0.5 + i * 0.25, 0.27, cz + sz, 1, 1.3, 1); }
       const tun = piece(new THREE.CylinderGeometry(R0, R0, L, 20, 6, true, -Math.PI / 2, Math.PI), GL, cx, 0.1, cz); tun.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ');   // half turned up, axis along x
       for (const ex of [-L / 2, L / 2]) { const e = piece(new THREE.CircleGeometry(R0, 20, 0, Math.PI), WAND, cx + ex, 0.1, cz); e.rotation.y = ex > 0 ? Math.PI / 2 : -Math.PI / 2; e.material.side = THREE.DoubleSide; }
       for (const k of [-0.5, 0, 0.5]) { const rb = piece(new THREE.TorusGeometry(R0 + 0.01, 0.02, 4, 18, Math.PI), DACH, cx + k * L * 0.9, 0.1, cz); rb.rotation.y = Math.PI / 2; }
       piece(box, AK, cx + L / 2 + 0.01, 0.3, cz, 0.02, 0.38, 0.24); top = 0.25 + R0;
+      for (const sz of [-0.5, 0.5]) piece(box, WAND, cx, 0.12, cz + sz, L, 0.04, 0.03);                                  // gutters along the base
+      for (const vx of [-0.4, 0.4]) piece(box, DACH, cx + vx, 0.1 + R0 + 0.005, cz, 0.12, 0.04, 0.1);                    // ridge vents
+      piece(box, WAND, cx + L / 2 + 0.008, 0.3, cz - 0.14, 0.012, 0.4, 0.03); piece(box, WAND, cx + L / 2 + 0.008, 0.3, cz + 0.14, 0.012, 0.4, 0.03);   // door posts
     } else if (f === 'kuppel') {       // big open dome over a round platform
       piece(new THREE.CylinderGeometry(0.72, 0.76, 0.12, 28), smat(0x8a90a0), cx, 0.06, cz);
       piece(new THREE.TorusGeometry(0.7, 0.03, 4, 32), AK, cx, 0.13, cz).rotation.x = Math.PI / 2;
@@ -1459,12 +1537,17 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       for (const ry of [0, Math.PI / 2]) { const rb = piece(new THREE.TorusGeometry(0.7, 0.022, 4, 24, Math.PI), DACH, cx, 0.12, cz); rb.rotation.y = ry; }
       piece(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 20), WAND, cx, 0.17, cz); piece(new THREE.CylinderGeometry(0.08, 0.1, 0.4, 10), AK, cx, 0.38, cz);
       piece(new THREE.SphereGeometry(0.1, 10, 8), glow(C.glowC), cx, 0.62, cz); top = 0.95;
+      for (const ry of [Math.PI / 4, 3 * Math.PI / 4]) { const rb = piece(new THREE.TorusGeometry(0.7, 0.022, 4, 24, Math.PI), DACH, cx, 0.12, cz); rb.rotation.y = ry; }   // two more ribs
+      piece(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 5), 0x8a90a0, cx, 0.92, cz);                                 // mast through the dome top (glass top is 0.82)
+      piece(rbox, 0x8a90a0, cx, 0.035, cz + 0.82, 0.5, 0.07, 0.14);                                                       // entrance step
     } else {                           // 'habitat' and anything unknown: round living module with a dome cap and portholes
       plinth(1.15, 1.0); piece(new THREE.CylinderGeometry(0.55, 0.57, 0.55, 24), WAND, cx, 0.38, cz);
       piece(new THREE.TorusGeometry(0.56, 0.03, 4, 28), AK, cx, 0.62, cz).rotation.x = Math.PI / 2;
       piece(new THREE.SphereGeometry(0.55, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), roofMat(DACH), cx, 0.65, cz);
       for (const a0 of [0.35, 1.2]) port(cx + Math.sin(a0) * 0.56, 0.42, cz + Math.cos(a0) * 0.56, a0 > 0.8 ? 'x' : 'z', 0.08);
       hatch(cx - 0.2, cz + 0.55); piece(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), 0x9aa0b0, cx + 0.15, 1.3, cz); beacon(cx + 0.15, 1.46, cz); top = 1.45;
+      piece(rbox, 0x8a90a0, cx - 0.2, 0.03, cz + 0.66, 0.3, 0.06, 0.12);                                                  // step under the hatch (plinth edge is z +0.55)
+      piece(box, 0x6a7080, cx - 0.15, 1.12, cz + 0.1, 0.1, 0.05, 0.1);                                                    // dome vent (feet inside the dome)
     }
     front = [0.12, 0.52]; const lum = ((AK >> 16) * 0.299 + ((AK >> 8) & 255) * 0.587 + (AK & 255) * 0.114) / 255;   // perceived brightness: yellow and pastel signs get dark letters
     board = [S.schild || wk.id, '#' + AK.toString(16).padStart(6, '0'), lum > 0.62 ? '#2d2d2d' : '#ffffff', (S.schild ?? '').length > 11 ? 52 : 70];
@@ -2302,8 +2385,17 @@ function buildRathaus() {
   for (const [sy, sz, pz] of [[0.06, 0.25, 1.95], [0.12, 0.18, 1.88]]) put(box, deck, 0, sy / 2, pz, 1.0, sy, sz);   // steps
   put(new THREE.CylinderGeometry(1.2, 1.25, 0.8, 32), wall, 0, 0.54, 0);                         // command hall
   put(new THREE.TorusGeometry(1.22, 0.05, 4, 40), gold, 0, 0.92, 0).rotation.x = Math.PI / 2;
-  for (let k = 0; k < 8; k++) { const a0 = -0.9 + k * 0.26; put(box, dark, Math.sin(a0) * 1.23, 0.58, Math.cos(a0) * 1.23, 0.18, 0.28, 0.02).rotation.y = a0; }   // window band
-  put(box, navy, 0, 0.5, 1.24, 0.42, 0.62, 0.04); put(box, gold, 0, 0.84, 1.25, 0.46, 0.04, 0.04);      // door
+  for (let k = 0; k < 20; k++) {   // window band all round, but not across the door (the old band overlapped it)
+    const a0 = (k + 0.5) / 20 * Math.PI * 2 - Math.PI; if (Math.abs(a0) < 0.42) continue;
+    const wx = Math.sin(a0) * 1.23, wz = Math.cos(a0) * 1.23;
+    put(box, gold, Math.sin(a0) * 1.226, 0.58, Math.cos(a0) * 1.226, 0.22, 0.32, 0.015).rotation.y = a0;   // trim
+    put(box, dark, wx, 0.58, wz, 0.18, 0.28, 0.02).rotation.y = a0;
+  }
+  for (let k = 0; k < 12; k++) { const a0 = k / 12 * Math.PI * 2 + 0.26; if (Math.abs(Math.atan2(Math.sin(a0), Math.cos(a0)) - 0) < 0.5) continue; put(box, deck, Math.sin(a0) * 1.235, 0.54, Math.cos(a0) * 1.235, 0.05, 0.8, 0.03).rotation.y = a0; }   // wall ribs
+  put(box, gold, 0, 0.18, 1.3, 0.62, 0.04, 0.1); for (const sx of [-1, 1]) put(box, gold, sx * 0.27, 0.54, 1.3, 0.04, 0.72, 0.08);   // door frame
+  put(box, deck, 0, 0.9, 1.34, 0.6, 0.04, 0.2);                                                   // little canopy over the door
+  const lampG = glow(0xffc46a); for (const sx of [-1, 1]) { put(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), smat(0x9aa0b0), sx * 1.25, 0.39, 1.1); put(new THREE.SphereGeometry(0.05, 6, 5), lampG, sx * 1.25, 0.67, 1.1); }   // deck lamps
+  put(box, navy, 0, 0.46, 1.24, 0.42, 0.6, 0.04);      // door (frame, canopy and lintel are added with the window band)
   put(new THREE.SphereGeometry(1.7, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.14, 0).castShadow = false;   // big glass dome
   for (const ry of [0, Math.PI / 3, (2 * Math.PI) / 3]) put(new THREE.TorusGeometry(1.7, 0.03, 4, 36, Math.PI), gold, 0, 0.14, 0).rotation.y = ry;
   put(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 20), wall, 0, 1.24, 0);                        // tower
@@ -2312,6 +2404,7 @@ function buildRathaus() {
   put(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 6), smat(0x9aa0b0), 0, 2.3, 0);
   put(box, smat(0xd06a3a), 0.2, 2.62, 0, 0.4, 0.24, 0.01);                                       // Kometzki's flag
   put(new THREE.SphereGeometry(0.06, 8, 6), glow(0xff4a4a), 0, 2.78, 0);
+  mergeStatic(g0, o => o === sign);   // one draw call per material instead of one per trim piece (the glass dome stays separate)
   scene.add(g0); return g0;
 }
 function checkRathaus() {
@@ -2606,7 +2699,8 @@ function newDay(quiet = false) {
   stadt.tag++;
   const w = workers(), h = houses(), tax = steuernProTag(), n = stadt.citizens.length;
   stadt.kasse += tax;
-  const d = w * GLUECK.proArbeiter + (stadt.neuHeute ? 0 : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
+  // a day without move-ins always lowers the mood: the worker bonus counts only on days someone moved in (Notion 2026-12-14)
+  const d = (stadt.neuHeute ? w * GLUECK.proArbeiter : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
   changeGlueck(d);
   const grund = !stadt.neuHeute ? 'Heute ist NIEMAND eingezogen!' : !w ? 'Und keiner arbeitet!' : 'Na also.';
   stadt.neuHeute = 0;

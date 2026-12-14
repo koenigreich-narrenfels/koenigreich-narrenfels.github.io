@@ -48,7 +48,7 @@ const bar = (k, c, a, b, w) => {
 
 const WHITE = 0xeef1f7, PASTEL = 0xc9d6ee, MINT = 0xbfe3d4, STEEL = 0x8a90a0, STEEL2 = 0x6c7284, NAVY = 0x2a3050, ORANGE = 0xd07a3a, CYAN = 0x6af0ff, GREEN = 0x4fae5c, ROCK = 0x4a4a58, DUST = 0xa7a2a0, YEL = 0xf2d060;
 
-export const DEKO_TOKMOND = {
+const PROPS = {
   mondrover(ctx) {
     const k = kit(ctx), T = k.T;
     k.box(WHITE, 0, 0.1, 0, 0.26, 0.06, 0.15);
@@ -293,7 +293,7 @@ export const DEKO_TOKMOND = {
 
   pflanzbeet(ctx) {
     const k = kit(ctx), T = k.T;
-    k.box(WHITE, 0, 0.07, 0, 0.34, 0.1, 0.2);
+    k.box(WHITE, 0, 0.06, 0, 0.34, 0.12, 0.2);   // base reaches the ground (was floating 0.02)
     k.box(STEEL, 0, 0.125, 0, 0.35, 0.012, 0.21);
     k.box(0x2a6a60, 0, 0.12, 0, 0.3, 0.012, 0.16);
     k.box(ctx.accent, 0, 0.06, 0.101, 0.3, 0.025, 0.004);
@@ -666,3 +666,21 @@ export const DEKO_TOKMOND = {
     });
   },
 };
+
+// Every prop gets a flat steel footing plate (12 triangles, merged into an existing colour bucket, so no extra draw calls).
+// The plate is sized from the static parts the prop adds; props that float, lie flat on the ground or are meant to sit in the dirt skip it.
+const NO_PLATE = new Set(['krater_klein', 'kristall', 'meteorit', 'ufo_wrack', 'alien_pflanze', 'drohne', 'pflanzbeet', 'flagge', 'laserbohrer']);
+const withFooting = (name, fn) => NO_PLATE.has(name) ? fn : ctx => {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  const add = (geo, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => {
+    const m = ctx.add(geo, c, x, y, z, sx, sy, sz);
+    lo[0] = Math.min(lo[0], x - sx / 2); hi[0] = Math.max(hi[0], x + sx / 2); lo[1] = Math.min(lo[1], y - sy / 2); lo[2] = Math.min(lo[2], z - sz / 2); hi[2] = Math.max(hi[2], z + sz / 2); hi[1] = Math.max(hi[1], y + sy / 2);
+    return m;
+  };
+  fn({ ...ctx, add });
+  if (hi[0] < lo[0] || lo[1] > 0.03 || lo[1] < -0.005) return;   // nothing static, floating, or sunk on purpose
+  const x0 = Math.max(-0.18, lo[0] - 0.02), x1 = Math.min(0.18, hi[0] + 0.02), z0 = Math.max(-0.18, lo[2] - 0.02), z1 = Math.min(0.18, hi[2] + 0.02);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.max(0.12, x1 - x0), d = Math.max(0.12, z1 - z0);
+  ctx.add(ctx.box, STEEL2, cx, 0.004, cz, w, 0.008, d);   // footing plate: top at y 0.008, below every part that starts at y 0
+};
+export const DEKO_TOKMOND = Object.fromEntries(Object.entries(PROPS).map(([n, fn]) => [n, withFooting(n, fn)]));
