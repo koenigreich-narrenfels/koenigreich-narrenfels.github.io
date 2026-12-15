@@ -235,11 +235,12 @@ const CITY = { id: 'youtube', name: 'Tubetal', realm: 'Königreich Narrenfels',
   channel: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG6 = FILM === 'tag6';   // Tag-6 short: interim result of the vote, storm, Große Schule ghost, Pappnasen-Gasse (shorts/tag-6-skript.md)
 const TAG5 = FILM === 'tag5';   // Tag-5 short: vote result (Party), the party on the plaza, new vote (shorts/tag-5-skript.md)
 const TAG4 = FILM === 'tag4';   // Tag-4 short: last 24 h of the vote, comment -> house, the new Burgerladen (shorts/tag-4-skript.md)
 const TAG3 = FILM === 'tag3';   // Tag-3 short: vote interim result, first night with fireworks and the Adeline Kino (shorts/tag-3-skript.md)
-const TAG2 = FILM === 'tag2' || TAG3 || TAG4 || TAG5;   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list (Tag 3 reuses its film behaviour)
+const TAG2 = FILM === 'tag2' || TAG3 || TAG4 || TAG5 || TAG6;   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list (Tag 3 reuses its film behaviour)
 const TAG1 = FILM === 'tag1' || TAG2;   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (TAG1) document.body.classList.add('t1');
@@ -2768,13 +2769,14 @@ function animateMayor(t, now, dt) {
 
 // Manni trails the mayor; when he talks he grabs his helmet and trembles, otherwise he hammers.
 const mv = { yaw: Math.PI / 4 };
+let manniLift = 0;   // Tag 6: Manni stands on a roof during his line
 function animateManni(t, now, dt) {
   if (now > manniUntil) bubble2.classList.remove('on');
   const talking = now < manniUntil;
   const back = mayor.rotation.y + Math.PI, tx = mayor.position.x + Math.sin(back) * 1.1 + Math.cos(back) * 0.6,
         tz = mayor.position.z + Math.cos(back) * 1.1 - Math.sin(back) * 0.6;
   const dx = tx - manni.position.x, dz = tz - manni.position.z, dist = Math.hypot(dx, dz);
-  const moving = dist > 0.35 && !(FILM && talking);   // in the film he stops to talk to the camera
+  const moving = dist > 0.35 && !(FILM && talking) && !manniLift;   // in the film he stops to talk to the camera
   if (moving) {
     const step = Math.min(dist, (1.2 + dist * 0.8) * dt);
     manni.position.x += dx / dist * step; manni.position.z += dz / dist * step;
@@ -2785,7 +2787,7 @@ function animateManni(t, now, dt) {
   manni.rotation.y += angDiff(manni.rotation.y, mv.yaw) * Math.min(1, dt * 7);
   const gx = Math.min(N - 1, Math.max(0, Math.floor(manni.position.x))), gz = Math.min(N - 1, Math.max(0, Math.floor(manni.position.z)));
   const swing = moving ? Math.sin(t * 10) * 0.7 : 0;
-  manni.position.y = ground[gx * N + gz] + (moving ? Math.abs(Math.sin(t * 10)) * 0.03 : 0) + (talking ? Math.abs(Math.sin(t * 16)) * 0.025 : 0);
+  manni.position.y = ground[gx * N + gz] + manniLift + (moving ? Math.abs(Math.sin(t * 10)) * 0.03 : 0) + (talking ? Math.abs(Math.sin(t * 16)) * 0.025 : 0);
   H.legs.forEach((l, i) => l.rotation.x = i ? swing : -swing);
   H.arms.forEach((a, i) => {
     if (talking) { a.rotation.x = -2.7 + Math.sin(t * 30 + i) * 0.12; a.rotation.z = (i ? -1 : 1) * 0.55; }   // hands on the helmet, trembling
@@ -3197,7 +3199,9 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG5 ? ['Das Volk hat entschieden. Es wird Party.', 'Danke, Kyra und Artur. Ich hasse Partys.', 'Neue Abstimmung! Was passiert als Nächstes?',
+const CINE_TEXT = TAG6 ? ['Jemand will Bürgerkrieg in meiner Stadt!', 'Und vorne liegt Sturm. Mit einem einzigen Like.', 'Ich hab grad erst das Dach repariert!',
+  'Ein Like dreht alles. Schreib ein Wort in die Kommentare oder like eins. Die meisten Likes gewinnen.', 'Wer Schule schreibt, kriegt vielleicht eine. Kostet mich zweitausend Taler.',
+  'Vierunddreißig Leute wohnen anonym am Stadtrand. In der Pappnasen-Gasse!', 'Und wer einziehen will: Abo und Traumjob in die Kommentare.', 'Keiner stimmt für Bürgerkrieg. Klar?!'] : TAG5 ? ['Das Volk hat entschieden. Es wird Party.', 'Danke, Kyra und Artur. Ich hasse Partys.', 'Neue Abstimmung! Was passiert als Nächstes?',
   'Schreib dein Ereignis oder like eins. Egal unter welchem Video.', 'Ich hab die Lichterkette schon aufgehängt!', 'Vierundzwanzig Stunden Party, live auf der Seite. Danach ist Ruhe!',
   'Und wer einziehen will: Abo und Traumjob in die Kommentare.', 'Und jetzt macht die Musik leiser!'] : TAG4 ? ['Noch vierundzwanzig Stunden. Dann muss ich feiern.', 'Party vorne. Schützenfest einen Punkt dahinter. Halloween auf drei. Im Dezember!',
   'Und Tornado holt auf!', 'Schreib dein Ereignis oder like eins. Egal unter welchem Video.', 'Und wer einziehen will: Abo und Traumjob in die Kommentare.',
@@ -3272,7 +3276,7 @@ function setDemoLabel(text) {
 function filmStep(t, dt) {
   nextRant = Infinity;                                   // the script drives all speech
   // speech + mood
-  const cue = CUES.find(c => t >= c.s && t < c.s + c.d + 0.15);
+  const cue = CUES.find(c => t >= c.s && t < c.s + c.d + 0.15) ?? (TAG6 && t < CUES[0].s ? CUES[0] : undefined);   // Tag 6: the mayor already shouts at frame 0
   if (cue?.who === 'K') {
     if (!bubble.classList.contains('on') || !bubble.textContent.endsWith(cue.text)) say(cue.text, 1);
     sayUntil = (cue.s + cue.d + 0.15) * 1000; bubble2.classList.remove('on'); manniUntil = 0;
@@ -3427,7 +3431,41 @@ const T5_PLAN = !TAG5 ? null : [
 function t5Sky(t) { const c = CUES[7].s, k = Math.min(1, Math.max(0, (t - (c - 2.0)) / 2.0)); return { el: lerp(3, -14, k), p: lerp(0.93, 1, k), lift: 0.8 * k }; }
 // night falls in Tag 3: dusk until the call to action ends, then the sun sinks over two seconds; fireworks follow the mix (cues.json fw)
 function t3Sky(t) { const c = CUES[4].s, k = Math.min(1, Math.max(0, (t - (c - 2.4)) / 2.2)); return { el: lerp(3, -14, k), p: lerp(0.93, 1, k), lift: 0.8 * k }; }
-const CINE_PLAN = TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+// ---- Tag-6 short (?film=tag6): interim vote result, storm over Manni, ghost of the Große Schule, the Pappnasen-Gasse (shorts/tag-6-skript.md) ----
+// vote rows [proposal, first name, likes] come from video/tag6/vote.json, written by the film folder's sync.mjs from connectors/state/abstimmung-youtube.json
+const T6_DATA = TAG6 ? await loadFile('video/tag6/vote.json') : null;
+const T6_VOTE = T6_DATA?.rows ?? [['Sturm', 'Luis', 1], ['Wettlauf', 'Artur', 0], ['Weihnacht', 'Jara', 0], ['Bürgerkrieg', 'AdlerICE', 0], ['Sporttag', 'Kyra', 0]];
+const T6_LEAD = T6_VOTE.reduce((b, r, i) => r[2] > T6_VOTE[b][2] ? i : b, 0), T6_BK = T6_VOTE.findIndex(r => /bürgerkrieg/i.test(r[0]));
+const T6_ROOF = 'DerKommentar-p8b';   // Manni's roof in cue 3
+let t6Ghost = null, t6Storm = null, t6Live = null;
+if (TAG6) {   // film-only props, never part of the town: the school's ghost outline (the lot SCHULE stays empty) and the storm clouds over Manni
+  t6Ghost = new THREE.Group(); t6Ghost.position.set(SCHULE.cx, 0, SCHULE.cz); t6Ghost.visible = false;
+  const gm = new THREE.MeshBasicMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.16, depthWrite: false }), lm = new THREE.LineBasicMaterial({ color: 0xa8dcff });
+  for (const [w, h, d, px, pz] of [[6.2, 1.7, 1.9, 0, 0], [1.3, 3.1, 1.3, 0, 0.3]]) {
+    const geo = new THREE.BoxGeometry(w, h, d), m = new THREE.Mesh(geo, gm); m.position.set(px, h / 2, pz); t6Ghost.add(m);
+    const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo), lm); l.position.copy(m.position); t6Ghost.add(l);
+  }
+  t6Storm = new THREE.Group(); t6Storm.visible = false;
+  const sm = new THREE.MeshStandardMaterial({ color: 0x4b546e, emissive: 0x30384e, roughness: 1, flatShading: true });
+  for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), sm); c.scale.set(1.0 + (i % 3) * 0.25, 0.42, 0.7); t6Storm.add(c); }
+  scene.add(t6Ghost, t6Storm); t6Live = [t6Ghost, t6Storm];
+}
+const ghostT = () => ({ x: SCHULE.cx, y: 1.0, z: SCHULE.cz, r: 6.5, rot: 0 });
+const T6_PLAN = !TAG6 ? null : [
+  { mark: plazaMark, shots: [SH(0, KH, [1.7, 1.3], [30, 42], [-6, -4], 28)] },
+  { vote6: true, shots: [SH(0, townT, [2.1, 1.8], [20, 70], [48, 34], 32)] },
+  { mark: plazaMark, roof: T6_ROOF, storm: true, shots: [SH(0, MH, [2.2, 2.0], [-15, 10], [-3, 2], 38)] },
+  { like6: true, shots: [SH(0, townT, [2.1, 1.8], [70, 110], [40, 32], 32)] },
+  { ghost: true, coin6: true, lt: ['Große Schule', 'wenn „Schule“ gewinnt'], shots: [SH(0, ghostT, [3.3, 2.9], [25, -10], [36, 30], 36)] },
+  { gate6: true, shots: [SH(0, gasseT, [5.5, 4.4], [-60, -10], [30, 10], 32, true)] },
+  { card: [0.2, 2.3, 'linus229', 'Der richter'], shots: [SH(0, KH, [2.3, 1.7], [50, 60], [-8, -4], 30), { ...SH(2.3, H_('linus229'), [2.6, 2.1], [20, 0], [24, 16], 36, true), lt: ['linus229', 'Richter · Gericht'] }] },
+  { mark: plazaMark, shots: [SH(0, KH, [2.0, 1.4], [30, 45], [-6, -4], 28)] },
+];
+// Tag 6: dusk; the storm sky darkens over Manni's line (cue 3) and clears again after the next one starts
+function t6Sky(t) { const a = CUES[2].s, b = CUES[3].s, k = Math.min(1, Math.max(0, (t - (a - 0.4)) / 0.5), Math.max(0, (b + 0.9 - t) / 0.9)); return { el: lerp(3, -0.5, k), p: 0.93, lift: 0.35 * k }; }
+// the red alarm light: on at the start (until the board) and again for the last line
+const t6Alarm = t => Math.max(Math.min(1, Math.max(0, (CUES[1].s + 0.3 - t) / 0.5)), Math.min(1, Math.max(0, (t - (CUES[7].s - 0.4)) / 0.4)));
+const CINE_PLAN = TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -3507,6 +3545,9 @@ function cineStep(t, dt) {
     if (mk) { const m = mk(); if (TAG2 || Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {   // Tag 2: always, so a seek and a play-through match
       mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.x - 0.9; manni.position.z = m.z - 0.7; } }
   }
+  if (TAG6) { DAYNIGHT.apply(t6Sky(t)); t6Ghost.visible = !!plan.ghost; t6Storm.visible = !!plan.storm; manniLift = 0;
+    t6Ghost.children.forEach(o => { if (o.material === t6Ghost.children[0].material) o.material.opacity = 0.14 + 0.06 * Math.sin(t * 3); });
+    if (plan.roof) { const h = houseObj(plan.roof); manniLift = h.userData.h; manni.position.x = h.position.x; manni.position.z = h.position.z; } }
   const rt = t - cue.s, si = plan.shots.findLastIndex(s => rt >= s.o), sh = plan.shots[Math.max(0, si)];
   const next = plan.shots[si + 1], o1 = next ? next.o : (CUES[ci + 1] ? CUES[ci + 1].s - cue.s : FILM_END - cue.s);
   const k = ease(Math.min(1, Math.max(0, (rt - sh.o) / Math.max(0.1, o1 - sh.o))));
@@ -3516,6 +3557,8 @@ function cineStep(t, dt) {
   const bob = Math.sin(t * 0.9) * 0.015 * dist;   // a breath of handheld
   camPos.set(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist + bob), g.z + Math.cos(az) * Math.cos(el) * dist);
   camLook.set(g.x, g.y, g.z);
+  if (plan.storm) { const dx = g.x - camPos.x, dz = g.z - camPos.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;   // the clouds roll in behind and above Manni, away from the lens
+    t6Storm.children.forEach((c, i) => { const side = (i - 2.5) * 1.5 + 2 - Math.min(2, rt) * 1.2, dep = 2.4 + (i % 3) * 0.9; c.position.set(g.x + ux * dep - uz * side, g.y + 1.1 + (i % 2) * 0.45, g.z + uz * dep + ux * side); }); }
   const cut = sh !== cineShot; cineShot = sh;
   const f = cut || sh.tgt === planeT ? 1 : 1 - Math.exp(-dt * 7);   // the jet is fast: lock onto it
   camera.position.lerp(camPos, f); camAt.x = lerp(camAt.x, camLook.x, f); camAt.y = lerp(camAt.y, camLook.y, f); camAt.z = lerp(camAt.z, camLook.z, f);
@@ -3552,7 +3595,7 @@ function blocksView(sp) {   // the sphere cuts a sight line camera -> subject, s
 }
 function t1Cull() {
   if (!cullList) {   // once: the town is static during the film (the hook house is added later and never hidden)
-    const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool]);
+    const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool, ...(t6Live ?? [])]);
     cullList = scene.children.filter(o => !o.isLight && !live.has(o)).map(o => {
       const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : { o, s: b.getBoundingSphere(new THREE.Sphere()) };
     }).filter(e => e && e.s.radius < 20);   // big merged ground meshes are always in shot
@@ -3593,10 +3636,21 @@ function t1Hud() {
   // vignette and letterbox bars (the Tag-0 look)
   const vg = hud.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.62);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.42)'); hud.fillStyle = vg; hud.fillRect(0, 0, W, H);
+  if (TAG6) { const w = t6Alarm(t); if (w > 0) {   // red alarm light: pulses from frame 0
+    const pu = 0.5 + 0.5 * Math.cos(t * Math.PI * 3), ag = hud.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, H * 0.62);
+    ag.addColorStop(0, `rgba(230,20,20,${0.1 * w * pu})`); ag.addColorStop(1, `rgba(230,10,10,${(0.22 + 0.4 * pu) * w})`); hud.fillStyle = ag; hud.fillRect(0, 0, W, H); } }
   hud.fillStyle = '#000'; hud.fillRect(0, 0, W, 134); hud.fillRect(0, H - 134, W, 134);
   hud.textAlign = 'center'; hud.textBaseline = 'alphabetic';
+  if (TAG6) {
+    if ([0, 1, 2, 3, 7].includes(ci)) { hud.font = '800 40px system-ui'; const txt = 'FOLG MIR = DU KRIEGST EIN HAUS', tw = hud.measureText(txt).width + 70;   // small top strip from frame 0
+      rrect(W / 2 - tw / 2, 152, tw, 68, 22); hud.fillStyle = 'rgba(15,18,24,.86)'; hud.fill(); hud.fillStyle = '#ffe08a'; hud.fillText(txt, W / 2, 202); }
+    if (ci === 0) { const sa = Math.min(1, (CUES[1].s - t) / 0.3), k = Math.min(1, t / 0.12);   // the stamp: full size at frame 0, slams down to 1.0 by 0.12 s
+      if (sa > 0) { hud.save(); hud.globalAlpha = sa; hud.translate(W / 2, 560); hud.rotate(-0.07); const s = 1 + 0.12 * (1 - k) * (1 - k); hud.scale(s, s);
+        rrect(-440, -190, 880, 380, 34); hud.fillStyle = 'rgba(190,25,30,.95)'; hud.fill(); hud.lineWidth = 14; hud.strokeStyle = '#fff'; hud.stroke();
+        hud.font = '900 150px system-ui'; outlined('BÜRGER-', 0, -20, '#fff', '#5a0d10', 14); outlined('KRIEG?!', 0, 135, '#fff', '#5a0d10', 14); hud.restore(); } }
+  }
   // the hook: on screen from frame 0, no fade-in
-  if (ci === 0 && rt < cue.d + 0.3) {
+  if (ci === 0 && !TAG6 && rt < cue.d + 0.3) {
     hud.globalAlpha = Math.min(1, (cue.d + 0.3 - rt) / 0.3);
     hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
     hud.font = '900 92px system-ui'; outlined('DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined('EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
@@ -3702,6 +3756,44 @@ function t1Hud() {
     hud.font = '900 64px system-ui'; outlined('NOCH 1 TAG', W / 2, 395, '#ffe08a', '#000', 12);
     hud.font = '700 40px system-ui'; hud.fillStyle = '#fff'; hud.fillText('Abstimmen: Kommentar liken unter', W / 2, 465); hud.fillText('„Ihr entscheidet …“ · Link im Kommentar', W / 2, 518);
     hud.globalAlpha = 1; } }
+  // Tag 6: interim result, the leader gold, "Bürgerkrieg" red; rows pop in with the words of the line
+  if (plan.vote6) { const a = Math.min(1, rt / 0.25); hud.globalAlpha = a; hud.textAlign = 'center';
+    rrect(70, 290, W - 140, 880, 34); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(70, 290, W - 140, 16);
+    hud.font = '900 88px system-ui'; outlined('ZWISCHENSTAND', W / 2, 410, '#fff', '#b3262a', 16);
+    hud.font = '700 40px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText('Das Volk entscheidet · bis 17.12.', W / 2, 468);
+    T6_VOTE.forEach(([what, who, likes], i) => { const o = [0.05, 0.4, 0.65, 0.9, 1.15][i] ?? 1.3; if (rt < o) return;
+      const k = Math.min(1, (rt - o) / 0.25), y = 580 + i * 112, lead = i === T6_LEAD, bk = i === T6_BK; hud.save(); hud.globalAlpha = a * k; hud.translate((1 - k) * 60, 0);
+      rrect(110, y - 68, W - 220, 96, 24); hud.fillStyle = lead ? '#ffe08a' : bk ? '#d9302a' : 'rgba(255,255,255,.78)'; hud.fill(); hud.textAlign = 'left';
+      const lbl = lead ? '🏆 ' + what : what; hud.font = '900 52px system-ui'; hud.fillStyle = bk && !lead ? '#fff' : '#0f0f0f'; hud.fillText(lbl, 140, y - 2); const ww = hud.measureText(lbl).width;
+      hud.font = '600 32px system-ui'; hud.fillStyle = bk && !lead ? '#ffd0cc' : '#606060'; hud.fillText(who, 140 + ww + 22, y - 6);
+      hud.textAlign = 'right'; hud.font = '900 52px system-ui'; hud.fillStyle = '#e62117'; hud.fillText('♥', W - 140, y - 2); const hw = hud.measureText('♥').width;
+      hud.fillStyle = bk && !lead ? '#fff' : '#0f0f0f'; hud.fillText(String(likes), W - 140 - hw - 12, y - 2); hud.restore(); });
+    hud.textAlign = 'center'; hud.globalAlpha = 1; }
+  // Tag 6: one like turns it around: the runner-up's counter jumps and the gold row swaps
+  if (plan.like6) { const a = Math.min(1, rt / 0.25); hud.globalAlpha = a; hud.textAlign = 'center';
+    const Bi = T6_VOTE.findIndex((r, i) => i !== T6_LEAD), rowsD = [[T6_VOTE[T6_LEAD], 400], [T6_VOTE[Bi], 520]];   // real order and counts, nothing invented
+    rrect(70, 300, W - 140, 330, 34); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(70, 300, W - 140, 16);
+    rowsD.forEach(([[what, who, likes], y], j) => { hud.save(); rrect(110, y - 66, W - 220, 94, 24); hud.fillStyle = j === 0 ? '#ffe08a' : 'rgba(255,255,255,.8)'; hud.fill(); hud.textAlign = 'left';
+      hud.font = '900 50px system-ui'; hud.fillStyle = '#0f0f0f'; hud.fillText(what, 140, y - 2); const ww = hud.measureText(what).width; hud.font = '600 32px system-ui'; hud.fillStyle = '#606060'; hud.fillText(who, 140 + ww + 22, y - 6);
+      hud.translate(W - 140, y - 2); const s = j === 0 ? 1 + 0.25 * Math.max(0, Math.sin(rt * 6)) : 1; hud.scale(s, s); hud.textAlign = 'right'; hud.font = '900 52px system-ui';   // the leader's heart pulses
+      hud.fillStyle = '#e62117'; hud.fillText('♥', 0, 0); const hw = hud.measureText('♥').width; hud.fillStyle = '#0f0f0f'; hud.fillText(String(likes), -hw - 12, 0); hud.restore(); });
+    const gk = Math.min(1, Math.max(0, (rt - 1.0) / 0.3)); if (gk > 0) { hud.save(); hud.globalAlpha = a * 0.65 * gk; hud.translate(W / 2 + 90, 520 - 34 - 18 * Math.sin(Math.min(1.5, rt - 1.0) * 3));   // ghost "+1 ♥?": what one like would do, number unchanged
+      rrect(-120, -42, 240, 84, 26); hud.fillStyle = 'rgba(255,255,255,.35)'; hud.fill(); hud.setLineDash([14, 10]); hud.lineWidth = 6; hud.strokeStyle = '#fff'; hud.stroke(); hud.setLineDash([]);
+      hud.textAlign = 'center'; hud.font = '900 50px system-ui'; outlined('+1 ♥?', 0, 17, '#fff', '#b3262a', 10); hud.restore(); }
+    const h = Math.min(1, Math.max(0, (rt - 0.3) / 0.25)); if (h > 0) { hud.globalAlpha = h;
+      rrect(80, 680, W - 160, 300, 30); hud.fillStyle = 'rgba(15,18,24,.86)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(80, 680, W - 160, 14);
+      hud.font = '900 56px system-ui'; outlined('EIN WORT KOMMENTIEREN', W / 2, 785, '#fff', '#b3262a', 12); hud.font = '900 66px system-ui'; outlined('ODER LIKEN', W / 2, 865, '#ffe08a', '#000', 12);
+      hud.font = '700 40px system-ui'; hud.fillStyle = '#fff'; hud.fillText('unter jedem Video · bis 17.12.', W / 2, 940); }
+    hud.globalAlpha = 1; }
+  // Tag 6: the school costs 2,000 Taler (coin counter ticks up) and the Pappnasen-Gasse count
+  if (plan.coin6) { const a = Math.min(1, (rt - 0.35) / 0.25); if (a > 0) { hud.globalAlpha = a; const n = Math.round(2000 * ease(Math.min(1, Math.max(0, (rt - 0.5) / 1.1))));
+    rrect(110, 470, W - 220, 170, 34); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(110, 470, 16, 170);
+    hud.beginPath(); hud.arc(220, 555, 54, 0, Math.PI * 2); hud.fillStyle = '#e8b83c'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#a87a1c'; hud.stroke();
+    hud.font = '900 58px system-ui'; hud.fillStyle = '#7a5410'; hud.fillText('T', 220, 576);
+    hud.textAlign = 'left'; hud.font = '900 86px system-ui'; outlined(`−${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} Taler`, 305, 580, '#ff7468', '#000', 12); hud.textAlign = 'center'; hud.globalAlpha = 1; } }
+  if (plan.gate6) { const a = Math.min(1, (rt - 0.25) / 0.25); if (a > 0) { hud.globalAlpha = a; const n = Math.round(stadt.anon.length * ease(Math.min(1, Math.max(0, (rt - 0.2) / 1.0))));
+    rrect(330, 1050, 420, 220, 30); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#2a6bff'; hud.fillRect(330, 1050, 420, 14);
+    hud.font = '900 120px system-ui'; outlined(String(n), W / 2, 1185, '#fff', '#1f4fa0', 14); hud.font = '800 42px system-ui'; hud.fillStyle = '#ffe08a'; hud.fillText('anonyme Häuser', W / 2, 1245); hud.globalAlpha = 1; } }
   // stat card
   if (plan.stats) plan.stats.filter(x => rt >= x[0]).forEach(([o, a, b], i) => {
     hud.globalAlpha = Math.min(1, (rt - o) / 0.25); const y0 = 300 + i * 200; hud.textAlign = 'left';
@@ -3725,6 +3817,7 @@ function t1Hud() {
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
     hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io', W / 2, 1120);
+    if (TAG6) { hud.font = '800 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText('Abstimmung bis 17.12.', W / 2, 1230); }
     if (TAG5) { hud.font = '800 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText('🎉 Party: 24 Stunden live', W / 2, 1230); hud.fillText('Neue Abstimmung bis 17.12.', W / 2, 1300); }
     hud.globalAlpha = 1; }
   hudTex.needsUpdate = true;
