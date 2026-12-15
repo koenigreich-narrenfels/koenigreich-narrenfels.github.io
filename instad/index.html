@@ -296,12 +296,12 @@ const GLUECK_MAX = 10000;
 const GLUECK = { einzug: 150, auszug: -300, proArbeiter: 20, tagOhneEinzug: -250, tagOhneArbeit: -150 };
 
 const N = 64;                 // map is N x N tiles (Instad: a bigger procedural world round the same 3x3-block town)
-// 15.12.: town grew to 5x5 blocks (owner choice), films keep 3x3: the live village gets a full ring of blocks round the old 3x3 town
-// (the old blocks keep their tile coordinates 21..42, so plot ids and saved residents stay valid); the films keep the old layout and world
-const RING = !FILM;
-const T0 = RING ? 14 : 21, T1 = RING ? 49 : 42;       // town area (inclusive tile range), centered
-const NR = (T1 - T0) / 7 + 1, RI = Array.from({ length: NR }, (_, i) => i);   // roads per axis (4 old, 6 with the ring) and their indices
-const inOldTown = (x, z) => x >= 21 && x <= 42 && z >= 21 && z <= 42;   // the original 3x3 blocks (plot ids 1..72 are theirs)
+const T0 = 21, T1 = 42;       // town area (inclusive tile range), centered
+// 15.12.: new district outside the palisade (owner choice: the town stays as it is, mine and sites keep their place); films run without it.
+// Ostviertel: 1 x 3 blocks of the town's 7-tile pattern on the flat meadow east of the east palisade (x 44..51, z 21..42); its z-roads line up with the town's,
+// so the four east gates open straight onto it. Foothill tiles inside it are levelled, trees/rocks/bushes on its tiles are dropped (the forest elsewhere keeps its draws).
+const VIERTEL = !FILM;
+const VG = { x0: 44, z0: 21, bx: 1, bz: 3, name: 'Ostviertel' }, VG0 = new Map();   // VG0: ground height the district tiles had before (keeps the tree pass identical)
 const C = {
   // Nordic palette: cool moss grass, dark spruce, fjord blue, grey granite, lots of snow
   grass: [0x8fb86a, 0x86b062, 0x98c172], hill: [0x76a058, 0x6e9852], road: 0x9a8f80, plot: 0xa9c97a, plaza: 0xcfc4ae,
@@ -603,8 +603,11 @@ const fbm = (x, z) => vn(x, z) * 0.55 + vn(x * 2, z * 2) * 0.3 + vn(x * 4, z * 4
 
 const inTown = (x, z) => x >= T0 && x <= T1 && z >= T0 && z <= T1;
 const nearTown = (x, z) => x >= T0 - 3 && x <= T1 + 3 && z >= T0 - 3 && z <= T1 + 3;
-const isRoad = (x, z) => inTown(x, z) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);
-const mid = 28;               // (= 21 + 7, also with the ring) center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
+const inViertel = (x, z) => VIERTEL && x >= VG.x0 - 1 && x <= VG.x0 + 7 * VG.bx && z >= VG.z0 && z <= VG.z0 + 7 * VG.bz;   // x0 - 1: the gate tiles between palisade and district
+const nearViertel = (x, z, m) => VIERTEL && x >= VG.x0 - 1 - m && x <= VG.x0 + 7 * VG.bx + m && z >= VG.z0 - m && z <= VG.z0 + 7 * VG.bz + m;
+const viertelRoad = (x, z) => inViertel(x, z) && ((x - VG.x0) % 7 === 0 || (z - VG.z0) % 7 === 0);
+const isRoad = (x, z) => inTown(x, z) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0) || viertelRoad(x, z);
+const mid = T0 + 7;           // center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
 const isPlaza = (x, z) => x > mid && x < mid + 7 && z > mid && z < mid + 7;
 
 // ---- Procedural Nordic world: one seed decides the coast, the fjord, mountains, tarns and skerries ----
@@ -625,8 +628,8 @@ function fjordDist(x, z) {                                      // < 0 inside th
 }
 const coast = (x, z) => edgeD(x, z) - 6 + (fbm(x / 6 + 11, z / 6 + 7) - 0.5) * 11;   // <= 0: open sea
 const peak = (x, z) => {                                         // mountain strength, zero near the town
-  const away = Math.max(0, Math.max(Math.abs(x + 0.5 - CX), Math.abs(z + 0.5 - CX)) - (T1 - T0) / 2 - (RING ? 1 : 5));   // with the ring the land strip round the palisade is only ~8 tiles wide: the ridges start right behind it
-  return (fbm(x / 9 + 30, z / 9 + 30) - 0.38) * Math.min(1, away / (RING ? 4 : 8)) * 2.4;
+  const away = Math.max(0, Math.max(Math.abs(x + 0.5 - CX), Math.abs(z + 0.5 - CX)) - (T1 - T0) / 2 - 5);
+  return (fbm(x / 9 + 30, z / 9 + 30) - 0.38) * Math.min(1, away / 8) * 2.4;
 };
 const KIND = new Array(N * N), HGT = new Float32Array(N * N);
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
@@ -665,7 +668,7 @@ const SITES = (() => {
   const townGap = (x, z) => Math.max(T0 - 2.4 - x, x - (T1 + 3.4), T0 - 2.4 - z, z - (T1 + 3.4));   // > 0: clear of the palisade
   const around = (cx, cz, r, f) => { let n = 0; for (let x = Math.floor(cx - r); x <= Math.floor(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.floor(cz + r); z++) if (tileOK(x, z)) n += f(x, z); else n += 9; return n; };
   const gates = [];
-  for (let i = 1; i < NR - 1; i++) { const v = T0 + 7 * i + 0.5;   // every inner road leaves town through a gate (2 per side, 4 with the ring)
+  for (const i of [1, 2]) { const v = T0 + 7 * i + 0.5;
     gates.push({ inX: v, inZ: T0 + 0.5, dx: 0, dz: -1 }, { inX: v, inZ: T1 + 0.5, dx: 0, dz: 1 }, { inX: T0 + 0.5, inZ: v, dx: -1, dz: 0 }, { inX: T1 + 0.5, inZ: v, dx: 1, dz: 0 }); }
   for (const g of gates) { g.outX = g.inX + g.dx * 3; g.outZ = g.inZ + g.dz * 3; }
   const nearGate = (x, z) => gates.reduce((b, g) => Math.hypot(g.outX - x, g.outZ - z) < Math.hypot(b.outX - x, b.outZ - z) ? g : b);
@@ -726,7 +729,7 @@ const SITES = (() => {
     const near = out.holz ?? { x: CX, z: CX };
     for (let x = 2; x < N - 2; x++) for (let z = 2; z < N - 2; z++) {
       const cx = x + 0.5, cz = z + 0.5, gap = townGap(cx, cz), d = Math.hypot(near.x - cx, near.z - cz);
-      if (gap < 2 || d < 3 || d > (RING ? 30 : 14) || KIND[x * N + z] !== 'land' || SITE_TILES.has(x * N + z)) continue;
+      if (gap < 2 || d < 3 || d > 14 || KIND[x * N + z] !== 'land' || SITE_TILES.has(x * N + z)) continue;
       if (['boot', 'krieger'].some(k => out[k] && Math.hypot(out[k].x - cx, out[k].z - cz) < 6)) continue;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         if (mh(x + dx, z + dz) < 1.2 || mh(x + 2 * dx, z + 2 * dz) < 2.5 || mh(x - dx, z - dz)) continue;   // a tall face, open ground in front
@@ -742,7 +745,7 @@ const SITES = (() => {
 window.__world.MINE = MINE;
 window.__world.SITES = SITES;
 
-const plots = [], water = [], ringPlots = [];
+const plots = [], water = [];
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   if (inTown(x, z)) {
     if (isRoad(x, z)) tile(x, z, roadMat, 0.52);
@@ -754,12 +757,17 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
       if (lx % 2 === 1 && lz % 2 === 1) {
         const p = new THREE.Mesh(box, mat(C.plot));
         p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
-        (inOldTown(x, z) ? plots : ringPlots).push({ id: plots.length + 1, x, z, owner: null });   // ring plots get their ids after the sites (below)
+        plots.push({ id: plots.length + 1, x, z, owner: null });
       }
     }
     continue;
   }
   const i = x * N + z, k = KIND[i], h = HGT[i];
+  if (inViertel(x, z)) {   // district tile: flat meadow or road; takes the same rand() draws as the old tile, so everything after it stays as it was
+    const r1 = rand(), r2 = k === 'land' ? rand() : 0; VG0.set(i, k === 'land' ? h + r2 * 0.1 - 0.5 : h - 0.5);
+    if (viertelRoad(x, z)) tile(x, z, roadMat, 0.52); else tile(x, z, C.grass[0], 0.5);
+    continue;
+  }
   if (k === 'sea' || k === 'deep' || k === 'lake') { water.push(tile(x, z, k === 'deep' ? C.deep : C.water, 0.35)); continue; }
   if (k === 'sand') { tile(x, z, C.sand, 0.5); continue; }
   if (k === 'path') { tile(x, z, sandMat, 0.5); continue; }
@@ -837,7 +845,13 @@ if (MINE && (!TAG1 || T45)) {
 }
 // the outside sites become plots of their own (never handed out as a free plot, only to their trade)
 for (const [kind, s] of Object.entries(SITES)) plots.push({ id: plots.length + 1, x: s.x - 1, z: s.z - 1, owner: null, site: kind, y: ground[Math.floor(s.x) * N + Math.floor(s.z)], turn: s.turn });
-for (const p of ringPlots) { p.id = plots.length + 1; plots.push(p); }   // 15.12.: ring plots come last, so ids 1..72 (blocks) and the site ids stay what saved residents point at
+// 15.12.: the district plots come after the site plots, so every existing plot keeps its id; same slab look as the town (plots.sort below puts them behind the town plots)
+if (VIERTEL) for (let x = VG.x0; x < VG.x0 + 7 * VG.bx; x++) for (let z = VG.z0; z < VG.z0 + 7 * VG.bz; z++) {
+  if ((x - VG.x0) % 7 % 2 !== 1 || (z - VG.z0) % 7 % 2 !== 1) continue;
+  const p = new THREE.Mesh(box, mat(C.plot));
+  p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
+  plots.push({ id: plots.length + 1, x, z, owner: null, viertel: true });
+}
 const isFree = p => !p.owner && !p.site;
 
 // Low-poly trees (pines and round leafy trees), bushes, flowers, rocks
@@ -871,7 +885,8 @@ function tree(px, y0, pz, s, round) {
 }
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   if (inTown(x, z) || waterAt(x, z) || isSand(x, z) || PATH_TILES.has(x * N + z) || SITE_TILES.has(x * N + z) || CLEAR.some(([cx, cz, r]) => Math.hypot(x + 0.5 - cx, z + 0.5 - cz) < r)) continue;
-  const y0 = ground[x * N + z];
+  const vt = inViertel(x, z), y0 = vt ? VG0.get(x * N + z) : ground[x * N + z];   // district tile: drawn like the old ground, then dropped again below
+  const mark = vt && [scene.children.length, pines.length, puffs.length, trunks.length];
   if (y0 > 2.1) continue;                                   // no trees on snow
   const forest = fbm(x / 6 + 40, z / 6 + 40) > 0.55;
   const chance = y0 > 1 ? 0.25 : forest ? 0.8 : nearTown(x, z) ? 0.05 : 0.12;
@@ -892,6 +907,7 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
       f.position.set(x + 0.15 + rand() * 0.7, y0 + 0.04, z + 0.15 + rand() * 0.7); scene.add(f);
     }
   }
+  if (mark) { while (scene.children.length > mark[0]) scene.remove(scene.children[scene.children.length - 1]); pines.length = mark[1]; puffs.length = mark[2]; trunks.length = mark[3]; }
 }
 // Mastbaum (ps_9_44's wish, owner 12.12.): one storm-bent pine at the forest edge nearest the harbour, with coast nearby.
 // Picked after the tree loop (uses no rand(), so the rest of the forest stays as it was). Next step (Tag 3+): felled, log at the boat yard.
@@ -1003,7 +1019,7 @@ for (let i = 0; i < 7; i++) {
   // palisade: sharpened stakes round the village, gaps where the roads leave town
   const stake = new THREE.CylinderGeometry(0.07, 0.08, 0.9, 6), tip = new THREE.ConeGeometry(0.08, 0.18, 6);
   const lo = T0 - 0.8, hi = T1 + 1.8;
-  const gate = v => RI.some(i => Math.abs(v - (T0 + 7 * i + 0.5)) < 0.7);
+  const gate = v => [0, 1, 2, 3].some(i => Math.abs(v - (T0 + 7 * i + 0.5)) < 0.7);
   const jx = Math.sin(HARBOUR.ang), jz = Math.cos(HARBOUR.ang);   // jetty axis (local z) and its side offset (local x = 0.9)
   const onJetty = (x, z) => { const dx = x - HARBOUR.x, dz = z - HARBOUR.z, along = dx * jx + dz * jz, side = dx * jz - dz * jx;
     return along > 2.2 && along < 7 && Math.abs(side - 0.9) < 0.9; };
@@ -1046,6 +1062,9 @@ for (let i = 0; i < 7; i++) {
     if (rr() < 0.7) pebs.push([x + 0.15 + rr() * 0.7, y, z + 0.15 + rr() * 0.7, 0.03 + rr() * 0.04, rr(), 1]);
     if (rr() < 0.55) { const cx = x + 0.2 + rr() * 0.6, cz = z + 0.2 + rr() * 0.6; for (let k = 0; k < 4; k++) reeds.push([cx + (rr() - 0.5) * 0.14, y, cz + (rr() - 0.5) * 0.14, 0.7 + rr() * 0.7, (rr() - 0.5) * 0.3]); }   // reed tuft
   }
+  if (VIERTEL) { const rv = mulberry32(778);   // district roads: own RNG, so the beach pebbles above keep their draws
+    for (let x = VG.x0 - 1; x <= VG.x0 + 7 * VG.bx; x++) for (let z = VG.z0; z <= VG.z0 + 7 * VG.bz; z++) if (viertelRoad(x, z))
+      for (let i = 0; i < 2; i++) pebs.push([x + 0.1 + rv() * 0.8, ground[x * N + z], z + 0.1 + rv() * 0.8, 0.025 + rv() * 0.03, rv(), 0]); }
   const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), ea = new THREE.Euler(), col = new THREE.Color();
   if (pebs.length) {
     const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), pebs.length); im.receiveShadow = true;
@@ -1145,13 +1164,40 @@ board.rotation.y = Math.PI / 4; board.castShadow = true; scene.add(board);
   }
   { const hb = grpAt(mid + 6.2, mid + 3.3, 0.4); put(hb, rbox, smat(0xd9b75a), 0, 0.12, 0, 0.4, 0.24, 0.26); put(hb, box, smat(0xb08a3a), 0, 0.12, 0, 0.41, 0.25, 0.02); }
   const lampGlow = glow(0xff9a3c);   // torch flames
-  for (let i = 0; i < NR; i++) for (let j = 0; j < NR; j++) {
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const lx = T0 + 7 * i + 1.05, lz = T0 + 7 * j + 1.05;
     add(new THREE.CylinderGeometry(0.03, 0.045, 0.8, 6), smat(0x5e3f28), lx, 0.4, lz);
     add(new THREE.CylinderGeometry(0.09, 0.05, 0.1, 8, 1, true), smat(0x3a3a3a), lx, 0.83, lz);   // iron fire basket
     add(new THREE.BoxGeometry(0.1, 0.06, 0.1), lampGlow, lx, 0.85, lz);
     add(new THREE.ConeGeometry(0.07, 0.16, 6), glow(0xffd27a), lx, 0.96, lz);
   }
+}
+
+// 15.12.: district decor, all static: low wooden fence (the town palisade is its west side; gaps where the east road leaves north and south),
+// name sign on two posts at the north fence (west end: the pines further east would hide it), torch lamps at every crossing like the town's. One merged group, no per-frame cost.
+if (VIERTEL) {
+  const vg = new THREE.Group(); scene.add(vg);
+  const wood = smat(0x6e4a2e), dark = smat(0x5e3f28), lampGlow = glow(0xff9a3c), gy = (x, z) => ground[Math.floor(x) * N + Math.floor(z)] ?? 0;
+  const put = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; vg.add(o); return o; };
+  const lo = VG.z0 - 0.8, hi = VG.z0 + 7 * VG.bz + 1.8, xw = T1 + 1.8, xe = VG.x0 + 7 * VG.bx + 1.8, gapX = VG.x0 + 7 * VG.bx + 0.5;   // gap = the east road's x
+  const gap = v => Math.abs(v - gapX) < 0.7;
+  const post = (x, z, alongX) => {   // one post and the two rail pieces towards the next one
+    const y = gy(x, z); if (y > 1.0) return;   // up on the mountain foot: the rock is the wall
+    put(box, wood, x, y + 0.28, z, 0.07, 0.56, 0.07);
+    for (const ry of [0.2, 0.42]) alongX ? put(box, dark, x + 0.3, y + ry, z, 0.6, 0.04, 0.03) : put(box, dark, x, y + ry, z + 0.3, 0.03, 0.04, 0.6);
+  };
+  for (let v = xw; v < xe; v += 0.6) for (const z of [lo, hi]) if (!gap(v)) post(v, z, true);
+  for (let v = lo; v < hi; v += 0.6) post(xe, v, false);
+  const lamp = (lx, lz) => { const y = gy(lx, lz);
+    put(new THREE.CylinderGeometry(0.03, 0.045, 0.8, 6), dark, lx, y + 0.4, lz);
+    put(new THREE.CylinderGeometry(0.09, 0.05, 0.1, 8, 1, true), smat(0x3a3a3a), lx, y + 0.83, lz);   // iron fire basket
+    put(new THREE.BoxGeometry(0.1, 0.06, 0.1), lampGlow, lx, y + 0.85, lz);
+    put(new THREE.ConeGeometry(0.07, 0.16, 6), glow(0xffd27a), lx, y + 0.96, lz); };
+  for (let i = 0; i <= VG.bx; i++) for (let j = 0; j <= VG.bz; j++) lamp(VG.x0 + 7 * i + 1.05, VG.z0 + 7 * j + 1.05);
+  const sg = new THREE.Group(); sg.position.set(VG.x0 + 1.6, gy(VG.x0 + 1.6, lo), lo - 0.25); sg.rotation.y = Math.PI / 4; vg.add(sg);   // turned to the camera like the plaza sign
+  for (const sx of [-0.7, 0.7]) { const o = new THREE.Mesh(box, wood); o.scale.set(0.1, 1.2, 0.1); o.position.set(sx, 0.6, 0); o.castShadow = true; sg.add(o); }
+  const sb = signBoard(VG.name, '#4a3324', '#ffd98a', 1.6, 0.4, 64, false, 1024); sb.position.set(0, 1.02, 0.07); sg.add(sb);
+  mergeStatic(vg);
 }
 
 // name tags: light card by day, dark translucent card with warm letters at night (Notion wish, 13.12.; same as Tubetal), swapped by dayNight
@@ -2269,7 +2315,7 @@ function annexIds(c) { return c.annex == null ? [] : [].concat(c.annex); }
 function releaseAnnex(c) { for (const id of annexIds(c)) { const a = plots.find(p => p.id === id); if (a?.owner === '#annex') a.owner = null; } c.annex = null; }
 // n plots in shape: first a placement that keeps the current plot, else the free spot nearest the plaza; front to +z, then +x, -x, -z
 function placeWorkplace(host, n, mine, harbour = false, near = null) {   // harbour: boat builders take the free spot nearest the fjord; near {x, z}: the free spot nearest that point
-  const shape = SHAPES[n], ok = p => p && !p.site && (!p.owner || mine.has(p.id));
+  const shape = SHAPES[n], ok = p => p && !p.site && !p.viertel === !host.viertel && (!p.owner || mine.has(p.id));   // 15.12.: town workplaces stay in town, district ones in the district
   const order = harbour ? plots.slice().sort((a, b) => fjordDist(a.x + 1, a.z + 1) - fjordDist(b.x + 1, b.z + 1))
     : near ? plots.filter(q => !q.site).sort((a, b) => Math.hypot(a.x + 1 - near.x, a.z + 1 - near.z) - Math.hypot(b.x + 1 - near.x, b.z + 1 - near.z))
     : [host, ...plots.filter(q => q !== host)];
@@ -2506,7 +2552,7 @@ function nachbarn() {
   for (const [a, b] of NACHBARN) {
     const c = stadt.citizens.find(x => x.name === a), t = stadt.citizens.find(x => x.name === b); if (!c || !t) continue;
     const mine = plots.find(p => p.id === c.plot), tp = plots.find(p => p.id === t.plot); if (!mine || !tp || mine.site || residentsOf(mine.id).length > 1) continue;
-    const d = p => Math.hypot(p.x - tp.x, p.z - tp.z), free = plots.filter(isFree).sort((p, q) => d(p) - d(q))[0];
+    const d = p => Math.hypot(p.x - tp.x, p.z - tp.z), free = plots.filter(p => isFree(p) && !p.viertel === !mine.viertel).sort((p, q) => d(p) - d(q))[0];   // 15.12.: not across into the district
     if (!free || d(free) >= d(mine)) continue;
     leavePlot(c); free.owner = c.name; if (free.house) scene.remove(free.house); free.house = null; c.plot = free.id; rebuildPlot(free);
   }
@@ -2919,7 +2965,7 @@ function tageNachholen() {
 }
 
 // ---- Mayor movement: wanders the road grid, visits the plaza and new houses ----
-const ROADS = RI.map(i => T0 + 7 * i + 0.5);
+const ROADS = [0, 1, 2, 3].map(i => T0 + 7 * i + 0.5);
 const nearestRoad = v => ROADS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 const onRoad = v => ROADS.some(l => Math.abs(l - v) < 0.01);
 // Manhattan route along roads; `to` lies on a road line.
@@ -2938,7 +2984,7 @@ function route(from, to) {
 }
 function nextGoal() {
   const from = { x: mayor.position.x, z: mayor.position.z };
-  while (greet.length && greet[0].site) greet.shift();   // outside sites lie beyond the roads: no visit
+  while (greet.length && (greet[0].site || greet[0].viertel)) greet.shift();   // outside sites and the district lie beyond the roads: no visit
   if (greet.length) {
     const p = greet.shift(), hx = p.x + 1, hz = p.z + 1, nx = nearestRoad(hx), nz = nearestRoad(hz);
     return route(from, Math.abs(nx - hx) < Math.abs(nz - hz) ? { x: nx, z: hz } : { x: hx, z: nz });
@@ -3122,7 +3168,7 @@ function truckStep(t, dt) {
   if (!patrol) {
     if (t < nextPatrol) return;
     nextPatrol = t + 45 + Math.random() * 60;
-    const house = plots.map(p => p.house).find(h => h?.userData.truck && h.parent);
+    const house = plots.filter(p => !p.viertel).map(p => p.house).find(h => h?.userData.truck && h.parent);   // its round follows the town roads
     if (!house) return;
     const truck = house.userData.truck, park = { pos: truck.position.clone(), rot: truck.rotation.y };
     const start = truck.getWorldPosition(new THREE.Vector3());
@@ -3250,7 +3296,7 @@ function planCart() {
   const holz = kindOf('holz'), forest = SITES.holz; if (!holz || !forest?.trail) return null;
   const legs = [], out = forest.trail;                           // forest centre -> inner gate
   const toTown = to => [...out, forest.gateIn, ...route(forest.gateIn, to)];
-  const zim = kindOf('zimmer'); if (zim) { const p = plots.find(q => q.id === zim.plot); if (p && !p.site) { const dst = { x: p.x + 1, z: p.z + 1.2 }, pts = toTown(dst); legs.push({ pts, load: true }, { pts: pts.slice().reverse(), load: false }); } }
+  const zim = kindOf('zimmer'); if (zim) { const p = plots.find(q => q.id === zim.plot); if (p && !p.site && !p.viertel) { const dst = { x: p.x + 1, z: p.z + 1.2 }, pts = toTown(dst); legs.push({ pts, load: true }, { pts: pts.slice().reverse(), load: false }); } }
   const boot = kindOf('boot'), yard = SITES.boot;
   if (boot && yard?.trail) { const pts = [...toTown(yard.gateIn), ...yard.trail.slice().reverse()]; legs.push({ pts, load: true }, { pts: pts.slice().reverse(), load: false }); }
   return legs.length ? legs : null;
@@ -3385,7 +3431,7 @@ function hunterStepFilm(t) {
 }
 // ---- Shared walking timelines (patrol + hunt): a walk is a list of nodes {t, x, z, ry}; the position is a pure function of the clock ----
 const GATES = [];   // the four-sided palisade has gates where the two middle roads leave town (same ones the sites use)
-for (let i = 1; i < NR - 1; i++) { const v = T0 + 7 * i + 0.5;
+for (const i of [1, 2]) { const v = T0 + 7 * i + 0.5;
   GATES.push({ inX: v, inZ: T0 + 0.5, dx: 0, dz: -1 }, { inX: v, inZ: T1 + 0.5, dx: 0, dz: 1 }, { inX: T0 + 0.5, inZ: v, dx: -1, dz: 0 }, { inX: T1 + 0.5, inZ: v, dx: 1, dz: 0 }); }
 GATES.forEach(g => { g.in = { x: g.inX, z: g.inZ }; g.out = { x: g.inX + g.dx * 3, z: g.inZ + g.dz * 3 }; });
 function tlBuild(pts, t0, speed, tl = []) {   // append a walk through pts (pts[0] = where tl ends, or the start if tl is empty)
@@ -3404,7 +3450,13 @@ function tlAt(tl, t) {   // -> { x, z, ry, mv }
 function homePts(c) {   // from the resident's door to a road (never through a house); site residents walk their trail out to the gate first
   const p = plots.find(q => q.id === c.plot); if (!p) return null;
   if (p.site) { const s = SITES[p.site]; return s?.trail ? [...s.trail, s.gateIn] : null; }
-  const hx = p.x + 1, hz = p.z + 1, nx = nearestRoad(hx), nz = nearestRoad(hz);
+  const hx = p.x + 1, hz = p.z + 1;
+  if (p.viertel) {   // district: out to the nearest district road, along it to a z-road, west through the palisade gate to the town crossing behind it
+    const xr = [VG.x0 + 0.5, VG.x0 + 7.5].reduce((a, b) => Math.abs(b - hx) < Math.abs(a - hx) ? b : a);   // the district's z-roads are the town's (VG.z0 = T0)
+    const first = Math.abs(nearestRoad(hz) - hz) <= Math.abs(xr - hx) ? { x: hx, z: nearestRoad(hz) } : { x: xr, z: hz }, z2 = nearestRoad(first.z);
+    return [first, { x: first.x, z: z2 }, { x: VG.x0 + 0.5, z: z2 }, { x: ROADS[3], z: z2 }].filter((q, i, a) => !i || q.x !== a[i - 1].x || q.z !== a[i - 1].z);
+  }
+  const nx = nearestRoad(hx), nz = nearestRoad(hz);
   return [Math.abs(nx - hx) < Math.abs(nz - hz) ? { x: nx, z: hz } : { x: hx, z: nz }];
 }
 const pathLen = pts => pts.reduce((s, p, i) => i ? s + Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) : 0, 0);
@@ -3483,7 +3535,7 @@ function findWildSpots(c, k = 3) {   // clearings at the forest edge outside the
   const camps = [...Object.values(SITES), MINE, MASTBAUM].filter(Boolean);
   for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) {
     if (x > T0 - 4 && x < T1 + 4 && z > T0 - 4 && z < T1 + 4) continue;
-    if (camps.some(s => Math.hypot(s.x - x, s.z - z) < 4.5)) continue;
+    if (camps.some(s => Math.hypot(s.x - x, s.z - z) < 4.5) || nearViertel(x, z, 3)) continue;   // 15.12.: not in or at the district
     let open = 0, wood = 0, ok = true;
     for (let dx = -2; dx <= 2 && ok; dx++) for (let dz = -2; dz <= 2 && ok; dz++) { const a = x + dx, b = z + dz;
       if (waterAt(a, b) || ground[a * N + b] > 1.6) ok = false; else if (fo(a, b)) wood++; else if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) open++; }
@@ -3515,7 +3567,7 @@ function huntPlan(n, t0, c) {
   const ox = best.g.out.x - P0.x, oz = best.g.out.z - P0.z, ol = Math.hypot(ox, oz) || 1, gAng = Math.atan2(oz, ox);
   let S = null, bs = Infinity;   // the shooting spot: 2.6 tiles from the animal, in the open (no tree on or in front of him), as near the gate side as that allows
   for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2, x = P0.x + Math.cos(ang) * 2.6, z = P0.z + Math.sin(ang) * 2.6;
-    if (inTown(x, z) || waterAt(Math.floor(x), Math.floor(z))) continue;
+    if (inTown(x, z) || nearViertel(x, z, 1) || waterAt(Math.floor(x), Math.floor(z))) continue;
     let sc = Math.abs(Math.atan2(Math.sin(ang - gAng), Math.cos(ang - gAng)));
     for (const q of pines) { const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz); if (d < 0.7) sc += 6; else if (dx > -0.3 && dz > -0.3 && d < 1.6) sc += 3; }
     for (const q of trunks) { const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz); if (d < 0.9) sc += 6; else if (dx > -0.3 && dz > -0.3 && d < 1.8) sc += 3; }
@@ -4607,7 +4659,7 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
 if (!FILM || TAG3) {
   let best = null, bd = -1;
   for (const p of plots) { const q = plots.find(o => o.x === p.x + 2 && o.z === p.z);
-    if (!q || !isFree(p) || !isFree(q)) continue; const d = Math.hypot(p.x + 2 - cx, p.z + 1 - cz); if (d > bd) { bd = d; best = [p, q]; } }
+    if (!q || p.viertel || !isFree(p) || !isFree(q)) continue; const d = Math.hypot(p.x + 2 - cx, p.z + 1 - cz); if (d > bd) { bd = d; best = [p, q]; } }   // town edge only: the district would win "farthest"
   if (best) {
     for (const p of best) { p.owner = '#uebung'; if (p.house) { scene.remove(p.house); p.house = null; } }
     const grp = new THREE.Group(); grp.position.set(best[0].x + 2, 0.05, best[0].z + 1);
