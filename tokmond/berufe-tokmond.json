@@ -632,8 +632,8 @@
     "Ergotherapeutin": "wellness",
     "Logopäde": "wellness",
     "Logopädin": "wellness",
-    "Saunameister": "wellness",
-    "Saunameisterin": "wellness",
+    "Saunameister": "sauna",
+    "Saunameisterin": "sauna",
     "Yoga": "wellness",
     "Tätowierer": "taetowierer",
     "Tätowiererin": "taetowierer",
@@ -4016,7 +4016,11 @@
     "Wandersmann": "alien",
     "Wanderer-Alien": "alien",
     "Pinguin": "pinguin",
-    "Mondpinguin": "pinguin"
+    "Mondpinguin": "pinguin",
+    "Sauna": "sauna",
+    "Sauner": "sauna",
+    "Saunabesitzer": "sauna",
+    "Saunabesitzerin": "sauna"
   },
   "stile": {
     "baecker": {
@@ -5541,6 +5545,18 @@
         "kristall",
         "kuehlkapsel",
         "wassertank"
+      ]
+    },
+    "sauna": {
+      "form": "habitat",
+      "wand": "#b8743c",
+      "dach": "#3a2a20",
+      "akzent": "#ff7a1a",
+      "schild": "Mond-Sauna",
+      "deko": [
+        "wassertank",
+        "bank",
+        "generator"
       ]
     }
   },
