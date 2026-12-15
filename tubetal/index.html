@@ -884,11 +884,11 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
     add(new THREE.BoxGeometry(0.12, 0.12, 0.12), lampGlow, lx, 0.84, lz);
     add(new THREE.ConeGeometry(0.11, 0.09, 8), smat(0x2f5d4a), lx, 0.94, lz);
   }
-  // entrance sign of the Neubaugebiet: on the west edge of the south branch road, where it leaves the old town (the Pappnasen-Gasse sign stands on the east side)
-  const nb = new THREE.Group(); nb.position.set(T1 + 0.18, 0.05, T1 + 1.3); nb.rotation.y = Math.PI / 4; scene.add(nb);
-  const nbPost = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.6, 8), smat(0x8a8f96)); nbPost.position.y = 0.8; nb.add(nbPost);
-  const nbBoard = signBoard('Neubaugebiet', '#2f6f4a', '#ffffff', 1.9, 0.46, 88, true, 1024); nbBoard.position.y = 1.5; nb.add(nbBoard);
-  nb.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  // Neubaugebiet marking (owner request, 15.12.): two big green entrance arches (south and east branch road) and every road tile of the new district tinted green
+  const gArch = (x, z, axis) => { const g = makeArch('Neubaugebiet', '#2f6f4a', 3.2, axis); g.position.set(x, 0.05, z); scene.add(g); };
+  gArch(T1 + 0.5, T1 + 3.5, 'x'); gArch(T1 + 3.5, T1 + 0.5, 'z');
+  const tintMat = new THREE.MeshStandardMaterial({ color: 0x28c05a, roughness: 0.9, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (let x = T0; x <= TR; x++) for (let z = T0; z <= TR; z++) if (inNeu(x, z) && isRoad(x, z)) roadTint(x + 0.5, z + 0.5, 1, 1, tintMat);
 }
 
 // name tags: light card by day, dark translucent card with warm letters at night (user, 12.12.), swapped by dayNight
@@ -1214,6 +1214,20 @@ function signBoard(text, bg, fg, w, h, font = 46, back = false, res = 512) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), [side, side, side, side, face, back ? face : side]);
   m.castShadow = true; return m;
 }
+// Big gate over a 1-tile road: two posts on the road edges, a beam, a 45-degree sign board on top (readable from the iso camera, lamps glow at night).
+// axis 'x' = the road runs along z (gate spans x), 'z' = the road runs along x.
+function makeArch(text, bg, w, axis) {
+  const g = new THREE.Group(), post = smat(0x8a8f96), lamp = glow(0xffd27a), s = axis === 'x' ? [1, 0] : [0, 1];
+  for (const d of [-0.56, 0.56]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.0, 0.1), post); p.position.set(s[0] * d, 1.0, s[1] * d); g.add(p);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lamp); l.position.set(s[0] * d, 2.12, s[1] * d); g.add(l);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(s[0] ? 1.22 : 0.12, 0.12, s[1] ? 1.22 : 0.12), post); beam.position.y = 2.0; g.add(beam);
+  const board = signBoard(text, bg, '#ffffff', w, w * 0.22, 96, true, 1024); board.material[4].emissiveIntensity = 0.7;
+  board.position.y = 2.0 + w * 0.11 + 0.08; board.rotation.y = Math.PI / 4; g.add(board);
+  g.traverse(m => { if (m.isMesh) m.castShadow = true; }); return g;
+}
+function roadTint(x, z, w, d, m) { const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); t.rotation.x = -Math.PI / 2; t.position.set(x, 0.045, z); t.receiveShadow = true; scene.add(t); return t; }
 const SHOPS = [[/döner|doener|imbiss|kebab/i, 'Döner', '#c0392b'],   // before 'verkäuf'
   [/tierarzt|tierärzt|tierpfleg/i, 'Tierpraxis', '#4f9a6a'], [/bäck|konditor/i, 'Bäckerei', '#c98a3c'], [/polizi/i, 'Polizei', '#2f5fa8'],
   [/arzt|ärzt|pfleg|apothek|zahnarzt/i, 'Praxis', '#3aa0a0'], [/friseur/i, 'Friseur', '#8e52b0'], [/koch|köchin|kellner|barista|metzger/i, 'Bistro', '#d9553f'],
@@ -1972,19 +1986,15 @@ function horseStep(t) {   // a slow round in the paddock, stopping now and then 
   }
 }
 
-// "Pappnasen-Gasse": a street sign at the edge quarter, next to the first anonymous house, on its road side.
-const gasse = new THREE.Group(); gasse.visible = false; scene.add(gasse);
-{
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.6, 8), smat(0x8a8f96)); p.position.y = 0.8; gasse.add(p);
-  const b = signBoard('Pappnasen-Gasse', '#1f4fa0', '#ffffff', 2.0, 0.46, 88, true, 1024); b.position.y = 1.5; gasse.add(b);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), smat(0xe62117)); nose.position.y = 1.84; gasse.add(nose);
-  gasse.rotation.y = Math.PI / 4; gasse.traverse(m => { if (m.isMesh) m.castShadow = true; });
-}
+// "Pappnasen-Gasse": a big blue gate over the road beside the first anonymous house, plus the road tinted blue along the edge quarter (owner request, 15.12.).
+const gasse = makeArch('Pappnasen-Gasse', '#1f4fa0', 3.6, 'x'); gasse.visible = false; scene.add(gasse);
+const nose = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), smat(0xe62117)); nose.position.y = 2.0 + 3.6 * 0.22 + 0.3; gasse.add(nose);   // red clown nose on top
+const gasseTint = roadTint(0, 0, 1, 20, new THREE.MeshStandardMaterial({ color: 0x2a6bff, roughness: 0.9, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); gasseTint.visible = false;
 function placeGasse() {
   const plot = stadt.anon.length && plots.find(p => p.id === stadt.anon[0]);
-  gasse.visible = !!plot; if (!plot) return;
-  const roadMinus = isRoad(plot.x - 1, plot.z), roadPlus = isRoad(plot.x + 2, plot.z);
-  gasse.position.set(roadPlus && !roadMinus ? plot.x + 1.85 : plot.x + 0.15, 0.05, plot.z + 0.2);   // side corner: never in front of the house
+  gasse.visible = gasseTint.visible = !!plot; if (!plot) return;
+  const roadMinus = isRoad(plot.x - 1, plot.z), roadPlus = isRoad(plot.x + 2, plot.z), rx = roadPlus && !roadMinus ? plot.x + 2.5 : plot.x - 0.5;   // road centre beside the house
+  gasse.position.set(rx, 0.05, plot.z + 0.2); gasseTint.position.set(rx, 0.045, T0 + 11);   // tint: the 20 road tiles z 14..34 along the edge quarter, up to the Neubaugebiet corner
 }
 const ANON = '#anon';
 function setAnonym(n) {
@@ -3321,7 +3331,7 @@ const resT = n => () => { const h = houseObj(n), r = h.userData.res; _c.copy(r.p
 const planeT = () => { houseObj('PaulleKaiser').userData.plane.getWorldPosition(_c); return { x: _c.x, y: _c.y + 0.1, z: _c.z, r: 1, rot: 0 }; };
 const H_ = n => () => { const f = frameObj(houseObj(n)); f.y -= f.r * 0.28; return f; };
 const anonHouses = () => stadt.anon.map(id => plots.find(p => p.id === id)?.house).filter(Boolean);
-const gasseT = () => { const g = gasse.position; return { x: g.x, y: 1.4, z: g.z, r: 2, rot: gasse.rotation.y }; };
+const gasseT = () => { const g = gasse.position; return { x: g.x, y: 1.4, z: g.z, r: 2, rot: Math.PI / 4 }; };
 const anonT = () => { const hs = anonHouses().map(frameObj), n = hs.length || 1;
   const x = hs.reduce((a, h) => a + h.x, 0) / n, z = hs.reduce((a, h) => a + h.z, 0) / n;
   return { x, y: 0.6, z, r: Math.max(6, ...hs.map(h => Math.hypot(h.x - x, h.z - z) * 2 + 2)), rot: 0 }; };
