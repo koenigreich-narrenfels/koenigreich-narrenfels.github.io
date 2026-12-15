@@ -349,3 +349,59 @@ export function makeCities(scene) {
   list.forEach((c, i) => { c.cx = (i - 1) * SPACING; c.group.position.set(c.cx, 0, 0); scene.add(c.group); });
   return list;
 }
+
+// =============================================================== Tokmond landmarks (replace assets/tokmond/*.glb)
+// Plain geometries + colours, so the page decides the materials (bend, glow, bake). Parts: { g, c (hex), glow?, metal? }.
+const part = (g, c, x = 0, y = 0, z = 0, o = {}, extra = {}) => { g.applyMatrix4(xf(x, y, z, o)); return { g, c, ...extra }; };
+const sphereR = (r, det = 1) => new THREE.IcosahedronGeometry(r, det);
+
+// the moon ball (radius 25.6, top just under the tiles): faceted rock with per-face colour and an inward-only dent noise
+export function moonBallGeometry(R = 25.6) {
+  const g = new THREE.IcosahedronGeometry(R, 3), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), v = new THREE.Vector3();
+  const dent = q => -0.5 * (0.5 + 0.5 * Math.sin(q.x * 0.9 + 1.3) * Math.cos(q.z * 0.8) * Math.sin(q.y * 0.7 + 0.4));
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.setLength(R + dent(v)); p.setXYZ(i, v.x, v.y, v.z); }
+  for (let i = 0; i < p.count; i += 3) {   // one colour per face: dark moon rock with lighter and darker patches
+    const h = hash(i / 3 + 5); c.set(0x75708a).multiplyScalar(0.8 + 0.4 * h); if (h > 0.9) c.lerp(new THREE.Color(0x9a96a6), 0.5);
+    for (let k = 0; k < 3; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+// glowing crystal spikes on the underside of the moon ball
+export function moonCrystalsGeometry(R = 25.6, n = 18) {
+  const gs = [], up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996, polar = (0.12 + 0.55 * Math.sqrt((i + 0.5) / n)) * Math.PI * 0.5;   // fibonacci spiral round the south pole
+    d.set(Math.sin(polar) * Math.cos(a), -Math.cos(polar), Math.sin(polar) * Math.sin(a));
+    const h = 2 + 3.5 * hash(i + 9), r = 0.7 + 0.9 * hash(i + 31), g = new THREE.ConeGeometry(r, h, 5);
+    g.applyMatrix4(new THREE.Matrix4().compose(d.clone().multiplyScalar(R - 0.4 + h / 2), q.setFromUnitVectors(up, d).clone(), new THREE.Vector3(1, 1, 1)));
+    gs.push(g.toNonIndexed());
+  }
+  return mergeGeometries(gs);
+}
+// arrival crater with the cannonball (model units; the page scales it by 0.62)
+export function kraterParts() {
+  const P = [];
+  P.push(part(new THREE.TorusGeometry(3.0, 0.8, 3, 10), 0x7e7b92, 0, 0.05, 0, { rx: Math.PI / 2, sz: 0.7 }));          // rim
+  P.push(part(new THREE.CylinderGeometry(2, 2.2, 0.06, 10), 0x3d3b4a, 0, 0.03, 0));                                 // dark floor
+  for (let i = 0; i < 7; i++) { const a = i * 2.4 + 0.5, d = 2.2 + 1.3 * hash(i + 3), s = 0.15 + 0.2 * hash(i + 11); P.push(part(new THREE.OctahedronGeometry(s, 0), 0x666375, Math.cos(a) * d, s * 0.4, Math.sin(a) * d, { ry: a, sy: 0.7 })); }
+  P.push(part(sphereR(1.6, 1), 0x2b2b33, 0, 0.75, 0, {}, { metal: 0.35 }));                                          // the cannonball
+  P.push(part(new THREE.TorusGeometry(1.62, 0.11, 3, 12), 0xc79e4d, 0, 0.75, 0, { rx: Math.PI / 2 }, { metal: 0.35 })); // brass band
+  P.push(part(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 4), 0x8c6b45, 0.8, 2.45, -0.2, { rz: -0.5 }));            // fuse
+  P.push(part(sphereR(0.1, 0), 0xff9933, 1.08, 2.76, -0.2, {}, { glow: true }));                                      // spark
+  return P;
+}
+// rocket "Heimweh I" on its launch tower; the tower stands on -x
+export function rocketParts() {
+  const P = [], steel = 0x6b7080, orange = 0xd97a3b, red = 0xd13838;
+  P.push(part(new THREE.CylinderGeometry(2.3, 2.4, 0.4, 10), 0x54525e, 0, 0.2, 0));                                  // pad
+  P.push(part(new THREE.CylinderGeometry(0.3, 0.55, 0.45, 8), 0x40404d, 0, 0.62, 0));                                // nozzle
+  P.push(part(new THREE.CylinderGeometry(0.78, 0.78, 5.7, 10), 0xf0f0f5, 0, 3.4, 0, {}, { metal: 0.2 }));            // body
+  P.push(part(new THREE.ConeGeometry(0.78, 0.9, 10), red, 0, 6.7, 0));                                               // nose
+  for (const y of [2.3, 3.4, 4.5]) P.push(part(new THREE.CylinderGeometry(0.83, 0.83, 0.2, 10), red, 0, y, 0));       // stripes
+  for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; P.push(part(new THREE.BoxGeometry(0.7, 1.9, 0.09), red, Math.cos(a) * 1.1, 1.35, Math.sin(a) * 1.1, { ry: -a })); }   // fins
+  for (const y of [3.7, 4.4, 5.1]) P.push(part(new THREE.BoxGeometry(0.2, 0.2, 0.12), 0xffd973, 0, y, 0.78, {}, { glow: true }));   // lit windows on +z
+  for (const [x, z] of [[-2.55, -0.6], [-2.55, 0.6], [-1.65, -0.6], [-1.65, 0.6]]) P.push(part(new THREE.BoxGeometry(0.12, 7.4, 0.12), orange, x, 4.1, z));   // tower posts
+  for (const y of [1.2, 3.1, 5.0, 7.2]) P.push(part(new THREE.BoxGeometry(1.2, 0.1, 1.4), orange, -2.1, y, 0));      // tower decks
+  for (const y of [2.9, 4.9]) P.push(part(new THREE.BoxGeometry(1.5, 0.1, 0.1), steel, -1.35, y, 0, {}, { metal: 0.35 }));   // service arms
+  return P;
+}

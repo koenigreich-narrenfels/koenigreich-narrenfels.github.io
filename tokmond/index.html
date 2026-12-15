@@ -210,13 +210,12 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { moonBallGeometry, moonCrystalsGeometry, kraterParts, rocketParts } from './lowpoly/cities.mjs';   // procedural landmarks (replace assets/tokmond/*.glb)
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { makeBaker } from './lowpoly/bake.mjs';
 import { makeFigureSet, RES_SCALE } from './lowpoly/lowpoly.mjs';   // low-poly residents (phase 2 of PLAN-LOWPOLY.md)
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 // Job buildings from data (BERUFE-SPEC.md): berufe.json maps job words to styles, deko.mjs holds the yard props.
@@ -361,7 +360,7 @@ camera.zoom = 1.35;   // Tokmond: the planet fills more of the screen
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // 3x phone screens cost 2.25x the pixels of 2x for no visible gain
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;   // soft, warm look
 document.body.appendChild(renderer.domElement);
@@ -394,24 +393,12 @@ controls.addEventListener('change', () => {   // keep the view over the map
 });
 controls.update();
 
-// Post-processing: ambient occlusion gives the cosy "tabletop model" depth, a soft bloom makes lamps glow.
+// Post-processing: labels, tone mapping and a colour grade only.
 window.__dbg = { renderer, scene, camera, controls };   // console debugging
 const NOFX = new URLSearchParams(location.search).has('nofx');   // debug: plain rendering without post-processing
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.5, scale: 1.2 });
-ao.blendIntensity = 0.85;
-{ // Tokmond: the AO pass draws with its own materials, which would bend the sky and the core ball (NO_BEND): hide those while it draws
-  const draw = ao.render.bind(ao); let list = [], next = 0;
-  ao.render = function (...args) {
-    const now = performance.now();
-    if (now > next) { next = now + 2000; list = []; scene.traverse(o => { const m = o.material; if (m && !Array.isArray(m) && ((m.defines && "NO_BEND" in m.defines) || m.userData.aoHide)) list.push(o); }); }
-    const vis = list.map(o => o.visible); list.forEach(o => { o.visible = false; }); draw(...args); list.forEach((o, i) => { o.visible = vis[i]; });
-  };
-}
-if (!new URLSearchParams(location.search).has('noao')) composer.addPass(ao);   // ?noao: debug/weak GPUs
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.4, 0.92));
+// low-poly: no GTAO and no bloom (two full-screen passes less); lamps glow through emissive colours, depth comes from flat shading + one static shadow map
 // name labels live on layer 1 and are drawn after AO and bloom, so they stay crisp and readable
 const labelCam = camera.clone();
 const labelPass = new RenderPass(scene, labelCam); labelPass.clear = false; composer.addPass(labelPass);
@@ -432,7 +419,7 @@ const sun = new THREE.DirectionalLight(0xfff0e0, 2.6);   // harsh white sunlight
 sun.position.set(N / 2 - 38, 42, N / 2 + 22);
 sun.target.position.set(N / 2, 0, N / 2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
+sun.shadow.mapSize.set(FILM ? 4096 : 2048, FILM ? 4096 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.75, bottom: -N * 0.75, far: 200 });
 scene.add(sun, sun.target);
 // Tokmond day and night after the real sun over Berlin: by day harsh white sunlight, at night blue earthlight and brighter lamps.
@@ -464,7 +451,6 @@ const DAYNIGHT = { night: 0 }, GLOWS = [];
 }
 if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO, the render time does
   renderer.shadowMap.type = THREE.PCFShadowMap; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1;
-  ao.updateGtaoMaterial({ samples: 8 }); ao.blendIntensity = 0.6;
 }
 
 // Auto quality: if frames stay slow (weak GPU, many houses), first drop the AO pass, then render at 1x with a smaller shadow map.
@@ -475,7 +461,7 @@ function autoQuality(t) {
   qSum += ms; if (++qN < 120) return;
   const avg = qSum / qN; qSum = qN = 0;
   if (avg < 28 || qLevel > 1) return;
-  if (qLevel++ === 0) ao.enabled = false;
+  if (qLevel++ === 0) { /* AO is gone: nothing to drop first */ }
   else { renderer.setPixelRatio(1); composer.setPixelRatio(1); sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   console.info('Followerstadt: Qualitaet reduziert, Stufe', qLevel, `(${avg.toFixed(0)} ms/Frame)`);
 }
@@ -487,7 +473,7 @@ const glow = c => { const m = new THREE.MeshStandardMaterial({ color: c, emissiv
 // smooth (non-faceted) material for rounded, toy-like shapes
 const smatCache = new Map();
 const smat = c => { if (!smatCache.has(c)) smatCache.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })); return smatCache.get(c); };
-const rbox = new RoundedBoxGeometry(1, 1, 1, 3, 0.07);
+const rbox = new THREE.BoxGeometry(1, 1, 1);   // low-poly: the bevelled box is a plain box now
 // Procedural canvas textures (tileable), no image files needed
 function canvasTex(size, draw, repeat = 1) {
   const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
@@ -537,56 +523,20 @@ const stripes = (a, b) => canvasTex(64, (x, S) => { for (let i = 0; i < 4; i++) 
 const awningMats = ['#e8473c', '#2f8fd8', '#3fae6a', '#f2a93b', '#e85d9e'].map(c => new THREE.MeshStandardMaterial({ map: stripes(c, '#fff7e8'), roughness: 0.8 }));
 const anim = { sway: [], clouds: [], smoke: [], spray: [] };   // subtle idle animations, driven in frame()
 
-// Performance: every box is its own draw call, and the scene is drawn three times (picture, shadow, AO).
-// mergeStatic bakes the static leaf meshes under `root` into one mesh per material + shadow flags.
-// skip(o) keeps an object and its subtree as they are (animated, swapped, toggled or picked parts).
-const _m4 = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _mv = new THREE.Vector3();
-function mergeStatic(root, skip = () => false) {
-  root.updateMatrixWorld(true); _inv.copy(root.matrixWorld).invert();
-  const buckets = new Map(), done = [];
-  (function walk(o) {
-    for (const c of o.children) {
-      if (skip(c)) continue;
-      if (c.isMesh && !c.isInstancedMesh && !c.isSkinnedMesh && !c.children.length && c.visible && c.layers.mask === 1 && !Array.isArray(c.material) && !c.material.transparent) {
-        const k = `${c.material.uuid}|${c.castShadow}|${c.receiveShadow}`;
-        if (!buckets.has(k)) buckets.set(k, []);
-        buckets.get(k).push(c); done.push(c);
-      } else walk(c);
-    }
-  })(root);
-  for (const list of buckets.values()) {
-    if (list.length < 2) { done.splice(done.indexOf(list[0]), 1); continue; }   // nothing to gain
-    let n = 0; const geos = list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; n += g.attributes.position.count; return g; });
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-    let off = 0;
-    list.forEach((m, i) => {
-      const g = geos[i], p = g.attributes.position, nr = g.attributes.normal, u = g.attributes.uv;
-      _m4.multiplyMatrices(_inv, m.matrixWorld); _nm.getNormalMatrix(_m4);
-      for (let j = 0; j < p.count; j++, off++) {
-        _mv.fromBufferAttribute(p, j).applyMatrix4(_m4); pos.set([_mv.x, _mv.y, _mv.z], off * 3);
-        if (nr) { _mv.fromBufferAttribute(nr, j).applyMatrix3(_nm).normalize(); nor.set([_mv.x, _mv.y, _mv.z], off * 3); }
-        if (u) uv.set([u.getX(j), u.getY(j)], off * 2);
-      }
-      if (g !== m.geometry) g.dispose();
-    });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.computeBoundingSphere();
-    const merged = new THREE.Mesh(geo, list[0].material);
-    merged.castShadow = list[0].castShadow; merged.receiveShadow = list[0].receiveShadow; merged.userData.merged = true;
-    root.add(merged);
-  }
-  for (const m of done) m.parent.remove(m);
-  return root;
-}
+// Performance (PLAN-LOWPOLY phase 3): static meshes are baked into vertex-coloured, flat-shaded geometry and merged per material CLASS
+// (lowpoly/bake.mjs). skip(o) keeps an object and its subtree as they are (animated, swapped, toggled or picked parts).
+globalThis.__bakeStats = {}; const KEEP = new Set();   // materials that are animated one by one (blinking lamps): merged per material, never turned into a class
+const baker = makeBaker({ GLOWS, keepMats: KEEP });
+const mergeStatic = baker.mergeStatic;
 const box = new THREE.BoxGeometry(1, 1, 1);
 
 const ground = new Float32Array(N * N);   // top surface height per tile
+const TILES = [];   // every ground tile: its box is cut down to the faces that can be seen once all tiles stand (top + sides above a lower neighbour)
 function tile(x, z, color, h) {
   const m = new THREE.Mesh(box, typeof color === 'number' ? mat(color) : color);
   m.scale.y = h; m.position.set(x + 0.5, h / 2 - 0.5, z + 0.5);
   m.receiveShadow = true; m.castShadow = h > 1; scene.add(m);
-  ground[x * N + z] = h - 0.5; return m;
+  ground[x * N + z] = h - 0.5; m.userData.tile = [x, z]; TILES.push(m); return m;
 }
 
 // Smooth value noise for mountains, hills and forests
@@ -674,17 +624,6 @@ function bendJS(v) {
   return v.set(CX + dx / r * Math.sin(th) * h, -BEND_R + Math.cos(th) * h, CZ + dz / r * Math.sin(th) * h);
 }
 const PLANET_C = new THREE.Vector3(CX, -BEND_R, CZ);   // centre of the ball
-// Sculta models (sources in models/tokmond/*.sculta, Z-up; glTF export is Y-up). Loaded async; they are groups, so the
-// static merge never touches them. Metal stays dull: the scene has no environment map to reflect.
-const gltf = new GLTFLoader();
-function model(file, x, y, z, s = 1, ry = 0, then) {
-  gltf.load('assets/tokmond/' + file, g => {
-    const o = g.scene; o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.y = ry;
-    o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material.metalness = Math.min(m.material.metalness, 0.35); } });
-    scene.add(o); if (then) then(o);
-  }, undefined, e => console.warn('model', file, e));
-}
-
 const SEAM_GEO = (() => {   // inset frame (0.81 from the centre, 0.014 wide) as 4 up-facing quads in one geometry
   const o = 0.81, w = 0.014, i = o - w, q = [[-o, -o, o, -i], [-o, i, o, o], [-o, -i, -i, i], [i, -i, o, i]], pos = [];
   for (const [x0, z0, x1, z1] of q) pos.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
@@ -716,6 +655,18 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   if (faceD(x, z) < RF) tile(x, z, pick(rand, C.grass), 0.5);          // packed moon dust of the settlement
   else tile(x, z, pick(rand, C.hill), 0.3);                             // dark moon ground
 }
+{ // cut every tile box down to what can be seen: the top, plus the sides that face a lower neighbour or the void (no bottom)
+  const variants = new Map(), idx = box.index.array, dirs = [[1, 0], [-1, 0], null, null, [0, 1], [0, -1]];   // BoxGeometry faces: +x, -x, +y, -y, +z, -z (6 indices each)
+  const hAt = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? -0.5 : ground[x * N + z];
+  for (const m of TILES) {
+    const [x, z] = m.userData.tile, h = ground[x * N + z]; let mask = 4;
+    dirs.forEach((d, f) => { if (d && hAt(x + d[0], z + d[1]) < h - 0.001) mask |= 1 << f; });
+    let g = variants.get(mask);
+    if (!g) { const ids = []; for (let f = 0; f < 6; f++) if (mask >> f & 1) for (let k = 0; k < 6; k++) ids.push(idx[f * 6 + k]);
+      g = new THREE.BufferGeometry(); for (const k of Object.keys(box.attributes)) g.setAttribute(k, box.attributes[k]); g.setIndex(ids); variants.set(mask, g); }
+    m.geometry = g;
+  }
+}
 
 function signBoardEarly(text, bg, fg, w, h) {   // a board with text on the +z face
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d');
@@ -736,14 +687,19 @@ const anim_blink = [];   // blinking lamp materials: {m, p (phase)}
   const lamps = new THREE.Group(); scene.add(lamps);   // a group, so the static merge leaves the blinking lamps alone
   const mA = glow(C.glowC), mB = glow(0xff6ad0); anim_blink.push({ m: mA, p: 0 }, { m: mB, p: Math.PI });
   for (let i = 0; i < 48; i++) {
-    const a = i / 48 * Math.PI * 2, l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), i % 2 ? mA : mB);
+    const a = i / 48 * Math.PI * 2, l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 5, 3), i % 2 ? mA : mB);
     l.position.set(CX + Math.cos(a) * (RF + 0.2), 0.32, CZ + Math.sin(a) * (RF + 0.2)); lamps.add(l);
   }
+  KEEP.add(mA); KEEP.add(mB); mergeStatic(lamps);   // 48 spheres -> 2 meshes (one per blinking material)
 }
 
 // The whole planet: the town is bent round a moon ball (models/tokmond/kugel.sculta), a tilted dust ring turns round it,
 // and a cool light from below lights the underside when the camera turns under the planet.
-model('kugel.glb', CX, -BEND_R, CZ, 1, 0, o => o.traverse(m => { if (m.isMesh) { noBend(m.material); m.castShadow = false; if (m.material.name === 'moonrock') m.material.flatShading = true; } }));
+{ const at0 = new THREE.Vector3(CX, -BEND_R, CZ);
+  const rock = new THREE.Mesh(moonBallGeometry(25.6), noBend(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
+  rock.position.copy(at0); rock.receiveShadow = true; scene.add(rock);
+  const crys = new THREE.Mesh(moonCrystalsGeometry(25.6), noBend(new THREE.MeshStandardMaterial({ color: 0x6bf0ff, emissive: 0x66e6ff, emissiveIntensity: 2.5, flatShading: true })));
+  crys.position.copy(at0); scene.add(crys); }
 {
   const ring = new THREE.Mesh(new THREE.RingGeometry(34, 39.5, 128, 1), noBend(new THREE.MeshStandardMaterial({ color: 0xb8a8e0, emissive: 0x3a2a6a, emissiveIntensity: 0.6, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })));
   ring.rotation.set(-Math.PI / 2 + 0.45, 0, 0.2);
@@ -848,10 +804,21 @@ const LAND = [[CX - 14.85, CZ - 14.85, 2.4], [CX - 14.85, CZ + 14.85, 2.5]];   /
   }
 }
 
+// landmark parts (lowpoly/cities.mjs) -> meshes in a group; the scene bake merges them
+const lpMats = new Map(), staticGroups = [];   // staticGroups: groups that never move; the scene bake merges their parts into the world mesh
+function landmark(parts, x, y, z, sc) {
+  const g0 = new THREE.Group(); g0.position.set(x, y, z); g0.scale.setScalar(sc); scene.add(g0);
+  staticGroups.push(g0);
+  for (const p of parts) {
+    const k = p.c + (p.metal ? 'm' : ''), m = p.glow ? glow(p.c) : p.metal ? (lpMats.get(k) ?? (lpMats.set(k, new THREE.MeshStandardMaterial({ color: p.c, flatShading: true, roughness: 0.4, metalness: p.metal })), lpMats.get(k))) : mat(p.c);
+    const o = new THREE.Mesh(p.g, m); o.castShadow = o.receiveShadow = !p.glow; g0.add(o);
+  }
+  return g0;
+}
 // Arrival crater: the royal fool's cannon shot the town up here; the cannonball still lies where it hit (models/tokmond/krater.sculta).
 {
   const [bx, bz] = LAND[1];
-  model('krater.glb', bx, -0.2, bz, 0.62);
+  landmark(kraterParts(), bx, -0.2, bz, 0.62);
   const g0 = new THREE.Group(); g0.position.set(bx + 1.6, -0.2, bz + 1.6); g0.rotation.y = Math.PI / 4; scene.add(g0);
   for (const sx of [-0.9, 0.9]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.9, 0.07), smat(C.brassDark)); p.position.set(sx, 0.45, 0); g0.add(p); }
   const plate = signBoardEarly('EIGENTUM DER KVüA · BITTE ZURÜCKSENDEN', '#c8ccd6', '#1a1a2a', 2.2, 0.34);
@@ -861,7 +828,7 @@ const LAND = [[CX - 14.85, CZ - 14.85, 2.4], [CX - 14.85, CZ + 14.85, 2.5]];   /
 // Rocket "Heimweh I" on its launch tower at the back: the goal at 1000 residents is to fly it home (models/tokmond/rakete.sculta).
 {
   const [bx, bz] = LAND[0], S = 0.8;
-  model('rakete.glb', bx, -0.2, bz, S);   // tower (model -x) stands left of the rocket, seen from the camera
+  landmark(rocketParts(), bx, -0.2, bz, S);   // tower (model -x) stands left of the rocket, seen from the camera
   const sign = signBoardEarly('HEIMWEH I', '#1a1a2a', '#ffd98a', 1.4, 0.36); sign.position.set(bx + 1.5, 0.3, bz + 1.5); sign.rotation.y = Math.PI / 4; scene.add(sign);
   const flame = new THREE.Group(); flame.position.set(bx, -0.2 + 0.32, bz); scene.add(flame);   // shows from 1000 residents on (moonStep)
   const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.3, 12), glow(0xffa040)); f1.rotation.x = Math.PI; f1.position.y = -0.2; flame.add(f1);
@@ -972,12 +939,12 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff4a4a, emissive: 0xff4a4a, emissiveIntensity: 0.3 }));
   beacon.position.set(0, 0.35, 0.45); head.add(beacon);
   const rings = [0, 1, 2].map(() => { const r0 = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.03, 4, 24), new THREE.MeshBasicMaterial({ color: C.glowC, transparent: true, opacity: 0 })); r0.position.set(0, 0.35, 0.6); head.add(r0); return r0; });
-  anim.mast = { head, beacon, rings };
+  anim.mast = { head, beacon, rings }; KEEP.add(beacon.material);   // blinks and the rings pulse: keep their own materials
   const pend = null;
   const pool = null;
   anim.pool = pool;
   const wood = smat(0xb07a45), darkWood = smat(0x7a5232);
-  const grpAt = (px, pz, ry) => { const g0 = new THREE.Group(); g0.position.set(px, y, pz); g0.rotation.y = ry; scene.add(g0); return g0; };
+  const grpAt = (px, pz, ry) => { const g0 = new THREE.Group(); g0.position.set(px, y, pz); g0.rotation.y = ry; scene.add(g0); staticGroups.push(g0); return g0; };
   const put = (g0, geo, m, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; g0.add(o); return o; };
   // Tokmond market: glowing landing ring round the mast, trade modules, a dome café, hydroponic plant tubes
   const glass = new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide });
@@ -992,7 +959,7 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
   const SIGN = ['Sternenstaub', 'Raumsnacks', 'Ersatzteile'];
   // trade modules: rounded white module, coloured stripe, lit counter, holo sign; local front = +z
   [[mid + 2.1, mid + 1.7, 0], [mid + 4.9, mid + 1.7, 0], [mid + 5.9, mid + 4.6, -Math.PI / 2]].forEach(([px, pz, ry], i) => {
-    const st = grpAt(px, pz, ry); plazaStalls.push(st);
+    const st = grpAt(px, pz, ry); plazaStalls.push(st); staticGroups.pop();   // the stalls hide when the town hall stands
     const stripe = smat([0xd06a3a, 0x3a8a9a, 0x6a4aa0][i]);
     put(st, rbox, metal, 0, 0.3, -0.12, 1.05, 0.6, 0.4);                       // module body
     put(st, box, stripe, 0, 0.52, 0.085, 1.06, 0.07, 0.02);                     // stripe
@@ -1038,15 +1005,55 @@ const plazaStalls = [];   // the two back stalls make room for the town hall
   }
 }
 
+// ---- Name labels (PLAN-LOWPOLY phase 3): all labels are drawn into texture atlases (cells of 512x64) and rendered as ONE instanced billboard
+// mesh per 128 labels instead of one sprite draw call each. nameLabel() still returns a Sprite (hidden material) as the logical object:
+// parents, position, scale and visibility work as before, frameObj still sees it; labelsStep() copies them into the instance data.
+const LBL = { W: 2048, CW: 512, CH: 64, pages: [], all: new Set(), hidden: new THREE.SpriteMaterial({ visible: false }), ctx: document.createElement('canvas').getContext('2d'), v: new THREE.Vector3(), sc: new THREE.Vector3() };
+function lblPage() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = LBL.W;
+  const tex = new THREE.CanvasTexture(cv), cap = (LBL.W / LBL.CW) * (LBL.W / LBL.CH), plane = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+  geo.index = plane.index; geo.setAttribute('position', plane.attributes.position);
+  const aRect = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), aPos = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3), aSize = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2);
+  geo.setAttribute('aRect', aRect); geo.setAttribute('aPos', aPos); geo.setAttribute('aSize', aSize); geo.instanceCount = 0;
+  const f = n => n.toFixed(4), mat0 = new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: `#include <common>
+attribute vec4 aRect; attribute vec3 aPos; attribute vec2 aSize; varying vec2 vUv;
+void main() {
+  vec3 bb = bendPos(aPos);
+  float away = dot(normalize(bb - vec3(${f(CX)}, -${f(BEND_R)}, ${f(CZ)})), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
+  vec4 mv = viewMatrix * vec4(bb, 1.0); mv.xy += position.xy * aSize;
+  gl_Position = projectionMatrix * mv;
+  if (away < 0.05 || aSize.x == 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vUv = aRect.xy + (position.xy + 0.5) * aRect.zw;
+}`,
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { vec4 c = texture2D(map, vUv); if (c.a < 0.01) discard; gl_FragColor = c; }' });
+  const mesh = new THREE.Mesh(geo, mat0); mesh.layers.set(1); mesh.frustumCulled = false; mesh.renderOrder = 10; scene.add(mesh);
+  const pg = { cv, ctx: cv.getContext('2d'), tex, geo, aRect, aPos, aSize, mesh, free: Array.from({ length: cap }, (_, i) => cap - 1 - i), hi: 0 };
+  LBL.pages.push(pg); return pg;
+}
 function nameLabel(text, color = '#2d3a2e') {
-  const c = document.createElement('canvas'); const x = c.getContext('2d');
-  x.font = 'bold 40px system-ui'; c.width = Math.ceil(x.measureText(text).width) + 32; c.height = 60;
+  const m = LBL.ctx; m.font = 'bold 40px system-ui';
+  const full = Math.ceil(m.measureText(text).width) + 32, k = Math.min(1, (LBL.CW - 4) / full), pg = LBL.pages.find(q => q.free.length) ?? lblPage(), i = pg.free.pop(), per = LBL.W / LBL.CW;
+  const x0 = (i % per) * LBL.CW, y0 = Math.floor(i / per) * LBL.CH, x = pg.ctx;
+  x.clearRect(x0, y0, LBL.CW, LBL.CH); x.save(); x.translate(x0 + 2, y0 + 2); x.scale(k, k);
   x.font = 'bold 40px system-ui'; x.fillStyle = 'rgba(255,255,255,.9)';
-  x.beginPath(); x.roundRect(0, 0, c.width, c.height, 18); x.fill();
-  x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 32);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, depthTest: false }));
-  s.layers.set(1);
-  s.scale.set(c.width / 170, 60 / 170, 1); return s;
+  x.beginPath(); x.roundRect(0, 0, full, 60, 18); x.fill();
+  x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, full / 2, 32);
+  x.restore(); pg.tex.needsUpdate = true; pg.hi = Math.max(pg.hi, i + 1); pg.geo.instanceCount = pg.hi;
+  pg.aRect.setXYZW(i, (x0 + 2) / LBL.W, 1 - (y0 + 2 + 60 * k) / LBL.W, full * k / LBL.W, 60 * k / LBL.W); pg.aRect.needsUpdate = true;
+  const s = new THREE.Sprite(LBL.hidden); s.layers.set(1); s.scale.set(full / 170, 60 / 170, 1); s.userData.lbl = { pg, i }; LBL.all.add(s);
+  return s;
+}
+function labelsStep() {
+  for (const s of LBL.all) {
+    const { pg, i } = s.userData.lbl; let p = s, vis = true;
+    while (p && p !== scene) { if (!p.visible) vis = false; p = p.parent; }
+    if (!p) { pg.aSize.setXY(i, 0, 0); pg.free.push(i); LBL.all.delete(s); pg.aSize.needsUpdate = true; continue; }   // removed from the scene: free the cell
+    if (!vis) { pg.aSize.setXY(i, 0, 0); continue; }
+    s.updateWorldMatrix(true, false); LBL.v.setFromMatrixPosition(s.matrixWorld); LBL.sc.setFromMatrixScale(s.matrixWorld);
+    pg.aPos.setXYZ(i, LBL.v.x, LBL.v.y, LBL.v.z); pg.aSize.setXY(i, LBL.sc.x, LBL.sc.y);
+  }
+  for (const pg of LBL.pages) { pg.aPos.needsUpdate = true; pg.aSize.needsUpdate = true; }
 }
 
 // ---- People: one body plan for residents and the mayor, so they stay proportional ----
@@ -1119,7 +1126,7 @@ function legacyPerson(shirt, hair, suit = true) {   // old mesh rig: now only fo
 // InstancedMeshes once per frame. The look (job outfit) is final when the figure first becomes visible, so dressFor() only records it.
 const figs = makeFigureSet(scene, { blob: 0.4 });
 const FIGS = new Set();
-const FIG_BASE = { outfit: 'space', helmet: true, face: 'full', trim: 0xff8a1f, scale: 1 / RES_SCALE };   // geometry stays in the old 0.67-tall units, PERSON_SCALE applies as before
+const FIG_BASE = { outfit: 'space', helmet: true, face: FILM ? 'full' : 'basic', trim: 0xff8a1f, scale: 1 / RES_SCALE };   // geometry stays in the old 0.67-tall units, PERSON_SCALE applies as before
 const HAIR_LP = [HAIR[0], HAIR[1], HAIR[2], HAIR[3]];   // hair is baked into the geometry: 4 colours = 4 base variants
 function person(shirt, hair) {
   const p = { grp: new THREE.Group(), shirt, hair, look: {}, state: 1, speed: 1, phase: Math.random() * 6.28, h: null, gone: 0, citizen: null };
@@ -1235,6 +1242,8 @@ const manniLabel = nameLabel('Robo Bolzen', '#2f6a8a'); manniLabel.position.y = 
 manni.scale.setScalar(PERSON_SCALE);
 manni.position.set(mid + 2, 0.06, mid + 5.5);
 scene.add(manni);
+mergeStatic(robo, o => o === antenne);   // Bolzen's fixed parts: a few meshes; the antenna group keeps wobbling
+mergeStatic(mayor, o => o.isGroup || o.material === faceMat || steam.includes(o));   // Kometzki's fixed parts; arms, legs, head, jaw (turn red) and steam stay live
 
 // ---- Houses (2x2 plots, sized for ~0.5-tall people) ----
 const WALL = [0xf2f2f5, 0xdfe6ee, 0xe8e0f0, 0xd8e8e4, 0xf0e6d8, 0xc8d0dc, 0xe6e6ea];   // white and pastel module panels
@@ -1259,16 +1268,24 @@ const HOUSE_WISH = { 'lina-p8y5s': { wall: 0xffffff, stable: true },   // 10.12.
 const wishOf = name => HOUSE_WISH[name.toLowerCase()];
 const partnerOf = c => workKind(c.beruf) ? null : wishOf(c.name)?.partner;   // wishes apply to homes only, not workplaces
 // shared geometry of the glass-dome homes (scaled per house)
+// geodesic half sphere (icosahedron, detail 1: ~40 triangles) as the dome glass; ribs and belts stay as thin low-poly tubes
+const geoDome = (() => {
+  const g = new THREE.IcosahedronGeometry(1, 1), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, (1 + Math.sqrt(5)) / 2, 0).normalize(), new THREE.Vector3(0, 1, 0));
+  g.applyQuaternion(q); const p = g.attributes.position, keep = [];
+  for (let i = 0; i < p.count; i += 3) if (Math.min(p.getY(i), p.getY(i + 1), p.getY(i + 2)) > -0.01) for (let k = 0; k < 3; k++) keep.push(p.getX(i + k), p.getY(i + k), p.getZ(i + k));
+  const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); h.computeVertexNormals(); return h;
+})();
 const DOME = {
-  glass: new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+  glass: geoDome,
   glassM: Object.assign(new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide }), { userData: { aoHide: true } }),
-  base: new THREE.CylinderGeometry(1.06, 1.12, 0.14, 28), floor: new THREE.CylinderGeometry(1, 1, 0.03, 28),
-  belt: new THREE.TorusGeometry(1, 0.022, 5, 36), rib: new THREE.TorusGeometry(1, 0.018, 4, 24, Math.PI),
-  tube: new THREE.CylinderGeometry(0.18, 0.18, 0.32, 14), door: new THREE.CylinderGeometry(0.14, 0.14, 0.03, 14),
-  frame: new THREE.TorusGeometry(0.15, 0.018, 3, 12), bolt: new THREE.OctahedronGeometry(0.02, 0), handle: new THREE.BoxGeometry(0.02, 0.1, 0.02),
-  lamp: new THREE.SphereGeometry(0.035, 6, 5), table: new THREE.CylinderGeometry(0.13, 0.13, 0.03, 14), leg: new THREE.CylinderGeometry(0.025, 0.04, 0.17, 6),
-  stool: new THREE.CylinderGeometry(0.06, 0.06, 0.12, 10), mug: new THREE.CylinderGeometry(0.025, 0.022, 0.05, 8), pole: new THREE.CylinderGeometry(0.012, 0.012, 0.36, 5),
-  pot: new THREE.CylinderGeometry(0.07, 0.055, 0.1, 10), scope: new THREE.CylinderGeometry(0.025, 0.04, 0.26, 8),
+  base: new THREE.CylinderGeometry(1.06, 1.12, 0.14, 12), floor: new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2),   // one flat disc (the floor is only seen from above)
+  
+  belt: new THREE.TorusGeometry(1, 0.022, 3, 10), rib: new THREE.TorusGeometry(1, 0.018, 3, 5, Math.PI),
+  tube: new THREE.CylinderGeometry(0.18, 0.18, 0.32, 8), door: new THREE.CylinderGeometry(0.14, 0.14, 0.03, 8),
+  frame: new THREE.TorusGeometry(0.15, 0.018, 3, 6), bolt: new THREE.OctahedronGeometry(0.02, 0), handle: new THREE.BoxGeometry(0.02, 0.1, 0.02),
+  lamp: new THREE.OctahedronGeometry(0.04, 0), table: new THREE.CylinderGeometry(0.13, 0.13, 0.03, 8), leg: new THREE.CylinderGeometry(0.025, 0.04, 0.17, 5),
+  stool: new THREE.CylinderGeometry(0.06, 0.06, 0.12, 5), mug: new THREE.CylinderGeometry(0.025, 0.022, 0.05, 5), pole: new THREE.CylinderGeometry(0.012, 0.012, 0.36, 4),
+  pot: new THREE.CylinderGeometry(0.07, 0.055, 0.1, 5), scope: new THREE.CylinderGeometry(0.025, 0.04, 0.26, 5),
 };
 function buildHouse(name, vacant = false) {
   const r = mulberry32(hashName(name)), grp = new THREE.Group();
@@ -1278,7 +1295,7 @@ function buildHouse(name, vacant = false) {
   // Tokmond: every home is a glass dome on a metal base ring, furnished inside (seen through the glass)
   const R = 0.6 + r() * 0.14, fl = 0.16, frameM = smat(pick(r, ROOF)), cloth = pick(r, [0xd06a3a, 0x3a8a9a, 0x6a4aa0, 0xd8a03a, 0xc0506a, 0x4a7ac0]);
   piece(DOME.base, smat(0x8a90a0), 0, 0.07, 0, R, 1, R);                                  // base ring
-  piece(DOME.floor, smat(pick(r, [0xc8a878, 0xb08a60, 0xd8d0c0, 0x9aa0b0])), 0, fl - 0.015, 0, R - 0.03, 1, R - 0.03);   // floor
+  piece(DOME.floor, smat(pick(r, [0xc8a878, 0xb08a60, 0xd8d0c0, 0x9aa0b0])), 0, fl, 0, R - 0.03, 1, R - 0.03);   // floor
   piece(DOME.glass, DOME.glassM, 0, fl, 0, R, R, R);                                      // the dome itself
   piece(DOME.belt, frameM, 0, fl + R * 0.5, 0, R * 0.87, R * 0.87, 1).rotation.x = Math.PI / 2;   // frame: one belt ...
   for (const ry of [0, Math.PI / 2]) { const rib = piece(DOME.rib, frameM, 0, fl, 0, R, R, R); rib.rotation.set(0, ry, 0); }   // ... and two arches over the top
@@ -1287,8 +1304,6 @@ function buildHouse(name, vacant = false) {
   const lock = piece(DOME.tube, smat(0xdfe6ee), R - 0.02, fl + 0.2, -0.05, 1, 1, 1); lock.rotation.z = Math.PI / 2;
   const door = piece(DOME.door, smat(C.brassDark), R + 0.15, fl + 0.2, -0.05); door.rotation.z = Math.PI / 2;
   piece(DOME.frame, smat(0x8a90a0), R + 0.158, fl + 0.2, -0.05).rotation.y = Math.PI / 2;   // door frame ring (outside the door face, no coplanar faces)
-  piece(DOME.handle, smat(0xdfe6ee), R + 0.18, fl + 0.2, 0.06);                              // door handle
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; piece(DOME.bolt, smat(0xdfe6ee), Math.cos(a) * (R + 0.09), 0.14, Math.sin(a) * (R + 0.09), 1, 0.5, 1); }   // bolts on the base ring rim
   piece(DOME.lamp, glow(vacant ? 0x6a7080 : 0x6af0ff), R + 0.17, fl + 0.4, -0.05);
   piece(box, 0x8a90a0, R + 0.28, 0.06, -0.05, 0.16, 0.04, 0.34);
   if (vacant) {                     // empty: just a few moving crates
@@ -1304,14 +1319,13 @@ function buildHouse(name, vacant = false) {
     // shelf with books at the back
     const sx = R * 0.05, sz = -R * 0.6;
     piece(box, 0x8a5a36, sx, fl + 0.2, sz, 0.34, 0.4, 0.08);
-    for (let i = 0; i < 5; i++) piece(box, pick(r, [0xd06a3a, 0x3a8a9a, 0x6a4aa0, 0xe8c84a, 0x4a7ac0]), sx - 0.12 + i * 0.06, fl + 0.3, sz + 0.03, 0.04, 0.12, 0.05);
+    for (let i = 0; i < 3; i++) piece(box, pick(r, [0xd06a3a, 0x3a8a9a, 0x6a4aa0, 0xe8c84a, 0x4a7ac0]), sx - 0.09 + i * 0.09, fl + 0.3, sz + 0.03, 0.06, 0.12, 0.05);
     piece(box, 0x8a5a36, sx, fl + 0.12, sz + 0.03, 0.3, 0.02, 0.06);
     // round table with two stools in the middle, a mug on it
     const tx = R * 0.12, tz = R * 0.12;
     piece(DOME.table, smat(0xf2f2f5), tx, fl + 0.18, tz);
     piece(DOME.leg, smat(0x9aa0b0), tx, fl + 0.09, tz);
     for (const k of [-1, 1]) piece(DOME.stool, smat(cloth), tx + k * 0.2, fl + 0.07, tz + k * 0.05);
-    piece(DOME.mug, 0xd06a3a, tx + 0.04, fl + 0.22, tz);
     // sofa at the front left, low so it does not hide the room
     const fx = -R * 0.3, fz = R * 0.42;
     piece(box, cloth, fx, fl + 0.05, fz, 0.38, 0.09, 0.16);
@@ -1331,9 +1345,9 @@ function buildHouse(name, vacant = false) {
   }
   const top = fl + R;
   piece(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), 0x9aa0b0, 0, top + 0.15, 0);   // radio antenna on the top
-  piece(new THREE.SphereGeometry(0.03, 6, 5), r() < 0.5 ? 0xff4a4a : C.glowC, 0, top + 0.31, 0);
+  piece(new THREE.OctahedronGeometry(0.035, 0), r() < 0.5 ? 0xff4a4a : C.glowC, 0, top + 0.31, 0);
   if (r() < 0.75) {                 // orange oxygen tank outside at the back
-    piece(new THREE.CapsuleGeometry(0.07, 0.2, 4, 10), smat(C.copper), -R * 0.55, 0.22, -R - 0.05);
+    piece(new THREE.CapsuleGeometry(0.07, 0.2, 1, 6), smat(C.copper), -R * 0.55, 0.22, -R - 0.05);
     piece(box, 0x8a90a0, -R * 0.55, 0.05, -R - 0.05, 0.22, 0.06, 0.18);
   }
   if (r() < 0.5) {                  // mailbox at the step
@@ -2401,12 +2415,12 @@ function buildRathaus() {
   const put = (geo, m, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; g0.add(o); return o; };
   // Tokmond: the Mondrathaus, a white command hall under a big glass dome with a golden tower top and Kometzki's flag
   const deck = smat(0x8a90a0), wall = smat(0xf2f2f5), gold = smat(0xd4a83a), dark = smat(0x2a3050), navy = smat(0x3a4a7a);
-  const glass = Object.assign(new THREE.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide }), { userData: { aoHide: true } });
-  put(new THREE.CylinderGeometry(1.75, 1.85, 0.14, 40), deck, 0, 0.07, 0);                       // round deck
-  put(new THREE.TorusGeometry(1.75, 0.04, 4, 48), glow(0x6af0ff), 0, 0.15, 0).rotation.x = Math.PI / 2;
+  const glass = DOME.glassM;
+  put(new THREE.CylinderGeometry(1.75, 1.85, 0.14, 16), deck, 0, 0.07, 0);                       // round deck
+  put(new THREE.TorusGeometry(1.75, 0.04, 3, 20), glow(0x6af0ff), 0, 0.15, 0).rotation.x = Math.PI / 2;
   for (const [sy, sz, pz] of [[0.06, 0.25, 1.95], [0.12, 0.18, 1.88]]) put(box, deck, 0, sy / 2, pz, 1.0, sy, sz);   // steps
-  put(new THREE.CylinderGeometry(1.2, 1.25, 0.8, 32), wall, 0, 0.54, 0);                         // command hall
-  put(new THREE.TorusGeometry(1.22, 0.05, 4, 40), gold, 0, 0.92, 0).rotation.x = Math.PI / 2;
+  put(new THREE.CylinderGeometry(1.2, 1.25, 0.8, 14), wall, 0, 0.54, 0);                         // command hall
+  put(new THREE.TorusGeometry(1.22, 0.05, 3, 14), gold, 0, 0.92, 0).rotation.x = Math.PI / 2;
   for (let k = 0; k < 20; k++) {   // window band all round, but not across the door (the old band overlapped it)
     const a0 = (k + 0.5) / 20 * Math.PI * 2 - Math.PI; if (Math.abs(a0) < 0.42) continue;
     const wx = Math.sin(a0) * 1.23, wz = Math.cos(a0) * 1.23;
@@ -2418,8 +2432,8 @@ function buildRathaus() {
   put(box, deck, 0, 0.9, 1.34, 0.6, 0.04, 0.2);                                                   // little canopy over the door
   const lampG = glow(0xffc46a); for (const sx of [-1, 1]) { put(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), smat(0x9aa0b0), sx * 1.25, 0.39, 1.1); put(new THREE.SphereGeometry(0.05, 6, 5), lampG, sx * 1.25, 0.67, 1.1); }   // deck lamps
   put(box, navy, 0, 0.46, 1.24, 0.42, 0.6, 0.04);      // door (frame, canopy and lintel are added with the window band)
-  put(new THREE.SphereGeometry(1.7, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.14, 0).castShadow = false;   // big glass dome
-  for (const ry of [0, Math.PI / 3, (2 * Math.PI) / 3]) put(new THREE.TorusGeometry(1.7, 0.03, 4, 36, Math.PI), gold, 0, 0.14, 0).rotation.y = ry;
+  put(geoDome, glass, 0, 0.14, 0, 1.7, 1.7, 1.7).castShadow = false;   // big glass dome
+  for (const ry of [0, Math.PI / 3, (2 * Math.PI) / 3]) put(new THREE.TorusGeometry(1.7, 0.03, 3, 12, Math.PI), gold, 0, 0.14, 0).rotation.y = ry;
   put(new THREE.CylinderGeometry(0.35, 0.45, 0.6, 20), wall, 0, 1.24, 0);                        // tower
   put(new THREE.SphereGeometry(0.4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), gold, 0, 1.54, 0);
   const sign = signBoard('Mondrathaus', '#1a2040', '#6af0ff', 1.6, 0.3, 64); sign.position.set(0, 1.08, 1.0); g0.add(sign);
@@ -2502,7 +2516,9 @@ else if (CINE) {
   }
   labelPass.enabled = false;   // name labels are for the live map; the film names people in its lower thirds
 }
-{ const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => !o.isMesh || keep.has(o)); }
+{ const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => (!o.isMesh && !staticGroups.includes(o)) || keep.has(o));
+  // groups that hold only direct, rigid parts: bake each into a few meshes (stalls, drifting asteroids, far planets, dish heads)
+  for (const g of [...plazaStalls, ...anim.clouds, ...scene.children.filter(g => g.isGroup && g.userData.label === undefined && g.children.length && g.children.every(c => c.isMesh && !c.isInstancedMesh && c.material.defines && 'NO_BEND' in c.material.defines))]) mergeStatic(g); }
 // Karlito's tractor (green, red rims, after the reference in Desktop/Tubetal/Tubetal/Gebäude stile/Trecker.webp):
 // ploughs the field lane by lane. Its place is a pure function of time, so live view and films agree.
 // Shown while a resident works as a farmer; the label carries that resident's name.
@@ -3071,6 +3087,24 @@ function moonStep(t) {
 }
 const clock = new THREE.Clock();
 let last = 0, lastMix = -1;
+// ---- Town batch (PLAN-LOWPOLY phase 3): all houses and workplaces are drawn from a few merged meshes. The per-house meshes stay in their
+// groups (frameObj, film contracts), hidden while batched; a house pops/animates on its own meshes and joins the batch afterwards.
+const townB = { meshes: [], sig: '', t: 0, houses: [] };
+function townStep(now) {
+  if (FILM || pops.length || now < townB.t) return;
+  const hs = scene.children.filter(g => g.isGroup && (g.userData.label !== undefined || g === rathaus || plazaStalls.includes(g)) && g.visible && g.scale.x === 1);
+  const sig = hs.map(h => h.uuid + h.children.length).join();
+  if (sig === townB.sig) return;
+  townB.sig = sig; townB.t = now + 250;
+  for (const h of townB.houses) for (const c of h.children) if (c.userData.batched) { c.visible = true; c.userData.batched = false; }
+  scene.updateMatrixWorld(true);
+  const src = []; for (const h of hs) for (const c of h.children) if (c.isMesh && c.userData.merged) { src.push(c); c.userData.batched = true; }
+  for (const m of townB.meshes) { scene.remove(m); m.geometry.dispose(); }
+  townB.meshes = baker.concatBaked(src, new THREE.Matrix4()); for (const m of townB.meshes) scene.add(m);
+  for (const c of src) c.visible = false;
+  townB.houses = hs;
+}
+let shadowT = 0; const SHADOW_MS = 250;   // static shadow map: redrawn 4x a second (always in films), not every frame
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
@@ -3102,8 +3136,10 @@ function frame(skipRender) {
     if (k === 1) pops.splice(i, 1);
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
+  townStep(now); labelsStep();
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
+  if (FILM || now - shadowT > SHADOW_MS) { renderer.shadowMap.needsUpdate = true; shadowT = now; }   // static shadow map
   if (NOFX) { figStep(); figs.update(t); renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; const bg = scene.background; scene.background = null; renderer.render(scene, labelCam); scene.background = bg; renderer.autoClear = true; }
   else { if (TAG1 && !TMX) t1Cull(); figStep(); figs.update(t); composer.render(); if (TAG1) t1Hud(); }
 }
