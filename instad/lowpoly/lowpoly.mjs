@@ -237,7 +237,7 @@ export function makeResidentGeometry(o = {}) {
 
 // Glass bubble for 'space' residents: its own transparent mesh that shares the resident's instanceMatrix.
 export function makeHelmetGlassGeometry(scale = 1) {
-  const g = new THREE.SphereGeometry(0.17, 10, 7);
+  const g = new THREE.SphereGeometry(0.17, 8, 5)   // 64 triangles (was 10x7 = 120): 1000 residents cost 56k triangles less;
   const k = RES_SCALE * scale;
   g.translate(0, 0.555, 0.005);
   // per-vertex alpha: nearly clear in front of the face, tinted toward the sides and back

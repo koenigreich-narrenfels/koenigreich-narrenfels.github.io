@@ -357,7 +357,7 @@ const sphereR = (r, det = 1) => new THREE.IcosahedronGeometry(r, det);
 
 // the moon ball (radius 25.6, top just under the tiles): faceted rock with per-face colour and an inward-only dent noise
 export function moonBallGeometry(R = 25.6) {
-  const g = new THREE.IcosahedronGeometry(R, 3).toNonIndexed(), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), v = new THREE.Vector3();
+  const g = new THREE.IcosahedronGeometry(R, 3), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), v = new THREE.Vector3();
   const dent = q => -0.5 * (0.5 + 0.5 * Math.sin(q.x * 0.9 + 1.3) * Math.cos(q.z * 0.8) * Math.sin(q.y * 0.7 + 0.4));
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.setLength(R + dent(v)); p.setXYZ(i, v.x, v.y, v.z); }
   for (let i = 0; i < p.count; i += 3) {   // one colour per face: dark moon rock with lighter and darker patches
@@ -381,7 +381,7 @@ export function moonCrystalsGeometry(R = 25.6, n = 18) {
 // arrival crater with the cannonball (model units; the page scales it by 0.62)
 export function kraterParts() {
   const P = [];
-  P.push(part(new THREE.TorusGeometry(2.9, 0.65, 3, 10), 0x666375, 0, 0, 0, { rx: Math.PI / 2, sz: 0.6 }));          // rim
+  P.push(part(new THREE.TorusGeometry(3.0, 0.8, 3, 10), 0x7e7b92, 0, 0.05, 0, { rx: Math.PI / 2, sz: 0.7 }));          // rim
   P.push(part(new THREE.CylinderGeometry(2, 2.2, 0.06, 10), 0x3d3b4a, 0, 0.03, 0));                                 // dark floor
   for (let i = 0; i < 7; i++) { const a = i * 2.4 + 0.5, d = 2.2 + 1.3 * hash(i + 3), s = 0.15 + 0.2 * hash(i + 11); P.push(part(new THREE.OctahedronGeometry(s, 0), 0x666375, Math.cos(a) * d, s * 0.4, Math.sin(a) * d, { ry: a, sy: 0.7 })); }
   P.push(part(sphereR(1.6, 1), 0x2b2b33, 0, 0.75, 0, {}, { metal: 0.35 }));                                          // the cannonball

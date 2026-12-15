@@ -228,9 +228,9 @@ const CITY = { id: 'instagram', name: 'Instad', realm: 'Königreich Narrenfels',
   channel: 'https://www.instagram.com/koenigreich_narrenfels_instad/' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
-const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';
-const TAG5 = FILM === 'tag5', T45 = TAG4 || TAG5;   // TAG5 (14.12.): the mine is blown open; T45: the village state of Tag 4 on (hut, hunter, fool, ship out)   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';
+const TAG5 = FILM === 'tag5', TAG6 = FILM === 'tag6', T45 = TAG4 || TAG5 || TAG6;   // TAG6 (15.12.): 13:1 vote for England, the open mine, the Ostviertel, willgaan's rowboat; T45 holds for it too (village state of Tag 5)   // TAG5 (14.12.): the mine is blown open; T45: the village state of Tag 4 on (hut, hunter, fool, ship out)   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
@@ -300,7 +300,7 @@ const T0 = 21, T1 = 42;       // town area (inclusive tile range), centered
 // 15.12.: new district outside the palisade (owner choice: the town stays as it is, mine and sites keep their place); films run without it.
 // Ostviertel: 1 x 3 blocks of the town's 7-tile pattern on the flat meadow east of the east palisade (x 44..51, z 21..42); its z-roads line up with the town's,
 // so the four east gates open straight onto it. Foothill tiles inside it are levelled, trees/rocks/bushes on its tiles are dropped (the forest elsewhere keeps its draws).
-const VIERTEL = !FILM;
+const VIERTEL = !FILM || TAG6;   // Tag-6 film: the new Ostviertel is in shot
 const VG = { x0: 44, z0: 21, bx: 1, bz: 3, name: 'Ostviertel' }, VG0 = new Map();   // VG0: ground height the district tiles had before (keeps the tree pass identical)
 const C = {
   // Nordic palette: cool moss grass, dark spruce, fjord blue, grey granite, lots of snow
@@ -737,7 +737,10 @@ const SITES = (() => {
         if (!best || score < best.score) best = { x: cx, z: cz, dx, dz, score };
       }
     }
-    if (best) { MINE = best; level(best.x, best.z, 0.4); CLEAR.push([best.x, best.z, 1.6]); trail(MINE, nearGate(best.x, best.z)); }
+    if (best) { MINE = best; level(best.x, best.z, 0.4); CLEAR.push([best.x, best.z, 1.6]); trail(MINE, nearGate(best.x, best.z));
+      CLEAR.push([MINE.x + 1.9 * (Math.sign(MINE.trail[1].x - MINE.x) || 1), MINE.z - MINE.dz * 0.72 - MINE.dx * 0.72, 1.2]);   // log pile spot (mineWorkStep)
+      CLEAR.push([MINE.x - MINE.dx * 1.5, MINE.z - MINE.dz * 1.5, 1.3]);   // open ground in front of the tunnel mouth
+      for (const p of MINE.trail.slice(1, 12)) CLEAR.push([p.x, p.z, 0.9]); }   // keep the track and its lamps free of trees
   }
   for (const k of Object.keys(out)) trail(out[k], nearGate(out[k].x, out[k].z));
   return out;
@@ -796,7 +799,7 @@ if (MINE) {
   put(box, new THREE.MeshBasicMaterial({ color: 0x0b0806 }), 0, 0.42, 0.02, 0.66, 0.84, 0.06);   // the dark tunnel mouth
   for (const s of [-1, 1]) put(box, wood, s * 0.39, 0.48, 0.08, 0.12, 0.96, 0.12);              // posts
   put(box, wood, 0, 0.99, 0.08, 1.02, 0.12, 0.16);                                              // lintel
-  const MINE_OPEN = !FILM;   // 15.12.: the vote (11 JA : 0 NEIN) blew the mine open, so the live village shows the open tunnel; Tag-1..4 films keep the seal
+  const MINE_OPEN = !FILM || TAG6;   // 15.12.: the vote (11 JA : 0 NEIN) blew the mine open, so the live village shows the open tunnel; Tag-1..4 films keep the seal
   const putS = (...a) => { if (MINE_OPEN) return null; const o = put(...a); if (TAG5) mineSeal.add(o); return o; };   // Tag-5 film: boards, sign and rock plug are blown away, so they stay a group of their own
   putS(box, wood, 0, 0.42, 0.15, 0.95, 0.07, 0.04, 0.5); putS(box, wood, 0, 0.42, 0.16, 0.95, 0.07, 0.04, -0.5);   // boarded up: not open yet
   const sign = canvasTex(256, (x, S) => { x.fillStyle = '#b07a44'; x.fillRect(0, 0, S, S); x.fillStyle = '#2b1a0c';
@@ -806,7 +809,7 @@ if (MINE) {
   if (TAG5) for (const [rx, ry, r] of [[-0.18, 0.16, 0.17], [0.16, 0.14, 0.15], [0, 0.38, 0.14], [-0.2, 0.5, 0.1], [0.2, 0.48, 0.11], [0.02, 0.66, 0.09]]) putS(new THREE.DodecahedronGeometry(r, 0), stone, rx, ry, 0.1);   // rock plug behind the boards
   for (const s of [-1, 1]) put(box, iron, s * 0.14, 0.03, 0.75, 0.03, 0.03, 1.4);              // rails out of the mine
   for (let k = 0; k < 6; k++) put(box, dark, 0, 0.015, 0.15 + k * 0.24, 0.42, 0.03, 0.07);     // sleepers
-  const cart = new THREE.Group(); cart.position.set(0, 0, 1.05); mineGrp.add(cart);
+  const cart = new THREE.Group(); cart.position.set(0, 0, 1.05); if (!MINE_OPEN) mineGrp.add(cart);   // open mine: the moving ore train (mineWorkStep) replaces it
   const cpart = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; cart.add(o); return o; };
   cpart(box, dark, 0, 0.2, 0, 0.36, 0.18, 0.3);
   for (const sx of [-0.15, 0.15]) for (const sz of [-0.1, 0.1]) cpart(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 10), iron, sx, 0.07, sz).rotation.z = Math.PI / 2;
@@ -816,7 +819,7 @@ if (MINE) {
   put(box, wood, 0.47, 0.95, 0.16, 0.12, 0.02, 0.02);
   put(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 5), wood, -0.62, 0.27, 0.3, 1, 1, 1, 0.25);   // pickaxe leaning on the face
   put(box, iron, -0.69, 0.53, 0.3, 0.28, 0.04, 0.04, 0.25);
-  for (const [rx, rz, r] of [[-0.75, 0.55, 0.12], [0.7, 0.6, 0.1], [0.55, 0.9, 0.07]]) put(new THREE.DodecahedronGeometry(r, 0), stone, rx, r * 0.6, rz);   // rubble
+  for (const [rx, rz, r] of [[-0.75, 0.55, 0.12], [0.7, 0.6, 0.1], [0.55, 0.9, 0.07]].filter(a => !MINE_OPEN || a[0] > 0)) put(new THREE.DodecahedronGeometry(r, 0), stone, rx, r * 0.6, rz);   // rubble
   const fx = MINE.x + MINE.dx * 0.5, fz = MINE.z + MINE.dz * 0.5;   // the face between the pad and the mountain tile
   mineGrp.position.set(fx, ground[Math.floor(MINE.x) * N + Math.floor(MINE.z)], fz); mineGrp.rotation.y = Math.atan2(-MINE.dx, -MINE.dz);
   if (TAG5) { mineSeal.position.copy(mineGrp.position); mineSeal.rotation.copy(mineGrp.rotation); scene.add(mineSeal); }
@@ -1913,6 +1916,22 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
         sign: (text, bg, fg, w, hh, font) => signBoard(text, bg, fg, w, hh, font) };
       try { fn(ctx); } catch (e) { console.warn('deko', nameD, e); }
     });
+    if (wk.id === 'fischer') {           // 15.12. (willgaan's wish): a small rowboat moored on a pond at the fish stand, bobbing
+      const px = -0.1, pz = 0.66;
+      piece(rbox, 0xd9c48a, px, 0.085, pz, 0.62, 0.012, 0.5); piece(box, 0x3d86c0, px, 0.097, pz, 0.52, 0.014, 0.4); piece(box, 0x6fb3e0, px, 0.106, pz, 0.46, 0.004, 0.34);   // sandy shore, water
+      piece(cyl(0.012, 0.014, 0.14, 5), 0x5e3f28, px + 0.27, 0.16, pz - 0.1);                                  // mooring post
+      piece(box, 0xd9c7a0, px + 0.2, 0.112, pz - 0.075, 0.15, 0.006, 0.006).rotation.y = 0.4;                  // rope
+      const bt = sub(px - 0.02, 0.1, pz + 0.02, 0.28);
+      bt.p(rbox, 0x8a6240, 0, 0.03, 0, 0.26, 0.055, 0.12);                                                     // hull
+      for (const k of [-1, 1]) { bt.p(new THREE.ConeGeometry(0.06, 0.085, 4), 0x8a6240, k * 0.165, 0.035, 0, 1, 1, 0.75).rotation.z = -k * Math.PI / 2;   // bow and stern
+        bt.p(box, 0x6e4a2e, 0, 0.062, k * 0.062, 0.27, 0.012, 0.012); }                                        // gunwales
+      for (const x of [-0.05, 0.05]) bt.p(box, 0xc9a26b, x, 0.064, 0, 0.026, 0.008, 0.115);                    // thwarts
+      bt.p(box, 0xe8873a, -0.085, 0.066, 0.02, 0.05, 0.014, 0.022); bt.p(box, 0xe8873a, -0.12, 0.066, 0.02, 0.016, 0.012, 0.03);   // a fish
+      for (const k of [-1, 1]) { const o = new THREE.Group(); o.position.set(0.02, 0.07, k * 0.058); o.rotation.set(k * 0.3, -k * 0.5, 0); bt.add(o);
+        const sh = new THREE.Mesh(box, smat(0x7a5434)); sh.scale.set(0.01, 0.01, 0.3); sh.position.z = k * 0.1; o.add(sh);
+        const bl = new THREE.Mesh(box, smat(0xc9a26b)); bl.scale.set(0.03, 0.006, 0.07); bl.position.z = k * 0.245; o.add(bl); }   // oars
+      live(bt, t => { bt.position.y = 0.1 + Math.sin(t * 1.5 + 1) * 0.006; bt.rotation.z = Math.sin(t * 1.2) * 0.035; bt.rotation.x = Math.sin(t * 0.9 + 2) * 0.03; });
+    }
     front = [0.3, 0.25];
     if (n >= 2) {                        // the same yard, bigger: scaled as a whole onto the 2x2 block
       const Sc = 1.9, hold = new THREE.Group(); hold.scale.setScalar(Sc); for (const ch of [...grp.children]) hold.add(ch); grp.add(hold);
@@ -3234,6 +3253,7 @@ window.__dbg.truck = () => { nextPatrol = 0; };   // console debugging: send the
 window.__dbg.fly = (t, dt = 0.05) => { if (!flight) nextFlight = Math.min(nextFlight, t); flightStep(t, dt); return !!flight; };   // console debugging
 window.__dbg.sfx = sfx; window.__dbg.controls = controls; window.__dbg.jobAnims = jobAnims;
 window.__dbg.berufe = { BERUFE, DEKO, workKind, build: (wk, name, n = 1) => buildWorkplace(wk, name, n), scene, THREE };
+window.__dbg.town = { get stadt() { return stadt; }, plots };   // console debugging
 
 // Christmas 24.-26.12. (Berlin date, owner wish 12.12.): snowfall, snowy meadows, a lit fir with baubles and two snowmen on the plaza.
 // ?weihnacht previews it. Same as Tubetal.
@@ -3639,6 +3659,89 @@ function mineHutStep(t) {   // the Minenhütte stands while Instad has miners; i
   const ms = stadt.citizens.filter(c => workKind(c.beruf)?.id === 'bergmann');
   mineHut.visible = ms.length > 0; walkerTag(mineHut, ms.length ? '⛏️ Minenhütte · ' + ms.map(nameOf).join(', ') : '', 1.8);
 }
+// ---- Mine at work (owner wish 15.12.): rail track from the tunnel mouth along the mine's sand trail to the gate depot (ore for Anton's smithy),
+// a two-cart ore train that shuttles on it, a miner pushing, two miners swinging pickaxes at the face, lamps along the first stretch,
+// and a pile of storm-felled straight logs east of the entrance (comment by kidkoex_fotografie_). Independent of the film flags.
+const MW = { path: null, cum: [], len: 0, carts: [], push: null, swing: [], depot: null };
+if (MINE) {
+  const iron = smat(0x5a5f66), dark = smat(0x2e2218), wood = smat(0x7a5232), bark = smat(0x6b4a2c), cut = smat(0xc9a46a), stoneM = mat(0x8a8a8a);
+  const gy = p => ground[Math.floor(p.x) * N + Math.floor(p.z)];
+  const gi = MINE.trail.findIndex(p => MINE.gateOut && p.x === MINE.gateOut.x && p.z === MINE.gateOut.z);
+  const pts = [{ x: MINE.x + MINE.dx * 0.4, z: MINE.z + MINE.dz * 0.4 }, ...MINE.trail.slice(0, gi < 0 ? MINE.trail.length : gi + 1)];
+  MW.path = pts; let acc = 0; MW.cum = [0];
+  for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); MW.cum.push(acc); } MW.len = acc;
+  const st = new THREE.Group(), add = (geo, m, x, y, z, sx, sy, sz, ry = 0, rz = 0, shadow = false) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.set(0, ry, rz); o.castShadow = shadow; o.receiveShadow = true; st.add(o); return o; };
+  const out = { x: -MINE.dx, z: -MINE.dz };
+  for (let i = 1; i < pts.length; i++) {   // track: two rails and sleepers per segment
+    const a = pts[i - 1], b = pts[i], len = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, ry = Math.atan2(ux, uz), y = gy(b) + 0.04;
+    for (const s of [-1, 1]) add(box, iron, (a.x + b.x) / 2 - uz * 0.15 * s, y + 0.02, (a.z + b.z) / 2 + ux * 0.15 * s, 0.035, 0.035, len + 0.03, ry);
+    for (let d = 0.12; d < len; d += 0.3) add(box, dark, a.x + ux * d, y - 0.005, a.z + uz * d, 0.46, 0.03, 0.08, ry);
+    if (i < 14 && i % 3 === 1) {   // lamps on the first stretch, on the side away from the mountain
+      const side = Math.sign(-uz * out.x + ux * out.z) || 1, lx = b.x - uz * 0.38 * side, lz = b.z + ux * 0.38 * side, ly = gy(b);
+      add(new THREE.CylinderGeometry(0.018, 0.022, 0.5, 5), wood, lx, ly + 0.25, lz, 1, 1, 1, 0, 0, true);
+      add(box, glow(0xffb347), lx, ly + 0.54, lz, 0.075, 0.1, 0.075); add(box, dark, lx, ly + 0.62, lz, 0.1, 0.025, 0.1);
+    }
+  }
+  const lat = { x: -out.z, z: out.x };   // runs along the face
+  {   // storm-felled logs: east of the entrance (world +x), off the track, along the track's side
+    const east = MINE.trail[1] ? Math.sign(MINE.trail[1].x - MINE.x) || 1 : 1, bx = MINE.x + east * 1.9, bz = MINE.z + out.z * 0.72 + out.x * 0.72, by = ground[Math.floor(bx) * N + Math.floor(bz)];
+    const logG = new THREE.CylinderGeometry(0.065, 0.065, 1, 7), capG = new THREE.CylinderGeometry(0.058, 0.058, 0.012, 7);
+    [[-0.14, 0.07, 1.05, 0.03], [0, 0.07, 0.95, -0.02], [0.14, 0.07, 1.0, 0.05], [-0.07, 0.19, 0.9, -0.04], [0.07, 0.19, 1.0, 0.03], [0, 0.31, 0.92, 0.0]].forEach(([oz, oy, l, ry]) => {
+      add(logG, bark, bx, by + oy, bz + oz, 1, l, 1, ry, Math.PI / 2, true);
+      for (const e of [-1, 1]) add(capG, cut, bx + e * (l / 2 + 0.002), by + oy, bz + oz, 1, 1, 1, ry, Math.PI / 2);
+    });
+  }
+  {   // depot at the gate: ore heap, crate, sign post
+    const e = pts[pts.length - 1], p = pts[pts.length - 2], ux = Math.sign(e.x - p.x), uz = Math.sign(e.z - p.z), dx = e.x + uz * 0.75 - ux * 0.0, dz = e.z - ux * 0.75, dy = gy(e);
+    for (const [ox, oz, r] of [[0, 0, 0.17], [0.2, 0.07, 0.12], [-0.17, 0.12, 0.1], [0.05, -0.2, 0.1]]) add(new THREE.DodecahedronGeometry(r, 0), stoneM, dx + ox, dy + r * 0.6, dz + oz, 1, 1, 1);
+    add(new THREE.IcosahedronGeometry(0.05, 0), glow(0xffc23d), dx + 0.04, dy + 0.2, dz + 0.02, 1, 1, 1);
+    add(box, wood, dx - 0.35, dy + 0.1, dz, 0.22, 0.2, 0.22, 0.3, 0, true);
+    MW.depot = new THREE.Group(); MW.depot.position.set(dx, dy, dz); scene.add(MW.depot);
+  }
+  scene.add(mergeStatic(st));
+  // dynamic: carts
+  const cartMk = () => { const g = new THREE.Group(), p = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    p(box, dark, 0, 0.2, 0, 0.3, 0.16, 0.42); p(box, iron, 0, 0.29, 0.2, 0.34, 0.025, 0.03); p(box, iron, 0, 0.29, -0.2, 0.34, 0.025, 0.03);
+    for (const sx of [-0.15, 0.15]) for (const sz of [-0.13, 0.13]) p(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 10), iron, sx, 0.09, sz).rotation.z = Math.PI / 2;
+    const load = new THREE.Group(); g.add(load);
+    const ore = new THREE.IcosahedronGeometry(0.07, 0);
+    [[-0.07, -0.1, stoneM, 1], [0.07, 0.08, stoneM, 1.1], [0.0, -0.01, glow(0xffc23d), 0.7], [0.08, -0.12, stoneM, 0.9], [-0.07, 0.1, glow(0xffc23d), 0.55], [-0.02, 0.15, stoneM, 0.9], [0.06, -0.04, glow(0x7fe3ff), 0.5]].forEach(([ox, oz, m, s]) => { const o = new THREE.Mesh(ore, m); o.scale.setScalar(s); o.position.set(ox, 0.31, oz); o.castShadow = true; load.add(o); });
+    scene.add(g); return { g, load }; };
+  MW.carts = [cartMk(), cartMk()];
+  const pick = (who, grp) => { for (const a of who.arms) { const ax = new THREE.Group(); ax.position.y = -0.2; a.add(ax); const h = new THREE.Mesh(box, wood); h.scale.set(0.025, 0.025, 0.3); h.position.z = 0.12; ax.add(h); }
+    const hd = new THREE.Mesh(box, iron); hd.scale.set(0.2, 0.03, 0.03); hd.position.set(0, -0.2, 0.27); who.arms[1].add(hd);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.138, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), smat(0xd9a441)); helm.position.y = 0.56; who.grp.add(helm);
+    who.grp.scale.setScalar(PERSON_SCALE); grp.add(who.grp); grp.visible = false; scene.add(grp); return who; };
+  MW.push = (() => { const hold = new THREE.Group(), w = pick(person(0x6a5a40, 0x3a2a1e), hold); w.hold = hold; return w; })();
+  const face = Math.atan2(MINE.dx, MINE.dz);
+  [-0.9, 0.95].forEach((o, i) => { const hold = new THREE.Group(), w = pick(person(i ? 0x7a4a3a : 0x4a5a6a, i ? 0x2a2018 : 0x6b4a2f), hold); w.hold = hold; w.p = i * 1.7;
+    const x = MINE.x + lat.x * o + MINE.dx * 0.3, z = MINE.z + lat.z * o + MINE.dz * 0.3; hold.position.set(x, ground[Math.floor(x) * N + Math.floor(z)], z); hold.rotation.y = face; MW.swing.push(w); });
+}
+window.__dbg.mineWork = MW;   // console debugging
+const posAtS = s => { const c = MW.cum, P = MW.path; s = Math.max(0, Math.min(MW.len, s)); let i = 1; while (i < c.length - 1 && c[i] < s) i++;
+  const k = (s - c[i - 1]) / ((c[i] - c[i - 1]) || 1), a = P[i - 1], b = P[i], x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k;
+  return { x, z, y: ground[Math.floor(x) * N + Math.floor(z)], yaw: Math.atan2(b.x - a.x, b.z - a.z) }; };
+function mineWorkStep(t) {
+  if (!MINE || !MW.path) return;
+  if (t - (MW.chk ?? -9) > 2 || t < MW.chk) { MW.chk = t; const ms = stadt.citizens.filter(c => workKind(c.beruf)?.id === 'bergmann'); MW.on = FILM || ms.length > 0;
+    [MW.push, ...MW.swing].forEach((w, i) => walkerTag(w.grp, nameOf(ms[i]), 1.0)); walkerTag(MW.depot, '🪨 Erz für die Schmiede', 0.75); }
+  for (const c of MW.carts) c.g.visible = true;
+  const pa = 3.5, sp = 0.85, s0 = 0.9, s1 = MW.len - 0.6, Tm = (s1 - s0) / sp, P = 2 * (Tm + pa), u = ((t % P) + P) % P, sm = k => k * k * (3 - 2 * k);
+  let s, loaded, off, moving = false, dir = 1;   // off: where the pusher stands relative to the lead cart (along the track)
+  if (u < pa) { s = s0; loaded = u > pa / 2; off = 0.6 - 1.75 * sm(u / pa); moving = u > 0.2 && u < pa - 0.2; dir = 1; }
+  else if (u < pa + Tm) { s = s0 + (u - pa) * sp; loaded = true; off = -1.15; moving = true; }
+  else if (u < 2 * pa + Tm) { const k = (u - pa - Tm) / pa; s = s1; loaded = k < 0.5; off = -1.15 + 1.75 * sm(k); moving = k > 0.1 && k < 0.9; dir = -1; }
+  else { s = s1 - (u - 2 * pa - Tm) * sp; loaded = false; off = 0.6; moving = true; dir = -1; }
+  const ret = u >= pa + Tm;
+  [s, s - 0.55].forEach((ss, i) => { const q = posAtS(ss), c = MW.carts[i]; c.g.position.set(q.x, q.y + 0.04, q.z); c.g.rotation.y = q.yaw; c.load.visible = loaded; });
+  const q = posAtS(s + off), w = MW.push;
+  const flip = (u < pa) || (u >= pa + Tm && u < 2 * pa + Tm), side = flip ? Math.sin(Math.PI * ((u < pa ? u : u - pa - Tm) / pa)) * 0.45 : 0, nx = Math.cos(q.yaw), nz = -Math.sin(q.yaw);
+  const gh = ground[Math.floor(q.x) * N + Math.floor(q.z)];
+  w.hold.visible = MW.on; w.hold.position.set(q.x + nx * side, gh, q.z + nz * side);
+  w.hold.rotation.y = q.yaw + (ret ? Math.PI : 0);
+  const sw = moving ? Math.sin(t * 6) * 0.55 : 0; w.legs[0].rotation.x = sw; w.legs[1].rotation.x = -sw; for (const a of w.arms) a.rotation.x = moving ? -1.25 : -0.3;
+  for (const m of MW.swing) { m.hold.visible = MW.on; const k = Math.max(0, Math.sin(t * 3 + m.p)); for (const a of m.arms) a.rotation.x = -2.5 + k * 2.2; m.body.rotation.x = 0.15 * k; }
+}
 // the banana peel he slips on (owner wish 13.12.: he really slips on a peel): lies on his path, shoots away under his foot
 const peel = new THREE.Group();
 { const y = smat(0xf2cf3a); for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.13), y); f.position.set(Math.cos(i * 2.1) * 0.05, 0.008, Math.sin(i * 2.1) * 0.05); f.rotation.y = i * 2.1 + Math.PI / 2; peel.add(f); }
@@ -3722,9 +3825,10 @@ function frame(skipRender) {
   for (let i = jobAnims.length - 1; i >= 0; i--) { const a = jobAnims[i]; let o = a.o; while (o.parent) o = o.parent;
     if (o === scene) { if (!a.seen) rigidMerge(a); a.seen = true; a.fn(t); } else if (a.seen) jobAnims.splice(i, 1); }
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
-  patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1) t1Cart(t);
+  patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1 && !TAG6) t1Cart(t);
   if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
   if (!FILM || T45) { hunterStep(t); foolStep(t); mineHutStep(t); }
+  mineWorkStep(t);
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0);   // no fountain in Instad (a crackling fire sound would go here)
   }
@@ -3740,6 +3844,7 @@ function frame(skipRender) {
   const now = performance.now();
   animateMayor(t, now, dt);
   animateManni(t, now, dt);
+  if (TAG6) t6Pin(t);   // after the figures were animated: who stands where
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
     const k = Math.min((now - pops[i].t0) / 500, 1), c = 1.7;
     pops[i].obj.scale.setScalar(Math.max(0.001, 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2));
@@ -3756,7 +3861,10 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/instad-${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG5 ? ['Elf zu null! Heute wird die Mine gesprengt.', 'Anton jammert schon: Seiner Schmiede geht das Erz aus!',
+const CINE_TEXT = TAG6 ? ['Dreizehn Wikinger wollen nach England. Und einer sagt Nein!', 'Zelt meint: noch nicht.',
+  'Noch nicht?! Stevo näht Mäntel, Anton schärft die Äxte, Lulu braut Tränke gegen Seekrankheit!', 'Du willst mit aufs Schiff? Folg mir und schreib deinen Beruf in die Kommentare!',
+  'Und Marc kommt mit, damit die Crew was zu lachen hat.', 'Im Ostviertel ziehen zwölf Neue ein. Willgaan wird Fischer, mit eigenem Ruderboot.',
+  'Bis Donnerstagabend: Schreib JA oder NEIN in die Kommentare!', 'Ich bin übrigens auch für Nein.'] : TAG5 ? ['Elf zu null! Heute wird die Mine gesprengt.', 'Anton jammert schon: Seiner Schmiede geht das Erz aus!',
   'Vorher hält Paul noch ein Ritual. Sein Trank lässt die Arbeiter im Dunkeln sehen.', 'Bevor es knallt: Folg mir und schreib deinen Beruf in die Kommentare!',
   'Erik zündet die Ladung. Drei, zwei, eins …', 'Justus geht als Erster rein, Chrisha und Basti hinterher. Pascal bringt Milch für die Überstunden.',
   'Deite hatte recht! Da drin liegt Eisenerz. Und eine Goldader!', 'Neue Abstimmung: Segelt die Steinkopflager nach Northumbria? JA oder NEIN!'] : TAG4 ? ['Neunundsechzig Wikinger! Wer mir folgt, kriegt ein eigenes Langhaus.',
@@ -3783,7 +3891,7 @@ const CINE_TEXT = TAG5 ? ['Elf zu null! Heute wird die Mine gesprengt.', 'Anton 
   'Schick das jemandem, der noch auf TikTok festsitzt. Den retten wir mit dem Langschiff!',
   'Also: Folgt! Der Erste kriegt das Haus am Feuer. Der Rest kriegt Nebel.'];
 // seconds into a line where the Jarl stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TAG5 ? { 0: 0, 7: 4.4 } : TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
+const CINE_RAGE = TAG6 ? { 0: 0, 2: 0.2 } : TAG5 ? { 0: 0, 7: 4.4 } : TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i, a) => ({ ...c, s: i ? c.s : 0, d: i === a.length - 1 ? CINE_T.end - c.s : i ? c.d : c.s + c.d, text: CINE_TEXT[i] })) : [   // first line from 0, last to the end: the Jarl faces the lens on the loop frames
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -4110,6 +4218,118 @@ const T5_PLAN = !TAG5 ? null : [
     shots: [SH(0, mineT, [2.4, 1.9], [25, 15], [22, 16], 32, true), SH(2.6, T5 ? T5.goldT : mineT, [2.6, 2.1], [12, 0], [10, 12], 32, true, ['goth_hunter_hb', '„Ich liebe gold🙏“'])] },
   { sign: ['NACH NORTHUMBRIA?', 'JA oder NEIN'], shots: [SH(0, T4.launch, [3.2, 2.8], [345, 325], [46, 38], 36, false)] },
 ];
+if (TAG6) Object.assign(window.__dbg, { plots, HARBOUR, VG, SITES, houseObj, citizen, frameObj, scene, camera, THREE, mayor, manni, stadt, MINE, ground, groundY, waterAt, N, fjXZ, FJ, fjCentre });   // console debugging
+// ---- Tag-6 short (?film=tag6): 13 JA : 1 NEIN for England, Zelt says "noch nicht", the village packs, Marc joins the crew, the Ostviertel, willgaan's rowboat ----
+// The Jarl and Olaf are pinned per cue (t6Pin): on the plaza, on the deck of the longship out on the fjord, Olaf alone on the jetty. Props are pure functions of t.
+const T6 = (() => {
+  if (!TAG6) return null;
+  const v3 = () => new THREE.Vector3(), PEEK_AZ = 50, DECK = { jarl: [0.16, 0], marc: [-0.17, 0.0], crew: [[0.32, 0.02, 3.6], [-0.33, -0.02, 2.2], [-0.01, 0.03, 4.9]] };
+  const resOf = n => houseObj(n).userData.res;
+  const resW = (n, ox = 0, oz = 0) => { const r = resOf(n), h = houseObj(n); h.updateWorldMatrix(true, true); const host = r.parent ?? h, w = r.parent ? r.getWorldPosition(v3()) : h.localToWorld(r.position.clone()), sc = host.getWorldScale(v3()).x, c = Math.cos(h.rotation.y), s = Math.sin(h.rotation.y);
+    return { x: w.x + (c * ox + s * oz) * sc, y: w.y, z: w.z + (-s * ox + c * oz) * sc, ry: h.rotation.y, sc }; };
+  const prop = (n, ox, oz, g) => { const w = resW(n, ox, oz); g.position.set(w.x, w.y, w.z); g.rotation.y = w.ry; g.scale.setScalar(w.sc); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); g.visible = false; scene.add(g); return g; };
+  const bx = (g, c, x, y, z, sx, sy, sz, ry = 0) => { const m = new THREE.Mesh(box, smat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
+  // Stevo (Gerber): a stack of cloaks and a rack with two more hanging
+  const cloaks = (() => { const g = new THREE.Group();
+    [0xb83a32, 0x2f5d9e, 0xe0b040, 0x2f6b45, 0xefe4cc, 0xb83a32].forEach((c, i) => bx(g, c, 0, 0.02 + i * 0.032, 0, 0.2 - i * 0.004, 0.03, 0.14, (i % 3 - 1) * 0.1));
+    for (const [x, c] of [[0.2, 0x2f5d9e], [0.3, 0xb83a32]]) { bx(g, c, x, 0.2, 0.0, 0.085, 0.17, 0.012); }
+    for (const x of [0.15, 0.35]) bx(g, 0x5e3f28, x, 0.17, 0, 0.018, 0.34, 0.018); bx(g, 0x5e3f28, 0.25, 0.34, 0, 0.24, 0.018, 0.018);
+    return g; })();
+  // Anton (Schmied): an anvil and sparks flying
+  const anvil = (() => { const g = new THREE.Group(); bx(g, 0x4a4a52, 0, 0.05, 0, 0.1, 0.1, 0.1); bx(g, 0x2e2e34, 0, 0.115, 0, 0.18, 0.04, 0.08); bx(g, 0x2e2e34, 0.12, 0.115, 0, 0.07, 0.03, 0.05); bx(g, 0x8a3a1e, 0, 0.14, 0, 0.1, 0.008, 0.05); return g; })();
+  const sparkM = glow(0xffb347), sparks = Array.from({ length: 18 }, () => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.014, 0), sparkM); m.visible = false; scene.add(m); return m; });
+  // Lulu (Heiler): a steaming cauldron
+  const cauldron = (() => { const g = new THREE.Group();
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.075, 0.11, 9), smat(0x2a2a2e)); pot.position.y = 0.12; g.add(pot);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 4, 9), smat(0x3a3a40)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.175; g.add(rim);
+    const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 9), glow(0x7fe36a)); liq.position.y = 0.165; g.add(liq);
+    for (let i = 0; i < 3; i++) { const a = i * 2.09; bx(g, 0x3a2a1e, Math.cos(a) * 0.07, 0.03, Math.sin(a) * 0.07, 0.02, 0.06, 0.02); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.5; bx(g, 0xd9a02b, Math.cos(a) * 0.17, 0.02, Math.sin(a) * 0.14, 0.05, 0.04, 0.05, a); }   // logs under it
+    bx(g, 0x7a5434, 0.03, 0.26, 0, 0.012, 0.2, 0.012).rotation.z = 0.25;   // stirring ladle
+    return g; })();
+  const puffs = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 0), new THREE.MeshStandardMaterial({ color: 0xf2f2ea, transparent: true, depthWrite: false, roughness: 1 })); m.visible = false; scene.add(m); return m; });
+  // the crew and Marc on the deck of the Steinkopflager (placed in the world each frame, they ride the ship's bob)
+  const mkCrew = (shirt, hair, helm) => { const p = person(shirt, hair); p.hold = new THREE.Group(); p.hold.add(p.grp); p.grp.scale.setScalar(PERSON_SCALE);
+    if (helm) { const hm = new THREE.Mesh(new THREE.SphereGeometry(0.138, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), smat(helm)); hm.position.y = 0.56; p.grp.add(hm); }
+    p.hold.visible = false; scene.add(p.hold); return p; };
+  const crew = [mkCrew(0x8a3a2e, 0x1b1b22, 0xb0b0b0), mkCrew(0x52688a, 0xe0b25a, 0xd9a441), mkCrew(0x5e7a4a, 0x6b4a2f, 0xb0b0b0)];
+  const horn = new THREE.Group(); { const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 6), smat(0xe8dcc0)); h1.rotation.z = 0.5; h1.position.set(0.03, 0, 0.04); horn.add(h1);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.016, 6), smat(0xc9a227)); rim.position.set(-0.02, 0.07, 0.04); rim.rotation.z = 0.5; horn.add(rim); }
+  fool.arms[0].add(horn); horn.position.set(0, -0.2, 0.02); horn.visible = false;   // only on the deck
+  const actors = [...crew.map(c => c.hold), foolHold];
+  const out = { resW, cloaks: prop('stevo_v70', -0.28, 0.1, cloaks), anvil: prop('anton_chm', 0.22, 0.05, anvil), cauldron: prop('lulu.a.110', -0.26, 0.06, cauldron), sparks, puffs, crew, horn, actors, PEEK_AZ, DECK,
+    mayorSc: mayor.scale.x };
+  window.__dbg.T6 = out; window.__dbg.rayHits = () => { const d = camera.position.clone().sub(new THREE.Vector3(camAt.x, camAt.y, camAt.z)), len = d.length(); _ray.set(new THREE.Vector3(camAt.x, camAt.y, camAt.z), d.normalize()); _ray.far = len;
+      return _ray.intersectObjects(scene.children, true).filter(h => h.object.visible).slice(0, 6).map(h => ({ d: +h.distance.toFixed(2), t: h.object.type, n: h.object.name, pt: h.object.parent?.type, gc: h.object.geometry?.type, sc: h.object.scale.toArray().map(v => +v.toFixed(2)), idx: scene.children.indexOf((() => { let o = h.object; while (o.parent && o.parent !== scene) o = o.parent; return o; })()) })); };
+  return out;
+})();
+const T6C = (t, i) => CUES[i] && t >= CUES[i].s && t < CUES[i].s + CUES[i].d + 0.15;
+function t6Pin(t) {   // who stands where in which cue; called before the camera is placed and again after the figures were animated
+  if (!T6) return;
+  const S = T6, ci = Math.max(0, CUES.findLastIndex(c => t >= c.s)), cue = CUES[ci], rt = t - cue.s, ls = window.__dbg.launch;
+  const deckCues = ci === 3 || ci === 4;
+  mayor.visible = ci === 0 || ci === 1 || ci === 3 || ci === 4 || ci === 6; manni.visible = ci === 1 || ci === 7;
+  mayor.scale.setScalar(S.mayorSc * (deckCues ? 0.62 : 1));
+  // props around the three trades (cue 2 only): sparks, steam
+  const c2 = ci === 2;
+  S.cloaks.visible = S.anvil.visible = S.cauldron.visible = c2;
+  const sp = S.resW('anton_chm', 0.22, 0.05);
+  S.sparks.forEach((m, i) => { const u = (t * 1.5 + i * 0.37) % 1, a = i * 2.4, k = 0.5 + (i % 3) * 0.3, vy = 0.24 + (i % 4) * 0.06;
+    m.visible = c2 && u < 0.95; m.position.set(sp.x + Math.cos(a) * 0.14 * k * u, sp.y + 0.16 + vy * u - 0.4 * u * u, sp.z + Math.sin(a) * 0.14 * k * u); m.scale.setScalar(1 - u * 0.8); });
+  const cp = S.resW('lulu.a.110', -0.26, 0.06);
+  S.puffs.forEach((m, i) => { const u = (t * 0.5 + i / 6) % 1; m.visible = c2; m.position.set(cp.x + Math.sin(i * 2.2 + t) * 0.03, cp.y + 0.2 + u * 0.4, cp.z + Math.cos(i * 2.2) * 0.03); m.scale.setScalar(0.6 + u * 1.7); m.material.opacity = 0.75 * (1 - u); });
+  // the ship's deck
+  if (ls?.parent) {
+    ls.updateWorldMatrix(true, false); const lo = ls.localToWorld(new THREE.Vector3()), lz = ls.localToWorld(new THREE.Vector3(0, 0, 1)).sub(lo), lw = Math.atan2(lz.x, lz.z), slot = (x, z, grp, sc, ry) => { const v = ls.localToWorld(new THREE.Vector3(x, 0.2, z)); grp.position.copy(v); grp.rotation.y = lw + ry; if (sc) grp.scale.setScalar(sc); };
+    if (deckCues) { slot(...S.DECK.jarl, mayor, 0, 0); mayor.position.y += 0; }
+    const laugh = ci === 4 && rt > 0.6;
+    S.crew.forEach((p, i) => { const [x, z, ph] = S.DECK.crew[i]; p.hold.visible = deckCues; if (!deckCues) return; slot(x, z, p.hold, 0.62, 0); p.hold.rotation.y = Math.atan2(camera.position.x - p.hold.position.x, camera.position.z - p.hold.position.z) + (i - 1) * 0.4;
+      const k = laugh ? Math.abs(Math.sin(t * 9 + ph)) : 0.15 * Math.abs(Math.sin(t * 2 + ph)); p.hold.position.y += k * 0.02;
+      p.grp.rotation.x = laugh ? -0.3 + Math.sin(t * 13 + ph) * 0.1 : Math.sin(t * 1.5 + ph) * 0.04;
+      p.arms.forEach((a, j) => a.rotation.x = laugh ? -2.2 + Math.sin(t * 11 + ph + j * 2) * 0.5 : -0.2); });
+    const onDeck = ci === 4; S.horn.visible = onDeck;
+    if (onDeck) { slot(...S.DECK.marc, foolHold, 0.62, 0); foolHold.rotation.y = Math.atan2(camera.position.x - foolHold.position.x, camera.position.z - foolHold.position.z); foolHold.visible = true; fool.grp.rotation.x = 0;
+      const sip = Math.max(0, Math.sin(t * 2.2)), jig = Math.abs(Math.sin(t * 7)); foolHold.position.y += jig * 0.015;
+      fool.arms[0].rotation.x = -1.3 - sip * 1.3; fool.arms[1].rotation.x = -2.6 + Math.sin(t * 8) * 0.4;   // horn to the mouth, banana waving
+      fool.legs.forEach((l, j) => l.rotation.x = Math.sin(t * 7 + j * Math.PI) * 0.3); }
+    else if (ci === 3) foolHold.visible = false;
+  }
+  // cue 1: Olaf peeks out from behind the Jarl's shoulder (the camera of that shot stands at PEEK_AZ)
+  if (ci === 1) { const a = THREE.MathUtils.degToRad(S.PEEK_AZ), e = Math.min(1, Math.max(0, (rt - 0.3) / 0.5)), s = -0.2 * e * e * (3 - 2 * e) + Math.sin(t * 5) * 0.006 * e;
+    manni.position.set(mayor.position.x - Math.sin(a) * 0.3 + Math.cos(a) * s, mayor.position.y, mayor.position.z - Math.cos(a) * 0.3 - Math.sin(a) * s); manni.rotation.y = a; }
+  // cue 7: Olaf alone at the pier, first looking at the waves, then whispering to the camera
+  if (ci === 7) { const a = HARBOUR.ang, lx = 0.9, lz = 2.72, wx = HARBOUR.x + lx * Math.cos(a) + lz * Math.sin(a), wz = HARBOUR.z - lx * Math.sin(a) + lz * Math.cos(a);
+    manni.position.set(wx, 0.07, wz); const toCam = Math.atan2(camera.position.x - wx, camera.position.z - wz), wave = a + Math.PI - 0.55, k = Math.min(1, Math.max(0, (rt - 1.0) / 0.5));
+    manni.rotation.y = wave + angDiff(wave, toCam) * k * k * (3 - 2 * k);
+    H.legs.forEach(l => l.rotation.x = 0); H.arms[0].rotation.x = -0.15; H.arms[1].rotation.x = k > 0.5 ? -2.3 + Math.sin(t * 5) * 0.05 : -0.2; }
+}
+const T6_BOARD = ['tanjuro.42', 'anton_chm', 'pirminchaos111', '061_ette.k', 'lulu.a.110', 'deryatuerk14', 'justus_dmb', 'deite1911', 'koopmannpaul', 'stevo_v70', 'marcbrnk', 'kidkoex_fotografie_', 'josen_tula_37'];
+const T6S = TAG6 ? { // camera targets; .face = the shot is a close-up of a head (a free view is searched)
+  jarlDeck: () => { const f = KH(), dk = T6S.deck(); return { x: f.x, y: f.y, z: f.z, r: 1, rot: dk.rot }; },
+  hook: Object.assign(() => { const f = KH(); f.y += 0.18; return f; }, { face: true }),
+  peek: Object.assign(() => { const f = KH(), a = THREE.MathUtils.degToRad(T6.PEEK_AZ); f.x -= Math.cos(a) * 0.1; f.z += Math.sin(a) * 0.1; f.y -= 0.03; return f; }, { face: true }),
+  res: n => () => { const w = T6.resW(n); return { x: w.x, y: w.y + 0.3, z: w.z, r: 1, rot: w.ry }; },
+  deck: () => { const ls = window.__dbg.launch, v = ls.localToWorld(new THREE.Vector3(0, 0.35, 0)), o = ls.localToWorld(new THREE.Vector3()), z = ls.localToWorld(new THREE.Vector3(0, 0, 1)).sub(o); return { x: v.x, y: v.y, z: v.z, r: 1, rot: Math.atan2(z.x, z.z) }; },
+  marc: Object.assign(() => { const h = fool.grp; h.updateWorldMatrix(true, false); _c.setFromMatrixPosition(h.matrixWorld); const d = T6S.deck(); return { x: _c.x, y: _c.y + 0.3, z: _c.z, r: 1, rot: d.rot }; }, { face: true }),
+  east: () => ({ x: VG.x0 + 3.5, y: 0.7, z: VG.z0 + 10.5, r: 11, rot: 0 }),
+  fish: () => { const h = houseObj('willgaan'), v = h.localToWorld(new THREE.Vector3(0.0, 0.2, 0.62)); return { x: v.x, y: v.y, z: v.z, r: 1, rot: h.rotation.y }; },
+  mine: () => { const q = window.__dbg.mineWork.carts[0].g, p = q.position; return { x: p.x, y: p.y + 0.3, z: p.z, r: 1.3, rot: q.rotation.y }; },
+  pier: Object.assign(() => { const a = HARBOUR.ang; _c.set(HARBOUR.x + 0.9 * Math.cos(a) + 2.72 * Math.sin(a), 0.4, HARBOUR.z - 0.9 * Math.sin(a) + 2.72 * Math.cos(a)); return { x: _c.x, y: _c.y, z: _c.z, r: 1, rot: a }; }, { face: true }),
+} : null;
+const T6_PLAN = !TAG6 ? null : [
+  { mark: plazaMark, shots: [SH(0, T6S.hook, [2.8, 2.4], [30, 40], [-4, -3], 30)] },
+  { card: [0.1, 2.3, 'zelt210901', 'Nein noch nicht'], shots: [SH(0, T6S.peek, [3.0, 2.7], T6 ? [T6.PEEK_AZ, T6.PEEK_AZ] : [50, 50], [4, 3], 32)] },
+  { cards: [[1.3, 3.9, 'pirminchaos111', 'Kommandant?'], [5.9, 8.4, 'koopmannpaul', 'Paul sucht noch Lämmer. Fragt nicht.']],
+    shots: [SH(0, T6S.res('stevo_v70'), [3.4, 3.0], [-20, 10], [24, 18], 34, true, ['stevo_v70', 'Gerber · näht Mäntel']),
+      SH(2.9, T6S.res('anton_chm'), [3.4, 3.0], [-25, 5], [24, 18], 34, true, ['anton_chm', 'Schmied · schärft die Äxte']),
+      SH(5.7, T6S.res('lulu.a.110'), [3.4, 3.0], [25, -10], [24, 18], 34, true, ['lulu.a.110', 'Heiler · Tränke gegen Seekrankheit'])] },
+  { sign: ['FOLGEN', '+ KOMMENTAR', '= BERUF'], shots: [SH(0, T6S.jarlDeck, [1.9, 1.6], [15, 35], [26, 22], 30, true), SH(2.5, T6S.deck, [2.4, 2.0], [10, 35], [30, 24], 34, true)] },
+  { shots: [SH(0, T6S.marc, [1.9, 1.6], [5, 25], [26, 22], 32, true), SH(2.4, T6S.deck, [2.6, 2.2], [-15, -40], [34, 30], 34, true, ['marcbrnk', 'Dorftrottel · Banane und Methorn'])] },
+  { counter: [0.2, 2.5], shots: [SH(0, T6S.east, [1.5, 1.2], [60, 110], [52, 42], 36), SH(2.5, T6S.fish, [3.4, 2.9], [-25, 15], [34, 28], 34, true, ['willgaan', 'Fischer · mit eigenem Ruderboot']),
+      SH(4.9, T6S.mine, [3.2, 2.8], [150, 185], [34, 28], 34, true, ['Die Mine arbeitet', 'Erzzug und Bergleute'])] },
+  { mark: plazaMark, board: true, shots: [SH(0, T6S.hook, [2.8, 2.4], [30, 40], [-4, -3], 30)] },
+  { shots: [SH(0, T6S.pier, [3.2, 2.8], [150, 175], [8, 6], 30, true)] },
+];
 // Mastbaum falls during line 3 (from 1.9 s into it), pure function of t; the log lies by the boat yard from 3.5 s on
 let t3Log = null;
 function t3Step(t) {
@@ -4120,7 +4340,7 @@ function t3Step(t) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.2, 8), mat(0x8a5a32)); m.rotation.z = Math.PI / 2; m.castShadow = true; t3Log.add(m); scene.add(t3Log); }
   if (t3Log) t3Log.visible = felled;
 }
-const CINE_PLAN = TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+const CINE_PLAN = TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, sign: 'WER ZIEHT ALS<br>ERSTES EIN?', shots: [SH(0, villageT, [2.5, 2.2], [195, 215], [42, 36], 34), SH(2.4, KH, [2.4, 2.0], [200, 215], [-8, -5], 32)] },
   { sign: 'FOLGEN = EINZIEHEN', shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.3, duoT, [3.2, 2.8], [180, 195], [8, 12], 34)] },
   { stats: [[0.3, 'Einwohner', '0'], [2.4, 'Silberlinge', '0']], shots: [SH(0, villageT, [1.1, 2.0], [200, 250], [22, 46], 34)] },
@@ -4141,7 +4361,7 @@ function blocked(g, azDeg, elDeg, dist) {   // anything (except the two actors) 
   _o.set(g.x, g.y, g.z); _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   _ray.set(_o, _dir); _ray.far = dist + 0.2;
   return _ray.intersectObjects(scene.children, true).some(h => h.object.visible && !h.object.isSprite && h.distance > 0.35 &&
-    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id) && !fogLayers.includes(h.object));
+    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id) && !fogLayers.includes(h.object) && !(TAG6 && T6.actors.some(a => a.getObjectById(h.object.id))));
 }
 function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of the move a free view
   const d0 = Array.isArray(sh.d) ? Math.max(...sh.d) : sh.d;
@@ -4169,8 +4389,31 @@ function t1Demo(t) {   // the hook: a longhouse for "DEIN NAME" pops up on the f
   if (!demoHouse && t >= CUES[0].s + T1_HOUSE) { demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse); }
 }
+// Tag-6: nothing may stand between the lens and the subject. Per shot (once) a few rays from the subject to the camera along its move
+// find small things in the way (a tree, a prop); they are hidden for as long as that shot runs.
+const T6H = new Set(), _hr = new THREE.Raycaster(), _hp2 = new THREE.Vector3(), _hd = new THREE.Vector3(), _hs = new THREE.Sphere();
+function t6Hide(sh, g, face) {
+  if (!sh._hide) {
+    sh._hide = new Set();
+    const keep = T6.keep ??= [...T6.actors, T6.cloaks, T6.anvil, T6.cauldron, ...T6.sparks, ...T6.puffs, mayor, manni];
+    for (const kk of [0, 0.5, 1]) {
+      const dist = (Array.isArray(sh.d) ? lerp(sh.d[0], sh.d[1], kk) : sh.d) * (face ? 1 : g.r), az = THREE.MathUtils.degToRad(lerp(sh.az[0], sh.az[1], kk) + sh._da) + (sh.rel ? g.rot : 0), el = THREE.MathUtils.degToRad(lerp(sh.el[0], sh.el[1], kk));
+      const P = new THREE.Vector3(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist), g.z + Math.cos(az) * Math.cos(el) * dist);
+      for (const off of [0, 0.14, -0.14]) {   // the centre line and a corridor to both sides of the subject
+        _hp2.set(g.x + Math.cos(az) * off, g.y, g.z - Math.sin(az) * off); _hd.copy(P).sub(_hp2); const len = _hd.length(); _hd.normalize();
+        _hr.set(_hp2, _hd); _hr.far = len - 0.05;
+        for (const h of _hr.intersectObjects(scene.children, true)) { const o = h.object;
+          if (!o.visible || o.isSprite || h.distance < 0.5 || fogLayers.includes(o) || keep.some(a => a === o || a.getObjectById(o.id))) continue;
+          if (!o.geometry) continue; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          _hs.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (_hs.radius < 2.5) sh._hide.add(o); }
+      }
+    }
+    sh._hide.forEach(o => T6H.add(o));
+  }
+  for (const o of T6H) o.visible = !sh._hide.has(o);
+}
 function cineStep(t, dt) {
-  if (TAG3) t3Step(t); else if (TAG5) t5Step(t); else if (TAG2 || TAG4) {} else if (TAG1) t1Demo(t); else cineDemo(t);
+  if (TAG3) t3Step(t); else if (TAG5) t5Step(t); else if (TAG2 || TAG4 || TAG6) {} else if (TAG1) t1Demo(t); else cineDemo(t);
   // the Jarl stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = performance.now() + 1e9; }
   const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s));   // before the first line: its establishing shot (negative o)
@@ -4181,12 +4424,14 @@ function cineStep(t, dt) {
     if (mk) { const m = mk(); if (Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {
       mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.x - 0.9; manni.position.z = m.z - 0.7; } }
   }
+  if (TAG6) t6Pin(t);   // the camera needs the pinned figures of this very frame
   const rt = t - cue.s, si = plan.shots.findLastIndex(s => rt >= s.o), sh = plan.shots[Math.max(0, si)];
   const next = plan.shots[si + 1], o1 = next ? next.o : (CUES[ci + 1] ? CUES[ci + 1].s - cue.s : FILM_END - cue.s);
   const k = ease(Math.min(1, Math.max(0, (rt - sh.o) / Math.max(0.1, o1 - sh.o))));
-  const face = sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT;
+  const face = sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT || !!sh.tgt.face;
   const g = sh.tgt(), dist = (Array.isArray(sh.d) ? lerp(sh.d[0], sh.d[1], k) : sh.d) * (face ? 1 : g.r);
   if (sh._da === undefined) sh._da = face ? clearAz(sh, g) : 0;
+  if (TAG6) t6Hide(sh, g, face);
   const az = THREE.MathUtils.degToRad(lerp(sh.az[0], sh.az[1], k) + sh._da) + (sh.rel ? g.rot : 0), el = THREE.MathUtils.degToRad(lerp(sh.el[0], sh.el[1], k));
   const bob = Math.sin(t * 0.9) * 0.015 * dist;   // a breath of handheld
   camPos.set(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist + bob), g.z + Math.cos(az) * Math.cos(el) * dist);
@@ -4197,6 +4442,7 @@ function cineStep(t, dt) {
   if (cut) { camera.position.copy(camPos); camAt.x = camLook.x; camAt.y = camLook.y; camAt.z = camLook.z; }
   camera.fov = sh.fov; camera.updateProjectionMatrix(); camera.lookAt(camAt.x, camAt.y, camAt.z);
   if (TAG5) t5Shake(t);
+  if (TAG6 && window.__dbg.cam) { const c = window.__dbg.cam; camera.fov = c.fov ?? 34; camera.updateProjectionMatrix(); camera.position.set(...c.p); camera.lookAt(...c.l); }   // debug: free camera from the console
   if (t < 0.1) M.yaw = mayor.rotation.y = Math.atan2(camera.position.x - mayor.position.x, camera.position.z - mayor.position.z);   // loop frame: already facing the lens
   // overlays: sign, lower third, subtitles, stats (no title card and no end card: the reel loops on its opening frame)
   cz$('#ttl').style.opacity = 0;
@@ -4268,6 +4514,40 @@ function signOver(pos, text, a, fg = '#2d3a2e', edge = '#b3262a') {   // a white
   rrect(x - tw / 2, y - 62, tw, 88, 22); hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = edge; hud.stroke();
   hud.fillStyle = fg; hud.fillText(text, x, y + 2); hud.globalAlpha = 1;
 }
+function t6Board(W, again) {   // the hook board: 13 JA against 1 NEIN, names small; frame 0 shows it complete (no fade)
+  hud.textAlign = 'center'; hud.font = '900 190px system-ui'; outlined('13 : 1', W / 2, 335, '#fff', '#b3262a', 30);
+  const lx = 60, ly = 372, lw = 570, lh = 345;
+  rrect(lx, ly, lw, lh, 26); hud.fillStyle = 'rgba(46,32,10,.92)'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#e0b040'; hud.stroke();
+  hud.textAlign = 'left'; hud.font = '900 64px system-ui'; hud.fillStyle = '#ffd24a'; hud.fillText('⚔️ JA 13', lx + 28, ly + 76);
+  hud.font = '700 27px system-ui'; hud.fillStyle = '#ffe9a8'; T6_BOARD.forEach((n, i) => hud.fillText(n, lx + 28 + (i % 2) * 272, ly + 126 + Math.floor(i / 2) * 33));
+  const rx = 650, rw = 360; rrect(rx, ly, rw, 200, 26); hud.fillStyle = 'rgba(88,18,18,.93)'; hud.fill(); hud.strokeStyle = '#ff6a5e'; hud.stroke();
+  hud.font = '900 62px system-ui'; hud.fillStyle = '#fff'; hud.fillText('🏠 NEIN 1', rx + 26, ly + 82); hud.font = '800 38px system-ui'; hud.fillStyle = '#ffd0cb'; hud.fillText('zelt210901', rx + 26, ly + 150);
+  if (!again) {   // small card under JA
+    rrect(lx, 740, lw, 110, 26); hud.fillStyle = '#fff'; hud.fill();
+    const gr = hud.createLinearGradient(lx + 20, 760, lx + 80, 820); gr.addColorStop(0, '#feda75'); gr.addColorStop(0.5, '#d62976'); gr.addColorStop(1, '#4f5bd5');
+    hud.beginPath(); hud.arc(lx + 56, 795, 30, 0, Math.PI * 2); hud.fillStyle = gr; hud.fill(); hud.textAlign = 'center'; hud.font = '900 34px system-ui'; hud.fillStyle = '#fff'; hud.fillText('0', lx + 56, 807);
+    hud.textAlign = 'left'; hud.font = '700 26px system-ui'; hud.fillStyle = '#606060'; hud.fillText('061_ette.k', lx + 106, 782); hud.font = '800 34px system-ui'; hud.fillStyle = '#0f0f0f'; hud.fillText('„MÄNNER auf die Schiffe!“', lx + 106, 826);
+  } else {
+    hud.font = '800 44px system-ui'; const lines = wrapText('⚔️ JA oder 🏠 NEIN in die Kommentare · bis Donnerstagabend', 830);
+    rrect(lx, 740, W - 2 * lx - 40, 50 + lines.length * 58, 26); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(lx, 740, 14, 50 + lines.length * 58);
+    hud.fillStyle = '#fff'; lines.forEach((l, i) => hud.fillText(l, lx + 44, 806 + i * 58));
+  }
+  hud.textAlign = 'center';
+}
+function t6Counter(W, rt, [c0, c1]) {   // "+12 im Ostviertel", counting up
+  const a = Math.min(1, (rt - c0) / 0.2, (c1 - rt) / 0.25); if (a <= 0) return;
+  const n = Math.round(12 * Math.min(1, Math.max(0, (rt - c0 - 0.1) / 0.9))); hud.globalAlpha = a; hud.textAlign = 'left';
+  hud.font = '900 120px system-ui'; const w1 = hud.measureText('+' + 12).width; hud.font = '900 62px system-ui'; const w2 = hud.measureText('im Ostviertel').width, tw = w1 + 30 + w2 + 90, x0 = (W - tw) / 2 - 20;
+  rrect(x0, 230, tw, 170, 26); hud.fillStyle = 'rgba(15,18,24,.86)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(x0, 230, 16, 170);
+  hud.font = '900 120px system-ui'; hud.fillStyle = '#ffd24a'; hud.fillText('+' + n, x0 + 50, 360); hud.font = '900 62px system-ui'; hud.fillStyle = '#fff'; hud.fillText('im Ostviertel', x0 + 50 + w1 + 30, 358);
+  hud.textAlign = 'center'; hud.globalAlpha = 1;
+}
+function t6End(W, t) {   // last line: Olaf stays in shot, the address sits in a banner above him
+  const k = Math.max(0, Math.min(1, (t - 37.5) / 0.4)); if (k <= 0) return; hud.globalAlpha = k; hud.textAlign = 'center';
+  let f = 46; const txt = 'Live: koenigreich-narrenfels.github.io'; do hud.font = `800 ${f}px system-ui`; while (hud.measureText(txt).width > 820 && --f > 28);
+  rrect(90, 230, W - 180 - 40, 130, 28); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(90, 230, 14, 130);
+  hud.fillStyle = '#ffe9a8'; hud.fillText(txt, 90 + (W - 220) / 2, 310); hud.globalAlpha = 1;
+}
 function t1Hud() {
   const W = 1080, H = 1920, bw = renderer.domElement.width, bh = renderer.domElement.height;
   if (hudCv.width !== bw || hudCv.height !== bh) { hudCv.width = bw; hudCv.height = bh; }
@@ -4297,7 +4577,9 @@ function t1Hud() {
     hud.font = '900 150px system-ui'; outlined('11 : 0', W / 2, 370, '#fff', '#b3262a', 26);
     hud.font = '900 64px system-ui'; outlined('DIE MINE WIRD GESPRENGT!', W / 2, 475, '#ffe08a', '#000', 16);
   }
-  if (!TAG2 && !TAG3 && !TAG4 && !TAG5 && ci === 0 && sh.tgt === demoT) {
+  if (TAG6 && (ci === 0 || ci === 6)) t6Board(W, ci === 6);
+  if (TAG6 && ci === 5 && plan.counter) t6Counter(W, rt, plan.counter);
+  if (!TAG2 && !TAG3 && !TAG4 && !TAG5 && !TAG6 && ci === 0 && sh.tgt === demoT) {
     const o1 = plan.shots[1].o; hud.globalAlpha = Math.min(1, (o1 - rt) / 0.25);
     hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
     hud.font = '900 92px system-ui'; outlined('DEIN EIGENES', W / 2, 440, '#ffe08a', '#000', 18); outlined('LANGHAUS', W / 2, 545, '#ffe08a', '#000', 18);
@@ -4321,7 +4603,7 @@ function t1Hud() {
       hud.textAlign = 'center'; hud.globalAlpha = 1; }
   }
   // comment card: what the follower wrote, Instagram style, wrapped
-  if (plan.card) { const [c0, c1, who, text] = plan.card, a = Math.min(1, (rt - c0) / 0.2, (c1 - rt) / 0.2);
+  for (const cd of plan.cards ?? (plan.card ? [plan.card] : [])) { const [c0, c1, who, text] = cd, a = Math.min(1, (rt - c0) / 0.2, (c1 - rt) / 0.2);
     if (a > 0) { hud.globalAlpha = a; hud.font = '800 44px system-ui'; const lines = wrapText(`„${text}“`, W - 180 - 190).slice(0, 5);
       const y0 = 430 + (1 - Math.min(1, (rt - c0) / 0.25)) * 40, ch = 120 + lines.length * 56;
       rrect(90, y0, W - 180, ch, 30); hud.fillStyle = '#fff'; hud.fill();
@@ -4346,11 +4628,12 @@ function t1Hud() {
     hud.globalAlpha = 1; }
   // subtitles
   const sp = t < FILM_END - 2.2 && CUES.find(c => t >= c.s && t < Math.min(c.s + c.d + 0.1, CUES[CUES.indexOf(c) + 1]?.s ?? c.s + 4.2));
-  if (sp) { hud.font = '800 61px system-ui'; const lines = wrapText(sp.text, W - 120), y1 = H - 250 - (lines.length - 1) * 76;
+  if (sp) { hud.font = `800 ${TAG6 ? 56 : 61}px system-ui`; const lines = wrapText(sp.text, W - (TAG6 ? 90 : 120)), y1 = H - (TAG6 ? 340 : 250) - (lines.length - 1) * 76;   // Tag 6: above the lower 15% where Instagram's own buttons sit
     hud.font = '800 35px system-ui'; outlined(sp.who === 'K' ? 'JARL BRÜLLBART' : 'KNECHT OLAF', W / 2, y1 - 82, sp.who === 'K' ? '#ff6a5e' : '#ffb04a', '#000', 9);
-    hud.font = '800 61px system-ui'; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
+    hud.font = `800 ${TAG6 ? 56 : 61}px system-ui`; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
   // end card
-  const ek = Math.max(0, Math.min(1, (t - (FILM_END - 2.2)) / 0.4));
+  if (TAG6) t6End(W, t);
+  const ek = TAG6 ? 0 : Math.max(0, Math.min(1, (t - (FILM_END - 2.2)) / 0.4));
   if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
     hud.font = '900 60px system-ui';
     for (const [txt, y] of [['FOLGEN = EIGENES LANGHAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;

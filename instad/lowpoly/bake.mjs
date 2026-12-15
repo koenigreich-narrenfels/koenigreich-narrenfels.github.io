@@ -16,14 +16,16 @@ export function makeBaker({ GLOWS = [], keepMats = new Set() } = {}) {
     }
     return texAvg.get(t);
   };
-  const keeps = m => Array.isArray(m) || m.emissiveMap || (m.defines && 'NO_BEND' in m.defines) || m.userData.keepMat || keepMats.has(m) || m.isShaderMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial;
+  const keeps = m => Array.isArray(m) || m.emissiveMap || m.userData.keepMat || keepMats.has(m) || m.isShaderMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial;
   // class of a material: shared uber material + how its colours go into the vertices
   function classOf(m) {
     const em = m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.001 && m.emissiveIntensity > 0, dn = em && glowSet.has(m);
-    const op = m.transparent ? +m.opacity.toFixed(2) : 1, key = [m.roughness.toFixed(1), m.metalness.toFixed(1), m.side, op, m.depthWrite ? 1 : 0, em ? (dn ? 'D' : 'F') : '-'].join('|');
+    const nb = !!(m.defines && 'NO_BEND' in m.defines), op = m.transparent ? (m.opacity < 0.3 ? 0.22 : +m.opacity.toFixed(1)) : 1;   // glass opacities 0.18-0.25 share one class
+    const key = [m.roughness.toFixed(1), m.metalness.toFixed(1), m.side, op, m.depthWrite ? 1 : 0, em ? (dn ? 'D' : 'F') : '-', nb ? 'NB' : ''].join('|');
     let u = classMats.get(key);
     if (!u) {
       u = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: m.roughness, metalness: m.metalness, side: m.side, transparent: op < 1, opacity: op, depthWrite: m.depthWrite });
+      if (nb) u.defines = { NO_BEND: '' };
       if (em) {
         u.emissive.setRGB(1, 1, 1); u.emissiveIntensity = dn ? 1.6 : 1;   // 'D' (day/night lamps): page.dayNight() drives emissiveIntensity through GLOWS
         u.onBeforeCompile = s => {
@@ -45,7 +47,7 @@ export function makeBaker({ GLOWS = [], keepMats = new Set() } = {}) {
     if (globalThis.__bakeStats) for (const c of list) { const g = c.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3, k = g.type + '|' + g.parameters?.radius + '|' + (g.parameters?.widthSegments ?? g.parameters?.radialSegments ?? '') ; globalThis.__bakeStats[k] = (globalThis.__bakeStats[k] || 0) + t; }
     for (const c of list) {
       const m = c.material, k = keeps(m) ? `u|${Array.isArray(m) ? m[0].uuid : m.uuid}|${c.castShadow}|${c.receiveShadow}` : null;
-      let cl = null, key = k; if (!k) { cl = classOf(m); key = `c|${cl.key}|${c.castShadow}|${c.receiveShadow}`; }
+      let cl = null, key = k; if (!k) { cl = classOf(m); key = `c|${cl.key}|${c.castShadow}`; /* receiveShadow is always on for opaque classes: one mesh less per combination */ }
       if (!buckets.has(key)) buckets.set(key, { list: [], cl, keep: !!k });
       buckets.get(key).list.push({ c, cl });
     }
@@ -72,7 +74,7 @@ export function makeBaker({ GLOWS = [], keepMats = new Set() } = {}) {
       if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (aem) geo.setAttribute('aEm', new THREE.BufferAttribute(aem, 3));
       geo.computeBoundingSphere();
       const first = parts[0].c, mesh = new THREE.Mesh(geo, b.keep ? first.material : b.cl.u);
-      mesh.castShadow = first.castShadow; mesh.receiveShadow = first.receiveShadow; mesh.userData.merged = true; mesh.matrixAutoUpdate = true;
+      mesh.castShadow = first.castShadow; mesh.receiveShadow = b.keep ? first.receiveShadow : !b.cl.u.transparent; mesh.userData.merged = true; mesh.matrixAutoUpdate = true;
       out.push(mesh);
     }
     return out;
