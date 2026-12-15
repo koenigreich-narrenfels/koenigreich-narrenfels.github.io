@@ -296,7 +296,12 @@ const GLUECK_MAX = 10000;
 const GLUECK = { einzug: 150, auszug: -300, proArbeiter: 20, tagOhneEinzug: -250, tagOhneArbeit: -150 };
 
 const N = 64;                 // map is N x N tiles (Instad: a bigger procedural world round the same 3x3-block town)
-const T0 = 21, T1 = 42;       // town area (inclusive tile range), centered
+// 15.12.: town grew to 5x5 blocks (owner choice), films keep 3x3: the live village gets a full ring of blocks round the old 3x3 town
+// (the old blocks keep their tile coordinates 21..42, so plot ids and saved residents stay valid); the films keep the old layout and world
+const RING = !FILM;
+const T0 = RING ? 14 : 21, T1 = RING ? 49 : 42;       // town area (inclusive tile range), centered
+const NR = (T1 - T0) / 7 + 1, RI = Array.from({ length: NR }, (_, i) => i);   // roads per axis (4 old, 6 with the ring) and their indices
+const inOldTown = (x, z) => x >= 21 && x <= 42 && z >= 21 && z <= 42;   // the original 3x3 blocks (plot ids 1..72 are theirs)
 const C = {
   // Nordic palette: cool moss grass, dark spruce, fjord blue, grey granite, lots of snow
   grass: [0x8fb86a, 0x86b062, 0x98c172], hill: [0x76a058, 0x6e9852], road: 0x9a8f80, plot: 0xa9c97a, plaza: 0xcfc4ae,
@@ -599,7 +604,7 @@ const fbm = (x, z) => vn(x, z) * 0.55 + vn(x * 2, z * 2) * 0.3 + vn(x * 4, z * 4
 const inTown = (x, z) => x >= T0 && x <= T1 && z >= T0 && z <= T1;
 const nearTown = (x, z) => x >= T0 - 3 && x <= T1 + 3 && z >= T0 - 3 && z <= T1 + 3;
 const isRoad = (x, z) => inTown(x, z) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);
-const mid = T0 + 7;           // center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
+const mid = 28;               // (= 21 + 7, also with the ring) center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
 const isPlaza = (x, z) => x > mid && x < mid + 7 && z > mid && z < mid + 7;
 
 // ---- Procedural Nordic world: one seed decides the coast, the fjord, mountains, tarns and skerries ----
@@ -620,8 +625,8 @@ function fjordDist(x, z) {                                      // < 0 inside th
 }
 const coast = (x, z) => edgeD(x, z) - 6 + (fbm(x / 6 + 11, z / 6 + 7) - 0.5) * 11;   // <= 0: open sea
 const peak = (x, z) => {                                         // mountain strength, zero near the town
-  const away = Math.max(0, Math.max(Math.abs(x + 0.5 - CX), Math.abs(z + 0.5 - CX)) - (T1 - T0) / 2 - 5);
-  return (fbm(x / 9 + 30, z / 9 + 30) - 0.38) * Math.min(1, away / 8) * 2.4;
+  const away = Math.max(0, Math.max(Math.abs(x + 0.5 - CX), Math.abs(z + 0.5 - CX)) - (T1 - T0) / 2 - (RING ? 1 : 5));   // with the ring the land strip round the palisade is only ~8 tiles wide: the ridges start right behind it
+  return (fbm(x / 9 + 30, z / 9 + 30) - 0.38) * Math.min(1, away / (RING ? 4 : 8)) * 2.4;
 };
 const KIND = new Array(N * N), HGT = new Float32Array(N * N);
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
@@ -660,7 +665,7 @@ const SITES = (() => {
   const townGap = (x, z) => Math.max(T0 - 2.4 - x, x - (T1 + 3.4), T0 - 2.4 - z, z - (T1 + 3.4));   // > 0: clear of the palisade
   const around = (cx, cz, r, f) => { let n = 0; for (let x = Math.floor(cx - r); x <= Math.floor(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.floor(cz + r); z++) if (tileOK(x, z)) n += f(x, z); else n += 9; return n; };
   const gates = [];
-  for (const i of [1, 2]) { const v = T0 + 7 * i + 0.5;
+  for (let i = 1; i < NR - 1; i++) { const v = T0 + 7 * i + 0.5;   // every inner road leaves town through a gate (2 per side, 4 with the ring)
     gates.push({ inX: v, inZ: T0 + 0.5, dx: 0, dz: -1 }, { inX: v, inZ: T1 + 0.5, dx: 0, dz: 1 }, { inX: T0 + 0.5, inZ: v, dx: -1, dz: 0 }, { inX: T1 + 0.5, inZ: v, dx: 1, dz: 0 }); }
   for (const g of gates) { g.outX = g.inX + g.dx * 3; g.outZ = g.inZ + g.dz * 3; }
   const nearGate = (x, z) => gates.reduce((b, g) => Math.hypot(g.outX - x, g.outZ - z) < Math.hypot(b.outX - x, b.outZ - z) ? g : b);
@@ -721,7 +726,7 @@ const SITES = (() => {
     const near = out.holz ?? { x: CX, z: CX };
     for (let x = 2; x < N - 2; x++) for (let z = 2; z < N - 2; z++) {
       const cx = x + 0.5, cz = z + 0.5, gap = townGap(cx, cz), d = Math.hypot(near.x - cx, near.z - cz);
-      if (gap < 2 || d < 3 || d > 14 || KIND[x * N + z] !== 'land' || SITE_TILES.has(x * N + z)) continue;
+      if (gap < 2 || d < 3 || d > (RING ? 30 : 14) || KIND[x * N + z] !== 'land' || SITE_TILES.has(x * N + z)) continue;
       if (['boot', 'krieger'].some(k => out[k] && Math.hypot(out[k].x - cx, out[k].z - cz) < 6)) continue;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         if (mh(x + dx, z + dz) < 1.2 || mh(x + 2 * dx, z + 2 * dz) < 2.5 || mh(x - dx, z - dz)) continue;   // a tall face, open ground in front
@@ -737,7 +742,7 @@ const SITES = (() => {
 window.__world.MINE = MINE;
 window.__world.SITES = SITES;
 
-const plots = [], water = [];
+const plots = [], water = [], ringPlots = [];
 for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
   if (inTown(x, z)) {
     if (isRoad(x, z)) tile(x, z, roadMat, 0.52);
@@ -749,7 +754,7 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
       if (lx % 2 === 1 && lz % 2 === 1) {
         const p = new THREE.Mesh(box, mat(C.plot));
         p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
-        plots.push({ id: plots.length + 1, x, z, owner: null });
+        (inOldTown(x, z) ? plots : ringPlots).push({ id: plots.length + 1, x, z, owner: null });   // ring plots get their ids after the sites (below)
       }
     }
     continue;
@@ -832,6 +837,7 @@ if (MINE && (!TAG1 || T45)) {
 }
 // the outside sites become plots of their own (never handed out as a free plot, only to their trade)
 for (const [kind, s] of Object.entries(SITES)) plots.push({ id: plots.length + 1, x: s.x - 1, z: s.z - 1, owner: null, site: kind, y: ground[Math.floor(s.x) * N + Math.floor(s.z)], turn: s.turn });
+for (const p of ringPlots) { p.id = plots.length + 1; plots.push(p); }   // 15.12.: ring plots come last, so ids 1..72 (blocks) and the site ids stay what saved residents point at
 const isFree = p => !p.owner && !p.site;
 
 // Low-poly trees (pines and round leafy trees), bushes, flowers, rocks
@@ -997,7 +1003,7 @@ for (let i = 0; i < 7; i++) {
   // palisade: sharpened stakes round the village, gaps where the roads leave town
   const stake = new THREE.CylinderGeometry(0.07, 0.08, 0.9, 6), tip = new THREE.ConeGeometry(0.08, 0.18, 6);
   const lo = T0 - 0.8, hi = T1 + 1.8;
-  const gate = v => [0, 1, 2, 3].some(i => Math.abs(v - (T0 + 7 * i + 0.5)) < 0.7);
+  const gate = v => RI.some(i => Math.abs(v - (T0 + 7 * i + 0.5)) < 0.7);
   const jx = Math.sin(HARBOUR.ang), jz = Math.cos(HARBOUR.ang);   // jetty axis (local z) and its side offset (local x = 0.9)
   const onJetty = (x, z) => { const dx = x - HARBOUR.x, dz = z - HARBOUR.z, along = dx * jx + dz * jz, side = dx * jz - dz * jx;
     return along > 2.2 && along < 7 && Math.abs(side - 0.9) < 0.9; };
@@ -1139,7 +1145,7 @@ board.rotation.y = Math.PI / 4; board.castShadow = true; scene.add(board);
   }
   { const hb = grpAt(mid + 6.2, mid + 3.3, 0.4); put(hb, rbox, smat(0xd9b75a), 0, 0.12, 0, 0.4, 0.24, 0.26); put(hb, box, smat(0xb08a3a), 0, 0.12, 0, 0.41, 0.25, 0.02); }
   const lampGlow = glow(0xff9a3c);   // torch flames
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NR; j++) {
     const lx = T0 + 7 * i + 1.05, lz = T0 + 7 * j + 1.05;
     add(new THREE.CylinderGeometry(0.03, 0.045, 0.8, 6), smat(0x5e3f28), lx, 0.4, lz);
     add(new THREE.CylinderGeometry(0.09, 0.05, 0.1, 8, 1, true), smat(0x3a3a3a), lx, 0.83, lz);   // iron fire basket
@@ -2350,7 +2356,7 @@ const cx = mid + 3.5, cz = mid + 3.5;   // town grows from the plaza outward
 plots.sort((a, b) => Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));
 const KEY = 'followerstadt-instad-v1';
 // register = every follower ever seen (also those who moved out); citizens = who lives here now
-const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, plots, citizens: [], register: [], kommentare: [], anon: [] };
+const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, bauten: [], plots, citizens: [], register: [], kommentare: [], anon: [] };
 const heute = () => new Date().toISOString().slice(0, 10);
 const changeGlueck = d => { stadt.glueck = Math.max(0, Math.min(GLUECK_MAX, stadt.glueck + d)); };
 let departures = [];      // names moved out since the last refresh
@@ -2599,8 +2605,17 @@ const houses = () => new Set(stadt.citizens.map(c => c.plot)).size + stadt.anon.
 const steuernProTag = () => houses() * HAUSSTEUER + workers() * STEUER_PRO_ARBEITER;
 const mood = () => stadt.glueck / GLUECK_MAX;   // 0 = furious, 1 = happiest
 
-// Treasury goal: at RATHAUS_ZIEL Silberlinge the Methalle (mead hall) is built (the money is not spent)
+// Treasury goal: at RATHAUS_ZIEL Silberlinge the Methalle (mead hall) is built
 const RATHAUS_ZIEL = 10000;
+// Building costs (owner rule 15.12.): Industrie, Wahrzeichen, Bildung and Entwicklung cost Silberlinge from the Kasse, paid once when built;
+// stadt.bauten (saved) remembers what is paid, so a reload neither rebuilds nor charges again. Older builds stay free (owner decision).
+const BAUKOSTEN = { methalle: ['Wahrzeichen', RATHAUS_ZIEL] };
+function bauen(id) {   // true once the building is paid for; films and the demo only check the goal and never spend
+  if (stadt.bauten.includes(id)) return true;
+  const preis = BAUKOSTEN[id][1]; if (stadt.kasse < preis) return false;
+  if (!FILM && !DEMO) { stadt.kasse -= preis; stadt.bauten.push(id); }
+  return true;
+}
 let rathaus = null, refreshedOnce = false;
 // Methalle (owner wish 14.12.): sculta model (modelle/methalle.sculta -> methalle-instad.glb, 6 x 2 tiles) on the three plots in a row north-east of the
 // plaza fire pit, across the road. The plots are reserved with owner '#methalle' once the town is loaded; whoever lived there gets a house on the
@@ -2669,7 +2684,7 @@ function buildRathaus() {
   return hall;
 }
 function checkRathaus() {
-  if (rathaus || !methalleOK || stadt.kasse < RATHAUS_ZIEL) return;
+  if (rathaus || !methalleOK || !bauen('methalle')) return;
   rathaus = buildRathaus();
   if (refreshedOnce) say('DIE METHALLE STEHT! 10.000 Silberlinge, und ich krieg endlich einen Thron mit Fell. Mehr Met für mich!', 0.3);
 }
@@ -2697,7 +2712,7 @@ function refresh() {
         `<span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   drawSign(n);
   mayorReacts();
-  const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, neuHeute: stadt.neuHeute,
+  const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, bauten: stadt.bauten, glueck: stadt.glueck, neuHeute: stadt.neuHeute,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]) });
@@ -2761,7 +2776,7 @@ if (saved) {
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   nachbarn();
   setAnonym(saved.anonym ?? 0);
-  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
+  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, bauten: saved.bauten ?? [], glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
 }
 if (METHALLE_ON) reserveMethalle();   // before anyone else moves in (sync, new followers): the hall plots are never handed out
 
@@ -2904,7 +2919,7 @@ function tageNachholen() {
 }
 
 // ---- Mayor movement: wanders the road grid, visits the plaza and new houses ----
-const ROADS = [0, 1, 2, 3].map(i => T0 + 7 * i + 0.5);
+const ROADS = RI.map(i => T0 + 7 * i + 0.5);
 const nearestRoad = v => ROADS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 const onRoad = v => ROADS.some(l => Math.abs(l - v) < 0.01);
 // Manhattan route along roads; `to` lies on a road line.
@@ -3370,7 +3385,7 @@ function hunterStepFilm(t) {
 }
 // ---- Shared walking timelines (patrol + hunt): a walk is a list of nodes {t, x, z, ry}; the position is a pure function of the clock ----
 const GATES = [];   // the four-sided palisade has gates where the two middle roads leave town (same ones the sites use)
-for (const i of [1, 2]) { const v = T0 + 7 * i + 0.5;
+for (let i = 1; i < NR - 1; i++) { const v = T0 + 7 * i + 0.5;
   GATES.push({ inX: v, inZ: T0 + 0.5, dx: 0, dz: -1 }, { inX: v, inZ: T1 + 0.5, dx: 0, dz: 1 }, { inX: T0 + 0.5, inZ: v, dx: -1, dz: 0 }, { inX: T1 + 0.5, inZ: v, dx: 1, dz: 0 }); }
 GATES.forEach(g => { g.in = { x: g.inX, z: g.inZ }; g.out = { x: g.inX + g.dx * 3, z: g.inZ + g.dz * 3 }; });
 function tlBuild(pts, t0, speed, tl = []) {   // append a walk through pts (pts[0] = where tl ends, or the start if tl is empty)
