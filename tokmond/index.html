@@ -1245,8 +1245,11 @@ function mergeHouse(grp) {
 }
 // House wishes from comments the owner approved (keys: channel names in lower case).
 // wall: wall colour; stable: a horse stable with paddock on the neighbouring plot (reserved like a workplace annex).
-const HOUSE_WISH = { 'lina-p8y5s': { wall: 0xffffff, stable: true } };   // 10.12.: "weißes Haus mit Pferdestall nebenan"
+// partner: a second, matching dome on the neighbouring plot plus a second figure (not a resident, only decoration).
+const HOUSE_WISH = { 'lina-p8y5s': { wall: 0xffffff, stable: true },   // 10.12.: "weißes Haus mit Pferdestall nebenan"
+  'burgy_vr': { partner: 'Finni' } };   // 15.12.: "@Finni und ich ziehen ins gleiche Haus", owner: zwei Felder
 const wishOf = name => HOUSE_WISH[name.toLowerCase()];
+const partnerOf = c => workKind(c.beruf) ? null : wishOf(c.name)?.partner;   // wishes apply to homes only, not workplaces
 // shared geometry of the glass-dome homes (scaled per house)
 const DOME = {
   glass: new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -2052,7 +2055,7 @@ function placeWorkplace(host, n, mine) {
 }
 function applyWorkplace(c) {
   let plot = plots.find(p => p.id === c.plot); const wk = workKind(c.beruf), rs = residentsOf(plot.id);
-  const stable = !wk && !!wishOf(c.name)?.stable;   // a house plus a horse stable on the next plot
+  const wish = wk ? null : wishOf(c.name), stable = !!wish?.stable || !!wish?.partner;   // a house plus a horse stable (or a twin dome) on the next plot
   const mine = new Set([plot.id, ...annexIds(c)]); releaseAnnex(c);
   let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
   if (wk || stable) {
@@ -2073,7 +2076,9 @@ function applyWorkplace(c) {
   scene.remove(plot.house);
   plot.house = wk ? buildWorkplace(wk, c.name, n) : buildHouse(c.name);
   if (stable && n === 2) {   // the house stays on its own plot, the stable sits on the reserved one next to it
-    const a = plots.find(q => q.id === c.annex[0]), st = buildStable(c.name); st.position.set(a.x - plot.x, 0, a.z - plot.z); plot.house.add(st);
+    const a = plots.find(q => q.id === c.annex[0]), st = wish.partner ? buildHouse(c.name + '+' + wish.partner) : buildStable(c.name);
+    if (wish.partner) { const u = st.userData; st.remove(u.label, u.res); }   // the twin has no label and no figure of its own
+    st.position.set(a.x - plot.x, 0, a.z - plot.z); plot.house.add(st);
     ox = plot.x + 1; oz = plot.z + 1; turn = 0;
   }
   plot.house.position.set(ox, 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
@@ -2179,7 +2184,7 @@ function addCitizen(raw, animate = true) {
   if (animate) { house.scale.setScalar(0.001); pops.push({ obj: house, t0: performance.now() }); arrivals.push(name); greet.push(plot); }
   scene.add(house);
   stadt.citizens.push({ name, plot: plot.id, beruf: null, seit: heute() });
-  if (wishOf(name)?.stable) { const c = stadt.citizens.at(-1); applyWorkplace(c); if (animate) { plot.house.scale.setScalar(0.001); pops.push({ obj: plot.house, t0: performance.now() }); } }
+  if (wishOf(name)?.stable || wishOf(name)?.partner) { const c = stadt.citizens.at(-1); rebuildPlot(plot); if (animate) { plot.house.scale.setScalar(0.001); pops.push({ obj: plot.house, t0: performance.now() }); } }
   const reg = stadt.register.find(e => e.name.toLowerCase() === name.toLowerCase());
   if (reg) reg.bis = null; else stadt.register.push({ name, seit: heute(), bis: null });   // a returning follower keeps the entry
   stadt.kasse += KAPITAL_PRO_EINWOHNER;
@@ -2254,7 +2259,7 @@ const residentsOf = id => stadt.citizens.filter(c => c.plot === id);
 function relabel(c) {
   const plot = plots.find(p => p.id === c.plot), rs = residentsOf(plot.id), house = plot.house, { label, h } = house.userData;
   house.remove(label);
-  const names = rs.map(o => o.alias ?? o.name).join(', ');
+  const names = rs.map(o => o.alias ?? o.name).join(', ') + (partnerOf(rs[0]) ? ` & ${partnerOf(rs[0])}` : '');
   const nl = nameLabel(names + (rs[0].beruf ? ` · ${rs[0].beruf}` : '')); nl.position.y = h + 0.95; house.add(nl); house.userData.label = nl;
 }
 // The building for the first resident's job, then every resident in front of it, dressed for the job.
@@ -2267,10 +2272,15 @@ function rebuildPlot(plot) {
     house.remove(base);
     rs.forEach((c, i) => {
       const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
-      const off = (annexIds(rs[0]).length ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
+      const off = (annexIds(rs[0]).length && !partnerOf(rs[0]) ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
       p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
       house.add(mergeStatic(p.grp));
     });
+    const pn = partnerOf(rs[0]), a = pn && plots.find(q => q.id === annexIds(rs[0])[0]);
+    if (a) {   // the partner stands in front of the twin dome
+      const r = mulberry32(hashName(pn)), p = person(pick(r, SHIRT), pick(r, HAIR)); p.grp.scale.setScalar(PERSON_SCALE);
+      p.grp.position.set(base.position.x + a.x - plot.x, 0, base.position.z + a.z - plot.z); p.grp.rotation.y = base.rotation.y; house.add(mergeStatic(p.grp));
+    }
   }
   relabel(rs[0]);
 }
@@ -3636,7 +3646,7 @@ if (LIVE) {
     const b = document.createElement('b'); b.textContent = c.alias ? `${c.alias} (@${c.name})` : c.name;
     const j = document.createElement('div'); j.textContent = c.beruf ? `Beruf: ${c.beruf}` : 'Noch ohne Beruf – schreib ihn in die Kommentare!';
     const s2 = document.createElement('small'); const reg = stadt.register.find(e => e.name.toLowerCase() === c.name.toLowerCase());
-    s2.textContent = `Einwohner seit ${reg?.seit ?? c.seit ?? '?'}` + (ids[c.name.toLowerCase()] ? ` · ${ids[c.name.toLowerCase()]}` : '');
+    s2.textContent = `Einwohner seit ${reg?.seit ?? c.seit ?? '?'}` + (ids[c.name.toLowerCase()] ? ` · ${ids[c.name.toLowerCase()]}` : '') + (partnerOf(c) ? ` · wohnt mit ${partnerOf(c)}` : '');
     card.replaceChildren(b, j, s2); card.style.display = 'block';
   }
   let fly = null;   // camera glide to a house
