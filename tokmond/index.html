@@ -217,6 +217,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { makeFigureSet, RES_SCALE } from './lowpoly/lowpoly.mjs';   // low-poly residents (phase 2 of PLAN-LOWPOLY.md)
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 // Job buildings from data (BERUFE-SPEC.md): berufe.json maps job words to styles, deko.mjs holds the yard props.
 // Both are optional: a copy of the page without them (film folders, file://) keeps the hand-built buildings.
@@ -236,7 +237,7 @@ const CITY = { id: 'tiktok', name: 'Tokmond', realm: 'Königreich Narrenfels', g
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
 const TM0 = FILM === 'tokmond-tag0';   // Tokmond Tag-0 short: canvas-overlay technique, camera follows the bent moon
-const TM1 = FILM === 'tokmond-tag1', TM2 = FILM === 'tokmond-tag2', TMX = TM0 || TM1 || TM2;   // TM2: Tag-2 short (the penguin, the football vote)
+const TM1 = FILM === 'tokmond-tag1', TM2 = FILM === 'tokmond-tag2', TM3 = FILM === 'tokmond-tag3', TMX = TM0 || TM1 || TM2 || TM3;   // TM2: Tag-2 short (the penguin, the football vote); TM3: Tag-3 short (Mond-Sauna, twin dome, vote interim)
 // TM1: Tokmond Tag-1 short (first residents): same technique as Tag 0
 const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || TMX;   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
 const TAG2 = FILM === 'tag2';   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list
@@ -244,7 +245,8 @@ const TAG1 = FILM === 'tag1' || TAG2 || TMX;   // Tag-1 short: overlays drawn on
 if (CINE) document.body.classList.add('cine');
 if (TAG1) document.body.classList.add('t1');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
-const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
+const BENCH = Math.max(0, parseInt(new URLSearchParams(location.search).get('bench'), 10) || 0);   // ?bench=N: N wandering sample residents for performance tests
+const DEMO = new URLSearchParams(location.search).has('demo') || BENCH > 0;   // look-only demo: 72 test houses, never saved (bench implies it: no load, no save, no test UI)
 const LIVE = !!window.LIVE || new URLSearchParams(location.search).has('live');   // public read-only view: state from state.json, never saved
 // Only the sync opens the page with ?echt and writes the real town (data/stadt.json). A plain localhost visit is a
 // test sandbox: it starts from a copy of the real town and saves to data/stadt-test.json, so tests never reach the live site.
@@ -1063,7 +1065,7 @@ function pmerge(key, parts) {
     return out;
   });
 }
-function person(shirt, hair, suit = true) {   // suit: Tokmond residents wear a space suit (glass helmet, tank, gloves, boots)
+function legacyPerson(shirt, hair, suit = true) {   // old mesh rig: now only for the two animated special figures (mayor, Robo Bolzen)
   const grp = new THREE.Group(), legs = [], arms = [];
   const M3 = THREE.Mesh, G = THREE;
   const add = (par, geo, m, x, y, z) => { const o = new M3(geo, m); o.position.set(x, y, z); par.add(o); return o; };
@@ -1111,66 +1113,72 @@ function person(shirt, hair, suit = true) {   // suit: Tokmond residents wear a 
   grp.traverse(m => { if (m.isMesh) m.castShadow = !m.material.transparent; });
   return { grp, legs, arms, body, head };
 }
-// Dresses a resident for their job: hat, coat colour, a small prop. Unknown jobs keep their clothes.
+// ---- Residents: instanced low-poly figures (lowpoly/lowpoly.mjs) ----
+// person() hands out a proxy whose grp is an EMPTY Group: position, rotation, scale, parent and visibility behave exactly as with the
+// old 20-mesh rig (houses, labels, pop-in, film shots keep working). figStep() copies each grp's world matrix into the shared
+// InstancedMeshes once per frame. The look (job outfit) is final when the figure first becomes visible, so dressFor() only records it.
+const figs = makeFigureSet(scene, { blob: 0.4 });
+const FIGS = new Set();
+const FIG_BASE = { outfit: 'space', helmet: true, face: 'full', trim: 0xff8a1f, scale: 1 / RES_SCALE };   // geometry stays in the old 0.67-tall units, PERSON_SCALE applies as before
+const HAIR_LP = [HAIR[0], HAIR[1], HAIR[2], HAIR[3]];   // hair is baked into the geometry: 4 colours = 4 base variants
+function person(shirt, hair) {
+  const p = { grp: new THREE.Group(), shirt, hair, look: {}, state: 1, speed: 1, phase: Math.random() * 6.28, h: null, gone: 0, citizen: null };
+  p.grp.userData.fig = p; FIGS.add(p);
+  return p;
+}
+// job -> look options for makeResidentGeometry (colour = suit colour, otherwise the resident's own suit colour is used)
+const LOOKS = [
+  [/pinguin/, { penguin: true, hair: false, face: 'basic' }],   // the resident IS a penguin (user, 14.12.); the space helmet stays
+  [/feuerwehr/, { fixed: 0xb3262a, hat: 'cap', hatColor: 0xcc2020 }],
+  [/polizi/, { fixed: 0x1f2f5a, hat: 'cap', hatColor: 0x2a4a9a }],
+  [/pilot|flug/, { fixed: 0xffffff, hat: 'cap', hatColor: 0x16264a }],
+  [/zahnarzt|tierarzt|arzt|ärzt|aerzt|pfleg/, { fixed: 0xffffff, scope: true }],
+  [/bäcker|baecker|konditor/, { fixed: 0xffffff, hat: 'chef' }],
+  [/\bkoch|köchin|koechin/, { fixed: 0xffffff, hat: 'chef' }],
+  [/nagel|kosmetik/, { apron: 0xf08fb8, prop: 'polish' }],
+  [/bauarbeit|maurer|hausbau|dachdecker|architekt|bauunternehm/, { hat: 'cap', hatColor: 0xf2c01e, vest: 0xe07b1f }],
+  [/mechaniker|elektriker|klempner/, { fixed: 0x2f5d9e, prop: 'wrench' }],
+  [/friseur|frisör|frisoer/, { apron: 0x333333, prop: 'scissors' }],
+  [/lehrer|erzieh/, { fixed: 0x6a5a8a, prop: 'book' }],
+  [/gärtner|gaertner|florist|bauer|bäuerin|landwirt/, { hat: 'straw', apron: 0x4f9d4f }],
+  [/postbote|postbot/, { hat: 'cap', hatColor: 0xf2c01e, prop: 'bag' }],
+  [/musik|sänger|saenger/, { prop: 'guitar' }],
+  [/gamer|stream|youtuber|e-?sport/, { hat: 'headset' }],
+  [/autohänd|autohaend/, { fixed: 0x2d3440, tie: true }],
+  [/pc[- ]?(bau|werk|assembl|unternehm)/, { fixed: 0x2f6fd8, prop: 'board' }],
+  [/bademeister/, { fixed: 0xcc2020 }],
+  [/tätowier|taetowier|tattoo/, { fixed: 0x1a1a1a }],
+  [/soldat|bundeswehr/, { fixed: 0x5b6b3a, hat: 'beret', hatColor: 0x2e5a2a }],
+  [/döner|doener|imbiss|kebab/, { fixed: 0xffffff, apron: 0xc0392b, prop: 'wrap' }],
+];
 function dressFor(p, beruf) {
   if (!beruf) return;
-  const G = THREE, g = p.grp, R = p.arms[1];
-  const M = (geo, c, x, y, z, par = g) => { const m = new G.Mesh(geo, mat(c)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
-  const cloth = c => { p.body.material = smat(c); p.arms.forEach(a => { a.children[0].material = mat(c); }); };
-  const bald = () => g.children.forEach(m => { if (m.geometry && m.geometry.parameters && m.geometry.parameters.radius === 0.133) m.visible = false; });
-  const cap = (c, brim = true) => {   // domed cap + peak
-    bald(); M(new G.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), c, 0, 0.59, 0);
-    if (brim) M(new G.BoxGeometry(0.15, 0.014, 0.07), c, 0, 0.6, 0.14);
-  };
-  const chef = () => { bald(); M(new G.CylinderGeometry(0.1, 0.095, 0.05, 10), 0xffffff, 0, 0.62, 0); M(new G.SphereGeometry(0.11, 8, 6), 0xffffff, 0, 0.72, 0); };
-  const straw = () => { bald(); M(new G.CylinderGeometry(0.2, 0.2, 0.012, 12), 0xe3c77a, 0, 0.62, 0); M(new G.CylinderGeometry(0.1, 0.12, 0.09, 10), 0xe3c77a, 0, 0.67, 0); };
-  const apron = c => M(new G.BoxGeometry(0.17, 0.2, 0.03), c, 0, 0.27, 0.118);
-  const vest = c => M(new G.BoxGeometry(0.25, 0.17, 0.26), c, 0, 0.32, 0).scale.set(1, 1, 1);
-  const scope = () => { M(new G.TorusGeometry(0.07, 0.008, 4, 10), 0x333344, 0, 0.38, 0.1).rotation.x = Math.PI / 2.4; M(new G.SphereGeometry(0.018, 6, 4), 0xcccccc, 0, 0.3, 0.125); };
-  const wrench = () => { M(new G.BoxGeometry(0.02, 0.02, 0.16), 0x999999, 0, -0.2, 0.08, R); M(new G.BoxGeometry(0.06, 0.03, 0.03), 0x999999, 0, -0.2, 0.17, R); };
-  const hold = (geo, c, y = -0.2, z = 0.05) => M(geo, c, 0, y, z, R);
-  const headset = () => { M(new G.TorusGeometry(0.13, 0.012, 4, 12, Math.PI), 0x222222, 0, 0.55, 0).rotation.y = Math.PI / 2; M(new G.BoxGeometry(0.28, 0.04, 0.05), 0x222222, 0, 0.55, 0); M(new G.BoxGeometry(0.012, 0.012, 0.08), 0x222222, 0.1, 0.5, 0.08); };
-  const stripe = (c, y) => M(new G.BoxGeometry(0.28, 0.022, 0.28), c, 0, y, 0);
-
-  const rules = [
-    [/pinguin/, () => {   // the resident IS a penguin (user, 14.12.): black body, white belly and face, orange beak and feet; the space helmet stays
-      const blk = 0x1d1f2a, org = 0xf29a1e; cloth(blk); bald(); p.head.material = smat(blk);
-      M(new G.SphereGeometry(0.1, 12, 8), 0xffffff, 0, 0.29, 0.05).scale.set(1, 1.3, 0.7);    // belly
-      M(new G.SphereGeometry(0.1, 12, 8), 0xffffff, 0, 0.535, 0.03).scale.set(1, 1, 0.85);   // face patch (eyes stay in front)
-      M(new G.ConeGeometry(0.025, 0.07, 8), org, 0, 0.515, 0.14).rotation.x = Math.PI / 2;   // beak
-      p.arms.forEach(a => { a.children[0].scale.set(0.5, 1.15, 1.8); a.children[1].material = mat(blk); });   // flippers, no gloves
-      p.legs.forEach(h => { if (h.children[1]) h.children[1].material = mat(org); });   // orange feet instead of white boots
-    }],
-    [/feuerwehr/, () => { cloth(0xb3262a); cap(0xcc2020, false); M(new G.BoxGeometry(0.1, 0.1, 0.014), 0xf2c01e, 0, 0.6, 0.134); M(new G.BoxGeometry(0.28, 0.02, 0.012), 0x1a1a1a, 0, 0.66, 0.1); stripe(0xf2c01e, 0.27); stripe(0x1a1a1a, 0.24); }],
-    [/polizi/, () => { cloth(0x1f2f5a); cap(0x2a4a9a); M(new G.BoxGeometry(0.03, 0.03, 0.01), 0xd9a930, 0, 0.64, 0.14); }],
-    [/pilot|flug/, () => { cloth(0xffffff); cap(0x16264a); M(new G.CylinderGeometry(0.02, 0.02, 0.01, 8), 0xd9a930, 0, 0.62, 0.137).rotation.x = Math.PI / 2; stripe(0xd9a930, 0.4); }],
-    [/zahnarzt|tierarzt|arzt|ärzt|aerzt|pfleg/, () => { cloth(0xffffff); scope(); }],
-    [/bäcker|baecker|konditor/, () => { cloth(0xffffff); chef(); }],
-    [/\bkoch|köchin|koechin/, () => { cloth(0xffffff); chef(); }],
-    [/nagel|kosmetik/, () => { apron(0xf08fb8); hold(new G.BoxGeometry(0.025, 0.04, 0.025), 0xe83e8c); }],
-    [/bauarbeit|maurer|hausbau|dachdecker|architekt|bauunternehm/, () => { cap(0xf2c01e); vest(0xe07b1f); }],
-    [/mechaniker|elektriker|klempner/, () => { cloth(0x2f5d9e); wrench(); }],
-    [/friseur|frisör|frisoer/, () => { M(new G.BoxGeometry(0.01, 0.01, 0.12), 0xbbbbbb, 0.01, -0.2, 0.06, R).rotation.y = 0.2; M(new G.BoxGeometry(0.01, 0.01, 0.12), 0xbbbbbb, -0.01, -0.2, 0.06, R).rotation.y = -0.2; apron(0x333333); }],
-    [/lehrer|erzieh/, () => { hold(new G.BoxGeometry(0.1, 0.03, 0.13), 0x9b3a2a, -0.2, 0.08); cloth(0x6a5a8a); }],
-    [/gärtner|gaertner|florist|bauer|bäuerin|landwirt/, () => { straw(); apron(0x4f9d4f); }],
-    [/postbote|postbot/, () => { cap(0xf2c01e); M(new G.BoxGeometry(0.1, 0.12, 0.05), 0x6b4a2f, 0.17, 0.2, 0); }],
-    [/musik|sänger|saenger/, () => { if (/gitar|musik/.test(beruf.toLowerCase())) { hold(new G.SphereGeometry(0.07, 8, 6), 0xb5651d, -0.15, 0.08).scale.set(1, 1, 0.4); hold(new G.BoxGeometry(0.02, 0.02, 0.2), 0x3a2a1e, -0.15, 0.2); } else { hold(new G.CylinderGeometry(0.012, 0.012, 0.09, 6), 0x222222); hold(new G.SphereGeometry(0.03, 6, 5), 0x888888, -0.15); } }],
-    [/gamer|stream|youtuber|e-?sport/, headset],
-    [/autohänd|autohaend/, () => { cloth(0x2d3440); M(new G.BoxGeometry(0.03, 0.14, 0.01), 0xc0392b, 0, 0.33, 0.125); }],   // suit + red tie
-    [/pc[- ]?(bau|werk|assembl|unternehm)/, () => { cloth(0x2f6fd8); hold(new G.BoxGeometry(0.1, 0.01, 0.07), 0x2f8a4a); }],   // holds a circuit board
-    [/bademeister/, () => { cloth(0xcc2020); M(new G.BoxGeometry(0.04, 0.02, 0.025), 0xf2c01e, 0, 0.36, 0.12); }],
-    [/tätowier|taetowier|tattoo/, () => cloth(0x1a1a1a)],
-    [/soldat|bundeswehr/, () => { cloth(0x5b6b3a); bald(); M(new G.CylinderGeometry(0.135, 0.13, 0.045, 12), 0x2e5a2a, 0.02, 0.6, 0).rotation.z = 0.25;   // camo uniform + green beret
-      for (const [x, y, z, c] of [[0.05, 0.36, 0.125, 0x3f4a28], [-0.06, 0.24, 0.125, 0x7a7148], [0.13, 0.28, 0, 0x3f4a28], [-0.13, 0.33, 0.03, 0x7a7148]]) M(new G.BoxGeometry(x && Math.abs(x) > 0.1 ? 0.01 : 0.08, 0.06, Math.abs(x) > 0.1 ? 0.08 : 0.01), c, x, y, z); }],
-    [/döner|doener|imbiss|kebab/, () => { cloth(0xffffff); apron(0xc0392b); hold(new G.ConeGeometry(0.04, 0.12, 8), 0xe8c27a, -0.2, 0.08).rotation.x = Math.PI; }],   // apron + a wrap in hand
-  ];
   const job = beruf.toLowerCase();
-  for (const [re, fn] of rules) if (re.test(job)) { fn(); return; }
+  for (const [re, look] of LOOKS) if (re.test(job)) { p.look = look; return; }
+}
+// hair: 4 colours for plain residents, 2 for job looks (bald under hats anyway) - every colour is another variant = draw call
+const figGeo = p => { const hat = p.look.hat && p.look.hat !== 'headset', k = Math.max(0, HAIR.indexOf(p.hair)) % (Object.keys(p.look).length ? 2 : 4);
+  return { ...FIG_BASE, hair: hat ? false : HAIR_LP[k], ...p.look }; };
+function figStep() {
+  for (const p of FIGS) {
+    let o = p.grp, vis = true, inScene = false;
+    for (; o; o = o.parent) { if (!o.visible) vis = false; if (o === scene) { inScene = true; break; } }
+    if (!inScene) {   // house replaced or farmer gone: free the slot after a short grace period (never-shown figures just wait)
+      if (p.h) { figs.place(p.h, null); if (++p.gone > 120) { figs.remove(p.h); FIGS.delete(p); } }
+      continue;
+    }
+    p.gone = 0;
+    if (!p.h) { if (!vis) continue; p.h = figs.add(figGeo(p), p.shirt, { state: p.state, speed: p.speed, phase: p.phase, data: p }); }
+    if (!vis) { figs.place(p.h, null); continue; }
+    figs.setState(p.h, p.state, p.speed);
+    p.grp.updateWorldMatrix(true, false);
+    figs.place(p.h, p.grp.matrixWorld.elements);
+  }
 }
 const PERSON_SCALE = 0.85;   // ~0.5 tiles tall; houses are sized against this
 
 // ---- Mayor: Kommandant Kometzki (pompous, shot to the moon by the royal cannon; same role and mood logic as Tubetal's mayor) ----
-const K = person(0xeeeef2, 0x6a4628, false);                                   // white space suit (orange panels below), short brown hair
+const K = legacyPerson(0xeeeef2, 0x6a4628, false);                                   // white space suit (orange panels below), short brown hair
 const mayor = K.grp;
 K.body.scale.set(1.15, 1.0, 1.1);                                       // stout
 K.head.material = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.8 });   // own material: it turns red
@@ -1201,7 +1209,7 @@ mayor.position.set(mid + 3, 0.06, mid + 4.5); mayor.rotation.y = Math.PI / 4;
 scene.add(mayor);
 
 // ---- Robo Bolzen: small building robot with a loose screw, follows the mayor (Manni's logic, own body) ----
-const H = person(0x2f5d9e, undefined, false);
+const H = legacyPerson(0x2f5d9e, undefined, false);
 const manni = H.grp;
 for (const c of manni.children) c.visible = false;   // the person rig keeps the walk logic; Bolzen is a robot
 const robo = new THREE.Group(); robo.scale.setScalar(1.4); manni.add(robo);
@@ -2552,12 +2560,10 @@ function tractorStep(t) {
 const fieldHands = [];   // { name, p, hoe }
 function buildFieldHand(c, i) {
   const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
-  const hoe = new THREE.Group(); hoe.position.set(0, 0.36, 0.06); p.grp.add(hoe);   // swings with the arms
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), smat(0x8a6a44)); stick.position.set(0, -0.2, 0.12); stick.rotation.x = 0.5; hoe.add(stick);
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.07), smat(0x8f949a)); blade.position.set(0, -0.44, 0.27); hoe.add(blade);
+  p.look = { ...p.look, prop: 'hoe' }; p.citizen = c;   // the hoe is part of the figure's right arm now
   p.grp.scale.setScalar(PERSON_SCALE); scene.add(p.grp);
   const l = nameLabel(c.alias ?? c.name); l.position.y = 0.95; p.grp.add(l);
-  return { name: c.alias ?? c.name, p, hoe, i };
+  return { name: c.alias ?? c.name, p, i };
 }
 function handStep(t) {
   const x0 = FIELD.x0 + 0.4, L = HAND_W - 0.8, rows = FIELD.z1 - FIELD.z0 + 1;
@@ -2567,10 +2573,7 @@ function handStep(t) {
     const z = FIELD.z0 + (h.i % rows) + 0.5 + Math.sin(h.i * 2.1) * 0.2;
     h.p.grp.position.set(x0 + (fwd ? w : 2 * L - w), FIELD_Y + 0.04, z);
     h.p.grp.rotation.y = fwd ? Math.PI / 2 : -Math.PI / 2;
-    const leg = walking ? Math.sin(t * 9) * 0.5 : 0;
-    h.p.legs[0].rotation.x = leg; h.p.legs[1].rotation.x = -leg;
-    const swing = walking ? -0.5 : -0.4 - Math.abs(Math.sin(t * 3.2 + h.i)) * 1.1;   // up, then down into the soil
-    h.p.arms.forEach(a => { a.rotation.x = swing; }); h.hoe.rotation.x = swing + 0.5;
+    h.p.state = walking ? 4 : 2; h.p.speed = walking ? 1.5 : 0.53;   // shader: legs walk with the hoe held out / arms hack into the soil
   }
 }
 function updateTractor() {   // the first farmer drives the tractor, up to three more work by hand
@@ -2586,6 +2589,35 @@ function updateTractor() {   // the first farmer drives the tractor, up to three
   if (tractor.userData.label) tractor.remove(tractor.userData.label);
   const l = nameLabel(name); l.position.y = 0.95; tractor.add(l); tractor.userData.label = l; tractor.userData.name = name;
 }
+// ?bench=N: sample residents that wander the whole moon, for frame-rate tests. They are not citizens: no house, no data, nothing saved.
+const benchFigs = [];
+function benchStep(dt) {
+  const E = benchStep.E ??= new Float32Array(16), s = PERSON_SCALE, R = RM - 2;
+  for (const b of benchFigs) {
+    let dx = b.tx - b.x, dz = b.tz - b.z;
+    if (dx * dx + dz * dz < 0.05) { const a = b.rnd() * 6.283, r = Math.sqrt(b.rnd()) * R; b.tx = CX + Math.cos(a) * r; b.tz = CZ + Math.sin(a) * r; dx = b.tx - b.x; dz = b.tz - b.z; }
+    const inv = 1 / (Math.hypot(dx, dz) + 1e-6), st = b.sp * dt;
+    b.x += dx * inv * st; b.z += dz * inv * st;
+    let d = Math.atan2(dx, dz) - b.hd; d -= 6.2832 * Math.round(d / 6.2832); b.hd += d * Math.min(1, dt * 8);
+    const cs = Math.cos(b.hd) * s, sn = Math.sin(b.hd) * s;
+    E[0] = cs; E[1] = 0; E[2] = -sn; E[3] = 0; E[4] = 0; E[5] = s; E[6] = 0; E[7] = 0; E[8] = sn; E[9] = 0; E[10] = cs; E[11] = 0; E[12] = b.x; E[13] = 0.06; E[14] = b.z; E[15] = 1;
+    figs.place(b.h, E);
+  }
+  const f = benchStep.f ??= { n: 0, t0: performance.now() }; f.n++;
+  const now = performance.now(); if (now - f.t0 >= 1000) { window.__fps = Math.round(f.n * 1000 / (now - f.t0)); f.n = 0; f.t0 = now; }
+}
+if (BENCH) {
+  const rnd = mulberry32(4242), jobs = LOOKS.map(l => l[1]);
+  for (let i = 0; i < BENCH; i++) {
+    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * (RM - 2), sp = 1 + rnd() * 0.7;   // sp: stride speed; walking speed follows from the figure size
+    const look = rnd() < 0.4 ? jobs[Math.floor(rnd() * jobs.length)] : {};
+    const b = { name: 'Probe ' + (i + 1), x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r, hd: rnd() * 6.283, sp: sp * 0.36, rnd };
+    b.tx = b.x; b.tz = b.z;   // first step picks a real target
+    b.h = figs.add(figGeo({ hair: HAIR[Math.floor(rnd() * 6)], look }), pick(rnd, SHIRT), { state: 0, speed: sp, phase: rnd() * 6.283, data: b });
+    benchFigs.push(b);
+  }
+}
+window.__dbg.figs = () => ({ ...figs.stats(), bench: BENCH, fps: window.__fps });
 window.__dbg.town = () => ({ plots, stadt });   // console debugging
 window.__dbg.berufe = { BERUFE, DEKO, workKind, build: (wk, name, n = 1) => buildWorkplace(wk, name, n), scene, THREE };
 window.__dbg.tractor = () => ({ visible: tractor.visible, at: tractor.position.toArray().map(v => +v.toFixed(2)), loop: +(tractorRoute.total / TRACTOR_SPEED).toFixed(1) });
@@ -3063,6 +3095,7 @@ function frame(skipRender) {
   const now = performance.now();
   animateMayor(t, now, dt);
   animateManni(t, now, dt);
+  if (BENCH) benchStep(dt);
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
     const k = Math.min((now - pops[i].t0) / 500, 1), c = 1.7;
     pops[i].obj.scale.setScalar(Math.max(0.001, 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2));
@@ -3071,14 +3104,17 @@ function frame(skipRender) {
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
-  if (NOFX) { renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; const bg = scene.background; scene.background = null; renderer.render(scene, labelCam); scene.background = bg; renderer.autoClear = true; }
-  else { if (TAG1 && !TMX) t1Cull(); composer.render(); if (TAG1) t1Hud(); }
+  if (NOFX) { figStep(); figs.update(t); renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; const bg = scene.background; scene.background = null; renderer.render(scene, labelCam); scene.background = bg; renderer.autoClear = true; }
+  else { if (TAG1 && !TMX) t1Cull(); figStep(); figs.update(t); composer.render(); if (TAG1) t1Hud(); }
 }
 
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TM2 ? ['Ich hab einen Pinguin auf meinem Mond. Einen PINGUIN!', 'BIEP! Jutta wollte Pinguin sein. Ich hab ihr ein Mond-Iglu gebaut. Mit Klimaanlage.',
+const CINE_TEXT = TM3 ? ['Jemand will auf meinem Mond in die Sauna. Draußen sind minus hundertsiebzig Grad!', 'BIEP! Mushtaba hat jetzt eine Mond-Sauna. Der Aufguss gefriert sofort.',
+  'Und burgy_vr zieht mit Finni zusammen. Zwei Felder! Auf MEINEM Mond!', 'Du willst auch eine Kuppel? Folg mir und schreib deinen Beruf in die Kommentare.',
+  'BIEP. Zwischenstand Mond-Stadion: null zu null. Noch hat keiner abgestimmt.', 'Null?! Dann entscheidet die erste Stimme. Deine.',
+  'BIEP. Schreib JA oder NEIN drunter, egal unter welchem Video. Du hast noch zwei Tage.'] : TM2 ? ['Ich hab einen Pinguin auf meinem Mond. Einen PINGUIN!', 'BIEP! Jutta wollte Pinguin sein. Ich hab ihr ein Mond-Iglu gebaut. Mit Klimaanlage.',
   'Und über Nacht: acht Neue! Elf Leute auf meinem Mond!', 'Du willst auch eine Kuppel? Dann folg mir und schreib deinen Beruf in die Kommentare.',
   'BIEP. Jemand will einen Fußballplatz.', 'Fußball? Auf dem Mond? Der Ball fliegt doch bis zur Erde!', 'BIEP. Ihr entscheidet. Schreibt JA oder NEIN drunter.'] : TM1 ? ['Drei Leute sind auf meinen Mond gezogen. Drei! Freiwillig!', 'BIEP! Sandkasten32 hat die erste Kuppel. Direkt am Landeplatz!',
   'Louiz wohnt gleich daneben. Noch ohne Beruf.', 'Rxbin will Verkäufer werden. Ich hab ihm einen Mond-Markt gebaut. BIEP!',
@@ -3109,7 +3145,7 @@ const CINE_TEXT = TM2 ? ['Ich hab einen Pinguin auf meinem Mond. Einen PINGUIN!'
   'Und wer mir live beim Leiden zuschauen will: Tubetal gibt’s auch im Netz. Link in der Beschreibung.',
   'Bitte. Sonst explodiert er.'];
 // seconds into a line where the mayor stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TM2 ? { 0: 1.9, 5: 2.0 } : TM1 ? { 0: 2.3, 5: 4.4 } : TM0 ? { 0: 3.3 } : TAG2 ? {} : TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
+const CINE_RAGE = TM3 ? { 0: 2.9, 5: 0.9 } : TM2 ? { 0: 1.9, 5: 2.0 } : TM1 ? { 0: 2.3, 5: 4.4 } : TM0 ? { 0: 3.3 } : TAG2 ? {} : TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i) => ({ ...c, text: CINE_TEXT[i] })) : [
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -3300,6 +3336,26 @@ function tm1Step(t) {   // pure function of t, like tmStep()
   pop(demoHouse, CUES[0].s + T1_HOUSE);
   TM1_WHO.forEach((n, i) => pop(houseObj(n), CUES[i + 1].s + (i === 2 ? 1.9 : 0.3)));
 }
+// ---- Tokmond Tag-3 short (?film=tokmond-tag3): Mond-Sauna (mushtaba879), twin dome (burgy_vr & Finni), CTA, the vote interim result ----
+const TM3_POP2 = 0.6, TM3_POP3 = 1.2;   // pops in video/tokmond-tag3-mix.py: Mond-Sauna bounces at line 2 + 0.6 s, the twin dome pops at line 3 + 1.2 s
+const TM3_SAUNA = 'mushtaba879', TM3_HOME = 'burgy_vr';
+const tm3Az = () => { const s = frameObj(houseObj(TM3_SAUNA)), m = plazaMark(); return Math.atan2(m.x - s.x, m.z - s.z) * 180 / Math.PI; };   // camera on the far side of Kometzki: the sauna stands behind him
+const TM3_PLAN = !TM3 ? null : [
+  { mark: plazaMark, shots: [SH(-0.3, KH, [3.2, 2.7], [tm3Az(), tm3Az() + 10], [10, 8], 30)] },
+  { card: [0.1, 2.6, TM3_SAUNA, 'Ich will eine sauner haben'], shots: [SH(0, H_(TM3_SAUNA), [2.6, 2.1], [-20, 10], [22, 14], 34, true),
+      { ...SH(2.6, H_(TM3_SAUNA), [2.6, 1.9], [20, -10], [20, 12], 34, true), lt: [TM3_SAUNA, 'Mond-Sauna'] }] },
+  { card: [0.1, 3.2, TM3_HOME, '@Finni und ich ziehen ins gleiche haus'], shots: [SH(0, H_(TM3_HOME), [2.5, 2.2], [-20, 10], [24, 16], 34, true),
+      { ...SH(3.2, H_(TM3_HOME), [2.5, 2.0], [25, 0], [22, 14], 34, true), lt: ['burgy_vr & Finni', 'Doppelkuppel'] }] },
+  { sign: ['FOLGEN = KUPPEL', 'KOMMENTAR', '= BERUF'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30)] },
+  { sign: ['MOND-STADION?', 'JA 0 · NEIN 0'], shots: [SH(0, moonT, [1.55, 1.3], [200, 250], [46, 34], 34)] },
+  { shots: [SH(0, KH, [2.0, 1.6], [30, 40], [-6, -4], 30)] },
+  { shots: [SH(0, MH, [2.0, 1.6], [200, 210], [-3, -1], 32), SH(2.8, duoT, [3.4, 5.5], [190, 205], [10, 35], 34)] },
+];
+function tm3Step(t) {   // pure function of t, like tm2Step()
+  const sa = houseObj(TM3_SAUNA), hh = houseObj(TM3_HOME), tw = hh?.children.find(c => c.userData.h !== undefined), fin = hh?.children.at(-2), k2 = (t - (CUES[1].s + TM3_POP2)) / 0.35, k3 = (t - (CUES[2].s + TM3_POP3)) / 0.35;
+  if (sa) sa.scale.setScalar(k2 >= 0 && k2 < 1 ? 1 + 0.14 * Math.sin(Math.PI * k2) : 1);   // the sauna stands behind Kometzki from frame 0: it bounces on its pop
+  for (const o of [tw, fin]) if (o) { o.visible = k3 >= 0; o.scale.setScalar(k3 >= 1 ? 1 : Math.max(0.001, 1 + 2.70158 * (k3 - 1) ** 3 + 1.70158 * (k3 - 1) ** 2)); }   // the twin dome and Finni (the child before the name label) pop in
+}
 // ---- Tokmond Tag-2 short (?film=tokmond-tag2): the penguin (jutta.neukamp, Mond-Iglu), 8 new domes, CTA, the football vote ----
 const TM2_NEW = [['sanderpander83', 'Messerschleifer · Mond-Schmiede'], ['benjamin.schmidt729', 'Hausmeister · Mond-Putz'], ['jutta.neukamp', 'Pinguin · Mond-Iglu'],
   ['julien_150', 'neu eingezogen'], ['user1170923920752', 'neu eingezogen'], ['burgy_vr', 'neu eingezogen'], ['anna.rommel33', 'neu eingezogen'], ['banana61289', 'Dönerverkäufer · Mond-Döner']];
@@ -3343,7 +3399,7 @@ function bendDirJS(p, v) {   // same as bendDir() in the shader
   const th = r / BEND_R, c = Math.cos(th), sn = Math.sin(th); _bk.set(dz / r, 0, -dx / r); _bkv.crossVectors(_bk, v); const kd = _bk.dot(v);
   return v.multiplyScalar(c).addScaledVector(_bkv, sn).addScaledVector(_bk, kd * (1 - c));
 }
-const CINE_PLAN = TM2 ? TM2_PLAN : TM1 ? TM1_PLAN : TM0 ? TM_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+const CINE_PLAN = TM3 ? TM3_PLAN : TM2 ? TM2_PLAN : TM1 ? TM1_PLAN : TM0 ? TM_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -3389,7 +3445,7 @@ function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of t
 function cineStep(t, dt) {
   // the jet: takes off on its cue; a render worker that starts mid-flight joins it in the air (fixed start time)
   const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = fi < 0 ? Infinity : CUES[fi].s + CINE_PLAN[fi].fly;
-  if (TM0) tmStep(t); else if (TM1) tm1Step(t); else if (TM2) tm2Step(t);
+  if (TM0) tmStep(t); else if (TM1) tm1Step(t); else if (TM2) tm2Step(t); else if (TM3) tm3Step(t);
   if (TAG1 && !TMX && !demoHouse && t >= CUES[0].s + T1_HOUSE) {   // the hook: a house for "DEIN NAME" pops up on a free plot
     demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse);
@@ -3459,7 +3515,7 @@ function blocksView(sp) {   // the sphere cuts a sight line camera -> subject, s
 function t1Cull() {
   if (!cullList) {   // once: the town is static during the film (the hook house is added later and never hidden)
     const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool]);
-    cullList = scene.children.filter(o => !o.isLight && !live.has(o)).map(o => {
+    cullList = scene.children.filter(o => !o.isLight && !live.has(o) && !o.userData.crowd).map(o => {
       const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : { o, s: b.getBoundingSphere(new THREE.Sphere()) };
     }).filter(e => e && e.s.radius < 20);   // big merged ground meshes are always in shot
   }
@@ -3504,8 +3560,8 @@ function t1Hud() {
   // the hook: on screen from frame 0, no fade-in
   if (ci === 0 && rt < cue.d + 0.3) {
     hud.globalAlpha = Math.min(1, (cue.d + 0.3 - rt) / 0.3);
-    hud.font = '900 104px system-ui'; outlined(TM2 ? 'EIN PINGUIN' : 'FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
-    hud.font = '900 92px system-ui'; outlined(TM2 ? 'AUF DEM' : TMX ? 'DEINE' : 'DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined(TM2 ? 'MOND?!' : TMX ? 'GLASKUPPEL' : 'EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
+    hud.font = '900 104px system-ui'; outlined(TM3 ? 'SAUNA' : TM2 ? 'EIN PINGUIN' : 'FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
+    hud.font = '900 92px system-ui'; outlined(TM2 || TM3 ? 'AUF DEM' : TMX ? 'DEINE' : 'DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined(TM2 || TM3 ? 'MOND?!' : TMX ? 'GLASKUPPEL' : 'EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
     if (demoHouse && sh.tgt === demoT) {   // name sign over the new house
       bendJS(_proj.set(t1Plot.x + 1, 1.9, t1Plot.z + 1)).project(camera);
       const x = (_proj.x + 1) / 2 * W, y = Math.max(700, (1 - _proj.y) / 2 * H), k = Math.min(1, Math.max(0, (rt - T1_HOUSE - 0.3) / 0.3));
@@ -3571,7 +3627,7 @@ function t1Hud() {
   const ek = Math.max(0, Math.min(1, (t - (FILM_END - (TMX ? 1.9 : 2.6))) / 0.4));
   if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = TMX ? 'rgba(26,24,44,.88)' : 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
     hud.font = TMX ? '900 64px system-ui' : '900 76px system-ui';
-    for (const [txt, y] of TM2 ? [['MOND-STADION?', 760], ['SCHREIB JA ODER NEIN', 940]] : [[TMX ? 'FOLGEN = GLASKUPPEL' : 'FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
+    for (const [txt, y] of TM3 ? [['JA oder NEIN?', 760], ['SCHREIB ES DRUNTER', 940]] : TM2 ? [['MOND-STADION?', 760], ['SCHREIB JA ODER NEIN', 940]] : [[TMX ? 'FOLGEN = GLASKUPPEL' : 'FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
     hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io', W / 2, 1120); hud.globalAlpha = 1; }
@@ -3679,13 +3735,21 @@ if (LIVE) {
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
     const owned = plots.filter(p => p.owner && p.house), cam = camera.getWorldDirection(new THREE.Vector3());
-    let plot = null, best = 28;   // px
+    let plot = null, hand = null, best = 28;   // px
+    for (const h of fieldHands) {   // farmers working the field (instanced figures: picked in screen space like houses, the world is bent in the shader)
+      h.p.grp.getWorldPosition(_pick); _pick.y += 0.25;
+      const w = bendJS(_pick), n = _pickN.copy(w).sub(PLANET_C).normalize();
+      if (n.dot(cam) > -0.05) continue;
+      w.project(camera); const dpx = Math.hypot((w.x + 1) / 2 * innerWidth - e.clientX, (1 - w.y) / 2 * innerHeight - e.clientY);
+      if (dpx < best) { best = dpx; hand = h.p.citizen; plot = null; }
+    }
     for (const p of owned) {
       const w = bendJS(_pick.set(p.x + 1, 0.6, p.z + 1)), n = _pickN.copy(w).sub(PLANET_C).normalize();
       if (n.dot(cam) > -0.05) continue;   // far side of the planet
       w.project(camera); const dpx = Math.hypot((w.x + 1) / 2 * innerWidth - e.clientX, (1 - w.y) / 2 * innerHeight - e.clientY);
-      if (dpx < best) { best = dpx; plot = p; }
+      if (dpx < best) { best = dpx; plot = p; hand = null; }
     }
+    if (hand) { focus(hand); return; }
     if (!plot) { card.style.display = 'none'; return; }
     const _unused = null, c = plot && stadt.citizens.find(x => x.plot === plot.id);
     if (c) focus(c); else if (plot?.owner === ANON) showCard({ anon: true });
