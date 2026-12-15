@@ -783,7 +783,8 @@ if (MINE) {
   put(box, new THREE.MeshBasicMaterial({ color: 0x0b0806 }), 0, 0.42, 0.02, 0.66, 0.84, 0.06);   // the dark tunnel mouth
   for (const s of [-1, 1]) put(box, wood, s * 0.39, 0.48, 0.08, 0.12, 0.96, 0.12);              // posts
   put(box, wood, 0, 0.99, 0.08, 1.02, 0.12, 0.16);                                              // lintel
-  const putS = (...a) => { const o = put(...a); if (TAG5) mineSeal.add(o); return o; };   // Tag-5 film: boards, sign and rock plug are blown away, so they stay a group of their own
+  const MINE_OPEN = !FILM;   // 15.12.: the vote (11 JA : 0 NEIN) blew the mine open, so the live village shows the open tunnel; Tag-1..4 films keep the seal
+  const putS = (...a) => { if (MINE_OPEN) return null; const o = put(...a); if (TAG5) mineSeal.add(o); return o; };   // Tag-5 film: boards, sign and rock plug are blown away, so they stay a group of their own
   putS(box, wood, 0, 0.42, 0.15, 0.95, 0.07, 0.04, 0.5); putS(box, wood, 0, 0.42, 0.16, 0.95, 0.07, 0.04, -0.5);   // boarded up: not open yet
   const sign = canvasTex(256, (x, S) => { x.fillStyle = '#b07a44'; x.fillRect(0, 0, S, S); x.fillStyle = '#2b1a0c';
     x.font = 'bold 92px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BALD?', S / 2, S / 2 + 4); });
