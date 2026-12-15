@@ -408,7 +408,7 @@ Object.assign(sun.shadow.camera, { left: -N * 0.75, right: N * 0.75, top: N * 0.
 scene.add(sun, sun.target);
 // Day and night after the real sun over Berlin (52.5 N, 13.4 E): sunrise and sunset follow the season, the light the clock.
 // Films keep the fixed afternoon look. ?uhr=HH(.h) previews another Berlin hour.
-const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set();   // GLOWS: lamp materials, they glow brighter at night
+const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set(), WINDOWS = [];   // GLOWS: lamp materials, they glow brighter at night; WINDOWS: lit only at night
 {
   const SKY_DAY = ['#8fcdf0', '#cfe9f5', '#fbe8d2'], SKY_DUSK = ['#4a5a9a', '#e8a07a', '#ffc98a'], SKY_NIGHT = ['#0a1230', '#1b2a55', '#33406e'];
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
@@ -443,6 +443,7 @@ const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set();   // GLOWS: lamp 
     if (hemi) { hemi.intensity = 0.65 + 0.5 * lit; hemi.color.copy(mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(mix(0x2a2030, 0xb08a5a, day)); }
     renderer.toneMappingExposure = 0.95 + 0.2 * lit;
     for (const m of GLOWS) m.emissiveIntensity = 1.6 * (1 + 1.2 * DAYNIGHT.night);
+    for (const m of WINDOWS) m.emissiveIntensity = 1.9 * DAYNIGHT.night;
     const dark = DAYNIGHT.night > 0.5;
     if (dark !== DAYNIGHT.dark) { DAYNIGHT.dark = dark;   // swap name tags only when day turns into night or back; drop tags that left the scene
       for (const l of LABELS) { if (!l.s.parent && l.seen) { LABELS.delete(l); continue; } l.seen ||= !!l.s.parent; l.s.material.map = dark ? l.night : l.day; l.s.material.needsUpdate = true; } }
@@ -650,6 +651,12 @@ for (let x = T0; x <= TR; x++) for (let z = T0; z <= TR; z++) {
   }
 }
 
+// Lot of the Große Schule (stadt.bauten 'grosse-schule'): open land south of the Neubaugebiet's ring road (z 41), out of the camera's way
+// (the default view looks from +x/+z, the school stands in front of nothing but the ring road). Flat grass always, whether built or not.
+const SCHULE = { x0: 19, x1: 30, z0: 43, z1: 48, cx: 24, cz: 44.8 };   // tile edges (x0..x1 exclusive end); cx/cz = centre of the main wing
+const inSchule = (px, pz) => px >= SCHULE.x0 && px < SCHULE.x1 && pz >= SCHULE.z0 && pz < SCHULE.z1;
+for (let x = SCHULE.x0; x < SCHULE.x1; x++) for (let z = SCHULE.z0; z < SCHULE.z1; z++) { scene.remove(TILES[x * N + z]); tile(x, z, C.grass[0], 0.5); }
+
 // Diorama base: the island sits on a slab of soil, like a tabletop model
 for (const [h, y, c] of [[1.6, -1.3, C.soil], [1.4, -2.8, C.soilDark]]) {
   const slab = new THREE.Mesh(box, mat(c)); slab.scale.set(N, h, N); slab.position.set(N / 2, y, N / 2); scene.add(slab);
@@ -743,7 +750,7 @@ const FIELD = { x0: 14, x1: 25, z0: 10, z1: 12 };   // tiles, inclusive
 const inField = (px, pz) => px >= FIELD.x0 && px < FIELD.x1 + 1 && pz >= FIELD.z0 && pz < FIELD.z1 + 1;
 let FIELD_Y = 0;
 {
-  const gone = (px, pz) => inField(px, pz) || inNeu(Math.floor(px), Math.floor(pz));   // the Neubaugebiet is cleared the same way
+  const gone = (px, pz) => inField(px, pz) || inNeu(Math.floor(px), Math.floor(pz)) || inSchule(px, pz);   // the Neubaugebiet and the school lot are cleared the same way
   for (let i = puffs.length - 1; i >= 0; i--) if (gone(puffs[i].x, puffs[i].z)) puffs.splice(i, 1);
   for (let i = trunks.length - 1; i >= 0; i--) if (gone(trunks[i].x, trunks[i].z)) trunks.splice(i, 1);
   const loose = new Set([rockGeo, bushGeo, flowerGeo, trunkGeo]), crowns = new Set(anim.sway.map(s => s.o)), reeds = new Set([mat(0x6a9a3a), mat(0x6b4a2f)]);
@@ -2001,7 +2008,7 @@ const cx = mid + 3.5, cz = mid + 3.5;   // town grows from the plaza outward
 plots.sort((a, b) => (a.id > PLOTS_OLD) - (b.id > PLOTS_OLD) || Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));   // the old quarter fills first, the Neubaugebiet after it
 const KEY = 'followerstadt-v2';
 // register = every follower ever seen (also those who moved out); citizens = who lives here now
-const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, plots, citizens: [], register: [], kommentare: [], anon: [] };
+const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, bauten: [], plots, citizens: [], register: [], kommentare: [], anon: [] };
 const heute = () => new Date().toISOString().slice(0, 10);
 const changeGlueck = d => { stadt.glueck = Math.max(0, Math.min(GLUECK_MAX, stadt.glueck + d)); };
 let departures = [];      // names moved out since the last refresh
@@ -2265,10 +2272,86 @@ function checkRathaus() {
   if (refreshedOnce) say('DAS RATHAUS STEHT! 10.000 Taler, und ich krieg endlich ein Büro mit Uhr. Mehr Macht für mich!', 0.3);
 }
 
+// Große Schule: bought from the treasury when "Schule" wins the vote (connectors/sync.mjs KAUF books the 2000 Taler in data/stadt.json together with
+// bauten: ['grosse-schule']; the page never deducts anything). It stands as soon as stadt.bauten lists it; the teachers' names float above it.
+let schule = null;
+function buildSchule() {
+  const g0 = new THREE.Group(); g0.position.set(SCHULE.cx, 0, SCHULE.cz);   // local +z = south = the front, +x = east
+  const put = (geo, m, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; g0.add(o); return o; };
+  const plaster = smat(0xf0dcb0), brick = smat(0xa8523c), trim = smat(0xf8f4e8), stone = smat(0xcfc6b4), roof = smat(0x8a3b2e), gold = smat(0xd4a83a);
+  const dark = smat(0x5a3a22), paving = smat(0x8d949b), white = smat(0xffffff);
+  const lit = (c, e) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 1.9 * DAYNIGHT.night, roughness: 0.3 }); WINDOWS.push(m); return m; };
+  const glass = lit(0x9fd3e8, 0xffd27a), clockFace = lit(0xffffff, 0xffe9a8);
+  const F = 0.9, W = 3.0, H1 = 0.8, H2 = 1.6;   // front face, half width, floor heights
+  // main wing: brick plinth, plaster storeys, floor band, hip-less gable roof along x
+  put(box, brick, 0, 0.07, 0, 6.2, 0.14, 1.9);
+  put(rbox, plaster, 0, H2 / 2, 0, 2 * W, H2, 1.8);
+  put(box, stone, 0, H1, 0, 6.1, 0.04, 1.86);
+  const tri = new THREE.Shape([new THREE.Vector2(-1.05, 0), new THREE.Vector2(1.05, 0), new THREE.Vector2(0, 0.58)]);
+  const gable = new THREE.ExtrudeGeometry(tri, { depth: 6.4, bevelEnabled: false }); gable.translate(0, 0, -3.2); gable.rotateY(Math.PI / 2);   // ridge along x
+  put(gable, roof, 0, H2, 0);
+  // gym wing on the east end: brick, flat roof
+  put(rbox, brick, 3.9, 0.55, 0, 1.8, 1.1, 1.8); put(box, stone, 3.9, 1.12, 0, 1.9, 0.05, 1.9);
+  const win = (x, y, z, face, w = 0.42, h = 0.4) => {   // frame, glass, mullions, sill; face 'z' = front (+z), 'x' = east (+x)
+    if (face === 'z') {
+      put(box, trim, x, y, z + F + 0.004, w + 0.06, h + 0.06, 0.012); put(box, glass, x, y, z + F + 0.012, w, h, 0.02);
+      put(box, trim, x, y, z + F + 0.024, 0.012, h, 0.01); put(box, trim, x, y, z + F + 0.024, w, 0.012, 0.01); put(box, stone, x, y - h / 2 - 0.04, z + F + 0.03, w + 0.1, 0.03, 0.07);
+    } else {
+      put(box, trim, x + 0.004, y, z, 0.012, h + 0.06, w + 0.06); put(box, glass, x + 0.012, y, z, 0.02, h, w);
+      put(box, trim, x + 0.024, y, z, 0.01, h, 0.012); put(box, trim, x + 0.024, y, z, 0.01, 0.012, w); put(box, stone, x + 0.03, y - h / 2 - 0.04, z, 0.07, 0.03, w + 0.1);
+    }
+  };
+  // front windows: 3 per side and storey; the entrance sits in the middle
+  for (const wx of [-2.7, -1.9, -1.1, 1.1, 1.9, 2.7]) { win(wx, 0.47, 0, 'z'); win(wx, 1.2, 0, 'z'); }
+  for (const wx of [3.45, 4.35]) win(wx, 0.62, 0.0, 'z', 0.5, 0.5);   // gym front
+  for (const wz of [-0.4, 0.4]) win(4.8, 0.62, wz, 'x', 0.5, 0.5);
+  // entrance: surround, double door, steps, canopy on two pillars, sign
+  put(box, stone, 0, 0.47, F + 0.003, 0.62, 0.66, 0.012); put(box, dark, 0, 0.47, F + 0.012, 0.5, 0.62, 0.02); put(box, trim, 0, 0.47, F + 0.024, 0.012, 0.62, 0.01);
+  for (const dx of [-0.05, 0.05]) put(new THREE.SphereGeometry(0.02, 6, 5), gold, dx, 0.46, F + 0.04);
+  put(box, stone, 0, 0.025, F + 0.3, 1.2, 0.05, 0.6); put(box, stone, 0, 0.05, F + 0.175, 1.0, 0.1, 0.35); put(box, stone, 0, 0.07, F + 0.075, 0.8, 0.14, 0.15);
+  put(box, trim, 0, 0.86, F + 0.3, 1.0, 0.05, 0.6);
+  for (const px of [-0.42, 0.42]) put(new THREE.CylinderGeometry(0.03, 0.03, 0.82, 8), trim, px, 0.45, F + 0.55);
+  const sign = signBoard('Große Schule', '#1d3557', '#ffd98a', 1.5, 0.28, 60); sign.position.set(0, 1.2, F + 0.03); g0.add(sign);
+  // bell tower with a clock on the two faces the camera sees, belfry arches, pyramid cap
+  put(rbox, plaster, 0, 2.15, 0.15, 0.62, 1.1, 0.62); put(box, stone, 0, 2.72, 0.15, 0.74, 0.05, 0.74);
+  const cap = put(new THREE.ConeGeometry(0.5, 0.55, 4), roof, 0, 3.02, 0.15); cap.rotation.y = Math.PI / 4;
+  put(new THREE.SphereGeometry(0.04, 8, 6), gold, 0, 3.33, 0.15);
+  for (const [fx, fz, ry] of [[0, 0.15 + 0.31, 0], [0.31, 0.15, Math.PI / 2]]) {
+    const ring = put(new THREE.TorusGeometry(0.17, 0.02, 6, 20), gold, fx, 2.2, fz + (ry ? 0 : 0.005)); ring.rotation.y = ry;
+    const face = put(new THREE.CircleGeometry(0.16, 20), clockFace, fx + (ry ? 0.006 : 0), 2.2, fz + (ry ? 0 : 0.006)); face.rotation.y = ry;
+    put(box, dark, fx + (ry ? 0.012 : 0), 2.24, fz + (ry ? 0 : 0.012), ry ? 0.01 : 0.02, 0.1, ry ? 0.02 : 0.01); put(box, dark, fx + (ry ? 0.012 : 0.03), 2.2, fz + (ry ? 0.03 : 0.012), ry ? 0.01 : 0.08, 0.02, ry ? 0.08 : 0.01);
+    put(box, dark, fx + (ry ? 0.006 : 0), 2.52, fz + (ry ? 0 : 0.006), ry ? 0.012 : 0.16, 0.2, ry ? 0.16 : 0.012);   // belfry arch
+  }
+  // schoolyard: paving, basketball hoop, benches, trees, bushes by the entrance
+  put(box, paving, 0.85, 0.018, 2.1, 8.3, 0.036, 1.6);
+  for (const lx of [0.2, 2.4]) put(box, white, lx, 0.04, 2.1, 0.02, 0.008, 1.3);   // painted lines
+  put(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 6), smat(0x555555), 4.75, 0.4, 2.1); put(box, white, 4.7, 0.8, 2.1, 0.025, 0.24, 0.34);
+  const ring = put(new THREE.TorusGeometry(0.07, 0.009, 5, 14), smat(0xe8742c), 4.6, 0.72, 2.1); ring.rotation.x = Math.PI / 2;
+  const wood = smat(0x9b6a3c);
+  for (const bx of [-1.6, 1.4]) { put(box, wood, bx, 0.17, 2.7, 0.6, 0.03, 0.14); put(box, wood, bx, 0.28, 2.77, 0.6, 0.1, 0.02); for (const s of [-0.25, 0.25]) put(box, dark, bx + s, 0.08, 2.7, 0.03, 0.16, 0.12); }
+  const trunk = smat(0x6b4a2f), leaves = [smat(0x5aa04a), smat(0x4d8f3f), smat(0x6bb35a)];
+  [[-3.9, 0.3, 1.1], [-3.6, 2.2, 0.9], [5.6, 0.4, 1.0], [5.3, 2.5, 0.8]].forEach(([tx, tz, s], i) => {
+    put(new THREE.CylinderGeometry(0.04 * s, 0.055 * s, 0.34 * s, 6), trunk, tx, 0.17 * s, tz);
+    put(new THREE.IcosahedronGeometry(0.26 * s, 0), leaves[i % 3], tx, 0.5 * s, tz); put(new THREE.IcosahedronGeometry(0.18 * s, 0), leaves[(i + 1) % 3], tx + 0.1 * s, 0.7 * s, tz - 0.05 * s);
+  });
+  for (const bx of [-0.95, 0.95]) put(new THREE.IcosahedronGeometry(0.13, 0), leaves[0], bx, 0.1, F + 0.15);
+  mergeStatic(g0);   // one draw call per material; the sign (multi-material) stays its own mesh
+  const tg = new THREE.Group(); tg.position.set(0, 3.7, 0.15); g0.add(tg); g0.userData.teachers = ''; g0.userData.tg = tg;
+  scene.add(g0); return g0;
+}
+function checkSchule() {
+  if (!schule) { if (!stadt.bauten.includes('grosse-schule')) return; schule = buildSchule(); }
+  const names = stadt.citizens.filter(c => /^\s*lehrer/i.test(c.beruf ?? '')).map(c => c.alias ?? c.name);   // Lehrer/Lehrerin, not Reitlehrer/Yogalehrer
+  if (names.join('|') === schule.userData.teachers) return;
+  const tg = schule.userData.tg; for (const l of [...tg.children]) tg.remove(l);
+  names.forEach((n, i) => { const l = nameLabel(n); l.position.y = i * 0.38; tg.add(l); });
+  schule.userData.teachers = names.join('|');
+}
+
 function refresh() {
   updateTractor();
   const a = stadt.anon.length, n = stadt.citizens.length + a, m = mood();
-  checkRathaus(); refreshedOnce = true;
+  checkRathaus(); checkSchule(); refreshedOnce = true;
   const ziel = Math.min(1, stadt.kasse / RATHAUS_ZIEL);
   const small = innerWidth < 700;
   document.getElementById('stats').textContent = small ? `Tag ${stadt.tag} · ${n} Einwohner · ${plots.filter(p => !p.owner).length} frei` : `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
@@ -2285,7 +2368,7 @@ function refresh() {
         `<span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   drawSign(n);
   mayorReacts();
-  const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, neuHeute: stadt.neuHeute,
+  const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, neuHeute: stadt.neuHeute, bauten: stadt.bauten,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]) });
@@ -2440,7 +2523,7 @@ if (saved) {
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   setAnonym(saved.anonym ?? 0);
   if (saved.register) saved.register = saved.register.filter(e => !KANAL_NAMEN.includes(String(e.name).toLowerCase()));   // the channel moved in once by mistake
-  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
+  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, bauten: Array.isArray(saved.bauten) ? saved.bauten : [], register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
 }
 
 // ---- Kotzbrocken's lines, by mood tier ----
@@ -3870,7 +3953,7 @@ if (LIVE) {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
         const cd = el('span', 'cd', rest(a.ende - Date.now())); cd.dataset.ende = a.ende;
-        const hint = el('p', 'hint', 'Schreib unter irgendein Tubetal-Video, was passieren soll, oder like einen Vorschlag. Jede Person 1 Punkt, jedes Like 1 Punkt. Der Vorschlag mit den meisten Punkten passiert. ');
+        const hint = el('p', 'hint', 'Schreib unter irgendein Tubetal-Video, was passieren soll, oder like einen Vorschlag. Jedes Like 1 Punkt. Der Vorschlag mit den meisten Likes passiert. ');
         hint.append(cd); parts.push(hint);
         const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Tubetal passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
