@@ -4,10 +4,12 @@
 # a workflow_dispatch made with the job token does start a new run. The schedule stays as the restart if the chain ever breaks;
 # the concurrency group keeps at most one run plus one waiting, so two chains cannot pile up.
 # YouTube quota: a run makes a handful of 1-unit list calls; 144 runs/day stay far below the 10,000 units/day.
-# Code + encrypted town state live on the branch "quelle"; the built site is published to this branch (main, GitHub Pages).
+# Code + encrypted town state live on branch "quelle" of the PRIVATE repo koenigreich-narrenfels/narrenfels-quelle (since 2026-12-16);
+# only the built site is public here (main, GitHub Pages). The workflow stays in this public repo: unlimited Actions minutes.
+# QUELLE_TOKEN = fine-grained token, repository narrenfels-quelle only, Contents read/write.
 # Secrets (Settings > Secrets and variables > Actions): FS_YOUTUBE_APIKEY, FS_YOUTUBE_CLIENTID, FS_YOUTUBE_CLIENTSECRET,
-# FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY, LESUNG_KEY. They reach the scripts only as environment variables and are never printed.
-# Instad + Tokmond (since 2026-12-16): the laptop reads Instagram/TikTok and uploads the encrypted reading to branch "lesung";
+# FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY, LESUNG_KEY, QUELLE_TOKEN. They reach the scripts only as environment variables and are never printed.
+# Instad + Tokmond (since 2026-12-16): the laptop reads Instagram/TikTok and uploads the encrypted reading to branch "lesung" of narrenfels-quelle;
 # each run applies a new reading (connectors/lesung.mjs apply) and rebuilds that town and the realm start page.
 name: Tubetal Update
 on:
@@ -28,6 +30,8 @@ jobs:
       - name: Code and state (branch quelle)
         uses: actions/checkout@v4
         with:
+          repository: koenigreich-narrenfels/narrenfels-quelle
+          token: ${{ secrets.QUELLE_TOKEN }}
           ref: quelle
           path: src
       - name: Published site (branch main)
@@ -61,6 +65,8 @@ jobs:
         continue-on-error: true
         uses: actions/checkout@v4
         with:
+          repository: koenigreich-narrenfels/narrenfels-quelle
+          token: ${{ secrets.QUELLE_TOKEN }}
           ref: lesung
           path: src/lesung-in
       - name: Apply readings to Instad and Tokmond
