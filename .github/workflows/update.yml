@@ -72,6 +72,13 @@ jobs:
           FS_BROWSER_CHANNEL: chrome
           PYTHON: python3
         run: node connectors/lesung.mjs apply lesung-in
+      - name: New comments to Notion (phone artifact)
+        continue-on-error: true
+        working-directory: src
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_KOMMENTARE_DB: ${{ secrets.NOTION_KOMMENTARE_DB }}
+        run: node connectors/notion-kommentare.mjs
       - name: Publish site
         working-directory: src
         run: node live/deploy.mjs
