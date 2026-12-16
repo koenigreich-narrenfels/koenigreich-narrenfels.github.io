@@ -4020,7 +4020,16 @@
     "Sauna": "sauna",
     "Sauner": "sauna",
     "Saunabesitzer": "sauna",
-    "Saunabesitzerin": "sauna"
+    "Saunabesitzerin": "sauna",
+    "3D-Drucker-Laden": "druckladen",
+    "3D Drucker Laden": "druckladen",
+    "3D-Druck-Laden": "druckladen",
+    "3D-Drucker": "druckladen",
+    "3D Drucker": "druckladen",
+    "3D-Druckerin": "druckladen",
+    "3D-Druck": "druckladen",
+    "3D-Drucker-Händler": "druckladen",
+    "3D-Drucker-Händlerin": "druckladen"
   },
   "stile": {
     "baecker": {
@@ -5557,6 +5566,18 @@
         "wassertank",
         "bank",
         "generator"
+      ]
+    },
+    "druckladen": {
+      "form": "modul",
+      "wand": "#e8ecf2",
+      "dach": "#2a3a5a",
+      "akzent": "#36d6ff",
+      "schild": "3D-Druck-Laden",
+      "deko": [
+        "roboterarm",
+        "kistenstapel",
+        "holoschild"
       ]
     }
   },
