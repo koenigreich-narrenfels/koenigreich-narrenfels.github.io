@@ -3616,7 +3616,7 @@ const T9_PLAN = !TAG9 ? null : [
   { shots: [SH(0, MH, [1.6, 1.25], [-14, 6], [-4, -2], 34)] },
   { shots: [SH(0, KH, [1.15, 0.85], [34, 40], [-4, -3], 26)] },
   { cta9: true, mark: plazaMark, shots: [SH(0, demoT, [3.4, 2.7], [20, 45], [26, 18], 34)] },
-  { text9: ['HEUTE 19:30', 'WIRD GEZÄHLT', 'Nur Likes zählen'], mark: T9.boardMark, manniAt: [-1.4, -0.5], shots: [SH(0, T9.boardT, [3.9, 3.5], [-12, 8], [12, 10], 36, true)] },
+  { text9: ['HEUTE 19:30', 'WIRD GEZÄHLT', 'Nur Likes zählen'], mark: () => { const b = T9.boardMark(); return { x: b.x - 0.3, z: b.z + 0.1 }; }, manniAt: [-1.2, -0.5], shots: [SH(0, T9.boardT, [3.9, 3.5], [-12, 8], [12, 10], 36, true)] },
   { mark: () => { const b = T9.boardMark(); return { x: b.x - 2.2, z: b.z + 0.9 }; }, manniAt: [1.75, -0.5], shots: [SH(0, T9.boardT, [2.75, 2.45], [6, 2], [10, 8], 38, true)] },   // the mayor steps out of the frame: Manni in front of the board, the likes column free
   { text9: ['LETZTE CHANCE', 'Wort liken oder kommentieren', 'unter jedem Video'], mark: T9.boardMark, manniAt: [0.3, -2.3], shots: [SH(0, KH, [2.0, 1.3], [34, 44], [-8, -5], 28), SH(2.5, T9.boardT, [3.0, 2.6], [-20, -5], [10, 8], 38, true)] },
   { mark: () => ({ x: mid + 5.0, z: mid + 6.0 }), shots: [SH(0, endT, [2.4, 2.1], [10, 22], [6, 9], 42)] },   // the two in front, the Rathaus dome glinting behind them
@@ -3759,6 +3759,7 @@ function blocksView(sp) {   // the sphere cuts a sight line camera -> subject, s
     if (k < 0.85 && _ln.at(k, _cp).distanceTo(sp.center) < sp.radius * 0.8) return true; }
   return false;
 }
+let t9Cut = false;
 function t1Cull() {
   if (!cullList) {   // once: the town is static during the film (the hook house is added later and never hidden)
     const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool, ...(t6Live ?? []), ...(T9?.live ?? [])]);
@@ -3780,7 +3781,24 @@ function t1Cull() {
   const sh = t1State?.sh, head = sh && (sh.tgt === KH || sh.tgt === MH), up = sh && Math.max(...sh.el) < -2;
   for (const o of country) o.visible = !(head && up);
   if (t2Rathaus) plazaStalls.slice(0, 2).forEach(s => { s.visible = false; });   // the cull would show them again
-  if (TAG9 && t1State && t1State.ci >= 5 && t1State.ci <= 7) { board.visible = false; post.visible = false; }   // Tag 9: the town sign on the plaza stood in front of the ENDSPURT board shots
+  if (TAG9 && t1State && t1State.ci >= 5 && t1State.ci <= 7) { board.visible = false; post.visible = false; }
+  if (TAG9 && !t9Cut) { t9Cut = true;   // the static merge baked the town-sign post (x 21.6, z 25.6, right in front of the ENDSPURT shots) into a big mesh: cut its triangles out
+    scene.traverse(o => { const g = o.isMesh && o.geometry; if (!g || g.index || !g.attributes.position || o.position.lengthSq() > 0 || (g.boundingSphere ?? g.computeBoundingSphere() ?? g.boundingSphere).radius < 5) return;
+      const pa = g.attributes.position, keep = []; for (let i = 0; i + 2 < pa.count; i += 3) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); if (!(x > 21.45 && x < 21.75 && z > 25.45 && z < 25.75 && y < 1.45)) keep.push(i); }
+      if (keep.length * 3 === pa.count) return;
+      for (const name of Object.keys(g.attributes)) { const at = g.attributes[name], n = at.itemSize, arr = new at.array.constructor(keep.length * 3 * n);
+        keep.forEach((i, k) => arr.set(at.array.subarray(i * n, (i + 3) * n), k * 3 * n)); g.setAttribute(name, new THREE.BufferAttribute(arr, n, at.normalized)); }
+      g.computeBoundingSphere(); g.computeBoundingBox(); }); }
+  if (TAG9 && t1State) {   // Tag 9: hide EVERY prop between the lens and the figures / the ENDSPURT board: rays from the camera to several points on each (job 20261216-tubetal-4, Kontrolle F1-F3)
+    const pts = [], hh = mayorHead(), mh = manniHead(); pts.push([hh.x, hh.y, hh.z], [mh.x, mh.y, mh.z]);
+    for (const a of [mayor, manni]) { _dir.set(a.position.x - camera.position.x, 0, a.position.z - camera.position.z).normalize(); const rx = _dir.z, rz = -_dir.x;   // body column, also 0.22 to each side
+      for (const h of [0.08, 0.3, 0.5, 0.75]) for (const sd of [-0.22, 0, 0.22]) pts.push([a.position.x + rx * sd, a.position.y + h, a.position.z + rz * sd]); }
+    if (t1State.ci >= 5 && t1State.ci <= 7) { const b = T9.boardT(), cs = Math.cos(b.rot) * 0.45, sn = Math.sin(b.rot) * 0.45; for (const dx of [-1, 0, 1]) for (const y of [0.5, 0.8]) pts.push([b.x + dx * cs, y, b.z - dx * sn]); }
+    const tops = cullList.filter(e => e.o.visible).map(e => e.o); _ray.camera = camera;
+    window.__dbg = { scene, camera, THREE, cullList, pts, mayor, manni };
+    for (const p of pts) { _o.copy(camera.position); _dir.set(p[0] - _o.x, p[1] - _o.y, p[2] - _o.z); const L = _dir.length(); _dir.normalize(); _ray.set(_o, _dir); _ray.far = L - 0.1;
+      for (const h of _ray.intersectObjects(tops, true)) { if (!h.object.visible || h.object.isSprite) continue; let o = h.object; while (o.parent && o.parent !== scene) o = o.parent; if (tops.includes(o)) o.visible = false; } }
+  }
 }
 const hudCv = document.createElement('canvas'), hud = hudCv.getContext('2d');
 const hudTex = new THREE.CanvasTexture(hudCv); hudTex.colorSpace = THREE.SRGBColorSpace;
@@ -3853,7 +3871,7 @@ function t1Hud() {
           rrect(x - tw / 2, y - 62, tw, 88, 22); hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#b3262a'; hud.stroke();
           hud.fillStyle = '#2d3a2e'; hud.fillText('DEIN NAME', x, y + 2); } }
       hud.globalAlpha = 1; } }
-    if (plan.text9) { const a = Math.min(1, (rt - 0.1) / 0.25, ((ci === 5 ? 3.2 : cue.d + 0.3) - rt) / 0.25); if (a > 0) { hud.globalAlpha = a; hud.save(); hud.translate(W / 2, ci === 7 ? 440 : 1290);   // above the subtitles
+    if (plan.text9) { const a = Math.min(1, (rt - 0.1) / 0.25, ((ci === 5 ? 3.2 : cue.d + 0.3) - rt) / 0.25); if (a > 0) { hud.globalAlpha = a; hud.save(); hud.translate(W / 2, ci === 7 ? 440 : ci === 5 ? 300 : 1290);   // cue 6: above the roof, the mayor's face stays free   // above the subtitles
       const [l1, l2, l3] = plan.text9, two = l3 !== undefined && !l2.includes(' ') ? 0 : 1;
       rrect(-470, -130, 940, 300, 34); hud.fillStyle = 'rgba(15,18,24,.9)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(-470, -130, 940, 16);
       if (ci === 5) { hud.font = '900 82px system-ui'; outlined(l1, 0, -22, '#ffe08a', '#000', 14); outlined(l2, 0, 70, '#fff', '#b3262a', 14); hud.font = '700 42px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText(l3, 0, 138); }
