@@ -5575,9 +5575,10 @@
       "akzent": "#36d6ff",
       "schild": "3D-Druck-Laden",
       "deko": [
-        "roboterarm",
         "kistenstapel",
-        "holoschild"
+        "druckstation",
+        "roboterarm",
+        "holotheke"
       ]
     }
   },

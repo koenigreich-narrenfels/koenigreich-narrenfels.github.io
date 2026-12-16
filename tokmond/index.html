@@ -236,7 +236,8 @@ const CITY = { id: 'tiktok', name: 'Tokmond', realm: 'Königreich Narrenfels', g
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
 const TM0 = FILM === 'tokmond-tag0';   // Tokmond Tag-0 short: canvas-overlay technique, camera follows the bent moon
-const TM1 = FILM === 'tokmond-tag1', TM2 = FILM === 'tokmond-tag2', TM3 = FILM === 'tokmond-tag3', TMX = TM0 || TM1 || TM2 || TM3;   // TM2: Tag-2 short (the penguin, the football vote); TM3: Tag-3 short (Mond-Sauna, twin dome, vote interim)
+const TM1 = FILM === 'tokmond-tag1', TM2 = FILM === 'tokmond-tag2', TM3 = FILM === 'tokmond-tag3', TM5 = FILM === 'tokmond-tag5', TMX = TM0 || TM1 || TM2 || TM3 || TM5;   // TM5: Tag-5 short (3D-Drucker-Laden, trophy, last call for the stadium vote)
+   // TM2: Tag-2 short (the penguin, the football vote); TM3: Tag-3 short (Mond-Sauna, twin dome, vote interim)
 // TM1: Tokmond Tag-1 short (first residents): same technique as Tag 0
 const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || TMX;   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
 const TAG2 = FILM === 'tag2';   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list
@@ -834,6 +835,27 @@ function landmark(parts, x, y, z, sc) {
   const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.3, 12), glow(0xffa040)); f1.rotation.x = Math.PI; f1.position.y = -0.2; flame.add(f1);
   const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.8, 10), glow(0xfff0a0)); f2.rotation.x = Math.PI; f2.position.y = -0.1; flame.add(f2);
   flame.visible = false; anim.flame = flame;
+}
+
+// Mond-Stadion building site: the vote ends 17.12.2026 18:41 Berlin (17:41:36 UTC). The free 2x2 plots (28|30, 16|18) stay reserved, fenced and empty, with a board (no counts).
+// shortcut: end time is hardcoded, not read from state; after it the site disappears (the board would be stale), the film tag5 keeps it. Revisit when the result is in.
+const STADION_END = Date.UTC(2026, 11, 17, 17, 41, 36);
+if (FILM === 'tokmond-tag5' || Date.now() < STADION_END) {
+  for (const p of plots) if ((p.x === 28 || p.x === 30) && (p.z === 16 || p.z === 18) && !p.owner) p.owner = '#stadion';
+  const x0 = 28.2, x1 = 31.8, z0 = 16.2, z1 = 19.8, y0 = 0.05, g0 = new THREE.Group(); scene.add(g0);
+  const put = (c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(box, smat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; g0.add(m); return m; };
+  for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { put(0xff8a1f, x, y0 + 0.2, z, 0.07, 0.4, 0.07); put(0xffffff, x, y0 + 0.4, z, 0.08, 0.05, 0.08); }   // corner posts, white caps
+  for (const [x, z, sx, sz] of [[(x0 + x1) / 2, z0, x1 - x0, 0.02], [(x0 + x1) / 2, z1, x1 - x0, 0.02], [x0, (z0 + z1) / 2, 0.02, z1 - z0], [x1, (z0 + z1) / 2, 0.02, z1 - z0]]) put(0xffd23f, x, y0 + 0.3, z, sx, 0.035, sz);   // warning tape
+  const heute = FILM === 'tokmond-tag5' || new URLSearchParams(location.search).has('heute') || new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit' }).startsWith('17.12');
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const cx2 = c.getContext('2d');
+  cx2.fillStyle = '#1a2040'; cx2.fillRect(0, 0, 1024, 400); cx2.strokeStyle = '#6af0ff'; cx2.lineWidth = 12; cx2.strokeRect(14, 14, 996, 372);
+  cx2.textAlign = 'center'; cx2.textBaseline = 'middle'; cx2.fillStyle = '#6af0ff'; cx2.font = 'bold 120px system-ui, sans-serif'; cx2.fillText('MOND-STADION', 512, 130);
+  cx2.fillStyle = '#ffd23f'; cx2.font = 'bold 92px system-ui, sans-serif'; cx2.fillText(heute ? 'HEUTE 18:41 SCHLUSS' : '17.12. 18:41 SCHLUSS', 512, 290);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const bd = new THREE.Group(); bd.position.set(30, y0, 19.3); bd.rotation.y = Math.PI / 4; g0.add(bd);   // turned to the iso camera like the rocket sign
+  for (const sx of [-0.7, 0.7]) { const m = new THREE.Mesh(box, smat(C.brassDark)); m.scale.set(0.07, 0.8, 0.07); m.position.set(sx, 0.4, 0); bd.add(m); }
+  const face = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.66, 0.06), [mat(C.brassDark), mat(C.brassDark), mat(C.brassDark), mat(C.brassDark), new THREE.MeshBasicMaterial({ map: tex }), mat(C.brassDark)]);
+  face.position.set(0, 0.8, 0.05); face.castShadow = true; bd.add(face);
 }
 
 // Karlito's field: plowed soil and crop rows south of the town, between the edge road and river A.
@@ -2892,13 +2914,14 @@ function animateMayor(t, now, dt) {
 
 // Manni trails the mayor; when he talks he grabs his helmet and trembles, otherwise he hammers.
 const mv = { yaw: Math.PI / 4 };
+let tm5Hold = false;   // Tag 5: Bolzen carries the trophy
 function animateManni(t, now, dt) {
   if (now > manniUntil) bubble2.classList.remove('on');
   const talking = now < manniUntil;
   const back = mayor.rotation.y + Math.PI, tx = mayor.position.x + Math.sin(back) * 1.1 + Math.cos(back) * 0.6,
         tz = mayor.position.z + Math.cos(back) * 1.1 - Math.sin(back) * 0.6;
   const dx = tx - manni.position.x, dz = tz - manni.position.z, dist = Math.hypot(dx, dz);
-  const moving = dist > 0.35 && !(FILM && talking);   // in the film he stops to talk to the camera
+  const moving = dist > 0.35 && !(FILM && talking) && !TM5;   // Tag 5: Bolzen stays on the spot the plan gives him   // in the film he stops to talk to the camera
   if (moving) {
     const step = Math.min(dist, (1.2 + dist * 0.8) * dt);
     manni.position.x += dx / dist * step; manni.position.z += dz / dist * step;
@@ -2912,7 +2935,8 @@ function animateManni(t, now, dt) {
   manni.position.y = ground[gx * N + gz] + (moving ? Math.abs(Math.sin(t * 10)) * 0.03 : 0) + (talking ? Math.abs(Math.sin(t * 16)) * 0.025 : 0);
   H.legs.forEach((l, i) => l.rotation.x = i ? swing : -swing);
   H.arms.forEach((a, i) => {
-    if (talking) { a.rotation.x = -2.7 + Math.sin(t * 30 + i) * 0.12; a.rotation.z = (i ? -1 : 1) * 0.55; }   // hands on the helmet, trembling
+    if (talking && tm5Hold) { a.rotation.x = -1.35; a.rotation.z = (i ? -1 : 1) * 0.2; }   // Tag 5: holds the trophy in front of him
+    else if (talking) { a.rotation.x = -2.7 + Math.sin(t * 30 + i) * 0.12; a.rotation.z = (i ? -1 : 1) * 0.55; }   // hands on the helmet, trembling
     else if (!moving && i === 1) { a.rotation.x = -1.2 + Math.max(0, Math.sin(t * 5)) * 1.1; a.rotation.z = -0.1; } // hammering
     else { a.rotation.x = (i ? -swing : swing) * 0.8; a.rotation.z = (i ? -1 : 1) * 0.12; }
   });
@@ -2933,7 +2957,11 @@ if (new URLSearchParams(location.search).has('clean')) document.getElementById('
 if (!ECHT && !LIVE && !FILM && !DEMO) document.body.insertAdjacentHTML('beforeend',
   '<div style="position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:50;background:#7c3aed;color:#fff;font:bold 13px system-ui;padding:5px 12px;border-radius:999px;pointer-events:none">🧪 TESTSTADT: speichert nur in data/stadt-tiktok-test.json, die Live-Seite bleibt unberührt</div>');
 // stills (branding renders): no name labels, camera/mayor reachable from a script
-if (new URLSearchParams(location.search).has('still')) { labelPass.enabled = false; Object.assign(window, { __camera: camera, __controls: controls, __mayor: mayor, __manni: manni, __mid: mid }); }
+if (new URLSearchParams(location.search).has('still')) { labelPass.enabled = false; Object.assign(window, { __camera: camera, __controls: controls, __mayor: mayor, __manni: manni, __mid: mid });
+  // sandbox snaps (build agent): __look(x,y,z,zoom,azDeg,elDeg) frames a point with the iso camera on the bent moon; __frame(name) = box of a resident's building
+  window.__look = (x, y, z, zoom = 4, az = 45, el = 35.3) => { const D = THREE.MathUtils.degToRad, look = new THREE.Vector3(x, y, z), gp = look.clone(), off = new THREE.Vector3(Math.sin(D(az)) * Math.cos(D(el)) * 90, Math.sin(D(el)) * 90, Math.cos(D(az)) * Math.cos(D(el)) * 90);
+    bendDirJS(gp, off); bendJS(look); camera.position.copy(look).add(off); bendDirJS(gp, camera.up.set(0, 1, 0)); controls.target.copy(look); controls.maxZoom = Math.max(controls.maxZoom, zoom); camera.zoom = zoom; camera.updateProjectionMatrix(); camera.lookAt(look); };
+  window.__frame = n => frameObj(houseObj(n)); }
 const TEST = ['lena', 'max_gamer', 'sophie.k', 'jonas', 'mia', 'ben2010', 'emma_art', 'paul', 'hannah', 'leon', 'lina', 'finn',
   'clara', 'noah', 'marie', 'elias', 'lea', 'luis', 'ida', 'felix', 'nele', 'tim', 'zoe', 'anton', 'frieda', 'oskar'];
 const nameInput = document.getElementById('name');
@@ -3159,7 +3187,9 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TM3 ? ['Jemand will auf meinem Mond in die Sauna. Draußen sind minus hundertsiebzig Grad!', 'BIEP! Mushtaba hat jetzt eine Mond-Sauna. Der Aufguss gefriert sofort.',
+const CINE_TEXT = TM5 ? ['Kein Paket schafft es bis auf den Mond. Also druckt hier jetzt einer alles.', 'BIEP! Kolloge wollte einen 3D-Drucker-Laden. Jetzt steht er da, mit Roboterarm.',
+  'Willst du auch was? Folg mir, dann kriegst du eine Kuppel. Wunsch in die Kommentare.', 'Ich nehm einen Pokal. Für mich.', 'BIEP. Er kann wirklich alles drucken?',
+  'Alles. Nur kein Stadion. Das entscheidet ihr.', 'BIEP. Ein Pokal ohne Stadion? Heute Abend ist Schluss.', 'Letzte Chance! Schreib STADION in die Kommentare. Sonst steht mein Pokal im Regal.'] : TM3 ? ['Jemand will auf meinem Mond in die Sauna. Draußen sind minus hundertsiebzig Grad!', 'BIEP! Mushtaba hat jetzt eine Mond-Sauna. Der Aufguss gefriert sofort.',
   'Und burgy_vr zieht mit Finni zusammen. Zwei Felder! Auf MEINEM Mond!', 'Du willst auch eine Kuppel? Folg mir und schreib deinen Beruf in die Kommentare.',
   'BIEP. Zwischenstand Mond-Stadion: null zu null. Noch hat keiner abgestimmt.', 'Null?! Dann entscheidet die erste Stimme. Deine.',
   'BIEP. Schreib JA oder NEIN drunter, egal unter welchem Video. Du hast noch zwei Tage.'] : TM2 ? ['Ich hab einen Pinguin auf meinem Mond. Einen PINGUIN!', 'BIEP! Jutta wollte Pinguin sein. Ich hab ihr ein Mond-Iglu gebaut. Mit Klimaanlage.',
@@ -3193,7 +3223,7 @@ const CINE_TEXT = TM3 ? ['Jemand will auf meinem Mond in die Sauna. Draußen sin
   'Und wer mir live beim Leiden zuschauen will: Tubetal gibt’s auch im Netz. Link in der Beschreibung.',
   'Bitte. Sonst explodiert er.'];
 // seconds into a line where the mayor stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TM3 ? { 0: 2.9, 5: 0.9 } : TM2 ? { 0: 1.9, 5: 2.0 } : TM1 ? { 0: 2.3, 5: 4.4 } : TM0 ? { 0: 3.3 } : TAG2 ? {} : TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
+const CINE_RAGE = TM5 ? {} : TM3 ? { 0: 2.9, 5: 0.9 } : TM2 ? { 0: 1.9, 5: 2.0 } : TM1 ? { 0: 2.3, 5: 4.4 } : TM0 ? { 0: 3.3 } : TAG2 ? {} : TAG1 ? { 4: 1.4 } : { 0: 4.75, 3: 3.9, 16: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i) => ({ ...c, text: CINE_TEXT[i] })) : [
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -3404,6 +3434,49 @@ function tm3Step(t) {   // pure function of t, like tm2Step()
   if (sa) sa.scale.setScalar(k2 >= 0 && k2 < 1 ? 1 + 0.14 * Math.sin(Math.PI * k2) : 1);   // the sauna stands behind Kometzki from frame 0: it bounces on its pop
   for (const o of [tw, fin]) if (o) { o.visible = k3 >= 0; o.scale.setScalar(k3 >= 1 ? 1 : Math.max(0.001, 1 + 2.70158 * (k3 - 1) ** 3 + 1.70158 * (k3 - 1) ** 2)); }   // the twin dome and Finni (the child before the name label) pop in
 }
+// ---- Tokmond Tag-5 short (?film=tokmond-tag5): 3D-Drucker-Laden (kolloge), Kometzki prints a trophy, comment card, last call for the stadium vote ----
+// Rows: 0 hook (arm prints), 1 kolloge card + shop, 2 CTA, 3 order at the holo counter, 4 Bolzen watches, 5 trophy pops, 6 comment card + stadium board, 7 end card
+const TM5_SHOP = 'kolloge', TM5_LIKES = TM5 ? await loadFile('video/tokmond-tag5/likes.json') : null;   // optional {"user1170923920752": 12}: read from the TikTok state at render, no number drawn without it
+const _sw = new THREE.Vector3();
+const shopW = (x, z) => { const h = houseObj(TM5_SHOP); h.updateMatrixWorld(true); _sw.set(x, 0, z); h.localToWorld(_sw); return { x: _sw.x, z: _sw.z }; };   // yard coordinates of the 3D print shop (deko slots) -> world
+const SH_ST = [0.7, 0.62], SH_CO = [-0.2, 0.8];   // druckstation, holotheke (SLOTS in buildWorkplace)
+const tm5Mid = (a, b, y, r) => () => { const p = shopW(...a), q = shopW(...b); return { x: (p.x + q.x) / 2, y, z: (p.z + q.z) / 2, r, rot: houseObj(TM5_SHOP).rotation.y }; };
+const tm5Pt = (a, y, r) => () => { const p = shopW(...a); return { x: p.x, y, z: p.z, r, rot: houseObj(TM5_SHOP).rotation.y }; };
+const mk5 = (k, b) => () => { const m = shopW(...k), q = b ? shopW(...b) : null; return { ...m, ...(q ? { bx: q.x, bz: q.z } : {}) }; };   // Kometzki mark (+ optional Bolzen spot)
+const BOARD = { x: 30, z: 19.3 };   // Mond-Stadion board (tokmond.html stadium block), face turned 45 deg
+const boardW = (a, n) => ({ x: BOARD.x + a * Math.SQRT1_2 + n * Math.SQRT1_2, z: BOARD.z - a * Math.SQRT1_2 + n * Math.SQRT1_2 });   // a = along the board, n = in front of it
+const stadT = () => ({ x: 30, y: 0.55, z: 18.2, r: 2.2, rot: 0 });
+const boardT = () => ({ x: BOARD.x, y: 0.85, z: BOARD.z, r: 1.7, rot: 0 });
+const mkStad = k => () => { const b = boardW(-1.3, 0.5), c = k ? boardW(0, 1.3) : boardW(4.2, -2.2); return { x: c.x, z: c.z, bx: b.x, bz: b.z }; };   // Bolzen beside the board with the trophy; Kometzki behind it (row 7) / in front of it (end card)
+const stadB = () => { const p = boardW(-0.75, 0.3); return { x: p.x, y: 1.0, z: p.z, r: 1, rot: 0 }; };   // Bolzen + trophy + board in one frame
+const stadMid = () => { const p = boardW(-0.15, 0.2); return { x: p.x, y: 0.55, z: p.z, r: 1, rot: 0 }; };
+const TM5_PLAN = !TM5 ? null : [
+  { mark: mk5([1.6, 0.95], [-1.0, 1.9]), shots: [SH(-0.3, tm5Pt([0.75, 0.8], 0.4, 1), [3.7, 3.3], [-20, -14], [30, 26], 34, true)] },   // frame 0: the arm prints (hook text on the canvas)
+  { mark: mk5([0.2, 1.5], [-0.9, 1.8]), card: [0.1, CUES[1] ? CUES[1].d * 0.5 : 2.6, TM5_SHOP, 'Ich will ein 3D Drucker Laden'], shots: [SH(0, H_(TM5_SHOP), [2.7, 2.3], [-10, 15], [22, 16], 34, true),
+      { ...SH(CUES[1] ? CUES[1].d * 0.5 : 2.6, H_(TM5_SHOP), [2.4, 1.9], [25, -5], [18, 12], 34, true), lt: ['kolloge', '3D-Druck-Laden'] }] },
+  { mark: mk5([0.2, 1.5], [-1.0, 1.9]), sign: ['FOLGEN = KUPPEL', 'KOMMENTAR', '= WUNSCH'], shots: [SH(0, KH, [2.3, 1.7], [30, 45], [-8, -4], 30)] },
+  { mark: mk5([0.35, 1.35], [-1.6, 1.9]), shots: [SH(0, tm5Pt([0.2, 0.95], 0.4, 1), [4.0, 3.6], [-20, -12], [22, 18], 34, true)] },
+  { mark: mk5([-1.4, 1.9], [0.35, 1.35]), shots: [SH(0, tm5Pt([0.4, 1.1], 0.4, 1), [3.2, 2.9], [-15, -8], [20, 18], 34, true)] },
+  { mark: mk5([0.35, 1.35], [-1.4, 1.9]), shots: [SH(0, tm5Pt([0.5, 1.0], 0.45, 1), [3.0, 2.7], [-15, -8], [18, 14], 34, true)] },
+  { mark: mkStad(0), card: [0.1, CUES[6] ? CUES[6].d * 0.55 : 2.4, 'user1170923920752', 'Krieg ich ein Fußballplatz?', TM5_LIKES?.user1170923920752], shots: [SH(0, stadB, [6.3, 5.9], [45, 45], [8, 8], 46),
+      SH(CUES[6] ? CUES[6].d * 0.55 : 2.4, stadMid, [10, 9.3], [45, 45], [12, 10], 40)] },
+  { mark: mkStad(1), shots: [SH(0, KH, [2.0, 1.6], [20, 30], [-4, -2], 30)] },
+];
+let tm5Pokal = null;
+function tm5Step(t) {   // pure function of t. The film drives the shop animation (globalThis.__druckT, see deko-tokmond.mjs DRUCK)
+  const c3 = CUES[3], c5 = CUES[5], c6 = CUES[6], tap = c3.s + Math.min(1.6, c3.d * 0.6), sp = Math.min(2.2, Math.max(0.7, 5.6 / Math.max(0.5, c5.s + 0.3 - tap)));   // the trophy pops 0.3 s into row 6 (pop.wav, video/tokmond-tag5-mix.py POP6)
+  globalThis.__druckT = t < c3.s ? Math.min(5.5, 2.4 + 0.18 * t) : t < c6.s ? (t - tap) * sp + DRUCK_TAP : -1;   // hook: arm mid-print; from row 4 on: a fresh print at the order tap; trophy leaves with row 7
+  const sh = houseObj(TM5_SHOP), kb = (t - (CUES[1].s + 0.6)) / 0.35;   // the shop bounces on pop.wav (mix POP2: line 2 + 0.6 s)
+  if (sh) sh.scale.setScalar(kb >= 0 && kb < 1 ? 1 + 0.14 * Math.sin(Math.PI * kb) : 1);
+  if (!tm5Pokal) {   // the trophy Bolzen carries in row 7 (same gold parts as the printed one)
+    tm5Pokal = new THREE.Group(); const gm = new THREE.MeshBasicMaterial({ color: 0xffc72a }), s = 0.55;
+    for (const [g, y, h] of [[new THREE.CylinderGeometry(0.1, 0.1, 0.04, 14), 0.02, 1], [new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), 0.09, 1], [new THREE.CylinderGeometry(0.1, 0.05, 0.12, 14), 0.2, 1]]) {
+      const m = new THREE.Mesh(g, gm); m.position.y = y; tm5Pokal.add(m); }
+    tm5Pokal.scale.setScalar(s); manni.add(tm5Pokal); }
+  const k = (t - c6.s) / 0.35; tm5Pokal.visible = t >= c6.s; tm5Hold = t >= c6.s;
+  if (tm5Pokal.visible) { tm5Pokal.position.set(0, 0.3, 0.24); tm5Pokal.scale.setScalar(0.55 * (k >= 1 ? 1 : Math.max(0.001, 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2))); }
+}
+const DRUCK_TAP = 0.3;   // = DRUCK.tap in deko-tokmond.mjs
 // ---- Tokmond Tag-2 short (?film=tokmond-tag2): the penguin (jutta.neukamp, Mond-Iglu), 8 new domes, CTA, the football vote ----
 const TM2_NEW = [['sanderpander83', 'Messerschleifer · Mond-Schmiede'], ['benjamin.schmidt729', 'Hausmeister · Mond-Putz'], ['jutta.neukamp', 'Pinguin · Mond-Iglu'],
   ['julien_150', 'neu eingezogen'], ['user1170923920752', 'neu eingezogen'], ['burgy_vr', 'neu eingezogen'], ['anna.rommel33', 'neu eingezogen'], ['banana61289', 'Dönerverkäufer · Mond-Döner']];
@@ -3447,7 +3520,7 @@ function bendDirJS(p, v) {   // same as bendDir() in the shader
   const th = r / BEND_R, c = Math.cos(th), sn = Math.sin(th); _bk.set(dz / r, 0, -dx / r); _bkv.crossVectors(_bk, v); const kd = _bk.dot(v);
   return v.multiplyScalar(c).addScaledVector(_bkv, sn).addScaledVector(_bk, kd * (1 - c));
 }
-const CINE_PLAN = TM3 ? TM3_PLAN : TM2 ? TM2_PLAN : TM1 ? TM1_PLAN : TM0 ? TM_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+const CINE_PLAN = TM5 ? TM5_PLAN : TM3 ? TM3_PLAN : TM2 ? TM2_PLAN : TM1 ? TM1_PLAN : TM0 ? TM_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -3493,7 +3566,7 @@ function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of t
 function cineStep(t, dt) {
   // the jet: takes off on its cue; a render worker that starts mid-flight joins it in the air (fixed start time)
   const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = fi < 0 ? Infinity : CUES[fi].s + CINE_PLAN[fi].fly;
-  if (TM0) tmStep(t); else if (TM1) tm1Step(t); else if (TM2) tm2Step(t); else if (TM3) tm3Step(t);
+  if (TM0) tmStep(t); else if (TM1) tm1Step(t); else if (TM2) tm2Step(t); else if (TM3) tm3Step(t); else if (TM5) tm5Step(t);
   if (TAG1 && !TMX && !demoHouse && t >= CUES[0].s + T1_HOUSE) {   // the hook: a house for "DEIN NAME" pops up on a free plot
     demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse);
@@ -3513,8 +3586,8 @@ function cineStep(t, dt) {
   if (ci !== cineCue) {   // new cue: put the actors on their mark
     cineCue = ci;
     const mk = plan.mark ?? CINE_PLAN.slice(0, ci).reverse().find(p => p.mark)?.mark;
-    if (mk) { const m = mk(); if (TAG2 || Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {   // Tag 2: always, so a seek and a play-through match
-      mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.x - 0.9; manni.position.z = m.z - 0.7; } }
+    if (mk) { const m = mk(); if (TAG2 || (TM5 && plan.mark) || Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {   // Tag 2 / Tag 5 (own mark): always, so a seek and a play-through match
+      mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.bx ?? m.x - 0.9; manni.position.z = m.bz ?? m.z - 0.7; } }
   }
   const rt = t - cue.s, si = plan.shots.findLastIndex(s => rt >= s.o), sh = plan.shots[Math.max(0, si)];
   const next = plan.shots[si + 1], o1 = next ? next.o : (CUES[ci + 1] ? CUES[ci + 1].s - cue.s : FILM_END - cue.s);
@@ -3526,6 +3599,9 @@ function cineStep(t, dt) {
   camPos.set(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist + bob), g.z + Math.cos(az) * Math.cos(el) * dist);
   camLook.set(g.x, g.y, g.z);
   if (TMX) { _off.subVectors(camPos, camLook); _gp.copy(camLook); bendDirJS(_gp, _off); bendJS(camLook); camPos.copy(camLook).add(_off); bendDirJS(_gp, camera.up.set(0, 1, 0)); }
+  if (globalThis.__camDbg) { cineShot = null; const c = globalThis.__camDbg, A = THREE.MathUtils.degToRad(c.az), E = THREE.MathUtils.degToRad(c.el);   // debug: free camera for planning shots (set from a test script, never in a render)
+    camLook.set(c.x, c.y, c.z); camPos.set(c.x + Math.sin(A) * Math.cos(E) * c.d, c.y + Math.sin(E) * c.d, c.z + Math.cos(A) * Math.cos(E) * c.d);
+    if (TMX) { _off.subVectors(camPos, camLook); _gp.copy(camLook); bendDirJS(_gp, _off); bendJS(camLook); camPos.copy(camLook).add(_off); bendDirJS(_gp, camera.up.set(0, 1, 0)); } }
   const cut = sh !== cineShot; cineShot = sh;
   const f = cut || sh.tgt === planeT ? 1 : 1 - Math.exp(-dt * 7);   // the jet is fast: lock onto it
   camera.position.lerp(camPos, f); camAt.x = lerp(camAt.x, camLook.x, f); camAt.y = lerp(camAt.y, camLook.y, f); camAt.z = lerp(camAt.z, camLook.z, f);
@@ -3608,8 +3684,10 @@ function t1Hud() {
   // the hook: on screen from frame 0, no fade-in
   if (ci === 0 && rt < cue.d + 0.3) {
     hud.globalAlpha = Math.min(1, (cue.d + 0.3 - rt) / 0.3);
+    if (TM5) { hud.font = '900 104px system-ui'; outlined('AUF DEM MOND', W / 2, 330, '#fff', '#b3262a', 22);
+      hud.font = '900 92px system-ui'; outlined('DRUCKT JETZT', W / 2, 440, '#ffe08a', '#000', 18); outlined('EINER ALLES', W / 2, 545, '#ffe08a', '#000', 18); } else {
     hud.font = '900 104px system-ui'; outlined(TM3 ? 'SAUNA' : TM2 ? 'EIN PINGUIN' : 'FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
-    hud.font = '900 92px system-ui'; outlined(TM2 || TM3 ? 'AUF DEM' : TMX ? 'DEINE' : 'DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined(TM2 || TM3 ? 'MOND?!' : TMX ? 'GLASKUPPEL' : 'EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
+    hud.font = '900 92px system-ui'; outlined(TM2 || TM3 ? 'AUF DEM' : TMX ? 'DEINE' : 'DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined(TM2 || TM3 ? 'MOND?!' : TMX ? 'GLASKUPPEL' : 'EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18); }
     if (demoHouse && sh.tgt === demoT) {   // name sign over the new house
       bendJS(_proj.set(t1Plot.x + 1, 1.9, t1Plot.z + 1)).project(camera);
       const x = (_proj.x + 1) / 2 * W, y = Math.max(700, (1 - _proj.y) / 2 * H), k = Math.min(1, Math.max(0, (rt - T1_HOUSE - 0.3) / 0.3));
@@ -3636,14 +3714,15 @@ function t1Hud() {
       hud.textAlign = 'center'; hud.globalAlpha = 1; }
   }
   // comment card: what the viewer typed, YouTube style
-  if (plan.card) { const [c0, c1, who, text] = plan.card, a = Math.min(1, (rt - c0) / 0.2, (c1 - rt) / 0.2);
+  if (plan.card) { const [c0, c1, who, text, likes] = plan.card, a = Math.min(1, (rt - c0) / 0.2, (c1 - rt) / 0.2);
     if (a > 0) { hud.globalAlpha = a; const y0 = 470 + (1 - Math.min(1, (rt - c0) / 0.25)) * 40;
       rrect(90, y0, W - 180, 210, 30); hud.fillStyle = '#fff'; hud.fill();
       hud.beginPath(); hud.arc(170, y0 + 80, 44, 0, Math.PI * 2); hud.fillStyle = '#e62117'; hud.fill();
       hud.font = '900 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText(who[0].toUpperCase(), 170, y0 + 97);
       hud.textAlign = 'left'; hud.font = '700 36px system-ui'; hud.fillStyle = '#606060'; hud.fillText('@' + who, 240, y0 + 68);
-      let fs = 58; do hud.font = `800 ${fs}px system-ui`; while (hud.measureText(`„${text}“`).width > W - 180 - 190 && --fs > 30);
+      let fs = 58; do hud.font = `800 ${fs}px system-ui`; while (hud.measureText(`„${text}“`).width > W - 180 - 190 - (likes != null ? 150 : 0) && --fs > 30);
       hud.fillStyle = '#0f0f0f'; hud.fillText(`„${text}“`, 240, y0 + 150);
+      if (likes != null) { hud.textAlign = 'center'; hud.font = '900 52px system-ui'; hud.fillStyle = '#e62117'; hud.fillText('♥', W - 190, y0 + 110); hud.font = '800 40px system-ui'; hud.fillStyle = '#606060'; hud.fillText(String(likes), W - 190, y0 + 165); hud.textAlign = 'left'; }
       hud.textAlign = 'center'; hud.globalAlpha = 1; } }
   // vote card (Tag 2): the community decides, examples pop in one after another
   if (plan.vote) { const a = Math.min(1, rt / 0.25); hud.globalAlpha = a; hud.textAlign = 'center';
@@ -3675,10 +3754,11 @@ function t1Hud() {
   const ek = Math.max(0, Math.min(1, (t - (FILM_END - (TMX ? 1.9 : 2.6))) / 0.4));
   if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = TMX ? 'rgba(26,24,44,.88)' : 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
     hud.font = TMX ? '900 64px system-ui' : '900 76px system-ui';
-    for (const [txt, y] of TM3 ? [['JA oder NEIN?', 760], ['SCHREIB ES DRUNTER', 940]] : TM2 ? [['MOND-STADION?', 760], ['SCHREIB JA ODER NEIN', 940]] : [[TMX ? 'FOLGEN = GLASKUPPEL' : 'FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
+    for (const [txt, y] of TM5 ? [['LETZTE CHANCE:', 760], ['SCHREIB STADION', 940]] : TM3 ? [['JA oder NEIN?', 760], ['SCHREIB ES DRUNTER', 940]] : TM2 ? [['MOND-STADION?', 760], ['SCHREIB JA ODER NEIN', 940]] : [[TMX ? 'FOLGEN = GLASKUPPEL' : 'FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
-    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io', W / 2, 1120); hud.globalAlpha = 1; }
+    if (TM5) { hud.font = '700 44px system-ui'; hud.fillStyle = '#d8d4ee'; hud.fillText('DAGEGEN? SCHREIB NÖ', W / 2, 1050); }
+    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText(TM5 ? 'koenigreich-narrenfels.github.io' : 'Live: koenigreich-narrenfels.github.io', W / 2, TM5 ? 1150 : 1120); hud.globalAlpha = 1; }
   hudTex.needsUpdate = true;
   renderer.autoClear = false; renderer.render(hudScene, hudCam); renderer.autoClear = true;
 }

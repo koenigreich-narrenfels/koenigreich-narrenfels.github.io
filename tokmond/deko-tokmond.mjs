@@ -48,6 +48,15 @@ const bar = (k, c, a, b, w) => {
 
 const WHITE = 0xeef1f7, PASTEL = 0xc9d6ee, MINT = 0xbfe3d4, STEEL = 0x8a90a0, STEEL2 = 0x6c7284, NAVY = 0x2a3050, ORANGE = 0xd07a3a, CYAN = 0x6af0ff, GREEN = 0x4fae5c, ROCK = 0x4a4a58, DUST = 0xa7a2a0, YEL = 0xf2d060;
 
+// 3D-Druck-Laden print cycle, shared by druckstation + holotheke (seconds): order tap 0.3, arm prints 0.9-5.9, trophy pops 5.9-6.7, then hovers;
+// the free-running loop is 12 s (trophy shrinks away from 11.2). A film can drive it: globalThis.__druckT = seconds since the loop start (negative = idle).
+const DRUCK = { loop: 12, tap: 0.3, start: 0.9, end: 5.9, pop: 0.8, vanish: 11.2 };
+const druckU = (t, ph) => { const o = globalThis.__druckT; return typeof o === 'number' ? o : (t + ph) % DRUCK.loop; };
+const clamp01 = v => Math.min(1, Math.max(0, v)), sstep = v => (v = clamp01(v), v * v * (3 - 2 * v));
+const GOLD = 0xffc928;
+// trophy parts bottom-up: [shape, width, height, y0]
+const POKAL = [['cyl', 0.09, 0.014, 0], ['cyl', 0.022, 0.05, 0.014], ['tub', 0.075, 0.07, 0.064]], POKAL_H = 0.134;
+
 const PROPS = {
   mondrover(ctx) {
     const k = kit(ctx), T = k.T;
@@ -665,11 +674,91 @@ const PROPS = {
       L(q.sph(0, sx * 0.1, -0.02, sz * 0.1, 0.014), glow(T, sx > 0 ? CYAN : 0xff5a3a));
     });
   },
+
+  // 3D printer in a glass cabinet: a SCARA robot arm (2-link IK) prints a golden trophy layer by layer, which then pops up and hovers (cycle: DRUCK)
+  druckstation(ctx0) {
+    const S = 1.3, ctx = { ...ctx0, add: (g, c, x, y, z, sx = 1, sy = sx, sz = sx) => ctx0.add(g, c, x * S, y * S, z * S, sx * S, sy * S, sz * S) };   // a bit bigger than the 0.36 grid: it is the star of the shop
+    const k = kit(ctx), T = k.T, mt = c => typeof c === 'number' ? ctx.mat(c) : c;
+    k.box(STEEL2, 0, 0.03, 0, 0.34, 0.06, 0.3);
+    k.box(ctx.accent, 0, 0.03, 0.151, 0.34, 0.022, 0.004);
+    k.box(WHITE, 0, 0.066, 0, 0.2, 0.012, 0.2);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => k.cyl(NAVY, sx * 0.16, 0.255, sz * 0.13, 0.015, 0.39, 0.015));
+    [-0.147, 0.147].forEach(z => k.box(NAVY, 0, 0.455, z, 0.34, 0.016, 0.014));   // open roof frame (the arm stays visible from above) + glass pane
+    [-0.163, 0.163].forEach(x => k.box(NAVY, x, 0.455, 0, 0.014, 0.016, 0.3));
+    k.box(glass(T, 0xbfeaff, 0.14), 0, 0.457, 0, 0.32, 0.004, 0.28);
+    L(k.box(0, 0, 0.455, 0.151, 0.2, 0.008, 0.004), glow(T, CYAN));
+    k.box(glass(T, 0xbfeaff, 0.2), 0, 0.255, -0.13, 0.32, 0.38, 0.005);     // glass: back and both sides, front stays open for the camera
+    k.box(glass(T, 0xbfeaff, 0.2), -0.16, 0.255, 0, 0.005, 0.38, 0.26);
+    k.box(glass(T, 0xbfeaff, 0.2), 0.16, 0.255, 0, 0.005, 0.38, 0.26);
+    k.cyl(STEEL, -0.12, 0.27, -0.1, 0.03, 0.4, 0.03);                       // arm column, shoulder at y 0.44
+    const L1 = 0.13, L2 = 0.12, B = [-0.12, -0.1], YS = 0.43, REST = [0.1, 0.04], BED = 0.072;
+    const arm = ctx.live((o, t) => {
+      const u = druckU(t, ctx.ph), p = clamp01((u - DRUCK.start) / (DRUCK.end - DRUCK.start));
+      const e = sstep((u - DRUCK.start + 0.5) / 0.7) * (1 - sstep((u - DRUCK.end) / 0.6)), w = (u - DRUCK.start) * 5;
+      const r = 0.04 * (1 - p * 0.3), tx = REST[0] + (Math.cos(w) * r - REST[0]) * e, tz = REST[1] + (Math.sin(w) * r - REST[1]) * e;
+      const dx = tx - B[0], dz = tz - B[1], D = Math.min(L1 + L2 - 0.005, Math.hypot(dx, dz)), phi = Math.atan2(dz, dx);
+      const g = Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D)))), a1 = phi + g;
+      const ex = B[0] + Math.cos(a1) * L1, ez = B[1] + Math.sin(a1) * L1, a2 = Math.atan2(tz - ez, tx - ex);
+      o.rotation.y = -a1; el.rotation.y = -(a2 - a1);
+      const tipY = BED + POKAL_H * p * e + 0.02 + (1 - e) * 0.09, len = YS - tipY;   // nozzle follows the growing trophy
+      quill.scale.y = len; quill.position.y = -len / 2 - 0.012; nz.position.y = -len - 0.012;
+      nz.material = e > 0.5 ? glow(T, 0xfff0a0) : glow(T, CYAN);
+    });
+    arm.position.set(B[0] * S, YS * S, B[1] * S); arm.scale.setScalar(S);
+    const mm = (par, geo, c, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geo, mt(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+    const el = new T.Group(); el.position.set(L1, 0, 0); arm.add(el);
+    mm(arm, k.u.sph, ORANGE, 0, 0, 0, 0.05, 0.05, 0.05); mm(arm, ctx.box, WHITE, L1 / 2, 0, 0, L1, 0.03, 0.032);
+    mm(el, k.u.sph, ORANGE, 0, 0, 0, 0.042, 0.042, 0.042); mm(el, ctx.box, WHITE, L2 / 2, 0, 0, L2, 0.026, 0.028);
+    const hd = new T.Group(); hd.position.set(L2, 0, 0); el.add(hd);
+    mm(hd, ctx.box, STEEL2, 0, -0.01, 0, 0.04, 0.02, 0.04);
+    const quill = mm(hd, k.u.cyl, STEEL, 0, -0.03, 0, 0.012, 1, 0.012), nz = mm(hd, k.u.cone, glow(T, CYAN), 0, -0.05, 0, 0.022, 0.022, 0.022); nz.rotation.x = PI;
+    // trophy: grows layer by layer on the bed, pops up, hovers; glints after the pop
+    const tr = ctx.live((o, t) => {
+      const u = druckU(t, ctx.ph), p = clamp01((u - DRUCK.start) / (DRUCK.end - DRUCK.start)), h = POKAL_H * p, kp = clamp01((u - DRUCK.end) / DRUCK.pop);
+      const out = u > DRUCK.vanish && typeof globalThis.__druckT !== 'number' ? 1 - sstep((u - DRUCK.vanish) / 0.6) : 1;
+      const pop = 1 + 0.4 * Math.sin(PI * kp) * (u > DRUCK.end ? 1 : 0), lift = u > DRUCK.end ? 0.05 * sstep(kp * 2) + Math.sin(t * 2.4) * 0.006 * kp : 0;
+      o.position.y = (BED + lift) * S; o.rotation.y = u > DRUCK.end ? (u - DRUCK.end) * 1.6 : 0; o.scale.setScalar(Math.max(0.001, pop * out) * S);
+      parts.forEach(([m, [, , ph0, y0]]) => { const f = clamp01((h - y0) / ph0); m.visible = f > 0.001; m.scale.y = Math.max(0.0001, ph0 * f); m.position.y = y0 + ph0 * f / 2; });
+      handles.forEach(m => { m.visible = p >= 1; });
+      glints.forEach((m, i) => { const a = u - DRUCK.end - i * 0.15, on = a > 0 && a < 1.6; m.visible = on && u < DRUCK.vanish; if (on) { const s = Math.sin(PI * a / 1.6); m.scale.set(0.02 * s, 0.02 * s, 0.02 * s); m.rotation.set(a * 3, a * 4, 0); } });
+    });
+    tr.position.set(0, BED * S, 0);
+    const gold = mx(T, GOLD, 0.4, 1);
+    const parts = POKAL.map(sp => [mm(tr, sp[0] === 'cyl' ? k.u.cyl : k.u.tub, gold, 0, 0, 0, sp[1], 0.001, sp[1]), sp]);
+    const handles = [-1, 1].map(sx => { const m = mm(tr, k.u.tor, gold, sx * 0.04, 0.1, 0, 0.05, 0.05, 0.05); m.rotation.y = 0; return m; });
+    const glints = [[-0.06, 0.16, 0.03], [0.06, 0.19, -0.02], [0.02, 0.22, 0.05], [-0.03, 0.12, -0.06]].map(([x, y, z], i) => mm(tr, ctx.box, glow(T, i % 2 ? 0xffffff : CYAN), x, y, z, 0.001, 0.001, 0.001));
+  },
+
+  // holo order counter: counter with projector, floating menu panel (trophy icon, lines, order button); the button flashes at the order tap (cycle: DRUCK)
+  holotheke(ctx0) {
+    const S = 1.3, ctx = { ...ctx0, add: (g, c, x, y, z, sx = 1, sy = sx, sz = sx) => ctx0.add(g, c, x * S, y * S, z * S, sx * S, sy * S, sz * S) };
+    const k = kit(ctx), T = k.T;
+    k.box(WHITE, 0, 0.07, 0, 0.3, 0.14, 0.12);
+    k.box(NAVY, 0, 0.15, 0, 0.32, 0.02, 0.14);
+    L(k.box(0, 0, 0.075, 0.061, 0.26, 0.014, 0.004), glow(T, CYAN));
+    k.box(ctx.accent, 0, 0.12, 0.061, 0.26, 0.012, 0.004);
+    k.cyl(STEEL2, 0, 0.17, 0, 0.09, 0.012, 0.09);
+    L(k.cyl(0, 0, 0.178, 0, 0.06, 0.004, 0.06), glow(T, CYAN));
+    rot(k.cone(glow(T, CYAN, 0.18), 0, 0.235, 0, 0.1, 0.11, 0.1), PI, 0, 0);   // beam: apex on the projector
+    const pn = ctx.live((o, t) => { o.position.y = (0.33 + Math.sin((t + ctx.ph) * 2) * 0.008) * S; });
+    pn.position.set(0, 0.33 * S, 0); pn.scale.setScalar(S);
+    const q = gk(pn, k.u, ctx.box);
+    q.box(glow(T, CYAN, 0.3), 0, 0, 0, 0.26, 0.17, 0.006);
+    [[0.12, 0.08], [-0.12, 0.08], [0.12, -0.08], [-0.12, -0.08]].forEach(([x, y]) => q.box(glow(T, CYAN, 0.9), x, y, 0, 0.018, 0.018, 0.008));
+    q.box(glow(T, CYAN, 0.9), 0.03, 0.045, 0.005, 0.12, 0.012, 0.004); q.box(glow(T, CYAN, 0.9), 0.015, 0.015, 0.005, 0.09, 0.012, 0.004);
+    q.cyl(mx(T, GOLD, 0.6, 1), -0.07, 0.03, 0.006, 0.04, 0.025, 0.04); q.box(mx(T, GOLD, 0.6, 1), -0.07, 0.01, 0.006, 0.03, 0.02, 0.006);   // trophy icon
+    const bm = glow(T, ORANGE), bh = glow(T, 0xffffff), btn = q.box(bm, 0.07, -0.055, 0.005, 0.08, 0.028, 0.004), ring = q.box(glow(T, 0xffffff, 0.35), 0.07, -0.055, 0.004, 0.08, 0.028, 0.003);
+    ctx.live((o, t) => {   // order tap: button flashes and a ring spreads
+      const u = druckU(t, ctx.ph) - DRUCK.tap, a = clamp01(u / 0.6), on = u > 0 && u < 0.9, sq = 1 - 0.18 * Math.sin(PI * clamp01(u / 0.3));
+      btn.material = on ? bh : bm; btn.scale.set(0.08 * sq, 0.028 * sq, 0.004);
+      ring.visible = on; ring.scale.set(0.08 + 0.1 * a, 0.028 + 0.06 * a, 0.003);
+    });
+  },
 };
 
 // Every prop gets a flat steel footing plate (12 triangles, merged into an existing colour bucket, so no extra draw calls).
 // The plate is sized from the static parts the prop adds; props that float, lie flat on the ground or are meant to sit in the dirt skip it.
-const NO_PLATE = new Set(['krater_klein', 'kristall', 'meteorit', 'ufo_wrack', 'alien_pflanze', 'drohne', 'pflanzbeet', 'flagge', 'laserbohrer']);
+const NO_PLATE = new Set(['druckstation', 'holotheke', 'krater_klein', 'kristall', 'meteorit', 'ufo_wrack', 'alien_pflanze', 'drohne', 'pflanzbeet', 'flagge', 'laserbohrer']);
 const withFooting = (name, fn) => NO_PLATE.has(name) ? fn : ctx => {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   const add = (geo, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => {

@@ -228,9 +228,9 @@ const CITY = { id: 'instagram', name: 'Instad', realm: 'Königreich Narrenfels',
   channel: 'https://www.instagram.com/koenigreich_narrenfels_instad/' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
-const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';
-const TAG5 = FILM === 'tag5', TAG6 = FILM === 'tag6', T45 = TAG4 || TAG5 || TAG6;   // TAG6 (15.12.): 13:1 vote for England, the open mine, the Ostviertel, willgaan's rowboat; T45 holds for it too (village state of Tag 5)   // TAG5 (14.12.): the mine is blown open; T45: the village state of Tag 4 on (hut, hunter, fool, ship out)   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag8';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag8', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';
+const TAG5 = FILM === 'tag5', TAG6 = FILM === 'tag6', TAG8 = FILM === 'tag8', T45 = TAG4 || TAG5 || TAG6 || TAG8, T68 = TAG6 || TAG8;   // TAG6 (15.12.): 13:1 vote for England, the open mine, the Ostviertel, willgaan's rowboat; T45 holds for it too (village state of Tag 5)   // TAG5 (14.12.): the mine is blown open; T45: the village state of Tag 4 on (hut, hunter, fool, ship out)   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
@@ -300,7 +300,7 @@ const T0 = 21, T1 = 42;       // town area (inclusive tile range), centered
 // 15.12.: new district outside the palisade (owner choice: the town stays as it is, mine and sites keep their place); films run without it.
 // Ostviertel: 1 x 3 blocks of the town's 7-tile pattern on the flat meadow east of the east palisade (x 44..51, z 21..42); its z-roads line up with the town's,
 // so the four east gates open straight onto it. Foothill tiles inside it are levelled, trees/rocks/bushes on its tiles are dropped (the forest elsewhere keeps its draws).
-const VIERTEL = !FILM || TAG6;   // Tag-6 film: the new Ostviertel is in shot
+const VIERTEL = !FILM || TAG6 || TAG8;   // Tag-6 film: the new Ostviertel is in shot
 const VG = { x0: 44, z0: 21, bx: 1, bz: 3, name: 'Ostviertel' }, VG0 = new Map();   // VG0: ground height the district tiles had before (keeps the tree pass identical)
 const C = {
   // Nordic palette: cool moss grass, dark spruce, fjord blue, grey granite, lots of snow
@@ -799,7 +799,7 @@ if (MINE) {
   put(box, new THREE.MeshBasicMaterial({ color: 0x0b0806 }), 0, 0.42, 0.02, 0.66, 0.84, 0.06);   // the dark tunnel mouth
   for (const s of [-1, 1]) put(box, wood, s * 0.39, 0.48, 0.08, 0.12, 0.96, 0.12);              // posts
   put(box, wood, 0, 0.99, 0.08, 1.02, 0.12, 0.16);                                              // lintel
-  const MINE_OPEN = !FILM || TAG6;   // 15.12.: the vote (11 JA : 0 NEIN) blew the mine open, so the live village shows the open tunnel; Tag-1..4 films keep the seal
+  const MINE_OPEN = !FILM || TAG6 || TAG8;   // 15.12.: the vote (11 JA : 0 NEIN) blew the mine open, so the live village shows the open tunnel; Tag-1..4 films keep the seal
   const putS = (...a) => { if (MINE_OPEN) return null; const o = put(...a); if (TAG5) mineSeal.add(o); return o; };   // Tag-5 film: boards, sign and rock plug are blown away, so they stay a group of their own
   putS(box, wood, 0, 0.42, 0.15, 0.95, 0.07, 0.04, 0.5); putS(box, wood, 0, 0.42, 0.16, 0.95, 0.07, 0.04, -0.5);   // boarded up: not open yet
   const sign = canvasTex(256, (x, S) => { x.fillStyle = '#b07a44'; x.fillRect(0, 0, S, S); x.fillStyle = '#2b1a0c';
@@ -3814,6 +3814,68 @@ function rigidMerge(a) {
   try { a.fn(0); } catch {}
   mergeStatic(o, d => changed.has(d), true);
 }
+// ---- Tag 8 (16.12.): the one NEIN, zelt210901, scrubs the deck of the Steinkopflager; Admiral tanjuro.42 stands at the bow. ONLY in ?film=tag8 (the live town must not show the episode before it is posted).
+// Everything is a child of `deck`, a group that follows the ship (position, rotation, scale) every frame, so it rides the bob. Olaf's second mop is driven by the film (SCRUB.olaf).
+const SCRUB = TAG8 ? (() => {
+  const deck = new THREE.Group(); scene.add(deck); deck.visible = false;
+  const bx = (g, c, x, y, z, sx, sy, sz, ry = 0) => { const m = new THREE.Mesh(box, smat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; g.add(m); return m; };
+  const mopObj = () => { const g = new THREE.Group(); bx(g, 0x8a6240, 0, -0.24, 0.03, 0.02, 0.38, 0.02).rotation.x = 0.12;   // stick, hangs from the hand
+    for (let i = -2; i <= 2; i++) bx(g, i % 2 ? 0xd8d4c4 : 0xece8da, i * 0.022, -0.46, 0.06, 0.02, 0.1, 0.02).rotation.x = 0.12;   // rag strands
+    bx(g, 0x777777, 0, -0.41, 0.055, 0.12, 0.02, 0.03); return g; };   // clamp
+  const scrubber = (shirt, hair, label, lc) => { const p = person(shirt, hair); p.hold = new THREE.Group(); p.grp.scale.setScalar(PERSON_SCALE); p.hold.add(p.grp);
+    p.mop = mopObj(); p.arms[1].add(p.mop); p.mop.position.set(0, -0.2, 0.02);
+    const l = nameLabel(label, lc); l.position.y = 0.95; l.scale.multiplyScalar(0.6); p.hold.add(l); p.label = l; return p; };
+  // pose: kneeling (Zelt) or bent over (Olaf); the arm swings the mop in an arc, the torso follows
+  const scrubPose = (p, t, ph, kneel) => { const s = Math.sin(t * 3.4 + ph), a = Math.sin(t * 3.4 + ph + 1.2);
+    p.grp.rotation.x = 0.55 + s * 0.06; p.grp.position.y = kneel ? -0.07 : 0;
+    p.legs.forEach(l => l.rotation.x = kneel ? 1.45 : 0.2); p.arms[1].rotation.x = -1.62 + s * 0.17; p.arms[1].rotation.z = a * 0.12;
+    p.arms[0].rotation.x = -1.05 - s * 0.1; };
+  const zelt = scrubber(0x6f8f9e, 0x4a3a2a, 'zelt210901', '#b3262a'), tan = person(0x2f4a66, 0x2a1d14); tan.hold = new THREE.Group();
+  { tan.grp.scale.setScalar(PERSON_SCALE); tan.hold.add(tan.grp);   // Admiral: navy coat, bicorne hat, gold epaulettes, red sash, brass buttons
+    const hat = new THREE.Group(); bx(hat, 0x1c2638, 0, 0, 0, 0.3, 0.05, 0.12); bx(hat, 0x1c2638, 0, 0.05, 0, 0.18, 0.07, 0.11); bx(hat, 0xc9a227, 0, 0.0, 0.065, 0.1, 0.02, 0.012); hat.position.set(0, 0.64, 0); tan.grp.add(hat);
+    for (const s of [-1, 1]) bx(tan.grp, 0xc9a227, s * 0.13, 0.4, 0, 0.07, 0.02, 0.07);   // epaulettes
+    const sash = bx(tan.grp, 0xb3262a, 0, 0.3, 0.005, 0.27, 0.04, 0.25); sash.rotation.z = 0.5;
+    for (let i = 0; i < 3; i++) bx(tan.grp, 0xc9a227, 0, 0.36 - i * 0.07, 0.12, 0.022, 0.022, 0.01);
+    const l = nameLabel('tanjuro.42 · Admiral', '#2f4a66'); l.position.y = 0.95; l.scale.multiplyScalar(0.6); tan.hold.add(l); tan.label = l; }
+  // bucket with suds, and soap foam on the planks
+  const bucket = new THREE.Group(); { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.08, 9), smat(0x7a5434)); b.position.y = 0.04; bucket.add(b);
+    for (const y of [0.02, 0.065]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0535, 0.005, 4, 9), smat(0x3a3a40)); r.rotation.x = Math.PI / 2; r.position.y = y; bucket.add(r); }
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.006, 9), smat(0x8fd0ee)); w.position.y = 0.075; bucket.add(w);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.004, 4, 8, Math.PI), smat(0x3a3a40)); h.position.y = 0.08; bucket.add(h); }
+  const foamM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true, opacity: 0.92 });
+  const foam = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 0), foamM); m.userData.i = i; deck.add(m); return m; });
+  const bubbles = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.008, 0), foamM); deck.add(m); return m; });
+  deck.add(zelt.hold, tan.hold, bucket);
+  const Z = { x: -0.27, z: 0.045 }, BK = { x: -0.39, z: 0.03 }, OL = { x: -0.27, z: -0.055 };   // along the ship: Zelt and Olaf side by side, the mop reaches forward, not over the rail
+    const out = { deck, zelt, tan, bucket, foam, bubbles, Z, BK, OL, scrubPose, manni,
+    olaf(on, face = Math.PI / 2) { out.want = { on, face }; },   // film: Olaf beside Zelt with the second mop (on = false: hammer back); applied in scrubStep, i.e. after animateManni
+    olafStep(t) {
+      const { on, face } = out.want ?? { on: false }, o = out; manni.visible = on || manni.visible; if (!o.omop) { o.omop = mopObj(); H.arms[1].add(o.omop); o.omop.position.set(0, -0.2, 0.02); }
+      o.omop.visible = on; hammer.visible = !on; if (!on && o.olafOn) { manni.scale.setScalar(PERSON_SCALE); manni.rotation.order = 'XYZ'; manni.rotation.x = 0; H.legs.forEach(l => l.rotation.x = 0); o.olafOn = false; }   // film: set manni.position / pins itself afterwards
+      if (!on || !deck.visible) return;
+      deck.updateMatrixWorld(true); const v = deck.localToWorld(new THREE.Vector3(OL.x, 0.2, OL.z)); manni.position.copy(v); manni.position.addScaledVector(new THREE.Vector3(Math.cos(out.yaw), 0, -Math.sin(out.yaw)), Math.sin(t * 3.4 + 1.4) * 0.025 * deck.scale.x); manni.scale.setScalar(0.62 * PERSON_SCALE); out.olafOn = true;
+      manni.rotation.y = out.yaw + (face ?? Math.atan2(camera.position.x - v.x, camera.position.z - v.z) - out.yaw);   // face: radians relative to the ship's local +z; film: pass the angle to the camera
+      manni.rotation.order = 'YXZ'; scrubPose(H, t, 0.9, false); manni.position.y = v.y;   // H.grp is manni itself: the pose must not reset its height, and the lean needs yaw-first order
+    } };
+  window.__dbg.T8 = out;
+  return out;
+})() : null;
+function scrubStep(t) {
+  const S = SCRUB, ls = window.__dbg.launch; if (!S) return;
+  if (!ls?.parent) { S.deck.visible = false; return; }
+  ls.updateWorldMatrix(true, false); ls.getWorldPosition(S.deck.position); ls.getWorldQuaternion(S.deck.quaternion); ls.getWorldScale(S.deck.scale); S.deck.visible = true;
+  const zd = new THREE.Vector3(0, 0, 1).applyQuaternion(S.deck.quaternion); S.yaw = Math.atan2(zd.x, zd.z);   // world heading of the ship's local +z (Euler .rotation.y is not usable: the parent flips)
+  const hs = 0.62 / S.deck.scale.x, DY = 0.2, cam = camera.position;
+  const toCam = (g) => { const w = S.deck.localToWorld(g.position.clone()); return Math.atan2(cam.x - w.x, cam.z - w.z) - S.yaw; };
+  const zh = S.zelt.hold; zh.position.set(S.Z.x + Math.sin(t * 3.4 + 0.5) * 0.025, DY, S.Z.z); zh.scale.setScalar(hs); zh.rotation.y = FILM ? toCam(zh) : Math.PI / 2; S.scrubPose(S.zelt, t, 0, true);
+  const th = S.tan.hold; th.position.set(0.41, DY, 0); th.scale.setScalar(hs); th.rotation.y = FILM ? toCam(th) : Math.PI / 2; const tb = S.tan.arms;   // looks out over the bow; arms crossed
+  tb[0].rotation.set(-1.45, 0, 0.75); tb[1].rotation.set(-1.5, 0, -0.75); S.tan.legs.forEach(l => l.rotation.x = 0); S.tan.grp.rotation.x = 0; th.position.y += Math.sin(t * 1.3) * 0.002;
+  S.bucket.position.set(S.BK.x, DY, S.BK.z); S.bucket.scale.setScalar(hs * 1.1);
+  S.foam.forEach((m, i) => { const a = i * 2.4, r = 0.03 + (i % 4) * 0.03, k = 0.7 + 0.3 * Math.sin(t * 2 + i); m.position.set(S.Z.x + 0.14 + Math.cos(a) * r * 1.6, DY + 0.012, (S.Z.z + S.OL.z) / 2 + Math.sin(a) * r * 0.7); m.scale.set(k * 0.8, 0.25 * k, k * 0.6); });
+  S.olafStep(t);
+  try { const r = houseObj('zelt210901')?.userData.res; if (r) r.visible = false; } catch {}   // film: Zelt is on the ship, his house figure must not double him
+  S.bubbles.forEach((m, i) => { const u = (t * 0.5 + i / 5) % 1; m.position.set(S.BK.x + Math.sin(i * 2.3 + t) * 0.02, DY + 0.1 + u * 0.12, S.BK.z + Math.cos(i * 2.3) * 0.02); m.scale.setScalar(1 - u * 0.6); });
+}
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
@@ -3825,7 +3887,7 @@ function frame(skipRender) {
   for (let i = jobAnims.length - 1; i >= 0; i--) { const a = jobAnims[i]; let o = a.o; while (o.parent) o = o.parent;
     if (o === scene) { if (!a.seen) rigidMerge(a); a.seen = true; a.fn(t); } else if (a.seen) jobAnims.splice(i, 1); }
   for (const s of anim.chop) { const k = Math.max(0, Math.sin(t * 3.2 + s.p)); for (const a of s.arms) a.rotation.x = -2.4 + k * 2.1; }   // the woodcutter swings his axe
-  patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1 && !TAG6) t1Cart(t);
+  patrolStep(t); if (!FILM) cartStep(t, dt); else if (TAG1 && !TAG6 && !TAG8) t1Cart(t);
   if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
   if (!FILM || T45) { hunterStep(t); foolStep(t); mineHutStep(t); }
   mineWorkStep(t);
@@ -3845,6 +3907,7 @@ function frame(skipRender) {
   animateMayor(t, now, dt);
   animateManni(t, now, dt);
   if (TAG6) t6Pin(t);   // after the figures were animated: who stands where
+  if (TAG8) t8Want(t); scrubStep(t); if (TAG8) t8Pin(t);
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
     const k = Math.min((now - pops[i].t0) / 500, 1), c = 1.7;
     pops[i].obj.scale.setScalar(Math.max(0.001, 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2));
@@ -3861,7 +3924,9 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/instad-${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG6 ? ['Dreizehn Wikinger wollen nach England. Und einer sagt Nein!', 'Zelt meint: noch nicht.',
+const CINE_TEXT = TAG8 ? ['Sechzehn wollen segeln, einer sagt Nein. Er putzt das Deck!', 'Zelt wollte Pflegefachmann werden. Jetzt pflegt er das Deck.',
+  "Admiral Tanjuro hat's so gewünscht: Wer Nein sagt, putzt.", 'Du willst lieber rudern als putzen? Folg mir, dann kriegst du ein Langhaus.|Schreib JA und deinen Beruf für die Überfahrt in die Kommentare!',
+  'Heute um 19:48 Uhr wird gezählt. JA segelt, NEIN putzt. Letzte Chance!', 'Äh, Jarl? Warum hab ich auch einen Mopp?', "Weil du »auch für Nein« geflüstert hast, Olaf. Ich hab's gehört.", 'Ich putz ja schon.'] : TAG6 ? ['Dreizehn Wikinger wollen nach England. Und einer sagt Nein!', 'Zelt meint: noch nicht.',
   'Noch nicht?! Stevo näht Mäntel, Anton schärft die Äxte, Lulu braut Tränke gegen Seekrankheit!', 'Du willst mit aufs Schiff? Folg mir und schreib deinen Beruf in die Kommentare!',
   'Und Marc kommt mit, damit die Crew was zu lachen hat.', 'Im Ostviertel ziehen zwölf Neue ein. Willgaan wird Fischer, mit eigenem Ruderboot.',
   'Bis Donnerstagabend: Schreib JA oder NEIN in die Kommentare!', 'Ich bin übrigens auch für Nein.'] : TAG5 ? ['Elf zu null! Heute wird die Mine gesprengt.', 'Anton jammert schon: Seiner Schmiede geht das Erz aus!',
@@ -3891,7 +3956,7 @@ const CINE_TEXT = TAG6 ? ['Dreizehn Wikinger wollen nach England. Und einer sagt
   'Schick das jemandem, der noch auf TikTok festsitzt. Den retten wir mit dem Langschiff!',
   'Also: Folgt! Der Erste kriegt das Haus am Feuer. Der Rest kriegt Nebel.'];
 // seconds into a line where the Jarl stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TAG6 ? { 0: 0, 2: 0.2 } : TAG5 ? { 0: 0, 7: 4.4 } : TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
+const CINE_RAGE = TAG8 ? { 0: 0, 4: 3.2 } : TAG6 ? { 0: 0, 2: 0.2 } : TAG5 ? { 0: 0, 7: 4.4 } : TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i, a) => ({ ...c, s: i ? c.s : 0, d: i === a.length - 1 ? CINE_T.end - c.s : i ? c.d : c.s + c.d, text: CINE_TEXT[i] })) : [   // first line from 0, last to the end: the Jarl faces the lens on the loop frames
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -4218,7 +4283,7 @@ const T5_PLAN = !TAG5 ? null : [
     shots: [SH(0, mineT, [2.4, 1.9], [25, 15], [22, 16], 32, true), SH(2.6, T5 ? T5.goldT : mineT, [2.6, 2.1], [12, 0], [10, 12], 32, true, ['goth_hunter_hb', '„Ich liebe gold🙏“'])] },
   { sign: ['NACH NORTHUMBRIA?', 'JA oder NEIN'], shots: [SH(0, T4.launch, [3.2, 2.8], [345, 325], [46, 38], 36, false)] },
 ];
-if (TAG6) Object.assign(window.__dbg, { plots, HARBOUR, VG, SITES, houseObj, citizen, frameObj, scene, camera, THREE, mayor, manni, stadt, MINE, ground, groundY, waterAt, N, fjXZ, FJ, fjCentre });   // console debugging
+if (T68) Object.assign(window.__dbg, { plots, HARBOUR, VG, SITES, houseObj, citizen, frameObj, scene, camera, THREE, mayor, manni, stadt, MINE, ground, groundY, waterAt, N, fjXZ, FJ, fjCentre });   // console debugging
 // ---- Tag-6 short (?film=tag6): 13 JA : 1 NEIN for England, Zelt says "noch nicht", the village packs, Marc joins the crew, the Ostviertel, willgaan's rowboat ----
 // The Jarl and Olaf are pinned per cue (t6Pin): on the plaza, on the deck of the longship out on the fjord, Olaf alone on the jetty. Props are pure functions of t.
 const T6 = (() => {
@@ -4330,6 +4395,76 @@ const T6_PLAN = !TAG6 ? null : [
   { mark: plazaMark, board: true, shots: [SH(0, T6S.hook, [2.8, 2.4], [30, 40], [-4, -3], 30)] },
   { shots: [SH(0, T6S.pier, [3.2, 2.8], [150, 175], [8, 6], 30, true)] },
 ];
+// ---- Tag-8 short (?film=tag8): 16 JA : 1 NEIN, Zelt scrubs the deck of the Steinkopflager, Admiral tanjuro.42 at the bow, Olaf gets a mop ----
+// board.json (written by sync.mjs / recount.mjs from connectors/state/abstimmung-instagram.json) = the vote names; no live data in the page.
+const T8B = TAG8 ? ((await loadFile('video/instad-tag8/board.json')) ?? { ja: [], nein: ['zelt210901'] }) : null;
+const T8 = TAG8 ? { mayorSc: mayor.scale.x, JARL: [0.18, -0.01] } : null;
+const T8_DECK_CUES = [0, 2, 3, 4, 6];
+function t8Ci(t) { return Math.max(0, CUES.findLastIndex(c => t >= c.s)); }
+function t8Want(t) { SCRUB.olaf(t8Ci(t) >= 5, null); }   // pure function of t: Olaf has the second mop from line 6 on
+function t8Pin(t) {
+  if (!T8) return; const ci = t8Ci(t), ls = window.__dbg.launch, on = T8_DECK_CUES.includes(ci);
+  mayor.visible = on; manni.visible = ci >= 5;
+  if (!ls?.parent || !on) return;
+  ls.updateWorldMatrix(true, false); const v = ls.localToWorld(new THREE.Vector3(T8.JARL[0], 0.2, T8.JARL[1]));
+  mayor.position.copy(v); mayor.scale.setScalar(T8.mayorSc * 0.62); mayor.rotation.y = Math.atan2(camera.position.x - v.x, camera.position.z - v.z);
+  if (ci === 3) { K.arms[1].rotation.set(-1.55, 0, 0.1); K.arms[0].rotation.set(-0.2, 0, 0); }   // line 4: points at the lens
+}
+const T8S = TAG8 ? (() => { const L = (x, y, z) => () => { const ls = window.__dbg.launch; ls.updateWorldMatrix(true, false); const v = ls.localToWorld(new THREE.Vector3(x, y, z)), o = ls.localToWorld(new THREE.Vector3()), q = ls.localToWorld(new THREE.Vector3(0, 0, 1)).sub(o);
+    return { x: v.x, y: v.y, z: v.z, r: 1, rot: Math.atan2(q.x, q.z) }; };   // ship-local point; az of a shot is relative to the ship (rel = true): 0 = camera on the +z side, 90 = bow side
+  return { wide: L(-0.05, 0.32, 0), zelt: L(-0.3, 0.3, 0.03), tan: L(0.41, 0.42, 0), jarl: L(0.18, 0.42, 0), jarlU: L(0.18, 0.365, 0), olaf: L(-0.3, 0.3, -0.04), duo: L(-0.3, 0.3, 0) }; })() : null;
+const T8_PLAN = !TAG8 ? null : [   // ship world scale is 1.9, distances in world units. Sail + shield row block low angles; every shot is a single figure from the stern quarter (~34 deg) or a Jarl/Admiral portrait; faces sit in the upper 2/3, above the subtitle zone
+  { shots: [SH(0, T8S.zelt, [1.9, 1.7], [-108, -92], [34, 30], 34, true), SH(2.4, T8S.jarl, [1.2, 1.05], [35, 50], [22, 18], 32, true)] },
+  { shots: [SH(0, T8S.zelt, [1.8, 1.5], [-95, -78], [34, 30], 34, true, ['zelt210901', 'wollte Pflegefachmann werden'])] },
+  { card: [0.2, 9, 'tanjuro.42', 'Ja alle die nein sagen putzen das Deck'], shots: [SH(0, T8S.tan, [2.2, 1.9], [20, 40], [34, 30], 32, true, ['tanjuro.42', 'Admiral']), SH(3.0, T8S.zelt, [1.9, 1.6], [-125, -108], [36, 32], 34, true)] },
+  { cta: true, shots: [SH(0, T8S.jarlU, [1.05, 0.9], [15, 30], [20, 18], 30, true), SH(4.4, T8S.zelt, [1.9, 1.6], [-82, -64], [34, 30], 34, true)] },
+  { board: true, shots: [SH(0, T8S.zelt, [1.9, 1.6], [-112, -92], [33, 30], 34, true), SH(4.8, T8S.jarlU, [1.05, 0.9], [15, 30], [20, 18], 30, true)] },
+  { shots: [SH(0, T8S.olaf, [1.8, 1.5], [-112, -98], [34, 30], 34, true)] },
+  { insert: true, shots: [SH(0, T8S.jarl, [1.05, 0.9], [15, 30], [20, 18], 30, true)] },
+  { end: true, shots: [SH(0, T8S.duo, [2.1, 2.5], [-108, -88], [32, 28], 36, true)] },
+];
+function t8Board(W, big) {   // JA : NEIN board; big = line 5 (numbers + the count time), small = hook with the names
+  const ja = T8B.ja, ne = T8B.nein; hud.textAlign = 'center';
+  if (!big) {
+    hud.font = '900 190px system-ui'; outlined(`${ja.length} : ${ne.length}`, W / 2, 335, '#fff', '#b3262a', 30);
+    const lx = 60, ly = 372, lw = 570, rows = Math.ceil(ja.length / 2), lh = 130 + rows * 33;
+    rrect(lx, ly, lw, lh, 26); hud.fillStyle = 'rgba(46,32,10,.92)'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#e0b040'; hud.stroke();
+    hud.textAlign = 'left'; hud.font = '900 64px system-ui'; hud.fillStyle = '#ffd24a'; hud.fillText(`⚔️ JA ${ja.length}`, lx + 28, ly + 76);
+    hud.font = '700 27px system-ui'; hud.fillStyle = '#ffe9a8'; ja.forEach((n, i) => hud.fillText(n, lx + 28 + (i % 2) * 272, ly + 126 + Math.floor(i / 2) * 33));
+    const rx = 650, rw = 360; rrect(rx, ly, rw, 200, 26); hud.fillStyle = 'rgba(88,18,18,.93)'; hud.fill(); hud.strokeStyle = '#ff6a5e'; hud.stroke();
+    hud.font = '900 62px system-ui'; hud.fillStyle = '#fff'; hud.fillText(`🏠 NEIN ${ne.length}`, rx + 26, ly + 82); hud.font = '800 38px system-ui'; hud.fillStyle = '#ffd0cb'; hud.fillText(ne[0] ?? '', rx + 26, ly + 150);
+  } else {
+    hud.font = '900 250px system-ui'; outlined(`${ja.length} : ${ne.length}`, W / 2, 400, '#fff', '#b3262a', 36);
+    rrect(60, 440, 470, 120, 26); hud.fillStyle = 'rgba(46,32,10,.92)'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#e0b040'; hud.stroke();
+    rrect(560, 440, 460, 120, 26); hud.fillStyle = 'rgba(88,18,18,.93)'; hud.fill(); hud.strokeStyle = '#ff6a5e'; hud.stroke();
+    hud.font = '900 62px system-ui'; hud.fillStyle = '#ffd24a'; hud.fillText(`⚔️ JA ${ja.length}`, W * 0.25 + 12, 522); hud.fillStyle = '#fff'; hud.fillText(`🏠 NEIN ${ne.length}`, 790, 522);
+    const ch = 50 + 74 + 66; rrect(60, 600, W - 120, ch, 26); hud.fillStyle = 'rgba(15,18,24,.9)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(60, 600, 14, ch);
+    hud.textAlign = 'left'; hud.font = '900 66px system-ui'; hud.fillStyle = '#ffd24a'; hud.fillText('HEUTE 19:48', 110, 676);
+    hud.font = '900 48px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('⚔️ JA SEGELT · 🏠 NEIN PUTZT', 110, 742);
+  }
+  hud.textAlign = 'center';
+}
+function t8Hud(W, ci, rt, t) {
+  const plan = CINE_PLAN[ci], cue = CUES[ci];
+  if (plan.shots && ci === 0) t8Board(W, false);
+  if (plan.board) t8Board(W, true);
+  if (plan.cta) { const a = Math.min(1, rt / 0.25, (cue.d + 0.1 - rt) / 0.2); hud.globalAlpha = Math.max(0, a); hud.font = '900 66px system-ui';
+    ['FOLGEN = DEIN LANGHAUS', 'KOMMENTAR = DEIN BERUF'].forEach((txt, i) => { const k = Math.min(1, Math.max(0, (rt - 0.3 - i * 0.45) / 0.2)); if (!k) return; const y = 330 + i * 140, tw = hud.measureText(txt).width + 88;
+      hud.save(); hud.translate(W / 2, y - 40); hud.scale(k, k); hud.translate(-W / 2, -(y - 40));
+      rrect(W / 2 - tw / 2, y - 80, tw, 112, 30); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 92, tw, 112, 30); hud.fillStyle = '#fff'; hud.fill();
+      hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); hud.restore(); });
+    const k3 = Math.min(1, Math.max(0, (rt - 1.2) / 0.3)); if (k3) { hud.globalAlpha = Math.max(0, a) * k3; hud.font = '900 66px system-ui'; outlined('FÜR DIE ÜBERFAHRT', W / 2, 570, '#ffe08a', '#000', 16); }
+    hud.globalAlpha = 1; }
+  if (plan.insert) { const a = Math.min(1, Math.max(0, (rt - 0.3) / 0.25)); if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'left';
+      rrect(90, 430, W - 180, 230, 30); hud.fillStyle = '#fff'; hud.fill(); hud.fillStyle = '#b3262a'; hud.fillRect(90, 430, 16, 230);
+      hud.font = '700 36px system-ui'; hud.fillStyle = '#606060'; hud.fillText('Tag 6 · Knecht Olaf flüstert', 140, 492);
+      hud.font = '800 50px system-ui'; hud.fillStyle = '#0f0f0f'; wrapText('„Ich bin übrigens auch für Nein.“', W - 180 - 90).forEach((l, i) => hud.fillText(l, 140, 568 + i * 60));
+      hud.textAlign = 'center'; hud.globalAlpha = 1; } }
+  if (plan.end) { const k = Math.max(0, Math.min(1, (rt - 0.3) / 0.4)); if (k > 0) { hud.globalAlpha = k; hud.textAlign = 'center';
+      let f = 46; const txt = 'Live: koenigreich-narrenfels.github.io'; do hud.font = `800 ${f}px system-ui`; while (hud.measureText(txt).width > 820 && --f > 28);
+      rrect(90, 230, W - 180 - 40, 130, 28); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(90, 230, 14, 130);
+      hud.fillStyle = '#ffe9a8'; hud.fillText(txt, 90 + (W - 220) / 2, 310); hud.globalAlpha = 1; } }
+}
 // Mastbaum falls during line 3 (from 1.9 s into it), pure function of t; the log lies by the boat yard from 3.5 s on
 let t3Log = null;
 function t3Step(t) {
@@ -4340,7 +4475,7 @@ function t3Step(t) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.2, 8), mat(0x8a5a32)); m.rotation.z = Math.PI / 2; m.castShadow = true; t3Log.add(m); scene.add(t3Log); }
   if (t3Log) t3Log.visible = felled;
 }
-const CINE_PLAN = TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+const CINE_PLAN = TAG8 ? T8_PLAN : TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, sign: 'WER ZIEHT ALS<br>ERSTES EIN?', shots: [SH(0, villageT, [2.5, 2.2], [195, 215], [42, 36], 34), SH(2.4, KH, [2.4, 2.0], [200, 215], [-8, -5], 32)] },
   { sign: 'FOLGEN = EINZIEHEN', shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.3, duoT, [3.2, 2.8], [180, 195], [8, 12], 34)] },
   { stats: [[0.3, 'Einwohner', '0'], [2.4, 'Silberlinge', '0']], shots: [SH(0, villageT, [1.1, 2.0], [200, 250], [22, 46], 34)] },
@@ -4361,7 +4496,7 @@ function blocked(g, azDeg, elDeg, dist) {   // anything (except the two actors) 
   _o.set(g.x, g.y, g.z); _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   _ray.set(_o, _dir); _ray.far = dist + 0.2;
   return _ray.intersectObjects(scene.children, true).some(h => h.object.visible && !h.object.isSprite && h.distance > 0.35 &&
-    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id) && !fogLayers.includes(h.object) && !(TAG6 && T6.actors.some(a => a.getObjectById(h.object.id))));
+    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id) && !fogLayers.includes(h.object) && !(TAG6 && T6.actors.some(a => a.getObjectById(h.object.id))) && !(TAG8 && SCRUB.deck.getObjectById(h.object.id)));
 }
 function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of the move a free view
   const d0 = Array.isArray(sh.d) ? Math.max(...sh.d) : sh.d;
@@ -4395,7 +4530,7 @@ const T6H = new Set(), _hr = new THREE.Raycaster(), _hp2 = new THREE.Vector3(), 
 function t6Hide(sh, g, face) {
   if (!sh._hide) {
     sh._hide = new Set();
-    const keep = T6.keep ??= [...T6.actors, T6.cloaks, T6.anvil, T6.cauldron, ...T6.sparks, ...T6.puffs, mayor, manni];
+    const keep = (T6 ?? SCRUB).keep ??= TAG6 ? [...T6.actors, T6.cloaks, T6.anvil, T6.cauldron, ...T6.sparks, ...T6.puffs, mayor, manni] : [SCRUB.deck, mayor, manni, window.__dbg.launch];   // Tag 8: the ship itself is never hidden (its sail/hull are merged), shots clear the sail by their high angle
     for (const kk of [0, 0.5, 1]) {
       const dist = (Array.isArray(sh.d) ? lerp(sh.d[0], sh.d[1], kk) : sh.d) * (face ? 1 : g.r), az = THREE.MathUtils.degToRad(lerp(sh.az[0], sh.az[1], kk) + sh._da) + (sh.rel ? g.rot : 0), el = THREE.MathUtils.degToRad(lerp(sh.el[0], sh.el[1], kk));
       const P = new THREE.Vector3(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist), g.z + Math.cos(az) * Math.cos(el) * dist);
@@ -4413,7 +4548,7 @@ function t6Hide(sh, g, face) {
   for (const o of T6H) o.visible = !sh._hide.has(o);
 }
 function cineStep(t, dt) {
-  if (TAG3) t3Step(t); else if (TAG5) t5Step(t); else if (TAG2 || TAG4 || TAG6) {} else if (TAG1) t1Demo(t); else cineDemo(t);
+  if (TAG3) t3Step(t); else if (TAG5) t5Step(t); else if (TAG2 || TAG4 || TAG6 || TAG8) {} else if (TAG1) t1Demo(t); else cineDemo(t);
   // the Jarl stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = performance.now() + 1e9; }
   const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s));   // before the first line: its establishing shot (negative o)
@@ -4424,25 +4559,25 @@ function cineStep(t, dt) {
     if (mk) { const m = mk(); if (Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {
       mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.x - 0.9; manni.position.z = m.z - 0.7; } }
   }
-  if (TAG6) t6Pin(t);   // the camera needs the pinned figures of this very frame
+  if (TAG6) t6Pin(t); if (TAG8) t8Pin(t);   // the camera needs the pinned figures of this very frame
   const rt = t - cue.s, si = plan.shots.findLastIndex(s => rt >= s.o), sh = plan.shots[Math.max(0, si)];
   const next = plan.shots[si + 1], o1 = next ? next.o : (CUES[ci + 1] ? CUES[ci + 1].s - cue.s : FILM_END - cue.s);
   const k = ease(Math.min(1, Math.max(0, (rt - sh.o) / Math.max(0.1, o1 - sh.o))));
   const face = sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT || !!sh.tgt.face;
   const g = sh.tgt(), dist = (Array.isArray(sh.d) ? lerp(sh.d[0], sh.d[1], k) : sh.d) * (face ? 1 : g.r);
   if (sh._da === undefined) sh._da = face ? clearAz(sh, g) : 0;
-  if (TAG6) t6Hide(sh, g, face);
+  if (T68) t6Hide(sh, g, face);
   const az = THREE.MathUtils.degToRad(lerp(sh.az[0], sh.az[1], k) + sh._da) + (sh.rel ? g.rot : 0), el = THREE.MathUtils.degToRad(lerp(sh.el[0], sh.el[1], k));
   const bob = Math.sin(t * 0.9) * 0.015 * dist;   // a breath of handheld
   camPos.set(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist + bob), g.z + Math.cos(az) * Math.cos(el) * dist);
   camLook.set(g.x, g.y, g.z);
   const cut = sh !== cineShot; cineShot = sh;
-  const f = cut ? 1 : 1 - Math.exp(-dt * 7);
+  const f = cut || TAG8 ? 1 : 1 - Math.exp(-dt * 7);   // Tag 8: no smoothing, the camera is a pure function of t (any chunk renders the same frame)
   camera.position.lerp(camPos, f); camAt.x = lerp(camAt.x, camLook.x, f); camAt.y = lerp(camAt.y, camLook.y, f); camAt.z = lerp(camAt.z, camLook.z, f);
   if (cut) { camera.position.copy(camPos); camAt.x = camLook.x; camAt.y = camLook.y; camAt.z = camLook.z; }
   camera.fov = sh.fov; camera.updateProjectionMatrix(); camera.lookAt(camAt.x, camAt.y, camAt.z);
   if (TAG5) t5Shake(t);
-  if (TAG6 && window.__dbg.cam) { const c = window.__dbg.cam; camera.fov = c.fov ?? 34; camera.updateProjectionMatrix(); camera.position.set(...c.p); camera.lookAt(...c.l); }   // debug: free camera from the console
+  if (T68 && window.__dbg.cam) { const c = window.__dbg.cam; camera.fov = c.fov ?? 34; camera.updateProjectionMatrix(); camera.position.set(...c.p); camera.lookAt(...c.l); }   // debug: free camera from the console
   if (t < 0.1) M.yaw = mayor.rotation.y = Math.atan2(camera.position.x - mayor.position.x, camera.position.z - mayor.position.z);   // loop frame: already facing the lens
   // overlays: sign, lower third, subtitles, stats (no title card and no end card: the reel loops on its opening frame)
   cz$('#ttl').style.opacity = 0;
@@ -4493,7 +4628,8 @@ function t1Cull() {
   const sh = t1State?.sh, face = sh && (sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT);
   const g = sh && !face && sh.tgt !== villageT ? sh.tgt() : null;
   if (g) { _seg[0].set(g.x, g.y, g.z); _seg[1].set(g.x, 0.4, g.z); }
-  for (const e of cullList) e.o.visible = _fr.intersectsSphere(_sp.set(e.s.center, e.s.radius + SHADOW_M)) && !(g && blocksView(e.s));
+  const ship = TAG8 ? window.__dbg.launch : null;   // Tag 8: the Steinkopflager is a child of the boat yard's house and sails far from it: that house must stay visible or the ship vanishes
+  for (const e of cullList) e.o.visible = (ship && e.o.getObjectById(ship.id) != null) || (_fr.intersectsSphere(_sp.set(e.s.center, e.s.radius + SHADOW_M)) && !(g && blocksView(e.s)));
 }
 const hudCv = document.createElement('canvas'), hud = hudCv.getContext('2d');
 const hudTex = new THREE.CanvasTexture(hudCv); hudTex.colorSpace = THREE.SRGBColorSpace;
@@ -4579,7 +4715,7 @@ function t1Hud() {
   }
   if (TAG6 && (ci === 0 || ci === 6)) t6Board(W, ci === 6);
   if (TAG6 && ci === 5 && plan.counter) t6Counter(W, rt, plan.counter);
-  if (!TAG2 && !TAG3 && !TAG4 && !TAG5 && !TAG6 && ci === 0 && sh.tgt === demoT) {
+  if (!TAG2 && !TAG3 && !TAG4 && !TAG5 && !T68 && ci === 0 && sh.tgt === demoT) {
     const o1 = plan.shots[1].o; hud.globalAlpha = Math.min(1, (o1 - rt) / 0.25);
     hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
     hud.font = '900 92px system-ui'; outlined('DEIN EIGENES', W / 2, 440, '#ffe08a', '#000', 18); outlined('LANGHAUS', W / 2, 545, '#ffe08a', '#000', 18);
@@ -4628,12 +4764,14 @@ function t1Hud() {
     hud.globalAlpha = 1; }
   // subtitles
   const sp = t < FILM_END - 2.2 && CUES.find(c => t >= c.s && t < Math.min(c.s + c.d + 0.1, CUES[CUES.indexOf(c) + 1]?.s ?? c.s + 4.2));
-  if (sp) { hud.font = `800 ${TAG6 ? 56 : 61}px system-ui`; const lines = wrapText(sp.text, W - (TAG6 ? 90 : 120)), y1 = H - (TAG6 ? 340 : 250) - (lines.length - 1) * 76;   // Tag 6: above the lower 15% where Instagram's own buttons sit
+  if (sp) { hud.font = `800 ${T68 ? 56 : 61}px system-ui`; const pg = sp.text.split('|'), lens = pg.map(x => x.length), kk = (t - sp.s) / Math.max(0.1, sp.d), cum = lens.reduce((a, b) => a + b, 0);   // '|' = subtitle page break (Tag 8: 5 lines would cover the face), switch at the text share
+    let pi = 0, acc = 0; for (; pi < pg.length - 1; pi++) { acc += lens[pi]; if (kk * 0.95 < acc / cum) break; }
+    const lines = wrapText(pg[pi], W - (T68 ? 90 : 120)), y1 = H - (T68 ? 340 : 250) - (lines.length - 1) * 76;   // Tag 6: above the lower 15% where Instagram's own buttons sit
     hud.font = '800 35px system-ui'; outlined(sp.who === 'K' ? 'JARL BRÜLLBART' : 'KNECHT OLAF', W / 2, y1 - 82, sp.who === 'K' ? '#ff6a5e' : '#ffb04a', '#000', 9);
-    hud.font = `800 ${TAG6 ? 56 : 61}px system-ui`; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
+    hud.font = `800 ${T68 ? 56 : 61}px system-ui`; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
   // end card
-  if (TAG6) t6End(W, t);
-  const ek = TAG6 ? 0 : Math.max(0, Math.min(1, (t - (FILM_END - 2.2)) / 0.4));
+  if (TAG6) t6End(W, t); if (TAG8) t8Hud(W, ci, rt, t);
+  const ek = T68 ? 0 : Math.max(0, Math.min(1, (t - (FILM_END - 2.2)) / 0.4));
   if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
     hud.font = '900 60px system-ui';
     for (const [txt, y] of [['FOLGEN = EIGENES LANGHAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
