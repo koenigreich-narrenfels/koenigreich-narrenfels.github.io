@@ -338,7 +338,18 @@
     "Tavernenwirt": "code:brau",
     "Kommandant": "code:kommandant",
     "Admiral": "admiral",
-    "Dorftrottel": "hofnarr"
+    "Dorftrottel": "hofnarr",
+    "Wachmann": "wachmann",
+    "Wachfrau": "wachmann",
+    "Wache": "wachmann",
+    "Wächter": "wachmann",
+    "Turmwache": "wachmann",
+    "Schriftgelehrter": "schreiber",
+    "Schriftgelehrte": "schreiber",
+    "Doppelaxtmeister": "waffenmeister",
+    "Meister der Doppelaxt": "waffenmeister",
+    "Schattenkrieger": "code:krieger",
+    "Barserker": "berserker"
   },
   "stile": {
     "gerber": {
@@ -1603,6 +1614,18 @@
         "seilrolle"
       ],
       "nahe": "hafen"
+    },
+    "wachmann": {
+      "form": "turm",
+      "wand": "#6e5236",
+      "dach": "#3a3530",
+      "akzent": "#a8322d",
+      "schild": "Wachturm",
+      "deko": [
+        "laterne",
+        "speerbuendel",
+        "holzstapel"
+      ]
     }
   }
 }
