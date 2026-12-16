@@ -234,12 +234,13 @@ const CITY = { id: 'youtube', name: 'Tubetal', realm: 'Königreich Narrenfels',
   channel: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag9';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG9 = FILM === 'tag9';   // Tag-9 short: the Rathaus stands, Kasse chest + key, ENDSPURT board, count at 19:30 (pipeline job 20261216-tubetal-4, props in window.t9)
 const TAG6 = FILM === 'tag6';   // Tag-6 short: interim result of the vote, storm, Große Schule ghost, Pappnasen-Gasse (shorts/tag-6-skript.md)
 const TAG5 = FILM === 'tag5';   // Tag-5 short: vote result (Party), the party on the plaza, new vote (shorts/tag-5-skript.md)
 const TAG4 = FILM === 'tag4';   // Tag-4 short: last 24 h of the vote, comment -> house, the new Burgerladen (shorts/tag-4-skript.md)
 const TAG3 = FILM === 'tag3';   // Tag-3 short: vote interim result, first night with fireworks and the Adeline Kino (shorts/tag-3-skript.md)
-const TAG2 = FILM === 'tag2' || TAG3 || TAG4 || TAG5 || TAG6;   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list (Tag 3 reuses its film behaviour)
+const TAG2 = FILM === 'tag2' || TAG3 || TAG4 || TAG5 || TAG6 || TAG9;   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list (Tag 3 reuses its film behaviour)
 const TAG1 = FILM === 'tag1' || TAG2;   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (TAG1) document.body.classList.add('t1');
@@ -2238,6 +2239,7 @@ const mood = () => stadt.glueck / GLUECK_MAX;   // 0 = furious, 1 = happiest
 // Treasury goal: at RATHAUS_ZIEL Taler the town hall rises at the back of the plaza (the money is not spent)
 const RATHAUS_ZIEL = 10000;
 let rathaus = null, refreshedOnce = false;
+const domeMat = new THREE.MeshStandardMaterial({ color: 0xe0b23a, roughness: 0.32, metalness: 0.25, emissive: 0x6e4a0c, emissiveIntensity: 0.6 });   // shiny gold dome (Tag-9 flash drives its glow)
 function buildRathaus() {
   const g0 = new THREE.Group(); g0.position.set(mid + 3.5, 0.06, mid + 1.3);
   const put = (geo, m, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; g0.add(o); return o; };
@@ -2269,7 +2271,7 @@ function buildRathaus() {
   put(new THREE.TorusGeometry(0.21, 0.02, 6, 24), gold, 0, 2.05, 0.205);              // clock bezel
   put(new THREE.CircleGeometry(0.2, 24), smat(0xffffff), 0, 2.05, 0.205);
   put(box, dark, 0, 2.1, 0.21, 0.025, 0.12, 0.01); put(box, dark, 0.04, 2.05, 0.21, 0.09, 0.025, 0.01);   // clock hands
-  put(new THREE.SphereGeometry(0.33, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), gold, 0, 2.35, -0.1);        // dome
+  put(new THREE.SphereGeometry(0.33, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), domeMat, 0, 2.35, -0.1);        // dome
   put(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6), smat(0x555555), 0, 2.95, -0.1);
   put(box, smat(0xe8473c), 0.16, 3.12, -0.1, 0.3, 0.18, 0.01);                         // flag
   mergeStatic(g0);   // one draw call per material; the sign (multi-material) stays its own mesh
@@ -2281,6 +2283,139 @@ function checkRathaus() {
   rathaus = buildRathaus();
   if (refreshedOnce) say('DAS RATHAUS STEHT! 10.000 Taler, und ich krieg endlich ein Büro mit Uhr. Mehr Macht für mich!', 0.3);
 }
+
+// ---- Tag-9 props (film only: ?film=tag9, or ?t9 in the sandbox): dome flash, ENDSPURT board with clock, Kasse chest with live counter, Manni's key ----
+// Nothing here exists on the live page. The film drives it through window.t9: flash(k) / flashAuto(t), clock(h, m), doors(k), setVote(rows, stand) / loadVote(),
+// glowRow(i, k), kasse(n?), rattle(t), keyPat(t). Targets for the shot list: t9.boardT(), t9.chestT(), t9.domeT().
+const T9 = (FILM === 'tag9' || new URLSearchParams(location.search).has('t9')) ? (() => {
+  const B0 = { x: cx - 2.1, z: cz - 1.0, rot: 0.15 }, C0 = { x: cx + 2.3, z: cz - 0.8, rot: -0.3 };   // plaza, left and right of the fountain, in front of the Rathaus
+  const live = [], add = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; o.traverse(m => { m.castShadow = true; }); scene.add(o); live.push(o); return o; };
+  const bx = (g, m, w, h, d, x, y, z) => { const o = new THREE.Mesh(box, m); o.scale.set(w, h, d); o.position.set(x, y, z); g.add(o); return o; };
+  const canvasTex = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { c, x: c.getContext('2d'), t }; };
+  const panel = (tx, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx.t, toneMapped: false }));
+  const wood = smat(0x8a5a2b), dkWood = smat(0x5a3a22), iron = smat(0x2d2d36), roofM = smat(0x8a3b2e), navy = smat(0x1d2a44);
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xe0b23a, roughness: 0.3, emissive: 0x6e4a0c, emissiveIntensity: 0.5 });
+  const fmt = n => Math.floor(n).toLocaleString('de-DE');
+
+  for (const o of scene.children) if (o.isGroup && Math.abs(o.position.x - (mid + 1.6)) < 0.01 && (Math.abs(o.position.z - (mid + 3.6)) < 0.01 || Math.abs(o.position.z - (mid + 4.7)) < 0.01)) { o.visible = false; live.push(o); }   // the café tables stand right in front of the board
+  // --- dome flash: additive star + a gold light, both off until flash(k) > 0
+  const fc = canvasTex(256, 256), fx = fc.x; { fx.fillStyle = '#000'; fx.fillRect(0, 0, 256, 256); fx.globalCompositeOperation = 'lighter';   // opaque black + additive light: the sprite adds light only (alpha blending left a dark square on the film's render)
+    const g = fx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,255,235,1)'); g.addColorStop(0.18, 'rgba(255,226,140,0.85)'); g.addColorStop(0.5, 'rgba(255,190,70,0.22)'); g.addColorStop(1, 'rgba(255,170,40,0)');
+    fx.fillStyle = g; fx.fillRect(0, 0, 256, 256); fx.translate(128, 128);
+    for (let i = 0; i < 8; i++) { fx.rotate(Math.PI / 4); const L = i % 2 ? 78 : 126, r = fx.createLinearGradient(0, 0, L, 0); r.addColorStop(0, 'rgba(255,248,210,0.95)'); r.addColorStop(1, 'rgba(255,220,120,0)');
+      fx.fillStyle = r; fx.beginPath(); fx.moveTo(0, -4); fx.lineTo(L, 0); fx.lineTo(0, 4); fx.fill(); } fc.t.needsUpdate = true; }
+  const flashSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fc.t, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+  flashSp.renderOrder = 50; flashSp.visible = false; flashSp.position.set(mid + 3.5, 2.78, mid + 1.45); scene.add(flashSp); live.push(flashSp);
+  const flashLight = new THREE.PointLight(0xffd070, 0, 7, 1.6); flashLight.position.set(mid + 3.5, 2.9, mid + 1.9); scene.add(flashLight);
+  let fk = 0;   // the star itself is drawn on the film's HUD canvas (t1Hud): a WebGL sprite left a dark square on the render
+  const flash = k => { k = Math.min(1, Math.max(0, k)); fk = k; flashSp.visible = false; flashSp.material.color.setScalar(k); flashSp.scale.setScalar(0.7 + 1.5 * k); flashSp.material.rotation = k * 0.6;
+    flashLight.intensity = 7 * k; domeMat.emissiveIntensity = 0.6 + 2.2 * k; };
+  const pulse = d => d < 0 ? 0 : Math.min(1, d / 0.07) * Math.exp(-d * 3.4);
+  const flashAuto = t => flash(Math.min(1, pulse(t - 0.05) * 1.25 + 0.6 * pulse(t - 0.8)));   // burst at once, a smaller glint after 0.8 s
+
+  // --- ENDSPURT board: posts, gable roof with a clock, board texture, two doors that swing open
+  const board = new THREE.Group();
+  for (const sx of [-1, 1]) bx(board, dkWood, 0.1, 2.0, 0.1, sx * 0.98, 1.0, 0);
+  bx(board, dkWood, 2.1, 1.4, 0.08, 0, 1.02, -0.02);
+  const bt = canvasTex(1024, 640), bp = panel(bt, 1.88, 1.17); bp.position.set(0, 1.02, 0.03); board.add(bp);
+  bx(board, wood, 2.1, 0.12, 0.4, 0, 0.3, 0.1);                                                              // ledge
+  const tri = new THREE.Shape([new THREE.Vector2(-1.3, 0), new THREE.Vector2(1.3, 0), new THREE.Vector2(0, 0.85)]);
+  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.62, bevelEnabled: false }), roofM); roof.position.set(0, 2.0, -0.31); board.add(roof);
+  const face = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.02, bevelEnabled: false }), smat(0xf4efe2)); face.scale.set(0.9, 0.86, 1); face.position.set(0, 2.0, 0.31); board.add(face);
+  const clk = new THREE.Group(); clk.position.set(0, 2.3, 0.335); board.add(clk);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.03, 8, 28), goldM); clk.add(ring);
+  clk.add(new THREE.Mesh(new THREE.CircleGeometry(0.265, 28), new THREE.MeshBasicMaterial({ color: 0xfffaf0 })));
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, m = bx(clk, iron, 0.02, i % 3 ? 0.04 : 0.07, 0.005, Math.sin(a) * 0.22, Math.cos(a) * 0.22, 0.006); m.rotation.z = -a; }
+  const hand = (len, w) => { const g = new THREE.Group(); const m = bx(g, iron, w, len, 0.006, 0, len / 2 - 0.02, 0.012); g.position.z = 0.002; clk.add(g); return g; };
+  const hH = hand(0.15, 0.03), hM = hand(0.23, 0.02); clk.add(new THREE.Mesh(new THREE.CircleGeometry(0.03, 10), new THREE.MeshBasicMaterial({ color: 0x2d2d36 })));
+  clk.children.at(-1).position.z = 0.02;
+  const clock = (h, m) => { hM.rotation.z = -(m / 60) * Math.PI * 2; hH.rotation.z = -(((h % 12) + m / 60) / 12) * Math.PI * 2; };
+  clock(19, 0);
+  const mkDoor = sx => { const piv = new THREE.Group(); piv.position.set(sx * 1.02, 1.02, 0.09);
+    const d = bx(piv, wood, 0.98, 1.34, 0.05, -sx * 0.49, 0, 0);
+    bx(piv, dkWood, 0.8, 1.16, 0.02, -sx * 0.49, 0, 0.03);
+    bx(piv, goldM, 0.07, 0.07, 0.03, -sx * 0.9, 0, 0.05);                                                          // knob
+    const star = bx(piv, goldM, 0.22, 0.22, 0.02, -sx * 0.49, 0.18, 0.045); star.rotation.z = Math.PI / 4;
+    board.add(piv); return piv; };
+  const dL = mkDoor(-1), dR = mkDoor(1);
+  const doors = k => { k = Math.min(1, Math.max(0, k)); dL.rotation.y = -1.95 * k; dR.rotation.y = 1.95 * k; };
+  doors(0);
+  add(board, B0.x, 0.06, B0.z, B0.rot); board.scale.setScalar(0.55);
+
+  // board texture: rows = [proposal, nickname, likes], sorted by the caller; the glow row gets a gold wash
+  let vote = [], stand = '--:--', gI = -1, gK = 0;
+  const nick = n => { const a = String(n).split(',').map(x => x.trim()).filter(Boolean); return a.length > 1 ? `${a[0]} +${a.length - 1}` : (a[0] ?? ''); };
+  function drawBoard() {
+    const x = bt.x, W = 1024, H = 640; x.clearRect(0, 0, W, H);
+    x.fillStyle = '#1d2a44'; x.fillRect(0, 0, W, H); x.strokeStyle = '#e0b23a'; x.lineWidth = 12; x.strokeRect(8, 8, W - 16, H - 16);
+    x.textBaseline = 'middle'; x.textAlign = 'center';
+    x.fillStyle = '#b3262a'; x.fillRect(24, 24, W - 48, 110);
+    x.font = '900 84px system-ui, Arial'; x.lineJoin = 'round'; x.lineWidth = 10; x.strokeStyle = '#5a1216'; x.strokeText('ENDSPURT', W / 2, 78); x.fillStyle = '#ffe9a8'; x.fillText('ENDSPURT', W / 2, 78);
+    const rh = 78, y0 = 150;
+    for (let i = 0; i < 5; i++) { const r = vote[i], y = y0 + i * rh;
+      x.fillStyle = i % 2 ? '#22335a' : '#2a3d68'; x.fillRect(24, y, W - 48, rh - 6);
+      if (!r) continue;
+      if (i === gI && gK > 0) { x.fillStyle = `rgba(255,205,70,${0.28 + 0.5 * gK})`; x.fillRect(24, y, W - 48, rh - 6); x.strokeStyle = `rgba(255,230,140,${gK})`; x.lineWidth = 6; x.strokeRect(27, y + 3, W - 54, rh - 12); }
+      const hot = i === gI && gK > 0.5; x.textAlign = 'left'; x.fillStyle = hot ? '#5a3a08' : '#e0b23a'; x.font = '800 44px system-ui, Arial'; x.fillText(String(i + 1), 52, y + rh / 2 - 3);
+      x.fillStyle = hot ? '#2a1a04' : '#fff'; x.font = '800 46px system-ui, Arial'; x.fillText(r[0], 112, y + rh / 2 - 3);
+      x.font = '500 28px system-ui, Arial'; x.fillStyle = i === gI && gK > 0.5 ? '#3a2a10' : '#a9c4f0'; x.fillText(nick(r[1]), 470, y + rh / 2 - 3);
+      x.textAlign = 'right'; x.fillStyle = '#ff6f7d'; x.font = '800 46px system-ui, Arial'; x.fillText(`♥ ${r[2]}`, W - 52, y + rh / 2 - 3); }
+    x.textAlign = 'right'; x.font = '600 30px system-ui, Arial'; x.fillStyle = '#a9c4f0'; x.fillText(`Stand ${stand}`, W - 48, H - 36);
+    x.textAlign = 'left'; x.fillText('Nur Likes zählen', 48, H - 36);
+    bt.t.needsUpdate = true;
+  }
+  const berlinHM = d => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+  const setVote = (rows, st) => { vote = rows.slice(0, 5); stand = st ?? berlinHM(new Date()); drawBoard(); };
+  const glowRow = (i, k) => { if (i === gI && Math.abs(k - gK) < 0.02) return; gI = i; gK = k; drawBoard(); };
+  // fresh from connectors/state/abstimmung-youtube.json: aktuell.top sorted by likes, ties by the earliest proposal (the one named first wins)
+  const loadVote = async (url = 'connectors/state/abstimmung-youtube.json') => {
+    const j = await loadFile(url), top = (j?.aktuell?.top ?? []).slice().sort((a, b) => b.likes - a.likes || a.erster - b.erster);
+    setVote(top.map(r => [r.text, r.name, r.likes])); return vote;
+  };
+  drawBoard();
+
+  // --- Kasse chest: iron-banded wooden chest with a domed lid (hinged at the back), padlock, and a counter plaque on two posts
+  const chest = new THREE.Group();
+  bx(chest, wood, 1.0, 0.5, 0.66, 0, 0.25, 0); for (const sx of [-0.36, 0, 0.36]) bx(chest, iron, 0.07, 0.52, 0.68, sx, 0.25, 0);
+  const arc = r => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI, false); s.closePath(); return s; };
+  const lidGeo = (r, d) => { const g = new THREE.ExtrudeGeometry(arc(r), { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); g.rotateY(Math.PI / 2); return g; };
+  const lid = new THREE.Group(); lid.position.set(0, 0.5, -0.33); chest.add(lid);
+  const lm = new THREE.Mesh(lidGeo(0.33, 1.0), wood); lm.position.z = 0.33; lid.add(lm);
+  for (const sx of [-0.36, 0, 0.36]) { const b = new THREE.Mesh(lidGeo(0.345, 0.07), iron); b.position.set(sx, 0, 0.33); lid.add(b); }
+  bx(chest, iron, 0.2, 0.22, 0.03, 0, 0.47, 0.345);                                                           // hasp plate
+  bx(chest, goldM, 0.17, 0.15, 0.06, 0, 0.4, 0.38);                                                          // padlock body
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.014, 6, 12, Math.PI), iron); shackle.position.set(0, 0.475, 0.38); chest.add(shackle);
+  bx(chest, iron, 0.025, 0.05, 0.01, 0, 0.395, 0.415);                                                       // keyhole
+  for (const sx of [-1, 1]) bx(chest, dkWood, 0.05, 1.35, 0.05, sx * 0.78, 0.68, -0.1);
+  bx(chest, goldM, 1.72, 0.56, 0.05, 0, 1.38, -0.1);
+  const kt = canvasTex(1024, 330), kp = panel(kt, 1.6, 0.46); kp.position.set(0, 1.38, -0.07); chest.add(kp);
+  let shown = null;
+  const kasse = n => { n = Math.floor(n ?? stadt.kasse); if (n === shown) return n; shown = n; const x = kt.x, W = 1024, H = 330;
+    x.fillStyle = '#10182e'; x.fillRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#e0b23a'; x.font = '800 62px system-ui, Arial'; x.fillText('K A S S E', W / 2, 62);
+    x.fillStyle = '#ffe9a8'; x.font = '900 150px system-ui, Arial'; x.shadowColor = '#ffb020'; x.shadowBlur = 24; x.fillText(`${fmt(n)} TALER`, W / 2, 200); x.shadowBlur = 0;
+    kt.t.needsUpdate = true; return n; };
+  const rattle = t => { const d = Math.max(0, 1 - t / 2.4), s = Math.sin(t * 46); lid.rotation.x = -(0.02 + 0.06 * Math.abs(s)) * (t >= 0 ? d : 0); lid.rotation.z = 0.025 * Math.sin(t * 31) * d; chest.position.x = C0.x + 0.006 * s * d; };
+  add(chest, C0.x, 0.06, C0.z, C0.rot); chest.scale.setScalar(0.55);
+
+  // --- Manni's key: string around the neck, a big gold key on his chest
+  const keyG = new THREE.Group(); keyG.position.set(0, 0.265, 0.14); manni.add(keyG);
+  const kmat = new THREE.MeshStandardMaterial({ color: 0xf0c040, roughness: 0.25, emissive: 0x805a10, emissiveIntensity: 0.6 }), smatStr = new THREE.MeshStandardMaterial({ color: 0xc9b68a, roughness: 1 });
+  const kring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.009, 6, 12), kmat); kring.position.y = 0.045; keyG.add(kring);
+  const kshaft = new THREE.Mesh(box, kmat); kshaft.scale.set(0.016, 0.095, 0.014); kshaft.position.y = -0.03; keyG.add(kshaft);
+  for (const [y, w] of [[-0.062, 0.045], [-0.08, 0.03]]) { const t = new THREE.Mesh(box, kmat); t.scale.set(w, 0.016, 0.014); t.position.set(w / 2, y, 0); keyG.add(t); }
+    for (const sx of [-1, 1]) { const a = new THREE.Vector3(sx * 0.075, 0.44, 0.1), b = new THREE.Vector3(0, 0.312, 0.14), d = b.clone().sub(a), s = new THREE.Mesh(box, smatStr);   // string from the neck to the key ring
+    s.scale.set(0.012, 0.012, d.length()); s.position.copy(a).add(b).multiplyScalar(0.5); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); manni.add(s); }
+  const keyPat = t => { const on = t > 0, s = on ? Math.max(0, Math.sin(t * 17)) : 0; keyG.scale.setScalar(1 + 0.35 * s); keyG.rotation.z = 0.25 * Math.sin(t * 12) * (on ? 1 : 0); keyG.position.y = 0.265 + 0.02 * s; };
+  const tick = () => { if (shown !== null && shown !== Math.floor(stadt.kasse)) kasse(); };   // live counter follows the town's treasury
+  kasse();
+  return { live, manni, mayor, flash, flashAuto, flashK: () => fk, clock, doors, setVote, loadVote, glowRow, kasse, rattle, keyPat, tick,
+    domeT: () => ({ x: mid + 3.5, y: 2.55, z: mid + 1.2, r: 1.2, rot: 0 }),
+    boardT: () => ({ x: B0.x, y: 0.7, z: B0.z, r: 1.5, rot: B0.rot }), chestT: () => ({ x: C0.x, y: 0.42, z: C0.z, r: 1.1, rot: C0.rot }),
+    boardMark: () => ({ x: B0.x + 0.75, z: B0.z + 1.0 }), chestMark: () => ({ x: C0.x - 0.45, z: C0.z + 0.85 }) };
+})() : null;
+window.t9 = T9;
 
 // Große Schule: bought from the treasury when "Schule" wins the vote (connectors/sync.mjs KAUF books the 2000 Taler in data/stadt.json together with
 // bauten: ['grosse-schule']; the page never deducts anything). It stands as soon as stadt.bauten lists it; the teachers' names float above it.
@@ -3162,6 +3297,7 @@ let last = 0, lastMix = -1;
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
+  T9?.tick();
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
@@ -3198,7 +3334,9 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG6 ? ['Jemand will Bürgerkrieg in meiner Stadt!', 'Und vorne liegt Sturm. Mit einem einzigen Like.', 'Ich hab grad erst das Dach repariert!',
+const CINE_TEXT = TAG9 ? ['Ihr habt mein Rathaus bezahlt. Goldene Kuppel. Zehntausend Taler. Ich hasse es.', 'Das ganze Geld liegt in meiner Kasse. Wo ist mein Schlüssel?', 'Sicher verwahrt, Chef!',
+  'Bei dir?!', 'Wer folgt, kriegt ein Haus. Schreib deinen Traumjob in die Kommentare.', 'Erste Amtshandlung: Heute um halb acht wird gezählt. Nur Likes entscheiden.',
+  'Sturm führt knapp! Noch ist alles drin!', 'Letzte Chance. Like dein Wort oder schreib es rein. Egal unter welchem Video.', 'Und Manni: Schlüssel her!'] : TAG6 ? ['Jemand will Bürgerkrieg in meiner Stadt!', 'Und vorne liegt Sturm. Mit einem einzigen Like.', 'Ich hab grad erst das Dach repariert!',
   'Ein Like dreht alles. Schreib ein Wort in die Kommentare oder like eins. Die meisten Likes gewinnen.', 'Wer Schule schreibt, kriegt vielleicht eine. Kostet mich zweitausend Taler.',
   'Vierunddreißig Leute wohnen anonym am Stadtrand. In der Pappnasen-Gasse!', 'Und wer einziehen will: Abo und Traumjob in die Kommentare.', 'Keiner stimmt für Bürgerkrieg. Klar?!'] : TAG5 ? ['Das Volk hat entschieden. Es wird Party.', 'Danke, Kyra und Artur. Ich hasse Partys.', 'Neue Abstimmung! Was passiert als Nächstes?',
   'Schreib dein Ereignis oder like eins. Egal unter welchem Video.', 'Ich hab die Lichterkette schon aufgehängt!', 'Vierundzwanzig Stunden Party, live auf der Seite. Danach ist Ruhe!',
@@ -3275,7 +3413,7 @@ function setDemoLabel(text) {
 function filmStep(t, dt) {
   nextRant = Infinity;                                   // the script drives all speech
   // speech + mood
-  const cue = CUES.find(c => t >= c.s && t < c.s + c.d + 0.15) ?? (TAG6 && t < CUES[0].s ? CUES[0] : undefined);   // Tag 6: the mayor already shouts at frame 0
+  const cue = CUES.find(c => t >= c.s && t < c.s + c.d + 0.15) ?? ((TAG6 || TAG9) && t < CUES[0].s ? CUES[0] : undefined);   // Tag 6: the mayor already shouts at frame 0
   if (cue?.who === 'K') {
     if (!bubble.classList.contains('on') || !bubble.textContent.endsWith(cue.text)) say(cue.text, 1);
     sayUntil = (cue.s + cue.d + 0.15) * 1000; bubble2.classList.remove('on'); manniUntil = 0;
@@ -3464,7 +3602,26 @@ const T6_PLAN = !TAG6 ? null : [
 function t6Sky(t) { const a = CUES[2].s, b = CUES[3].s, k = Math.min(1, Math.max(0, (t - (a - 0.4)) / 0.5), Math.max(0, (b + 0.9 - t) / 0.9)); return { el: lerp(3, -0.5, k), p: 0.93, lift: 0.35 * k }; }
 // the red alarm light: on at the start (until the board) and again for the last line
 const t6Alarm = t => Math.max(Math.min(1, Math.max(0, (CUES[1].s + 0.3 - t) / 0.5)), Math.min(1, Math.max(0, (t - (CUES[7].s - 0.4)) / 0.4)));
-const CINE_PLAN = TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+// ---- Tag-9 short (?film=tag9): Rathaus dome flash, Kasse chest + key, ENDSPURT board, vote count at 19:30 (pipeline job 20261216-tubetal-4) ----
+// props + their drivers live in window.t9 (see "Tag-9 props"); the vote rows + "Stand HH:MM" come from video/tag9/vote.json (written by the film folder's sync.mjs)
+const T9_DATA = TAG9 ? await loadFile('video/tag9/vote.json') : null;
+if (TAG9 && T9_DATA) T9.setVote(T9_DATA.rows, T9_DATA.stand);
+const rhT = () => ({ x: mid + 3.5, y: 2.4, z: mid + 1.2, r: 2.6, rot: 0 });
+const chestDuoT = () => { const c = T9.chestT(), m = T9.chestMark(); return { x: (c.x + m.x) / 2, y: 0.62, z: (c.z + m.z) / 2, r: 2.0, rot: c.rot }; };   // chest, counter plaque and the mayor beside it
+const endT = () => { const d = duoT(); return { ...d, y: 1.4 }; };   // aim above the pair so the Rathaus dome (glint) is in frame
+const domeLowT = () => { const d = T9.domeT(); return { ...d, y: d.y + 0.5 }; };   // look above the dome: it sits low in the frame, the hook stamp above it
+const T9_PLAN = !TAG9 ? null : [
+  { mark: plazaMark, shots: [SH(-0.2, domeLowT, [2.5, 2.1], [14, 28], [10, 8], 42), SH(1.1, KH, [1.7, 1.4], [28, 38], [-6, -4], 28), SH(2.4, rhT, [2.4, 2.0], [8, 20], [8, 10], 36), SH(3.7, KH, [1.5, 1.1], [34, 44], [-8, -6], 28)] },
+  { mark: T9.chestMark, shots: [SH(0, chestDuoT, [2.3, 1.9], [20, 6], [12, 10], 40)] },
+  { shots: [SH(0, MH, [1.6, 1.25], [-14, 6], [-4, -2], 34)] },
+  { shots: [SH(0, KH, [1.15, 0.85], [34, 40], [-4, -3], 26)] },
+  { cta9: true, mark: plazaMark, shots: [SH(0, demoT, [3.4, 2.7], [20, 45], [26, 18], 34)] },
+  { text9: ['HEUTE 19:30', 'WIRD GEZÄHLT', 'Nur Likes zählen'], mark: T9.boardMark, manniAt: [-1.4, -0.5], shots: [SH(0, T9.boardT, [3.9, 3.5], [-12, 8], [12, 10], 36, true)] },
+  { mark: () => { const b = T9.boardMark(); return { x: b.x - 2.2, z: b.z + 0.9 }; }, manniAt: [1.75, -0.5], shots: [SH(0, T9.boardT, [2.75, 2.45], [6, 2], [10, 8], 38, true)] },   // the mayor steps out of the frame: Manni in front of the board, the likes column free
+  { text9: ['LETZTE CHANCE', 'Wort liken oder kommentieren', 'unter jedem Video'], mark: T9.boardMark, manniAt: [0.3, -2.3], shots: [SH(0, KH, [2.0, 1.3], [34, 44], [-8, -5], 28), SH(2.5, T9.boardT, [3.0, 2.6], [-20, -5], [10, 8], 38, true)] },
+  { mark: () => ({ x: mid + 5.0, z: mid + 6.0 }), shots: [SH(0, endT, [2.4, 2.1], [10, 22], [6, 9], 42)] },   // the two in front, the Rathaus dome glinting behind them
+];
+const CINE_PLAN = TAG9 ? T9_PLAN : TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -3496,7 +3653,7 @@ const ease = k => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k;
 const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _dir = new THREE.Vector3();
 function blocked(g, azDeg, elDeg, dist) {   // anything (except the two actors) between the face or the body and the lens?
   const a = THREE.MathUtils.degToRad(azDeg), e = THREE.MathUtils.degToRad(elDeg);
-  _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); _ray.camera = camera;   // sprites (name labels, the Tag-9 flash) need the camera to be raycast
   // the body too (user 12.12.: Manni stood in a bush/plant pot again); merged plaza props cannot be hidden, so the camera turns away
   for (const dy of [0, -0.25, -0.45]) {
     _o.set(g.x, g.y + dy, g.z); _ray.set(_o, _dir); _ray.far = dist + 0.2;
@@ -3514,7 +3671,7 @@ function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of t
 function cineStep(t, dt) {
   // the jet: takes off on its cue; a render worker that starts mid-flight joins it in the air (fixed start time)
   const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = fi < 0 ? Infinity : CUES[fi].s + CINE_PLAN[fi].fly;
-  if (TAG1 && !demoHouse && t >= CUES[0].s + T1_HOUSE) {   // the hook: a house for "DEIN NAME" pops up on a free plot
+  if (TAG1 && !demoHouse && t >= (TAG9 ? CUES[4].s + 0.45 : CUES[0].s + T1_HOUSE)) {   // the hook: a house for "DEIN NAME" pops up on a free plot
     demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse);
   }
@@ -3543,6 +3700,16 @@ function cineStep(t, dt) {
     const mk = plan.mark ?? CINE_PLAN.slice(0, ci).reverse().find(p => p.mark)?.mark;
     if (mk) { const m = mk(); if (TAG2 || Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {   // Tag 2: always, so a seek and a play-through match
       mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.x - 0.9; manni.position.z = m.z - 0.7; } }
+    if (TAG9) { const [dx, dz] = plan.manniAt ?? CINE_PLAN.slice(0, ci + 1).reverse().find(p => p.mark)?.manniAt ?? [-0.9, -0.7]; manni.position.x = mayor.position.x + dx; manni.position.z = mayor.position.z + dz; }
+  }
+  if (TAG9) { DAYNIGHT.apply({ el: 1.5, p: 0.93, lift: 0.3 }); manniLift = 0;   // dusk: the dome flash and the board read best against a darker sky
+    T9.flashAuto(t < 3 ? t + 0.1 : 0);   // +0.1: the burst is already at full light on frame 0
+    const e8 = t - (CUES[8].s + 0.25); if (e8 > -0.05 && e8 < 1.2) T9.flash(0.75 * Math.min(1, Math.max(0, e8 + 0.05) / 0.07) * Math.exp(-Math.max(0, e8) * 3.4));   // the dome glints once more at the end
+    const r1 = t - (CUES[1].s + 1.5); T9.rattle(r1 > 0 && r1 < 2.4 ? r1 : 9);   // the mayor rattles the locked lid on "Wo ist mein Schlüssel?"
+    const k2 = t - (CUES[2].s + 0.3); T9.keyPat(k2 > 0 && k2 < 1.1 ? k2 : 0);
+    const c5 = ease(Math.min(1, Math.max(0, (t - CUES[5].s - 1.6) / 0.45))); T9.clock(19, 30 * c5);   // the clock hand jumps to 19:30 on "halb acht"
+    T9.doors(ease(Math.min(1, Math.max(0, (t - CUES[5].s - 3.2) / 0.8))));
+    T9.glowRow(0, t < CUES[6].s + 0.7 ? 0 : t < CUES[7].s ? 0.55 + 0.45 * Math.sin((t - CUES[6].s) * 6) ** 2 : 1);   // Manni taps the top row: it glows
   }
   if (TAG6) { DAYNIGHT.apply(t6Sky(t)); t6Ghost.visible = !!plan.ghost; t6Storm.visible = !!plan.storm; manniLift = 0;
     t6Ghost.children.forEach(o => { if (o.material === t6Ghost.children[0].material) o.material.opacity = 0.14 + 0.06 * Math.sin(t * 3); });
@@ -3594,7 +3761,7 @@ function blocksView(sp) {   // the sphere cuts a sight line camera -> subject, s
 }
 function t1Cull() {
   if (!cullList) {   // once: the town is static during the film (the hook house is added later and never hidden)
-    const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool, ...(t6Live ?? [])]);
+    const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool, ...(t6Live ?? []), ...(T9?.live ?? [])]);
     cullList = scene.children.filter(o => !o.isLight && !live.has(o)).map(o => {
       const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : { o, s: b.getBoundingSphere(new THREE.Sphere()) };
     }).filter(e => e && e.s.radius < 20);   // big merged ground meshes are always in shot
@@ -3613,6 +3780,7 @@ function t1Cull() {
   const sh = t1State?.sh, head = sh && (sh.tgt === KH || sh.tgt === MH), up = sh && Math.max(...sh.el) < -2;
   for (const o of country) o.visible = !(head && up);
   if (t2Rathaus) plazaStalls.slice(0, 2).forEach(s => { s.visible = false; });   // the cull would show them again
+  if (TAG9 && t1State && t1State.ci >= 5 && t1State.ci <= 7) { board.visible = false; post.visible = false; }   // Tag 9: the town sign on the plaza stood in front of the ENDSPURT board shots
 }
 const hudCv = document.createElement('canvas'), hud = hudCv.getContext('2d');
 const hudTex = new THREE.CanvasTexture(hudCv); hudTex.colorSpace = THREE.SRGBColorSpace;
@@ -3648,8 +3816,52 @@ function t1Hud() {
         rrect(-440, -190, 880, 380, 34); hud.fillStyle = 'rgba(190,25,30,.95)'; hud.fill(); hud.lineWidth = 14; hud.strokeStyle = '#fff'; hud.stroke();
         hud.font = '900 150px system-ui'; outlined('BÜRGER-', 0, -20, '#fff', '#5a0d10', 14); outlined('KRIEG?!', 0, 135, '#fff', '#5a0d10', 14); hud.restore(); } }
   }
+  if (TAG9 && T9.flashK() > 0.01) {   // dome flash: glow + 8 rays over the projected dome (additive look)
+    const k = T9.flashK(); _proj.set(mid + 3.5, 2.78, mid + 1.45).project(camera);
+    if (_proj.z < 1) { const x = (_proj.x + 1) / 2 * W, y = (1 - _proj.y) / 2 * H, R = (140 + 520 * k) * (sh.tgt === rhT || sh.tgt === endT ? 0.45 : 1);
+      hud.save(); hud.globalCompositeOperation = 'lighter'; hud.translate(x, y);
+      const g = hud.createRadialGradient(0, 0, 0, 0, 0, R * 0.7); g.addColorStop(0, `rgba(255,252,225,${Math.min(1, k * 1.1)})`); g.addColorStop(0.25, `rgba(255,220,120,${0.7 * k})`); g.addColorStop(1, 'rgba(255,180,60,0)');
+      hud.fillStyle = g; hud.beginPath(); hud.arc(0, 0, R * 0.7, 0, Math.PI * 2); hud.fill();
+      for (let i = 0; i < 8; i++) { hud.save(); hud.rotate(i * Math.PI / 4 + k * 0.6); const L = R * (i % 2 ? 0.8 : 1.3), r = hud.createLinearGradient(0, 0, L, 0);
+        r.addColorStop(0, `rgba(255,248,210,${0.9 * k})`); r.addColorStop(1, 'rgba(255,220,120,0)'); hud.fillStyle = r; hud.beginPath(); hud.moveTo(0, -R * 0.03); hud.lineTo(L, 0); hud.lineTo(0, R * 0.03); hud.fill(); hud.restore(); }
+      hud.restore(); } }
+  if (TAG9) {
+    if ([0, 1, 2, 3, 8].includes(ci)) { hud.font = '800 40px system-ui'; const txt = 'FOLG MIR = DU KRIEGST EIN HAUS', tw = hud.measureText(txt).width + 70;   // strip 1 from frame 0
+      rrect(W / 2 - tw / 2, 152, tw, 68, 22); hud.fillStyle = 'rgba(15,18,24,.86)'; hud.fill(); hud.fillStyle = '#ffe08a'; hud.fillText(txt, W / 2, 202); }
+    if ([0, 1, 2, 3, 4, 8].includes(ci)) {   // strip 2 from frame 0: HEUTE 19:30 WIRD GEZÄHLT with a ticking clock (second hand jumps every second)
+      hud.font = '900 44px system-ui'; const txt = 'HEUTE 19:30 WIRD GEZÄHLT', tw = hud.measureText(txt).width + 70 + 78, x0 = W / 2 - tw / 2;
+      rrect(x0, 232, tw, 92, 26); hud.fillStyle = '#e62117'; hud.fill(); hud.lineWidth = 5; hud.strokeStyle = '#fff'; hud.stroke();
+      const cx0 = x0 + 62, cy0 = 278, tk = Math.floor(t) + ease(Math.min(1, (t % 1) / 0.12));
+      hud.beginPath(); hud.arc(cx0, cy0, 33, 0, Math.PI * 2); hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 4; hud.strokeStyle = '#5a0d10'; hud.stroke();
+      hud.lineCap = 'round'; hud.strokeStyle = '#1d2a44'; hud.lineWidth = 6; hud.beginPath(); hud.moveTo(cx0, cy0); hud.lineTo(cx0 + 15, cy0 - 5); hud.stroke();   // hour hand
+      hud.lineWidth = 4; hud.beginPath(); hud.moveTo(cx0, cy0); hud.lineTo(cx0 + 4, cy0 - 24); hud.stroke();   // minute hand
+      const sa = tk * Math.PI / 30; hud.strokeStyle = '#e62117'; hud.lineWidth = 3; hud.beginPath(); hud.moveTo(cx0 - Math.sin(sa) * -6, cy0 - Math.cos(sa) * 6); hud.lineTo(cx0 + Math.sin(sa) * 28, cy0 - Math.cos(sa) * 28); hud.stroke();   // ticking second hand
+      hud.fillStyle = '#1d2a44'; hud.beginPath(); hud.arc(cx0, cy0, 4, 0, Math.PI * 2); hud.fill(); hud.lineCap = 'butt';
+      hud.textAlign = 'left'; hud.fillStyle = '#fff'; hud.fillText(txt, x0 + 118, 295); hud.textAlign = 'center'; }
+    if (ci === 0) { const sa = Math.min(1, (CUES[1].s - t) / 0.3), k = Math.min(1, t / 0.12);   // the hook stamp: full size at frame 0, slams down to 1.0 by 0.12 s
+      if (sa > 0) { hud.save(); hud.globalAlpha = sa; hud.translate(W / 2, 620); hud.rotate(-0.05); const s = 1 + 0.12 * (1 - k) * (1 - k); hud.scale(s, s);
+        rrect(-440, -150, 880, 330, 34); hud.fillStyle = 'rgba(15,18,24,.93)'; hud.fill(); hud.lineWidth = 12; hud.strokeStyle = '#e0b23a'; hud.stroke();
+        hud.font = '900 168px system-ui'; outlined('10.000', 0, 10, '#ffe08a', '#5a3a08', 14); hud.font = '900 110px system-ui'; outlined('TALER', 0, 140, '#fff', '#5a3a08', 12); hud.restore(); } }
+    if (plan.cta9) { const a = Math.min(1, (rt - 0.05) / 0.2, (cue.d + 0.2 - rt) / 0.25); if (a > 0) { hud.globalAlpha = a; hud.save(); hud.translate(W / 2, 470);
+      const k = Math.min(1, rt / 0.3), s = 0.75 + 0.25 * (1 + 1.7 * (k - 1) ** 3 + 0.7 * (k - 1) ** 2); hud.scale(s, s);
+      rrect(-450, -120, 900, 290, 34); hud.fillStyle = 'rgba(15,18,24,.9)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(-450, -120, 900, 16);
+      hud.font = '900 108px system-ui'; outlined('ABO = HAUS', 0, 10, '#fff', '#b3262a', 16); hud.font = '800 52px system-ui'; hud.fillStyle = '#ffe08a'; hud.fillText('Traumjob in die Kommentare', 0, 100); hud.restore();
+      if (demoHouse && sh.tgt === demoT) {   // name sign over the new house
+        _proj.set(t1Plot.x + 1, 1.9, t1Plot.z + 1).project(camera);
+        const x = (_proj.x + 1) / 2 * W, y = Math.max(780, (1 - _proj.y) / 2 * H), kk = Math.min(1, Math.max(0, (rt - 0.45 - 0.3) / 0.3));
+        if (kk > 0 && _proj.z < 1) { hud.globalAlpha = a * kk; hud.font = '900 56px system-ui'; const tw = hud.measureText('DEIN NAME').width + 64;
+          rrect(x - tw / 2, y - 62, tw, 88, 22); hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#b3262a'; hud.stroke();
+          hud.fillStyle = '#2d3a2e'; hud.fillText('DEIN NAME', x, y + 2); } }
+      hud.globalAlpha = 1; } }
+    if (plan.text9) { const a = Math.min(1, (rt - 0.1) / 0.25, ((ci === 5 ? 3.2 : cue.d + 0.3) - rt) / 0.25); if (a > 0) { hud.globalAlpha = a; hud.save(); hud.translate(W / 2, ci === 7 ? 440 : 1290);   // above the subtitles
+      const [l1, l2, l3] = plan.text9, two = l3 !== undefined && !l2.includes(' ') ? 0 : 1;
+      rrect(-470, -130, 940, 300, 34); hud.fillStyle = 'rgba(15,18,24,.9)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(-470, -130, 940, 16);
+      if (ci === 5) { hud.font = '900 82px system-ui'; outlined(l1, 0, -22, '#ffe08a', '#000', 14); outlined(l2, 0, 70, '#fff', '#b3262a', 14); hud.font = '700 42px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText(l3, 0, 138); }
+      else { hud.font = '900 88px system-ui'; outlined(l1, 0, -10, '#ffe08a', '#000', 14); hud.font = '800 46px system-ui'; hud.fillStyle = '#fff'; hud.fillText(l2, 0, 62); hud.fillText(l3, 0, 126); }
+      hud.restore(); hud.globalAlpha = 1; } }
+  }
   // the hook: on screen from frame 0, no fade-in
-  if (ci === 0 && !TAG6 && rt < cue.d + 0.3) {
+  if (ci === 0 && !TAG6 && !TAG9 && rt < cue.d + 0.3) {
     hud.globalAlpha = Math.min(1, (cue.d + 0.3 - rt) / 0.3);
     hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
     hud.font = '900 92px system-ui'; outlined('DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined('EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
@@ -3811,12 +4023,13 @@ function t1Hud() {
   // end card
   const ek = Math.max(0, Math.min(1, (t - (FILM_END - 2.6)) / 0.4));
   if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
-    hud.font = '900 76px system-ui';
+    hud.font = TAG9 ? '900 66px system-ui' : '900 76px system-ui';
     for (const [txt, y] of [['FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
       hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); }
-    hud.font = '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io', W / 2, 1120);
+    hud.font = TAG9 ? '800 54px system-ui' : '700 46px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('Live: koenigreich-narrenfels.github.io', W / 2, 1120);
     if (TAG6) { hud.font = '800 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText('Abstimmung bis 17.12.', W / 2, 1230); }
+    if (TAG9) { hud.font = '900 58px system-ui'; outlined('HEUTE 19:30 WIRD GEZÄHLT', W / 2, 1250, '#ffe08a', '#000', 12); hud.font = '700 42px system-ui'; hud.fillStyle = '#fff'; hud.fillText('Nur Likes zählen', W / 2, 1320); }
     if (TAG5) { hud.font = '800 50px system-ui'; hud.fillStyle = '#fff'; hud.fillText('🎉 Party: 24 Stunden live', W / 2, 1230); hud.fillText('Neue Abstimmung bis 17.12.', W / 2, 1300); }
     hud.globalAlpha = 1; }
   hudTex.needsUpdate = true;
