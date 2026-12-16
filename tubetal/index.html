@@ -117,9 +117,8 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #brand .tabs button:disabled { opacity: .55; cursor: default; }
   #brand a.sub { display: block; margin: 8px 0 4px; padding: 7px 12px; border-radius: 999px; background: #e62117; color: #fff; font: 700 13px system-ui; text-align: center; text-decoration: none; }
   #brand small { display: block; margin-top: 6px; color: #6b766a; }
-  #brand a.portal { display: block; margin: 6px 0 0; padding: 5px 10px; border-radius: 999px; background: #fff4d6; color: #8a5a00; font: 700 12px system-ui; text-align: center; text-decoration: none; white-space: nowrap; border: 1px solid #ead9a4; }
-  #brand a.portal:hover { background: #ffe9a8; }
-  body.film #brand a.portal, body.cine #brand a.portal, body.clean #brand a.portal { display: none !important; }   /* the link belongs to the live page only (films show it in their end card) */
+  #hud a.portal { display: inline-block; margin-top: 5px; padding: 3px 11px; border-radius: 999px; background: #fff4d6; color: #8a5a00; font: 700 12px system-ui; text-decoration: none; pointer-events: auto; border: 1px solid #ead9a4; }
+  body.film #hud a.portal, body.cine #hud a.portal, body.clean #hud a.portal { display: none !important; }   /* the link belongs to the live page only (films show it in their end card) */   /* the link belongs to the live page only (films show it in their end card) */
   #dir { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 270px; background: rgba(255,255,255,.93); border-radius: 14px;
          box-shadow: 0 4px 14px rgba(0,0,0,.15); display: flex; flex-direction: column; font: 14px system-ui; color: #2d3a2e; overflow: hidden; }
   #dir header { padding: 12px 14px 8px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
@@ -166,7 +165,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
     body.live #hud p { font-size: 12px; margin-top: 1px; } body.live .bar { width: 44px; height: 7px; }
     #brand { top: 104px; left: 8px; right: 8px; max-width: none; padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } #brand b { display: none; }
     #brand .tabs { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 100%; } #brand .tabs button { white-space: nowrap; font-size: 12px; padding: 4px 9px; }
-    #brand a.sub { margin: 0; padding: 5px 12px; font-size: 12px; flex: 0 0 auto; } #brand a.portal { margin: 0; padding: 4px 9px; font-size: 11px; flex: 0 0 auto; } #brand small { margin: 0; font-size: 11px; flex: 1 1 0; min-width: 0; }
+    #brand a.sub { margin: 0; padding: 5px 12px; font-size: 12px; flex: 0 0 auto; } #brand small { margin: 0; font-size: 11px; flex: 1 1 0; min-width: 0; }
     #dir { top: auto; height: 42vh; left: 8px; right: 8px; width: auto; bottom: 8px; } #dir.closed { height: auto; bottom: 8px; }
     #dir header { padding: 9px 12px; }
     #ton { left: auto; right: 54px; transform: none; padding: 6px 11px; font-size: 12px; box-shadow: none; }
@@ -1993,7 +1992,7 @@ const nose = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), smat(0xe6211
 const gasseTint = roadTint(0, 0, 1, 20, new THREE.MeshStandardMaterial({ color: 0x2a6bff, roughness: 0.9, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); gasseTint.visible = false;
 function placeGasse() {
   const plot = stadt.anon.length && plots.find(p => p.id === stadt.anon[0]);
-  gasse.visible = gasseTint.visible = !!plot; if (!plot) return;
+  gasse.visible = !!plot; gasseTint.visible = false; if (!plot) return;   // tint off: the blue road glowed at night (owner request 16.12.)
   const roadMinus = isRoad(plot.x - 1, plot.z), roadPlus = isRoad(plot.x + 2, plot.z), rx = roadPlus && !roadMinus ? plot.x + 2.5 : plot.x - 0.5;   // road centre beside the house
   gasse.position.set(rx, 0.05, plot.z + 0.2); gasseTint.position.set(rx, 0.045, T0 + 11);   // tint: the 20 road tiles z 14..34 along the edge quarter, up to the Neubaugebiet corner
 }
@@ -3861,9 +3860,7 @@ if (LIVE) {
   tick(); setInterval(tick, 1000);
   const sub = document.createElement('a'); sub.className = 'sub'; sub.textContent = 'Abonnieren = einziehen';
   sub.href = CITY.channel + '?sub_confirmation=1'; sub.target = '_blank'; sub.rel = 'noopener';
-  const portal = document.createElement('a'); portal.className = 'portal'; portal.textContent = '🏰 koenigreich-narrenfels.github.io';   // realm portal (root, not /tubetal)
-  portal.href = 'https://koenigreich-narrenfels.github.io/'; portal.target = '_blank'; portal.rel = 'noopener';
-  brand.append(tabs, sub, portal, upd); document.body.append(brand);
+  brand.append(tabs, sub, upd); document.body.append(brand);
 
   const dir = document.createElement('div'); dir.id = 'dir';
   const head = document.createElement('header'); const ht = document.createElement('span'); const tog = document.createElement('button');
@@ -3965,6 +3962,7 @@ if (LIVE) {
   vt.onclick = () => { vk.classList.toggle('closed'); vt.textContent = vk.classList.contains('closed') ? '+' : '–'; };
   if (innerWidth < 700) vt.click();
   const hudEl = document.getElementById('hud');
+  { const pa = document.createElement('a'); pa.className = 'portal'; pa.href = 'https://koenigreich-narrenfels.github.io/'; pa.target = '_blank'; pa.rel = 'noopener'; pa.textContent = '🏰 koenigreich-narrenfels.github.io'; hudEl.append(pa); }   // realm portal (root), in the HUD like Instad/Tokmond
   function layoutPhone() {   // phone: realm bar right under the HUD, vote panel under it, sound button above the list
     const tb = document.getElementById('ton');
     if (innerWidth >= 700) { brand.style.top = vk.style.top = ''; if (tb) tb.style.bottom = ''; return; }
