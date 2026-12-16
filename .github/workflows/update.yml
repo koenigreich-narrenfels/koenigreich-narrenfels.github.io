@@ -6,7 +6,9 @@
 # YouTube quota: a run makes a handful of 1-unit list calls; 144 runs/day stay far below the 10,000 units/day.
 # Code + encrypted town state live on the branch "quelle"; the built site is published to this branch (main, GitHub Pages).
 # Secrets (Settings > Secrets and variables > Actions): FS_YOUTUBE_APIKEY, FS_YOUTUBE_CLIENTID, FS_YOUTUBE_CLIENTSECRET,
-# FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY. They reach the scripts only as environment variables and are never printed.
+# FS_YOUTUBE_REFRESHTOKEN, TUBETAL_STATE_KEY, LESUNG_KEY. They reach the scripts only as environment variables and are never printed.
+# Instad + Tokmond (since 2026-12-16): the laptop reads Instagram/TikTok and uploads the encrypted reading to branch "lesung";
+# each run applies a new reading (connectors/lesung.mjs apply) and rebuilds that town and the realm start page.
 name: Tubetal Update
 on:
   schedule:
@@ -54,6 +56,22 @@ jobs:
           FS_BROWSER_CHANNEL: chrome
           PYTHON: python3
         run: node connectors/sync.mjs
+      - name: Laptop readings (branch lesung)
+        id: lesung
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: lesung
+          path: src/lesung-in
+      - name: Apply readings to Instad and Tokmond
+        if: steps.lesung.outcome == 'success'
+        continue-on-error: true
+        working-directory: src
+        env:
+          LESUNG_KEY: ${{ secrets.LESUNG_KEY }}
+          FS_BROWSER_CHANNEL: chrome
+          PYTHON: python3
+        run: node connectors/lesung.mjs apply lesung-in
       - name: Publish site
         working-directory: src
         run: node live/deploy.mjs
