@@ -644,7 +644,7 @@ for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
       tile(x, z, C.grass[0], 0.5);
       // 2x2-tile plots: 3x3 per block; the plot slab starts on odd local tiles
       const lx = (x - T0) % 7, lz = (z - T0) % 7;
-      if (lx % 2 === 1 && lz % 2 === 1 && !(x >= 28 && x <= 33 && z >= 14 && z <= 19)) {   // block x28..33 z14..19 = Mond-Stadion, no plots
+      if (lx % 2 === 1 && lz % 2 === 1) {
         const p = new THREE.Mesh(box, mat(C.plot));
         p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
         const sm = new THREE.Mesh(SEAM_GEO, mat(0x9893ab)); sm.position.set(x + 1, 0.052, z + 1); sm.receiveShadow = true; scene.add(sm);   // panel seam frame: 4 flat quads, 8 triangles
@@ -3110,166 +3110,6 @@ if (XMAS) {
     put(g, new THREE.TorusGeometry(0.13, 0.03, 6, 14), smat(0xd07a3a), 0, 0.64, 0).rotation.x = Math.PI / 2;
   }
 }
-// ---- Mond-Stadion helpers: players, ball path and ball bot as pure functions of the loop time ph (0..34 s) ----
-const FORM_ST = [[0.95, 0, 1], [0.45, -0.6, 1], [0.45, 0.6, 1], [-0.95, 0, 0], [-0.45, -0.6, 0], [-0.45, 0.6, 0]];   // 0..2 orange (right half), 3..5 cyan
-const ST_KICK = 18.2, ST_D = [0.7071, -0.7071], ST_SPOT = [1.1, -0.15], ST_Y0 = 0.13, ST_PASS = 1.25;
-const ST_H = [-1, 3, 1, 4, 2, 5, 3, 1, 4, 2, 5, 3, 0];   // ball holders in the passing chain (-1 = centre spot), ends at the kicker
-const stSS = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-function stPlPos(i, ph) {
-  const [fx, fz] = FORM_ST[i], ev = stSS(0, 2, ph) * (1 - stSS(19, 24, ph));
-  let x = fx + ev * (0.55 * Math.sin(ph * 0.9 + i * 1.7) + 0.2 * Math.sin(ph * 1.9 + i)), z = fz + ev * 0.3 * Math.sin(ph * 1.1 + i * 2.3);
-  x = Math.min(1.55, Math.max(-1.55, x)); z = Math.min(0.85, Math.max(-0.85, z));
-  if (i === 0) { const w = stSS(15.5, 17.3, ph) * (1 - stSS(19.5, 21.5, ph)); x += (ST_SPOT[0] - x) * w; z += (ST_SPOT[1] - z) * w; }
-  return [x, z];
-}
-function stFace(i, ph) {
-  const a = stPlPos(i, ph - 0.06), b = stPlPos(i, ph + 0.06), dx = b[0] - a[0], dz = b[1] - a[1];
-  const nat = Math.hypot(dx, dz) < 1e-4 ? (i < 3 ? -Math.PI / 2 : Math.PI / 2) : Math.atan2(dx, dz);
-  if (i !== 0) return nat;
-  const w = stSS(17.3, 17.9, ph) * (1 - stSS(19.3, 19.9, ph)), d = Math.atan2(ST_D[0], ST_D[1]) - nat;
-  return nat + Math.atan2(Math.sin(d), Math.cos(d)) * w;
-}
-function stFoot(i, ph) { const [x, z] = stPlPos(i, ph), f = stFace(i, ph); return [x + Math.sin(f) * 0.11, z + Math.cos(f) * 0.11]; }
-function stBall(ph) {   // play ball (local flat x, y, z) before the kick
-  if (ph < 2) return [0, ST_Y0, 0];
-  if (ph >= ST_KICK) return null;
-  const f = stFoot(0, ph); if (ph >= 17) return [f[0], ST_Y0, f[1]];
-  const q = (ph - 2) / ST_PASS, k = Math.min(11, Math.floor(q)), u = q - k;
-  const a = ST_H[k] < 0 ? [0, 0] : stFoot(ST_H[k], ph), b = stFoot(ST_H[k + 1], ph);
-  return [a[0] + (b[0] - a[0]) * u, ST_Y0 + Math.sin(Math.PI * u) * 0.16, a[1] + (b[1] - a[1]) * u];
-}
-function stBot(ph) {   // ball bot: out of the gate, to the centre spot, back (local flat z, facing, scale)
-  if (ph < 22 || ph > 29.6) return null;
-  const GZ = 1.7, SZ = 0.22;
-  const z = ph < 25.2 ? GZ + (SZ - GZ) * (ph - 22) / 3.2 : ph < 25.9 ? SZ : ph < 29.1 ? SZ + (GZ - SZ) * (ph - 25.9) / 3.2 : GZ;
-  return [z, ph < 25.2 ? Math.PI : Math.PI * (1 - stSS(25.5, 26.3, ph)), stSS(22, 22.4, ph) * (1 - stSS(29.1, 29.5, ph))];
-}
-// ---- Mond-Stadion: one block of 9 plots (x 28..33, z 14..19). The whole match runs off the clock (34 s loop, no state, film-safe):
-// kick-off, passes, one player kicks the ball out of the stadium and it flies away through space, a ball bot fetches a new one. ----
-const STAD = { x: 31, z: 17, L: 34, T0: 8 };
-const stadium = buildStadium();
-window.__stadiumFx = { stadium, camera, get controls() { return controls; } };   // debug / film hook
-function buildStadium() {
-  const g0 = new THREE.Group(); g0.position.set(STAD.x, 0.05, STAD.z); scene.add(g0);
-  const put = (geo, m, px, py, pz, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; g0.add(o); return o; };
-  const R3 = mulberry32(11);
-  const conc = smat(0xd8d6e4), dark = smat(0x2a3050), orange = smat(0xe66a1f), white = smat(0xf4f4fa), cyanG = glow(0x6af0ff), warm = glow(0xfff1c0);
-  const seatC = [smat(0xe66a1f), smat(0x3ac8e0), smat(0xf4f4fa), smat(0x3a4a7a)];
-  const fan = [0xff6ad0, 0x6af0ff, 0xffd84d, 0xb98cff, 0xffffff, 0x7fd0a0].map(smat), skin = [smat(0xf0c8a8), smat(0xd8a070), smat(0x9a6a48)];
-  // slab with a glowing edge
-  put(box, smat(0x8f8ba3), 0, -0.03, 0, 5.96, 0.06, 5.96);
-  for (const [px, pz, sx, sz] of [[0, 2.96, 5.96, 0.05], [0, -2.96, 5.96, 0.05], [2.96, 0, 0.05, 5.96], [-2.96, 0, 0.05, 5.96]]) put(box, cyanG, px, 0.005, pz, sx, 0.02, sz);
-  // pitch: 9 stripes, lines, centre circle, penalty areas, two goals
-  const turf = [smat(0x2f9a78), smat(0x3bb08a)];
-  for (let i = 0; i < 9; i++) put(box, turf[i % 2], -1.6 + i * 0.4, 0.02, 0, 0.4, 0.04, 2.2).castShadow = false;
-  const ln = (sx, sz, px, pz) => { put(box, white, px, 0.043, pz, sx, 0.004, sz).castShadow = false; }, th = 0.03;
-  ln(3.4, th, 0, -1.0); ln(3.4, th, 0, 1.0); ln(th, 2.0, -1.7, 0); ln(th, 2.0, 1.7, 0); ln(th, 2.0, 0, 0);
-  for (const s of [-1, 1]) { ln(th, 1.0, s * 1.2, 0); ln(0.5, th, s * 1.45, -0.5); ln(0.5, th, s * 1.45, 0.5); }
-  put(new THREE.TorusGeometry(0.34, 0.016, 3, 24), white, 0, 0.045, 0).rotation.x = Math.PI / 2;
-  put(new THREE.CylinderGeometry(0.03, 0.03, 0.005, 8), white, 0, 0.046, 0);
-  const netM = Object.assign(new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.26, depthWrite: false }), { userData: { aoHide: true } });
-  for (const s of [-1, 1]) {
-    for (const pz of [-0.28, 0.28]) put(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 5), white, s * 1.7, 0.18, pz);
-    put(box, white, s * 1.7, 0.32, 0, 0.026, 0.026, 0.58);
-    put(box, netM, s * 1.79, 0.18, 0, 0.18, 0.28, 0.56).castShadow = false;
-  }
-  // stands: tiers with seat blocks and little fans; the two near sides are low so the pitch stays visible from the camera
-  const stand = (axis, sign, inner, depth, tiers, step, half, gap) => {
-    const pt = (a, y, c, la, h, lc, m) => axis === 'x' ? put(box, m, a, y, c, la, h, lc) : put(box, m, c, y, a, lc, h, la);
-    for (let k = 0; k < tiers; k++) {
-      const c = sign * (inner + depth * (k + 0.5)), h = step * (k + 1);
-      if (gap) { for (const s of [-1, 1]) pt(s * (gap + (half - gap) / 2), h / 2, c, half - gap, h, depth, conc); } else pt(0, h / 2, c, half * 2, h, depth, conc);
-      for (let i = 0; i * 0.3 < half * 2 - 0.2; i++) {
-        const a = -half + 0.15 + i * 0.3; if (Math.abs(a) < gap + 0.1) continue;
-        pt(a, h + 0.02, c, 0.26, 0.04, depth * 0.55, seatC[(i + k * 2 + (R3() < 0.15 ? 1 : 0)) % 4]);
-        if (R3() < 0.6) { pt(a, h + 0.09, c, 0.09, 0.1, 0.08, fan[(R3() * 6) | 0]); pt(a, h + 0.18, c, 0.07, 0.07, 0.07, skin[(R3() * 3) | 0]); }
-      }
-    }
-  };
-  stand('x', -1, 1.25, 0.4, 4, 0.18, 2.6, 0);      // far long side (roofed)
-  stand('x', 1, 1.25, 0.4, 2, 0.18, 2.6, 0.3);     // near long side with the gate gap
-  stand('z', -1, 2.0, 0.3, 3, 0.16, 1.2, 0);       // far end
-  stand('z', 1, 2.0, 0.35, 2, 0.16, 1.2, 0);       // near end
-  put(box, conc, 0, 0.45, -2.93, 5.4, 0.9, 0.05);
-  put(box, white, 0, 1.3, -2.15, 5.4, 0.05, 1.95).rotation.x = 0.1;
-  put(box, cyanG, 0, 1.21, -1.18, 5.4, 0.03, 0.04);
-  for (const x of [-2.5, -0.83, 0.83, 2.5]) put(box, orange, x, 0.65, -2.85, 0.07, 1.3, 0.07);
-  // gate lane, arch and the glowing sign
-  put(box, smat(0x55525f), 0, 0.004, 2.1, 0.62, 0.01, 1.7);
-  for (const sx of [-1, 1]) put(box, orange, sx * 0.34, 0.25, 2.05, 0.07, 0.5, 0.07);
-  put(box, orange, 0, 0.52, 2.05, 0.75, 0.07, 0.09);
-  for (const sx of [-1, 1]) put(box, orange, sx * 0.7, 0.62, 2.08, 0.03, 0.25, 0.03);
-  const sign = signBoard('Mond-Stadion', '#1a2040', '#6af0ff', 1.5, 0.26, 60); sign.position.set(0, 0.78, 2.08); g0.add(sign);
-  // floodlight towers on three corners, a beacon mast on the fourth (that corner is the ball's way out)
-  for (const [px, pz] of [[-2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]]) {
-    put(new THREE.CylinderGeometry(0.03, 0.045, 1.8, 6), orange, px, 0.9, pz);
-    const ry = Math.atan2(-px, -pz);
-    put(box, dark, px, 1.85, pz, 0.5, 0.26, 0.06).rotation.y = ry;
-    put(box, warm, px + Math.sin(ry) * 0.04, 1.85, pz + Math.cos(ry) * 0.04, 0.44, 0.2, 0.02).rotation.y = ry;
-  }
-  put(new THREE.CylinderGeometry(0.025, 0.04, 1.2, 6), orange, 2.8, 0.6, -2.8); put(new THREE.SphereGeometry(0.06, 8, 6), glow(0xff4a4a), 2.8, 1.25, -2.8);
-  mergeStatic(g0, o => o === sign);
-
-  // ---- the people and the balls (animated) ----
-  const mkAst = (suit, accent, s) => {
-    const g = new THREE.Group(), add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; return o; };
-    g.add(add(box, smat(suit), 0, 0.22, 0, 0.17, 0.2, 0.1), add(box, smat(accent), 0, 0.22, -0.06, 0.12, 0.16, 0.03), add(new THREE.IcosahedronGeometry(0.08, 0), white, 0, 0.38, 0), add(box, smat(0x1f6b9a), 0, 0.385, 0.06, 0.1, 0.05, 0.03));
-    const limb = (x, y, h, w) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(add(box, smat(suit), 0, -h / 2, 0, w, h, 0.06)); g.add(p); return p; };
-    g.userData = { legs: [-1, 1].map(sx => limb(sx * 0.04, 0.12, 0.12, 0.055)), arms: [-1, 1].map(sx => limb(sx * 0.1, 0.3, 0.11, 0.04)) };
-    g.scale.setScalar(s); g0.add(g); return g;
-  };
-  const players = FORM_ST.map((f, i) => mkAst(i < 3 ? 0xe66a1f : 0x2ad0e8, i < 3 ? 0x7a3510 : 0x1a7a8a, 1));
-  const bot = mkAst(0xffc43a, 0x6a4a00, 1.15); bot.visible = false;
-  const ballMat = (c, e, op) => noBend(Object.assign(new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.6, flatShading: true, roughness: 0.5, transparent: op < 1, opacity: op, depthWrite: op >= 1 }), { userData: { aoHide: true } }));
-  const mkBall = (geo, m) => { const b = new THREE.Mesh(geo, m); b.visible = false; scene.add(b); return b; };
-  const ballGeo = new THREE.IcosahedronGeometry(0.085, 1);
-  const ballA = mkBall(ballGeo, ballMat(0xffffff, 0x8a90b0, 1)), ballB = mkBall(ballGeo, ballMat(0xffffff, 0x8a90b0, 1));
-  const trail = [0, 1, 2, 3, 4].map(k => mkBall(new THREE.SphereGeometry(0.06, 6, 5), ballMat(0x6af0ff, 0x6af0ff, 0.5 - k * 0.08)));
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.02, 3, 32), new THREE.MeshStandardMaterial({ color: 0x6af0ff, emissive: 0x6af0ff, emissiveIntensity: 2, transparent: true, depthWrite: false, userData: { aoHide: true } }));
-  ring.rotation.x = Math.PI / 2; ring.visible = false; g0.add(ring);
-  // launch frame of the kick: bent real-space position, outward normal and tangent (the flight is straight in real space, no bend)
-  const L0 = stFoot(0, ST_KICK), W0 = new THREE.Vector3(STAD.x + L0[0], 0.05 + ST_Y0, STAD.z + L0[1]);
-  const P0 = bendJS(W0.clone()), nrm = P0.clone().sub(PLANET_C).normalize();
-  const tg = bendJS(W0.clone().add(new THREE.Vector3(ST_D[0], 0, ST_D[1]))).sub(P0); tg.addScaledVector(nrm, -tg.dot(nrm)).normalize();
-  return { g0, players, bot, ballA, ballB, trail, ring, L0, P0, nrm, tg };
-}
-const _stW = new THREE.Vector3();
-function stSetBall(b, lx, ly, lz, sc = 1) { _stW.set(STAD.x + lx, 0.05 + ly, STAD.z + lz); b.position.copy(bendJS(_stW)); b.scale.setScalar(sc); b.visible = true; }
-function stadiumStep(t) {
-  const ph = (t + STAD.T0) % STAD.L, S = stadium;
-  S.players.forEach((p, i) => {
-    const [x, z] = stPlPos(i, ph), b = stPlPos(i, ph + 0.06), a = stPlPos(i, ph - 0.06), v = Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.12;
-    const cheer = stSS(18.8, 19.3, ph) * (1 - stSS(21.5, 22.3, ph));
-    p.position.set(x, cheer * Math.abs(Math.sin((ph - 18.8) * 7 + i)) * 0.07, z); p.rotation.y = stFace(i, ph);
-    const sw = Math.sin(ph * 9 + i) * Math.min(0.9, v * 1.6), U = p.userData;
-    U.legs[0].rotation.x = sw; U.legs[1].rotation.x = -sw;
-    U.arms[0].rotation.x = -sw * 0.7 - cheer * 2.4; U.arms[1].rotation.x = sw * 0.7 - cheer * 2.4;
-    if (i === 0) U.legs[1].rotation.x = 0.8 * stSS(17.75, 18.1, ph) - 2.0 * stSS(18.1, 18.2, ph) + 1.2 * stSS(18.3, 18.7, ph) - sw * (1 - stSS(17.5, 17.7, ph));
-  });
-  // play ball, then the flight in real space (straight line away from the planet, shrinking, with a cyan trail)
-  const bl = stBall(ph);
-  if (bl) { stSetBall(S.ballA, bl[0], bl[1], bl[2]); S.ballA.rotation.set(ph * 3, ph * 2, 0); S.trail.forEach(m => { m.visible = false; }); S.ring.visible = false; }
-  else {
-    const s = ph - ST_KICK, at = q => S.ballA.position.copy(S.P0).addScaledVector(S.nrm, 1.8 * q + 0.45 * q * q).addScaledVector(S.tg, 0.9 * q + 0.2 * q * q);
-    S.ballA.visible = s < 9;
-    if (S.ballA.visible) { const k = Math.max(0.15, 1 - s * 0.09); at(s); S.ballA.scale.setScalar(k); S.ballA.rotation.set(s * 7, s * 5, 0);
-      S.trail.forEach((m, j) => { const q = s - 0.09 * (j + 1); m.visible = q > 0; if (q > 0) { at.call(null, q); m.position.copy(S.ballA.position); m.scale.setScalar(k * (1 - j * 0.15)); } }); at(s); }
-    else S.trail.forEach(m => { m.visible = false; });
-    S.ring.visible = s < 1.2; if (S.ring.visible) { const k = s / 1.2; S.ring.position.set(S.L0[0], 0.06, S.L0[1]); S.ring.scale.setScalar(0.2 + k * 3.2); S.ring.material.opacity = 0.9 * (1 - k); }
-  }
-  // ball bot with the new ball
-  const bt = stBot(ph), B = S.bot;
-  B.visible = !!bt;
-  if (bt) {
-    B.position.set(0, 0, bt[0]); B.rotation.y = bt[1]; B.scale.setScalar(1.15 * Math.max(0.01, bt[2]));
-    const walking = ph < 25.2 || ph > 25.9, sw = walking ? Math.sin(ph * 8) * 0.6 : 0, carry = ph < 25.2 ? 1.4 : 0;
-    B.userData.legs[0].rotation.x = sw; B.userData.legs[1].rotation.x = -sw; B.userData.arms[0].rotation.x = B.userData.arms[1].rotation.x = -carry;
-  }
-  if (ph < 22) S.ballB.visible = false;
-  else if (ph < 25.2) stSetBall(S.ballB, 0, 0.28, bt ? bt[0] - 0.13 : 0);
-  else if (ph < 25.6) { const u = (ph - 25.2) / 0.4; stSetBall(S.ballB, 0, ST_Y0 + (0.28 - ST_Y0) * (1 - u * u), 0.22 - 0.13 * (1 - u) - 0.09 * u); }
-  else stSetBall(S.ballB, 0, ST_Y0, 0);
-}
 function moonStep(t) {
   for (const g of anim_spin) g.o.rotation[g.axis] = t * g.speed;
   for (const b of anim_blink) b.m.emissiveIntensity = 0.4 + 1.4 * (0.5 + 0.5 * Math.sin(t * 3 + b.p));
@@ -3317,7 +3157,7 @@ function frame(skipRender) {
   if (sfx.on && t - lastMix > 0.25) {   // Tokmond: music only, no birds (wish 13.12.), no fountain
     lastMix = t; sfx.loop('ambience', 0); sfx.loop('fountain', 0);
   }
-  anim.foliage(t); moonStep(t); stadiumStep(t);
+  anim.foliage(t); moonStep(t);
   tractorStep(t); handStep(t); horseStep(t); jobStep(t);
   for (const c of anim.clouds) { c.position.x += dt * 0.6; if (c.position.x > N + 12) c.position.x = -12; }
   for (const s of anim.smoke) {
