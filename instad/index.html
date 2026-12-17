@@ -3876,6 +3876,33 @@ function scrubStep(t) {
   try { const r = houseObj('zelt210901')?.userData.res; if (r) r.visible = false; } catch {}   // film: Zelt is on the ship, his house figure must not double him
   S.bubbles.forEach((m, i) => { const u = (t * 0.5 + i / 5) % 1; m.position.set(S.BK.x + Math.sin(i * 2.3 + t) * 0.02, DY + 0.1 + u * 0.12, S.BK.z + Math.cos(i * 2.3) * 0.02); m.scale.setScalar(1 - u * 0.6); });
 }
+// ---- Frost dragon: flies over the town every 25-45 s (not in films; ?nodragon switches it off) ----
+const dragonFx = (FILM || new URLSearchParams(location.search).has('nodragon')) ? null
+  : (await import('./models/instad/drache.mjs')).createDragon(scene, 'instad', { hidden: true, scale: 0.7 });   // model is in metres (villager 1.7 m); a villager is ~0.7 units here, so 0.7 makes the dragon a deliberate giant
+dragonFx?.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
+let dragonNext = 8;
+const DRAGON_TAMER_VISIT = false;   // owner decision 2026-12-17: for now Felix only flies over Instad; set true for the landing at nick_borch_'s Drachenhort
+// Felix, the dragon of nick_borch_ (Drachenzähmer): sometimes he lands in front of his hall, is nuzzled, singes the air, yawns, and flies off
+function visitTamer() {
+  let house; try { house = houseObj('nick_borch_'); } catch { return false; }
+  const res = house?.userData.res; if (!res) return false;
+  const N = res.position.clone(); house.localToWorld(N);
+  const ry = house.rotation.y, front = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry)), right = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry));
+  const spot = N.clone().addScaledVector(front, 2.4);
+  const from = spot.clone().addScaledVector(front, 42).addScaledVector(right, 10); from.y = spot.y + 8;
+  const exit = spot.clone().addScaledVector(front, 55).addScaledVector(right, -22); exit.y = spot.y + 22;
+  dragonFx.visit({ from, spot, face: N, exit, speed: 7, stay: 11 });
+  return true;
+}
+function launchDragon() {
+  if (DRAGON_TAMER_VISIT && Math.random() < 0.6 && visitTamer()) return;
+  const cxz = (T0 + T1) / 2, a = Math.random() * Math.PI * 2, R = 44, h = 7 + Math.random() * 3, off = (Math.random() - 0.5) * 16;
+  const from = new THREE.Vector3(cxz + Math.cos(a) * R, h, cxz + Math.sin(a) * R);
+  const to = new THREE.Vector3(cxz - Math.cos(a) * R - Math.sin(a) * off, h - 1, cxz - Math.sin(a) * R + Math.cos(a) * off);
+  dragonFx.flyover(from, to, { speed: 8, weave: 3, arc: 1.2 });
+}
+window.__dragonFx = dragonFx && { launch: launchDragon, visitTamer, get landed() { return dragonFx.landed; }, group: dragonFx.group, get flying() { return dragonFx.flying; } };
+
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
@@ -3906,6 +3933,10 @@ function frame(skipRender) {
   const now = performance.now();
   animateMayor(t, now, dt);
   animateManni(t, now, dt);
+  if (dragonFx) {
+    if (t >= dragonNext && !dragonFx.flying && !document.hidden) { launchDragon(); dragonNext = t + 25 + Math.random() * 20; }
+    dragonFx.update(t, dt);
+  }
   if (TAG6) t6Pin(t);   // after the figures were animated: who stands where
   if (TAG8) t8Want(t); scrubStep(t); if (TAG8) t8Pin(t);
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
