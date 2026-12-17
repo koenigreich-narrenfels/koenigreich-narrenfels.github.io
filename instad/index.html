@@ -2045,6 +2045,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
         // (u = 0 is the map edge where the fjord meets the sea); the path follows the fjord's centre line, never over land
         let path = null; const P = new THREE.Vector3();
         window.__dbg.launch = ls;   // console debugging, and the Tag-4 camera follows it
+        if (!FILM) ls.visible = false;   // owner decision 2026-12-17: the live map shows only the sailing longship, not the static one parked out in the fjord (films keep it)
         live(ls, t => {
           if (!path && ls.parent) { ls.parent.updateMatrixWorld(true); ls.parent.localToWorld(P.set(0.36, 0, 0.45));
             let u0 = FJ.end, bd = Infinity; for (let u = 0; u <= FJ.end; u += 0.25) { const [x, z] = fjXZ(u, fjCentre(u)), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; u0 = u; } }
@@ -3903,6 +3904,27 @@ function launchDragon() {
 }
 window.__dragonFx = dragonFx && { launch: launchDragon, visitTamer, get landed() { return dragonFx.landed; }, group: dragonFx.group, get flying() { return dragonFx.flying; } };
 
+// ---- Viking longship: sails a loop through the open sea around the island (not in films; ?noship switches it off) ----
+const shipFx = (FILM || new URLSearchParams(location.search).has('noship')) ? null
+  : (await import('./models/instad/schiff.mjs')).createLongship(scene, { scale: 0.5, hidden: true });
+if (shipFx) {
+  const isSea = (x, z) => { if (x < 0 || z < 0 || x >= N || z >= N) return true; const k = KIND[Math.floor(x) * N + Math.floor(z)]; return k === 'sea' || k === 'deep'; };
+  const ringPts = (d, K = 6) => {              // square ring d tiles inside the map edge, K points per side
+    const a = d, b = N - d, pts = [];
+    for (let i = 0; i < K; i++) pts.push([a + (b - a) * i / K, a]);
+    for (let i = 0; i < K; i++) pts.push([b, a + (b - a) * i / K]);
+    for (let i = 0; i < K; i++) pts.push([b - (b - a) * i / K, b]);
+    for (let i = 0; i < K; i++) pts.push([a, b - (b - a) * i / K]);
+    return pts;
+  };
+  const clear = ([x, z]) => [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].every(([dx, dz]) => isSea(x + dx, z + dz));
+  // out and back along the fjord to the harbour: centre line from the open sea (u = 0) to the inner basin (u = FJ.end)
+  const route = [];
+  for (let u = 0.5; u <= FJ.end + 0.5; u += 1.2) { const [x, z] = fjXZ(u, fjCentre(Math.min(u, FJ.end))); const p = [x + 0.5, z + 0.5]; if (clear(p)) route.push(p); }   // a skerry blocks the odd point: skip it
+  if (route.length >= 5) { shipFx.sail(route.concat(route.slice(1, -1).reverse()), -0.15, 0.9); shipFx.group.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+  else shipFx.group.visible = false;
+}
+window.__shipFx = shipFx && { group: shipFx.group, camera, controls };
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
@@ -3937,6 +3959,7 @@ function frame(skipRender) {
     if (t >= dragonNext && !dragonFx.flying && !document.hidden) { launchDragon(); dragonNext = t + 25 + Math.random() * 20; }
     dragonFx.update(t, dt);
   }
+  shipFx?.update(t, dt);
   if (TAG6) t6Pin(t);   // after the figures were animated: who stands where
   if (TAG8) t8Want(t); scrubStep(t); if (TAG8) t8Pin(t);
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
