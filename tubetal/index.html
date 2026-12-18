@@ -4818,6 +4818,7 @@ if (FILM) {
     { name: 'Kotzbrocken tobt', t0: 0, t1: 8.3 }, { name: 'Manni: dein Haus', t0: 8.3, t1: 16 },
     { name: 'Steuern + Berufe', t0: 16, t1: 24.5 }, { name: 'Marktplatz + FOLGT', t0: 24.5, t1: 33.6 }, { name: 'Endkarte', t0: 33.6, t1: FILM_END }
   ];
+  window.__film = { THREE, scene, camera, CUES, CINE_PLAN, FILM_END, heads: { K: K.head, M: H.head }, bodies: { K: mayor, M: manni }, bend: typeof bendJS === 'function' ? bendJS : null, bent: typeof TMX !== 'undefined' && !!TMX };   // sichtcheck.mjs hook: read-only handles, film mode only
   window.filmReady = true;
   if (window.VH_FILM) { window.renderOut(0); window.READY = true; }
 } else renderer.setAnimationLoop(() => frame());
