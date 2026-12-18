@@ -234,14 +234,15 @@ const CITY = { id: 'youtube', name: 'Tubetal', realm: 'Königreich Narrenfels',
   channel: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag9' || FILM === 'tag10';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag9' || FILM === 'tag10' || FILM === 'tag11';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
 const TAG9 = FILM === 'tag9';   // Tag-9 short: the Rathaus stands, Kasse chest + key, ENDSPURT board, count at 19:30 (pipeline job 20261216-tubetal-4, props in window.t9)
 const TAG10 = FILM === 'tag10';   // Tag-10 short: the storm hits Tubetal, winner card, key torn off Manni (pipeline job 20261217-tubetal-10, props in window.t10)
+const TAG11 = FILM === 'tag11';   // Tag-11 short: damage report after the storm, vote DÄCHER / RATHAUS / LABOR (pipeline job 20261218-tubetal-tag11-i1, props in window.t11, damage in DMG)
 const TAG6 = FILM === 'tag6';   // Tag-6 short: interim result of the vote, storm, Große Schule ghost, Pappnasen-Gasse (shorts/tag-6-skript.md)
 const TAG5 = FILM === 'tag5';   // Tag-5 short: vote result (Party), the party on the plaza, new vote (shorts/tag-5-skript.md)
 const TAG4 = FILM === 'tag4';   // Tag-4 short: last 24 h of the vote, comment -> house, the new Burgerladen (shorts/tag-4-skript.md)
 const TAG3 = FILM === 'tag3';   // Tag-3 short: vote interim result, first night with fireworks and the Adeline Kino (shorts/tag-3-skript.md)
-const TAG2 = FILM === 'tag2' || TAG3 || TAG4 || TAG5 || TAG6 || TAG9 || TAG10;   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list (Tag 3 reuses its film behaviour)
+const TAG2 = FILM === 'tag2' || TAG3 || TAG4 || TAG5 || TAG6 || TAG9 || TAG10 || TAG11;   // Tag-2 short: same canvas-overlay film technique as Tag 1, own lines and shot list (Tag 3 reuses its film behaviour)
 const TAG1 = FILM === 'tag1' || TAG2;   // Tag-1 short: overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot objects hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (TAG1) document.body.classList.add('t1');
@@ -824,7 +825,7 @@ const STORM_DEMO = new URLSearchParams(location.search).has('sturm'), STORM_DEMO
 // Live window decided by the owner: 17.12.2026 18:00 to 18.12.2026 18:00 Berlin time (CET = UTC+1); outside it the page behaves as before.
 const STORM_FROM = Date.UTC(2026, 11, 17, 17, 0), STORM_TO = Date.UTC(2026, 11, 18, 17, 0);
 // After the window the storm damage stays: roofs of the houses in the tornadoes' way lie on the ground next to their houses (?schaden previews it).
-const STORM_DAMAGE = !FILM && !STORM_DEMO_EARLY && (Date.now() >= STORM_TO || new URLSearchParams(location.search).has('schaden'));
+const STORM_DAMAGE = (!FILM || FILM === 'tag11') && !STORM_DEMO_EARLY && (Date.now() >= STORM_TO || new URLSearchParams(location.search).has('schaden'));
 const STORM_T = { first: STORM_DEMO ? 3 : 45, period: STORM_DEMO ? 75 : 300, len: 60, force: null, on: STORM_DEMO || (!FILM && Date.now() >= STORM_FROM && Date.now() < STORM_TO) };
 const stoSS = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const STO = (() => {
@@ -886,7 +887,9 @@ const STO = (() => {
   ].map(pts => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z))));
   // roofs: a house a tornado touches loses its roof (it spirals up, is thrown off and lands somewhere); after the storm it is back
   const hitMemo = new Map();   // plot id -> does a tornado pass this house (sampled along both paths, same test as the live roof loss)
+  const TAG11_HIT = FILM === 'tag11' ? [23, 41, 43, 52] : [];   // film only: four more houses near the plaza lost their roof, so the damage report has something to show (the live page keeps the tornado paths only)
   const hitByTornado = (p, h) => {
+    if (TAG11_HIT.includes(p.id)) return true;
     if (p.id % 2 !== 0) return false;
     if (!hitMemo.has(p.id)) { let hit = false; for (const path of PATHS) for (let u = 0.08; u <= 0.92 && !hit; u += 0.02) { path.getPoint(u, v3); if (Math.hypot(v3.x - h.position.x, v3.z - h.position.z) < 4.5) hit = true; } hitMemo.set(p.id, hit); }
     return hitMemo.get(p.id);
@@ -923,6 +926,7 @@ const STO = (() => {
     }
   };
   const lightOf = ph => { let f = 0, bolt = -1; for (const [ft, b] of FL) { const d = ph - ft; if (d >= 0 && d < 0.14) { f = Math.max(f, 1 - d / 0.14); bolt = b; } } return [f, bolt]; };
+  STORM.hit = hitByTornado;   // damage props (DMG) ask which houses lost their roof
   return function step(t) {
     const fc = STORM_T.force, tc = fc != null ? fc : t - STORM_T.first, ph = STORM_T.on && tc >= 0 ? tc % STORM_T.period : -1, on = ph >= 0 && ph < STORM_T.len;
     const k = on ? stoSS(0, 12, ph) * (1 - stoSS(54, 66, ph)) : 0; STORM.k = k;
@@ -2432,6 +2436,96 @@ function checkRathaus() {
   if (refreshedOnce) say('DAS RATHAUS STEHT! 10.000 Taler, und ich krieg endlich ein Büro mit Uhr. Mehr Macht für mich!', 0.3);
 }
 
+// ---- Storm damage after the storm (Tag 11, job 20261218-tubetal-tag11-i1): damage only, nothing is built or moved. Shown while STORM_DAMAGE is on (live after the storm
+// window, ?schaden, ?film=tag11): hole in the Rathaus roof with broken rafters and loose tiles, crooked Rathaus sign, a field of roof tiles and planks on the plaza,
+// bare rafters on the houses whose roof lies on the ground, and one open house with a wet bed and dripping rain. Repair later = set DMG to null.
+const DMG = !STORM_DAMAGE ? null : (() => {
+  const tileM = smat(0x8a3b2e), tileM2 = smat(0x9c4a38), wood = smat(0x7a5232), fresh = smat(0xd9b27a), holeM = smat(0x14100d), attic = smat(0x3a2e24);
+  const sg = Math.atan2(0.5, 1.75), R = mulberry32(1811);
+  const bx = (g, m, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(box, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
+  const rathausDamage = g0 => {   // hole in the +x roof slope (gable: base y 1.27, apex 1.77, slope 0.2783 rad), crooked sign
+    g0.userData.dmg = 1;
+    const hg = new THREE.Group(); hg.position.set(0.95, 1.27 + 0.5 * (1 - 0.95 / 1.75) + 0.012, 0.05); hg.rotation.z = -sg; g0.add(hg);
+    bx(hg, holeM, 0.78, 0.02, 0.7, 0, 0, 0);                                   // the hole
+    for (const z of [-0.22, -0.08, 0.1, 0.24]) bx(hg, wood, 0.74, 0.05, 0.045, 0, -0.005, z);        // rafters across the hole
+    bx(hg, wood, 0.34, 0.05, 0.045, 0.1, 0.08, -0.08, 0, 0, 0.7); bx(hg, fresh, 0.07, 0.052, 0.047, 0.2, 0.18, -0.08, 0, 0, 0.7);   // two snapped rafters stick up
+    bx(hg, wood, 0.3, 0.05, 0.045, -0.12, 0.07, 0.24, 0, 0, -0.55); bx(hg, fresh, 0.07, 0.052, 0.047, -0.2, 0.15, 0.24, 0, 0, -0.55);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, s = i % 2 ? tileM : tileM2;      // torn tile border, lifted and tilted
+      bx(hg, s, 0.17, 0.03, 0.13, Math.cos(a) * 0.46, 0.02 + (i % 3) * 0.015, Math.sin(a) * 0.43, (R() - 0.5) * 0.6, R() * 3, (R() - 0.5) * 0.6); }
+    const sign = g0.children.find(c => c.isMesh && Array.isArray(c.material));
+    if (sign) { sign.rotation.z = 0.3; sign.position.set(0.1, 1.37, 0.78); }
+  };
+  // debris field: loose roof tiles and planks, flat on the plaza in front of the Rathaus and across to the houses (low, so nothing hides a figure)
+  const NT = 46, NP = 14, tiles = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.9 }), NT), planks = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.9 }), NP), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), CC = new THREE.Color();
+  const spot = () => { for (;;) { const x = mid - 1.0 + R() * 8.4, z = mid + 2.5 + R() * 5.2; if (Math.hypot(x - mid, z - mid) > 1.6) return [x, z]; } };
+  for (let i = 0; i < NT; i++) { const [x, z] = spot(); tiles.setMatrixAt(i, M.compose(V.set(x, 0.1 + (i % 4) * 0.004, z), Q.setFromEuler(E.set((R() - 0.5) * 0.4, R() * 6.28, (R() - 0.5) * 0.4)), S.set(0.2, 0.03, 0.14))); tiles.setColorAt(i, CC.setHex([0x8a3b2e, 0x9c4a38, 0x7a3326][i % 3])); }
+  for (let i = 0; i < NP; i++) { const [x, z] = spot(); planks.setMatrixAt(i, M.compose(V.set(x, 0.11, z), Q.setFromEuler(E.set(0, R() * 6.28, (R() - 0.5) * 0.2)), S.set(0.55 + R() * 0.3, 0.045, 0.08))); planks.setColorAt(i, CC.setHex(i % 4 ? 0x7a5232 : 0xd9b27a)); }
+  for (const m of [tiles, planks]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
+  const drops = [], bed = { house: null, g: null };
+  const bareRoof = h => {   // roof is gone: attic floor + bare rafters on the wall top (house-local coordinates, w >= 1.1, d >= 1.0)
+    const top = h.userData.h + 0.05, g = new THREE.Group(); g.position.y = top; h.add(g); h.userData.dmg = g;
+    bx(g, attic, 0.95, 0.012, 0.85, 0, 0.008, 0);
+    for (const x of [-0.36, -0.12, 0.12, 0.36]) bx(g, wood, 0.05, 0.05, 0.85, x, 0.03, 0);
+    bx(g, wood, 0.05, 0.3, 0.05, 0.12, 0.14, 0.2, 0.3, 0, 0.35); bx(g, fresh, 0.052, 0.06, 0.052, 0.16, 0.3, 0.17, 0.3, 0, 0.35);   // one rafter snapped
+    return g;
+  };
+  const addBed = (h, g) => {   // a wet bed under the open sky, rain dripping onto it
+    const bg = new THREE.Group(); bg.position.set(-0.05, 0.02, 0); g.add(bg);
+    bx(bg, wood, 0.56, 0.07, 0.34, 0, 0.035, 0); bx(bg, smat(0xf4f0e8), 0.5, 0.07, 0.3, 0, 0.1, 0); bx(bg, smat(0x4a78c2), 0.32, 0.075, 0.31, 0.08, 0.105, 0); bx(bg, smat(0xffffff), 0.12, 0.05, 0.22, -0.18, 0.15, 0);
+    const dm = new THREE.MeshStandardMaterial({ color: 0x7fb8ff, emissive: 0x2a5a9a, emissiveIntensity: 0.6, roughness: 0.2 });
+    for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(box, dm); d.scale.set(0.022, 0.09, 0.022); bg.add(d); drops.push({ o: d, p: i / 9, x: -0.08 + (i % 3) * 0.06 - 0.04, z: (Math.floor(i / 3) - 1) * 0.07 }); }
+    bed.house = h; bed.g = bg;
+  };
+  return {
+    tick(t) {
+      for (const g of [rathaus, t2Rathaus]) if (g && !g.userData.dmg) rathausDamage(g);
+      if (!STORM.hit) return;
+      for (const p of plots) { const h = p.house; if (!h || h.userData.dmg || !h.userData.roofG || !STORM.hit(p, h)) continue;
+        const g = bareRoof(h); if (!bed.house && Math.hypot(h.position.x - (mid + 4.5), h.position.z - (mid + 5)) < 7) addBed(h, g); }
+      for (const d of drops) { const k = (t * 1.4 + d.p) % 1; d.o.position.set(d.x, 0.95 - k * 0.8, d.z); d.o.visible = k < 0.97; }
+    },
+    bed, live: [tiles, planks]
+  };
+})();
+window.t11 = { camera, controls, get dmg() { return DMG; }, get rathaus() { return rathaus || t2Rathaus; }, mid };   // sandbox hook for snaps
+
+// ---- Tag-11 props (film only: ?film=tag11; job 20261218-tubetal-tag11-i1): the mayor's top hat is gone (storm), the small storm cloud on a leash over his bare head, tiles on Manni's helmet ----
+// Nothing here exists on the live page (T11 = null). cine(...) notes the film state before the camera, pose() runs after the figures are animated.
+const T11 = !TAG11 ? null : (() => {
+  const live = []; let S = null;
+  const hat = mayor.children.filter(m => m.isMesh && m.geometry?.type === 'CylinderGeometry' && m.position.y > 0.64 && m.position.y < 0.78 && m.geometry.parameters.radiusTop > 0.09);
+  const cloudM = new THREE.MeshStandardMaterial({ color: 0x39404f, emissive: 0x141822, roughness: 1, flatShading: true });
+  const cloud = new THREE.Group();
+  for (const [x, y, z, k] of [[0, 0, 0, 1.0], [0.9, -0.1, 0.1, 0.75], [-0.85, -0.05, -0.1, 0.7], [0.35, 0.35, 0, 0.65]]) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), cloudM); c.scale.set(k * 1.1, k * 0.62, k * 0.8); c.position.set(x, y, z); cloud.add(c); }
+  cloud.scale.setScalar(0.1); cloud.visible = false; scene.add(cloud); live.push(cloud);
+  const leash = new THREE.Mesh(box, smat(0x5a3a1e)); leash.visible = false; scene.add(leash); live.push(leash);
+  const tileM = smat(0x8a3b2e), stack = new THREE.Group();   // roof tiles stacked on Manni's helmet
+  for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(box, i % 2 ? tileM : smat(0x9c4a38)); m.scale.set(0.2, 0.03, 0.14); m.position.set(0.012 * (i % 3 - 1), 0.64 + i * 0.034, 0.01 * (i % 2)); m.rotation.y = (i - 3) * 0.12; stack.add(m); }
+  stack.visible = false; manni.add(stack);
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), pulse = d => d < 0 ? 0 : Math.min(1, d / 0.03) * Math.exp(-d * 6);
+  let fl = 0, base = null;
+  return {
+    live, flashK: () => fl,
+    cine(t, ci, plan, cue) { S = { t, ci, rt: t - cue.s, cue }; hat.forEach(m => { m.visible = false; }); },
+    pose(t) {
+      if (!S) return; const { ci, rt } = S;
+      stack.visible = ci === 9;
+      const on = ci === 5 && rt >= 2.9; cloud.visible = leash.visible = on; fl = 0;
+      if (ci === 7) { base ??= mayor.rotation.y; if (rt > 2.4) mayor.rotation.y = base + 0.75 * Math.sin((rt - 2.4) * 2.1); }   // looks left and right: no school anywhere
+      else base = null;
+      if (ci === 9) { manni.position.x = mayor.position.x - 0.5; manni.position.z = mayor.position.z + 0.2; manni.rotation.y = Math.atan2(camera.position.x - manni.position.x, camera.position.z - manni.position.z); }   // stays put for the end card, facing the lens
+      if (ci === 2 && rt > 0.5) { K.arms[1].rotation.x = -1.55; K.arms[1].rotation.z = -0.1; }   // points at the Rathaus
+      if (!on) return;
+      K.arms[1].rotation.x = -2.6; K.arms[1].rotation.z = -0.25; mayor.updateMatrixWorld();   // fist up with the leash
+      mayor.localToWorld(cloud.position.set(0, 1.12 + Math.sin(t * 3) * 0.03, 0));
+      fl = Math.min(1, pulse(rt - 5.36) * 1.2 + pulse(rt - 5.81));   // cue 5 starts 19.30: flash on "mir gehoert" 24.66
+      cloudM.emissive.setRGB(0.08 + 0.85 * fl, 0.09 + 0.85 * fl, 0.13 + 0.75 * fl);
+      K.arms[1].updateWorldMatrix(true, false); K.arms[1].localToWorld(_a.set(0, -0.21, 0.02)); _b.copy(cloud.position);
+      leash.position.addVectors(_a, _b).multiplyScalar(0.5); leash.scale.set(0.007, _a.distanceTo(_b), 0.007); leash.quaternion.setFromUnitVectors(up, _b.clone().sub(_a).normalize());
+    }
+  };
+})();
+
 // ---- Tag-9 props (film only: ?film=tag9, or ?t9 in the sandbox): dome flash, ENDSPURT board with clock, Kasse chest with live counter, Manni's key ----
 // Nothing here exists on the live page. The film drives it through window.t9: flash(k) / flashAuto(t), clock(h, m), doors(k), setVote(rows, stand) / loadVote(),
 // glowRow(i, k), kasse(n?), rattle(t), keyPat(t). Targets for the shot list: t9.boardT(), t9.chestT(), t9.domeT().
@@ -3675,9 +3769,11 @@ function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
   T9?.tick();
+  if (TAG11) DMG?.tick(t);   // the film's marks (the bed house) need the damage props before the first camera step
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
   STO(t);
+  DMG?.tick(t);
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03 * (1 + STORM.k * 3));
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) {   // calm sway; in a storm the conifers lean downwind (+x) and whip, near the tornado they lean toward it
@@ -3701,7 +3797,7 @@ function frame(skipRender) {
     d.position.set(mid + 3.5 + Math.cos(a) * k * 0.6, 0.86 + Math.sin(k * Math.PI) * 0.3 - k * 0.55, mid + 3.5 + Math.sin(a) * k * 0.6); });
   const now = performance.now();
   animateMayor(t, now, dt);
-  animateManni(t, now, dt); stormManni(t); T10?.pose(t);
+  animateManni(t, now, dt); stormManni(t); T10?.pose(t); T11?.pose(t);
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
     const k = Math.min((now - pops[i].t0) / 500, 1), c = 1.7;
     pops[i].obj.scale.setScalar(Math.max(0.001, 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2));
@@ -3717,7 +3813,9 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG10 ? ['Wer hat diesen Sturm bestellt?!', 'Luis, Chef. Drei Likes.', 'Drei Likes. Für ein Unwetter. Danke, Luis!', 'Chef! Der Kassenschlüssel fliegt weg!', 'Wer folgt, kriegt ein Haus. Ein dichtes! Schreib deinen Traumjob in die Kommentare.', 'Das Beste: Der Sturm bleibt. Ab achtzehn Uhr tobt er in echt auf der Seite.', 'Echt jetzt? Ich hol die Sandsäcke!', 'Schau’s dir live an. Was kommt nach dem Sturm? Schreib’s rein. Vielleicht stimmen wir ab.', 'Und Luis: Du zahlst die Reparatur.'] : TAG9 ? ['Ihr habt mein Rathaus bezahlt. Goldene Kuppel. Zehntausend Taler. Ich hasse es.', 'Das ganze Geld liegt in meiner Kasse. Wo ist mein Schlüssel?', 'Sicher verwahrt, Chef!',
+const CINE_TEXT = TAG11 ? ['Mein Rathaus hat ein Loch! Wer hat das erlaubt?!', 'Dächer weg, Chef. Womit fang ich an?', 'Mit meinem Rathaus! Was sonst?', 'Aber die Leute werden nass!',
+  'Dann sollen die Leute abstimmen. Ihr entscheidet: Schreib DÄCHER, RATHAUS oder LABOR in die Kommentare.', 'Labor kommt von Sterni. Mit Wettermaschine. Damit der nächste Sturm wenigstens mir gehört.', 'Wettermaschine! Chef, ich bau sie!',
+  'Weihnachtsmarkt: Liste. Ganz unten. Wir haben jetzt einen Lehrer. Aber keine Schule!', 'Abstimmung bis Samstag, halb elf. Ich hasse alle drei.', 'Morgen flick ich, was ihr wählt!'] : TAG10 ? ['Wer hat diesen Sturm bestellt?!', 'Luis, Chef. Drei Likes.', 'Drei Likes. Für ein Unwetter. Danke, Luis!', 'Chef! Der Kassenschlüssel fliegt weg!', 'Wer folgt, kriegt ein Haus. Ein dichtes! Schreib deinen Traumjob in die Kommentare.', 'Das Beste: Der Sturm bleibt. Ab achtzehn Uhr tobt er in echt auf der Seite.', 'Echt jetzt? Ich hol die Sandsäcke!', 'Schau’s dir live an. Was kommt nach dem Sturm? Schreib’s rein. Vielleicht stimmen wir ab.', 'Und Luis: Du zahlst die Reparatur.'] : TAG9 ? ['Ihr habt mein Rathaus bezahlt. Goldene Kuppel. Zehntausend Taler. Ich hasse es.', 'Das ganze Geld liegt in meiner Kasse. Wo ist mein Schlüssel?', 'Sicher verwahrt, Chef!',
   'Bei dir?!', 'Wer folgt, kriegt ein Haus. Schreib deinen Traumjob in die Kommentare.', 'Erste Amtshandlung: Heute um halb acht wird gezählt. Nur Likes entscheiden.',
   'Sturm führt knapp! Noch ist alles drin!', 'Letzte Chance. Like dein Wort oder schreib es rein. Egal unter welchem Video.', 'Und Manni: Schlüssel her!'] : TAG6 ? ['Jemand will Bürgerkrieg in meiner Stadt!', 'Und vorne liegt Sturm. Mit einem einzigen Like.', 'Ich hab grad erst das Dach repariert!',
   'Ein Like dreht alles. Schreib ein Wort in die Kommentare oder like eins. Die meisten Likes gewinnen.', 'Wer Schule schreibt, kriegt vielleicht eine. Kostet mich zweitausend Taler.',
@@ -3796,7 +3894,7 @@ function setDemoLabel(text) {
 function filmStep(t, dt) {
   nextRant = Infinity;                                   // the script drives all speech
   // speech + mood
-  const cue = CUES.find(c => t >= c.s && t < c.s + c.d + 0.15) ?? ((TAG6 || TAG9 || TAG10) && t < CUES[0].s ? CUES[0] : undefined);   // Tag 6: the mayor already shouts at frame 0
+  const cue = CUES.find(c => t >= c.s && t < c.s + c.d + 0.15) ?? ((TAG6 || TAG9 || TAG10 || TAG11) && t < CUES[0].s ? CUES[0] : undefined);   // Tag 6: the mayor already shouts at frame 0
   if (cue?.who === 'K') {
     if (!bubble.classList.contains('on') || !bubble.textContent.endsWith(cue.text)) say(cue.text, 1);
     sayUntil = (cue.s + cue.d + 0.15) * 1000; bubble2.classList.remove('on'); manniUntil = 0;
@@ -4032,7 +4130,32 @@ const T10_PLAN = !TAG10 ? null : (() => {
     { mark: () => C.porch, shots: [SH(0, winT, [2.5, 2.1], [8, 14], [5, 6], 40)] }                                             // 8 end card: the key clinks on the Rathaus window
   ];
 })();
-const CINE_PLAN = TAG10 ? T10_PLAN : TAG9 ? T9_PLAN : TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+// ---- Tag-11 short (?film=tag11): damage report after the storm, vote DÄCHER / RATHAUS / LABOR (pipeline job 20261218-tubetal-tag11-i1); the damage itself is DMG, the film props are T11 ----
+const T11_PLAN = !TAG11 ? null : (() => {
+  const SF = (...a) => ({ ...SH(...a), fig: true });   // fig: figure shot, nothing may stand between the lens and the figures
+  const KHU = () => { const h = KH(); return { ...h, y: h.y + 0.3 }; };    // aim above the face (head stays above the subtitles): the Rathaus roof shows over his head
+  const KHB = () => { const h = KH(); return { ...h, y: h.y + 0.17 }; };   // head low in the frame: the vote board sits above it
+  const KHC = () => { const h = KH(); return { ...h, y: h.y + 0.22 }; };   // room above the head for the cloud
+  const MHU = () => { const h = MH(); return { ...h, y: h.y + 0.3 }; };
+  const MHE = () => { const h = MH(); return { ...h, y: h.y + 0.12 }; };   // end card: head above the card
+  const manniMark = () => ({ x: cx + 0.6, z: cz + 3.4 });   // known clear Manni mark
+  const bedMark = () => { const h = DMG.bed.house; return { x: h.position.x + 2.6, z: h.position.z + 1.6 }; };   // Manni (manniAt) stands right under the bed, the mayor out of frame beside him
+  const bedT = () => { const b = DMG.bed.g.getWorldPosition(_c); return { x: b.x, y: 0.9, z: b.z + 1.0, r: 1, rot: 0 }; };   // Manni stands on the axis below the bed (manniAt)
+  const endMark = () => ({ x: mid + 4.7, z: mid + 7.2 });
+  return [
+    { mark: plazaMark, hook11: true, shots: [SF(0, KHU, [2.7, 2.5], [14, 18], [-2, -1], 40)] },                                  // 0 hook: bare-headed mayor, hole + sign behind him
+    { mark: manniMark, shots: [SF(0, MH, [1.7, 1.45], [-12, -4], [-2, 0], 34, true), SF(1.4, MHU, [3.4, 3.0], [222, 232], [10, 14], 40)] },   // 1 Manni, the roofless houses behind
+    { mark: plazaMark, shots: [SF(0, KHU, [2.9, 2.4], [26, 36], [-2, 2], 40)] },                                               // 2 the mayor points at the Rathaus
+    { mark: bedMark, manniAt: [-2.65, -0.2], shots: [SF(0, bedT, [3.5, 3.2], [-2, 4], [15, 18], 38)] },                                                  // 3 rain through a roof onto the bed, Manni beside it
+    { mark: plazaMark, board11: true, shots: [SF(0, KHB, [2.0, 1.65], [22, 30], [-3, -2], 34)] },                                // 4 CTA: the vote board
+    { mark: plazaMark, card11: [0.2, 3.1, 'Sterni31', 'Vielleicht ein Forschungslabor und Wettermaschine?', 1], shots: [SF(0, KHB, [2.1, 1.8], [-22, -14], [-3, -2], 34), SF(3.0, KHC, [1.9, 1.6], [12, 20], [-2, 0], 36)] },   // 5 Sterni's comment, the cloud on the leash
+    { mark: manniMark, shots: [SF(0, MH, [1.8, 1.5], [-10, 8], [-2, 0], 34, true)] },                                            // 6 Manni beams
+    { mark: plazaMark, list11: true, shots: [SF(0, KHB, [2.2, 1.9], [26, 34], [-3, -2], 34), SF(2.5, KHB, [2.6, 2.2], [-18, -26], [-2, 0], 38)] },   // 7 Weihnachtsmarkt to the bottom of the list, the new teacher without a school
+    { mark: plazaMark, date11: true, shots: [SF(0, KHB, [1.9, 1.6], [18, 26], [-3, -2], 34)] },                                  // 8 end of the vote
+    { mark: endMark, end11: true, manniAt: [-0.5, 0.2], shots: [SF(0, MHE, [2.6, 2.2], [-8, 8], [-2, 2], 38)] }                  // 9 Manni with tiles past the Rathaus, end card
+  ];
+})();
+const CINE_PLAN = TAG11 ? T11_PLAN : TAG10 ? T10_PLAN : TAG9 ? T9_PLAN : TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, shots: [SH(-1.8, townT, [3.2, 2.3], [200, 235], [38, 30], 30), SH(4.75, KH, [2.6, 2.1], [215, 222], [-10, -6], 32)] },
   { shots: [SH(0, MH, [2.0, 1.8], [160, 150], [-4, -2], 32)] },
   { lt: ['Lia', 'Nageldesignerin · Nagelstudio'], house: 'seyyidesen1103', shots: [SH(0, H_('seyyidesen1103'), [2.6, 1.9], [-25, 10], [18, 10], 34, true)] },
@@ -4082,7 +4205,7 @@ function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of t
 function cineStep(t, dt) {
   // the jet: takes off on its cue; a render worker that starts mid-flight joins it in the air (fixed start time)
   const fi = CINE_PLAN.findIndex(p => p.fly != null), f0 = fi < 0 ? Infinity : CUES[fi].s + CINE_PLAN[fi].fly;
-  if (TAG1 && !demoHouse && t >= (TAG10 ? CUES[4].s + 1.0 : TAG9 ? CUES[4].s + 0.45 : CUES[0].s + T1_HOUSE)) {   // the hook: a house for "DEIN NAME" pops up on a free plot
+  if (TAG1 && !TAG11 && !demoHouse && t >= (TAG10 ? CUES[4].s + 1.0 : TAG9 ? CUES[4].s + 0.45 : CUES[0].s + T1_HOUSE)) {   // the hook: a house for "DEIN NAME" pops up on a free plot
     demoHouse = buildHouse('DEIN NAME'); demoHouse.position.set(t1Plot.x + 1, 0.05, t1Plot.z + 1);
     demoHouse.scale.setScalar(0.001); pops.push({ obj: demoHouse, t0: performance.now() }); scene.add(demoHouse);
   }
@@ -4111,7 +4234,7 @@ function cineStep(t, dt) {
     const mk = plan.mark ?? CINE_PLAN.slice(0, ci).reverse().find(p => p.mark)?.mark;
     if (mk) { const m = mk(); if (TAG2 || Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {   // Tag 2: always, so a seek and a play-through match
       mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.x - 0.9; manni.position.z = m.z - 0.7; } }
-    if (TAG9) { const [dx, dz] = plan.manniAt ?? CINE_PLAN.slice(0, ci + 1).reverse().find(p => p.mark)?.manniAt ?? [-0.9, -0.7]; manni.position.x = mayor.position.x + dx; manni.position.z = mayor.position.z + dz; }
+    if (TAG9 || TAG11) { const [dx, dz] = plan.manniAt ?? CINE_PLAN.slice(0, ci + 1).reverse().find(p => p.mark)?.manniAt ?? [-0.9, -0.7]; manni.position.x = mayor.position.x + dx; manni.position.z = mayor.position.z + dz; }
   }
   if (TAG9) { DAYNIGHT.apply({ el: 1.5, p: 0.93, lift: 0.3 }); manniLift = 0;   // dusk: the dome flash and the board read best against a darker sky
     T9.flashAuto(t < 3 ? t + 0.1 : 0);   // +0.1: the burst is already at full light on frame 0
@@ -4122,6 +4245,7 @@ function cineStep(t, dt) {
     T9.doors(ease(Math.min(1, Math.max(0, (t - CUES[5].s - 3.2) / 0.8))));
     T9.glowRow(0, t < CUES[6].s + 0.7 ? 0 : t < CUES[7].s ? 0.55 + 0.45 * Math.sin((t - CUES[6].s) * 6) ** 2 : 1);   // Manni taps the top row: it glows
   }
+  if (TAG11) T11.cine(t, ci, plan, cue);
   if (TAG10) T10.cine(t, ci, plan, cue);   // Tag 10: storm phase, figures' places, dome lightning
   if (TAG6) { DAYNIGHT.apply(t6Sky(t)); t6Ghost.visible = !!plan.ghost; t6Storm.visible = !!plan.storm; manniLift = 0;
     t6Ghost.children.forEach(o => { if (o.material === t6Ghost.children[0].material) o.material.opacity = 0.14 + 0.06 * Math.sin(t * 3); });
@@ -4156,7 +4280,7 @@ function cineStep(t, dt) {
   cz$('#stat').replaceChildren(...st.map(([, a, b]) => { const d = document.createElement('div'); const s1 = document.createElement('small'), s2 = document.createElement('b');
     s1.textContent = a; s2.textContent = b; d.append(s1, s2); return d; }));
   cz$('#link').style.opacity = plan.link ? Math.min(1, Math.max(0, (rt - 0.2) / 0.4)) : 0;
-  document.getElementById('endcard').style.opacity = (TAG10 ? 0 : Math.max(0, Math.min(1, (t - (FILM_END - 3.2)) / 0.5)));
+  document.getElementById('endcard').style.opacity = (TAG10 || TAG11 ? 0 : Math.max(0, Math.min(1, (t - (FILM_END - 3.2)) / 0.5)));
 }
 
 // ---- Tag-1 film: hide what the shot cannot see, then draw the overlays on the same WebGL canvas ----
@@ -4174,7 +4298,7 @@ function blocksView(sp) {   // the sphere cuts a sight line camera -> subject, s
 let t9Cut = false;
 function t1Cull() {
   if (!cullList) {   // once: the town is static during the film (the hook house is added later and never hidden)
-    const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool, ...(t6Live ?? []), ...(T9?.live ?? []), ...(T10?.live ?? [])]);
+    const live = new Set([mayor, manni, tractor, ...fieldHands.map(h => h.p.grp), sun, sun.target, ...country, ...anim.clouds, ...water, ...anim.spray, anim.pool, ...(t6Live ?? []), ...(T9?.live ?? []), ...(T10?.live ?? []), ...(T11?.live ?? []), ...(DMG?.live ?? [])]);
     cullList = scene.children.filter(o => !o.isLight && !live.has(o)).map(o => {
       const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : { o, s: b.getBoundingSphere(new THREE.Sphere()) };
     }).filter(e => e && e.s.radius < 20);   // big merged ground meshes are always in shot
@@ -4201,7 +4325,7 @@ function t1Cull() {
       for (const name of Object.keys(g.attributes)) { const at = g.attributes[name], n = at.itemSize, arr = new at.array.constructor(keep.length * 3 * n);
         keep.forEach((i, k) => arr.set(at.array.subarray(i * n, (i + 3) * n), k * 3 * n)); g.setAttribute(name, new THREE.BufferAttribute(arr, n, at.normalized)); }
       g.computeBoundingSphere(); g.computeBoundingBox(); }); }
-  if ((TAG9 || (TAG10 && t1State?.sh?.fig)) && t1State) {   // Tag 9 (and the Tag-10 figure shots): hide EVERY prop between the lens and the figures / the ENDSPURT board: rays from the camera to several points on each (job 20261216-tubetal-4, Kontrolle F1-F3)
+  if ((TAG9 || ((TAG10 || TAG11) && t1State?.sh?.fig)) && t1State) {   // Tag 9 (and the Tag-10 figure shots): hide EVERY prop between the lens and the figures / the ENDSPURT board: rays from the camera to several points on each (job 20261216-tubetal-4, Kontrolle F1-F3)
     const pts = [], hh = mayorHead(), mh = manniHead(); pts.push([hh.x, hh.y, hh.z], [mh.x, mh.y, mh.z]);
     for (const a of [mayor, manni]) { _dir.set(a.position.x - camera.position.x, 0, a.position.z - camera.position.z).normalize(); const rx = _dir.z, rz = -_dir.x;   // body column, also 0.22 to each side
       for (const h of [0.08, 0.3, 0.5, 0.75]) for (const sd of [-0.22, 0, 0.22]) pts.push([a.position.x + rx * sd, a.position.y + h, a.position.z + rz * sd]); }
@@ -4277,6 +4401,54 @@ function t10Hud(S, W, H) {
       hud.font = '900 120px system-ui'; outlined('STURM LIVE', 0, -30, '#ffe08a', '#000', 16); hud.font = '900 100px system-ui'; outlined('AB 18:00', 0, 78, '#fff', '#b3262a', 14);
       hud.font = '800 50px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('koenigreich-narrenfels.github.io', 0, 176); hud.restore(); hud.globalAlpha = 1; } }
 }
+function t11Hud(S, W, H) {
+  const { t, ci, rt, cue, plan } = S, pop = k => 0.75 + 0.25 * (1 + 1.7 * (k - 1) ** 3 + 0.7 * (k - 1) ** 2);
+  hud.textAlign = 'center';
+  if ([0, 1, 2, 3, 4, 9].includes(ci)) { hud.font = '800 40px system-ui'; const txt = 'FOLG MIR = DU KRIEGST EIN HAUS', tw = hud.measureText(txt).width + 70;   // strip from frame 0
+    rrect(W / 2 - tw / 2, 152, tw, 68, 22); hud.fillStyle = 'rgba(15,18,24,.86)'; hud.fill(); hud.fillStyle = '#ffe08a'; hud.fillText(txt, W / 2, 202); }
+  if (plan.hook11) { const sa = Math.min(1, (cue.d + 0.1 - rt) / 0.3), k = Math.min(1, t / 0.12);   // hook stamp: full size at frame 0, slams down to 1.0 by 0.12 s
+    if (sa > 0) { hud.save(); hud.globalAlpha = sa; hud.translate(W / 2, 480); hud.rotate(-0.03); const s = 1 + 0.1 * (1 - k) * (1 - k); hud.scale(s, s);
+      rrect(-460, -190, 920, 380, 34); hud.fillStyle = 'rgba(190,25,30,.95)'; hud.fill(); hud.lineWidth = 12; hud.strokeStyle = '#fff'; hud.stroke();
+      hud.font = '900 90px system-ui'; outlined('IHR ENTSCHEIDET:', 0, -80, '#ffe08a', '#5a0d10', 14);
+      hud.font = '900 78px system-ui'; outlined('WAS REPARIERT', 0, 20, '#fff', '#5a0d10', 12); outlined('MANNI ZUERST?', 0, 105, '#fff', '#5a0d10', 12);
+      hud.font = '800 38px system-ui'; hud.fillStyle = '#ffd0cc'; hud.fillText('SCHADEN: UNBEKANNT', 0, 160); hud.restore(); } }
+  if (plan.board11) { const a = Math.min(1, rt / 0.25, (cue.d + 0.3 - rt) / 0.25); hud.globalAlpha = a;   // the vote board: header at once, one row per option as the mayor says its word
+    rrect(70, 250, W - 140, 700, 34); hud.fillStyle = 'rgba(15,18,24,.9)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(70, 250, W - 140, 16);
+    hud.font = '900 92px system-ui'; outlined('IHR ENTSCHEIDET', W / 2, 380, '#fff', '#b3262a', 16);
+    hud.font = '700 40px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText('Schreib ein Wort in die Kommentare', W / 2, 438);
+    [['DÄCHER', 4.2], ['RATHAUS', 5.0], ['LABOR', 5.8]].forEach(([w, o], i) => { if (rt < o) return; const k = Math.min(1, (rt - o) / 0.25), y = 560 + i * 120;
+      hud.save(); hud.globalAlpha = a * Math.min(1, k * 2); hud.translate(W / 2, y - 25); hud.scale(pop(k), pop(k)); rrect(-400, -62, 800, 104, 28); hud.fillStyle = '#fff'; hud.fill(); hud.lineWidth = 6; hud.strokeStyle = '#e62117'; hud.stroke();
+      hud.font = '900 76px system-ui'; hud.fillStyle = '#0f0f0f'; hud.fillText(w, 0, 24); hud.restore(); });
+    hud.font = '700 38px system-ui'; hud.fillStyle = '#fff'; hud.fillText('Likes auf deinen Kommentar zählen', W / 2, 910); hud.globalAlpha = 1; }
+  const ycard = (y0, who, text, likes, a, sc = 1, label = false) => {   // YouTube-style comment card; likes = null: no like count
+    hud.save(); hud.globalAlpha = a; hud.translate(W / 2, y0 + 105); hud.scale(sc, sc); hud.translate(-W / 2, -(y0 + 105));
+    const q = label ? text : `„${text}“`; hud.font = '800 46px system-ui'; const lines = wrapText(q, W - 180 - 190), ch = lines.length > 1 ? 120 + lines.length * 56 : 210;
+    rrect(90, y0, W - 180, ch, 30); hud.fillStyle = '#fff'; hud.fill();
+    hud.beginPath(); hud.arc(170, y0 + 80, 44, 0, Math.PI * 2); hud.fillStyle = '#e62117'; hud.fill();
+    hud.font = '900 50px system-ui'; hud.fillStyle = '#fff'; hud.textAlign = 'center'; hud.fillText(who[0].toUpperCase(), 170, y0 + 97);
+    hud.textAlign = 'left'; hud.font = '700 36px system-ui'; hud.fillStyle = '#606060'; hud.fillText('@' + who, 240, y0 + 68);
+    if (likes != null) { hud.textAlign = 'right'; hud.font = '900 40px system-ui'; hud.fillStyle = '#e62117'; hud.fillText('♥ ' + likes, W - 130, y0 + 68); hud.textAlign = 'left'; }
+    hud.font = '800 46px system-ui'; hud.fillStyle = '#0f0f0f'; lines.forEach((l, i) => hud.fillText(l, 240, y0 + 132 + i * 56)); hud.textAlign = 'center'; hud.restore(); };
+  if (plan.card11) { const [c0, c1, who, text, likes] = plan.card11, a = Math.min(1, (rt - c0) / 0.12, (c1 - rt) / 0.2);   // slams in
+    if (a > 0) { const k = Math.min(1, (rt - c0) / 0.2); ycard(430 + (1 - k) * -60, who, text, likes, a, 1 + 0.18 * (1 - k)); } }
+  if (plan.list11) {   // 24-26 s: WEIHNACHTSMARKT is dragged to the bottom of a list; then the card of the new teacher
+    const a1 = Math.min(1, rt / 0.2, (2.4 - rt) / 0.2);
+    const la = Math.min(1, rt / 0.2, (2.5 - rt) / 0.25);
+    if (la > 0) { hud.globalAlpha = la; rrect(90, 400, W - 180, 520, 30); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(90, 400, W - 180, 14);
+      hud.font = '900 50px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText('LISTE', W / 2, 470);
+      for (let i = 0; i < 3; i++) { rrect(130, 500 + i * 100, W - 260, 80, 20); hud.fillStyle = 'rgba(255,255,255,.18)'; hud.fill(); hud.font = '800 46px system-ui'; hud.fillStyle = '#fff'; hud.fillText(['DÄCHER', 'RATHAUS', 'LABOR'][i], W / 2, 558 + i * 100); } hud.globalAlpha = 1; }
+    if (a1 > 0) { const k = ease(Math.min(1, Math.max(0, (rt - 0.5) / 1.3))); ycard(430 + 360 * k, 'losbrosartur', 'WEIHNACHTSMARKT', 1, a1, 1 - 0.28 * k); }
+    const a2 = Math.min(1, (rt - 2.6) / 0.15, (cue.d + 0.3 - rt) / 0.25); if (a2 > 0) { const k = Math.min(1, (rt - 2.6) / 0.25); ycard(430, 'salosalooglu8759', 'Neuer Lehrer', null, a2, pop(k), true);
+      hud.save(); hud.globalAlpha = a2; hud.font = '900 46px system-ui'; const tw = hud.measureText('KEINE SCHULE').width + 60; rrect(W / 2 - tw / 2, 670, tw, 76, 22); hud.fillStyle = '#b3262a'; hud.fill(); hud.fillStyle = '#fff'; hud.fillText('KEINE SCHULE', W / 2, 722); hud.restore(); } }
+  if (plan.date11) { const a = Math.min(1, rt / 0.2, (cue.d + 0.3 - rt) / 0.25); if (a > 0) { hud.globalAlpha = a; hud.save(); hud.translate(W / 2, 430); const k = Math.min(1, rt / 0.3), s = pop(k); hud.scale(s, s);
+      rrect(-470, -140, 940, 360, 34); hud.fillStyle = 'rgba(15,18,24,.9)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(-470, -140, 940, 16);
+      hud.font = '900 74px system-ui'; outlined('ABSTIMMUNG BIS', 0, -30, '#fff', '#b3262a', 14); hud.font = '900 100px system-ui'; outlined('SA 19.12., 22:30', 0, 80, '#ffe08a', '#000', 14);
+      hud.font = '800 44px system-ui'; hud.fillStyle = '#fff'; hud.fillText('DÄCHER · RATHAUS · LABOR', 0, 170); hud.restore(); hud.globalAlpha = 1; } }
+  if (plan.end11) { const a = Math.min(1, Math.max(0, (rt - 1.9) / 0.4)); if (a > 0) { hud.globalAlpha = a; hud.save(); hud.translate(W / 2, 1380);   // after Manni's line, below the picture
+      rrect(-480, -140, 960, 330, 34); hud.fillStyle = 'rgba(15,18,24,.92)'; hud.fill(); hud.fillStyle = '#e62117'; hud.fillRect(-480, -140, 960, 16);
+      hud.font = '900 62px system-ui'; outlined('DÄCHER · RATHAUS · LABOR', 0, -40, '#ffe08a', '#000', 12); hud.font = '800 46px system-ui'; hud.fillStyle = '#fff'; hud.fillText('Abstimmung bis Sa 19.12., 22:30', 0, 30);
+      hud.font = '800 48px system-ui'; hud.fillStyle = '#ffe9a8'; hud.fillText('koenigreich-narrenfels.github.io', 0, 120); hud.restore(); hud.globalAlpha = 1; } }
+}
 function t10Flash(t, W, H) {   // the white screen flash at 0.5 s
   const w = T10.whiteK(); if (w > 0.01) { hud.fillStyle = `rgba(255,255,255,${w})`; hud.fillRect(0, 0, W, H); }
 }
@@ -4304,6 +4476,7 @@ function t1Hud() {
         hud.font = '900 150px system-ui'; outlined('BÜRGER-', 0, -20, '#fff', '#5a0d10', 14); outlined('KRIEG?!', 0, 135, '#fff', '#5a0d10', 14); hud.restore(); } }
   }
   if (TAG10) t10Hud(S, W, H);
+  if (TAG11) t11Hud(S, W, H);
   if (TAG9 && T9.flashK() > 0.01) {   // dome flash: glow + 8 rays over the projected dome (additive look)
     const k = T9.flashK(); _proj.set(mid + 3.5, 2.78, mid + 1.45).project(camera);
     if (_proj.z < 1) { const x = (_proj.x + 1) / 2 * W, y = (1 - _proj.y) / 2 * H, R = (140 + 520 * k) * (sh.tgt === rhT || sh.tgt === endT ? 0.45 : 1);
@@ -4349,7 +4522,7 @@ function t1Hud() {
       hud.restore(); hud.globalAlpha = 1; } }
   }
   // the hook: on screen from frame 0, no fade-in
-  if (ci === 0 && !TAG6 && !TAG9 && !TAG10 && rt < cue.d + 0.3) {
+  if (ci === 0 && !TAG6 && !TAG9 && !TAG10 && !TAG11 && rt < cue.d + 0.3) {
     hud.globalAlpha = Math.min(1, (cue.d + 0.3 - rt) / 0.3);
     hud.font = '900 104px system-ui'; outlined('FOLG MIR =', W / 2, 330, '#fff', '#b3262a', 22);
     hud.font = '900 92px system-ui'; outlined('DU KRIEGST', W / 2, 440, '#ffe08a', '#000', 18); outlined('EIN HAUS', W / 2, 545, '#ffe08a', '#000', 18);
@@ -4510,7 +4683,7 @@ function t1Hud() {
     hud.font = '800 61px system-ui'; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
   // end card
   const ek = Math.max(0, Math.min(1, (t - (FILM_END - 2.6)) / 0.4));
-  if (ek > 0 && !TAG10) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
+  if (ek > 0 && !TAG10 && !TAG11) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
     hud.font = TAG9 ? '900 66px system-ui' : '900 76px system-ui';
     for (const [txt, y] of [['FOLGEN = EIGENES HAUS', 760], ['KOMMENTAR = DEIN BERUF', 940]]) { const tw = hud.measureText(txt).width + 88;
       rrect(W / 2 - tw / 2, y - 92, tw, 128, 32); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 104, tw, 128, 32); hud.fillStyle = '#fff'; hud.fill();
