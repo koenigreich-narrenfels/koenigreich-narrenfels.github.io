@@ -887,7 +887,7 @@ const STO = (() => {
   ].map(pts => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z))));
   // roofs: a house a tornado touches loses its roof (it spirals up, is thrown off and lands somewhere); after the storm it is back
   const hitMemo = new Map();   // plot id -> does a tornado pass this house (sampled along both paths, same test as the live roof loss)
-  const TAG11_HIT = FILM === 'tag11' ? [23, 41, 43, 52] : [];   // film only: four more houses near the plaza lost their roof, so the damage report has something to show (the live page keeps the tornado paths only)
+  const TAG11_HIT = FILM === 'tag11' || (!FILM && STORM_DAMAGE) ? [23, 41, 43, 52] : [];   // four more houses near the plaza lost their roof (Tag-11 short); owner 18.12.: the live page keeps this damage too until repaired
   const hitByTornado = (p, h) => {
     if (TAG11_HIT.includes(p.id)) return true;
     if (p.id % 2 !== 0) return false;
