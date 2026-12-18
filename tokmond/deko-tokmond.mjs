@@ -714,6 +714,7 @@ const PROPS = {
     const quill = mm(hd, k.u.cyl, STEEL, 0, -0.03, 0, 0.012, 1, 0.012), nz = mm(hd, k.u.cone, glow(T, CYAN), 0, -0.05, 0, 0.022, 0.022, 0.022); nz.rotation.x = PI;
     // trophy: grows layer by layer on the bed, pops up, hovers; glints after the pop
     const tr = ctx.live((o, t) => {
+      o.visible = !globalThis.__druckBall;   // Tag-7 film: the printer prints balls, not the trophy
       const u = druckU(t, ctx.ph), p = clamp01((u - DRUCK.start) / (DRUCK.end - DRUCK.start)), h = POKAL_H * p, kp = clamp01((u - DRUCK.end) / DRUCK.pop);
       const out = u > DRUCK.vanish && typeof globalThis.__druckT !== 'number' ? 1 - sstep((u - DRUCK.vanish) / 0.6) : 1;
       const pop = 1 + 0.4 * Math.sin(PI * kp) * (u > DRUCK.end ? 1 : 0), lift = u > DRUCK.end ? 0.05 * sstep(kp * 2) + Math.sin(t * 2.4) * 0.006 * kp : 0;
