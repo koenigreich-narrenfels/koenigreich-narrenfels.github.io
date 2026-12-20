@@ -2423,6 +2423,14 @@ window.townReady = false;   // set true at the end of this module
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
   kommentare: text => kommentarAbgleich(text),
+  // the complete follower list (TikTok lists every follower): whoever is not on it moves out; a follower's house partner (HOUSE_WISH) stays
+  nurFollower(names) {
+    if (!names.length) return [];   // never empty the town by accident
+    const f = new Set(names.map(n => n.toLowerCase()));
+    for (const c of stadt.citizens) { const pn = f.has(c.name.toLowerCase()) && wishOf(c.name)?.partner; if (pn) f.add(pn.toLowerCase()); }
+    const weg = stadt.citizens.filter(c => !f.has(c.name.toLowerCase())).map(c => c.name);
+    weg.forEach(moveOut); refresh(); return weg;
+  },
   stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck,
     jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
   // follower count from the platform: only named followers move in (TikTok lists them all), so nobody lives anonymously
