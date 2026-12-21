@@ -4,6 +4,7 @@ import {companion,crowd} from './crew.mjs'
 import {ruler} from './rulers.mjs'
 import {paths} from './routes.mjs'
 import {encounters,interact} from './social.mjs'
+import {gespraech} from './gespraeche.mjs'
 
 const SCALE=.85, NEAR_ZOOM=2.2, TAG_ZOOM=6
 const HEAD_Y=.545
@@ -16,7 +17,7 @@ export function leben(o){
  for(const b of population.root.children)b.castShadow=shadows
  scene.add(population.root)
  const walkers=new Map(), active=[], rows=[], v=new T.Vector3()
- let route, social, clock=0, then=performance.now(), nextSync=0, key='', nextTags=0
+ let route, social, clock=180, then=performance.now(), nextSync=0, key='', nextTags=0
 
  function rulers(){
   const {K,H,faceMat,steam,mayorLabel,manniLabel}=o
@@ -82,7 +83,13 @@ export function leben(o){
   })
   for(const w of [...walkers.values()])if(!seen.has(w.name))drop(w)
   rows.length=0;for(const w of walkers.values()){w.i=rows.length;w.meet=null;w.nextMeet=0;if(w.sample)rows.push(w)}
-  social=encounters(rows,isRoad);social.advance(clock)
+  social=encounters(rows,isRoad,remember);social.advance(clock)
+ }
+ // the last talk stays with both of them; clock starts at 180 s so there already is one when the page opens
+ function remember({talk,start,both:[p,q]}){
+  if(!talk)return
+  const text=gespraech(town,p.display,q.display,start)
+  p.talk={partner:q.display,text};q.talk={partner:p.display,text}
  }
  function drop(w){
   scene.remove(w.grp);w.gear?.geometry.dispose();w.gear?.material.dispose()

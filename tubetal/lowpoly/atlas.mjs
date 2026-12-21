@@ -8,6 +8,8 @@ const CSS=`
 #atlas button,#card button{font:600 13px system-ui;border:0;border-radius:999px;padding:6px 10px;cursor:pointer;background:#e8ece6;color:#2d3a2e}
 #atlas button{flex:1;padding:6px 4px}
 #card button.on{background:#2d3a2e;color:#fff}
+#card .talk{max-width:320px;margin:6px auto 0;font-size:14px}
+#card .talk:empty{display:none}
 #card .akt{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:7px}
 #hud button.karte{margin:5px 6px 0 0;padding:3px 11px;border-radius:999px;background:#2d3a2e;color:#fff;font:700 12px system-ui;border:1px solid #2d3a2e;pointer-events:auto;cursor:pointer}
 @media(max-width:700px){#atlas{right:auto;left:50%;transform:translateX(-50%);width:min(82vw,300px);z-index:30}#card{bottom:92px;width:min(86vw,360px);box-sizing:border-box;z-index:20}#atlas button,#card button{min-height:36px}}
@@ -23,7 +25,7 @@ export function atlas(o){
  const walker=()=>selected&&life()?.walkers.get(selected.name)
  const project=(x,y,z)=>bend(new T.Vector3(x,y,z)).project(camera)
  const facing=(x,z)=>!globe||bend(new T.Vector3(x,0,z)).sub(globe).normalize().dot(camera.getWorldDirection(new T.Vector3()))<-.05
- let selected=null, plot=null, follow=false, goal=null, zoomTo=null, spin=0, flight=null, still=0, then=performance.now(), nextMap=0, cardKey='', status=null, track=null
+ let selected=null, plot=null, follow=false, goal=null, zoomTo=null, spin=0, flight=null, still=0, then=performance.now(), nextMap=0, cardKey='', status=null, talk=null, track=null
 
  // ---- camera: drag moves, right drag or Q/E turns and tilts, wheel or +/- zooms; two fingers turn, tilt and zoom
  controls.mouseButtons={LEFT:T.MOUSE.PAN,MIDDLE:T.MOUSE.PAN,RIGHT:T.MOUSE.ROTATE}
@@ -73,7 +75,7 @@ export function atlas(o){
  const household=()=>plot?stadt.citizens.filter(c=>c.plot===plot.id):[]
  const keyOf=()=>[plot?.id,plot?.owner===ANON,selected?.name,...household().map(c=>c.name+'|'+c.alias+'|'+c.beruf)].join('\n')
  function paint(){
-  cardKey=keyOf();status=track=null
+  cardKey=keyOf();status=talk=track=null
   if(life())life().selected=selected?.name??null
   onSelect(selected)
   if(!plot){card.style.display='none';return}
@@ -82,7 +84,7 @@ export function atlas(o){
   else if(people.length)showCard(people[0])
   else if(plot.owner===ANON)showCard({anon:true})
   else{card.replaceChildren(el('b','Noch frei'),el('div','Hier wohnt gerade niemand.'));card.style.display='block'}
-  status=el('small');card.append(status)
+  status=el('small');talk=el('div',null,'talk');card.append(status,talk)
   const act=el('div',null,'akt')
   if(selected){
    if(walker()){
@@ -105,6 +107,8 @@ export function atlas(o){
   if(!status)return
   const a=walker()?.state?.activity, text=`Grundstück ${plot.id}`+(a?' · '+a:'')
   if(status.textContent!==text)status.textContent=text
+  const w=walker(), said=w?.talk?`${w.state?.meeting?.chat?'Redet gerade':'Zuletzt geredet'} mit ${w.talk.partner}: ${w.talk.text}`:''
+  if(talk.textContent!==said)talk.textContent=said
  }
 
  // ---- a tap picks the resident under it, else the house (dragging is not a tap)
