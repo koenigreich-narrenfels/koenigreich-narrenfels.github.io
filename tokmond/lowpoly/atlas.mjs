@@ -23,23 +23,21 @@ export function atlas(o){
  const walker=()=>selected&&life()?.walkers.get(selected.name)
  const project=(x,y,z)=>bend(new T.Vector3(x,y,z)).project(camera)
  const facing=(x,z)=>!globe||bend(new T.Vector3(x,0,z)).sub(globe).normalize().dot(camera.getWorldDirection(new T.Vector3()))<-.05
- let selected=null, plot=null, follow=false, goal=null, then=performance.now(), nextMap=0, cardKey='', status=null, track=null
+ let selected=null, plot=null, follow=false, goal=null, zoomTo=null, spin=0, flight=null, still=0, then=performance.now(), nextMap=0, cardKey='', status=null, track=null
 
  // ---- camera: drag moves, right drag or Q/E turns and tilts, wheel or +/- zooms; two fingers turn, tilt and zoom
  controls.mouseButtons={LEFT:T.MOUSE.PAN,MIDDLE:T.MOUSE.PAN,RIGHT:T.MOUSE.ROTATE}
- controls.minPolarAngle=.23;controls.maxPolarAngle=1.48;controls.maxZoom=46;controls.enableDamping=false
+ controls.minPolarAngle=.23;controls.maxPolarAngle=1.48;controls.maxZoom=46;controls.enableDamping=true   // the town glides on after a drag
  const release=()=>{follow=false;life()&&paintTrack()}
+ // buttons, keys and wheel only set where to go; step() glides there
  function zoom(f){
   if(goal)goal.zoom=null
-  camera.zoom=Math.min(controls.maxZoom,Math.max(controls.minZoom,camera.zoom*f));camera.updateProjectionMatrix()
+  zoomTo=Math.min(controls.maxZoom,Math.max(controls.minZoom,(zoomTo??camera.zoom)*f))
  }
- function turn(a){
-  const off=camera.position.clone().sub(controls.target).applyAxisAngle(new T.Vector3(0,1,0),a)
-  camera.position.copy(controls.target).add(off);controls.update()
- }
+ function turn(a){flight=null;spin+=a}
  function place(pos,target,z){
-  release();goal=null
-  controls.target.copy(target);camera.position.copy(pos);camera.zoom=z;camera.updateProjectionMatrix();controls.update()
+  release();goal=null;spin=0;zoomTo=z
+  flight={target:target.clone(),to:new T.Spherical().setFromVector3(pos.clone().sub(target))}
  }
  const reset=()=>place(start.pos,start.target,start.zoom)
  function overview(){   // the whole town from above, compass direction unchanged
@@ -52,7 +50,11 @@ export function atlas(o){
   const k=e.key.toLowerCase()
   if(k==='q')turn(-.13);else if(k==='e')turn(.13);else if(k==='+')zoom(1.35);else if(k==='-')zoom(1/1.35)
  })
- view.addEventListener('wheel',()=>{if(goal)goal.zoom=null},{passive:true})
+ view.addEventListener('wheel',e=>{   // before OrbitControls, which would zoom in hard steps
+  e.preventDefault();e.stopImmediatePropagation()
+  const d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?100:1)*(e.ctrlKey?10:1)
+  zoom(Math.pow(.95,Math.max(-300,Math.min(300,d))/100))
+ },{passive:false,capture:true})
 
  // ---- selection
  function select(c,home=false){
@@ -107,10 +109,11 @@ export function atlas(o){
 
  // ---- a tap picks the resident under it, else the house (dragging is not a tap)
  const ray=new T.Raycaster(), pointers=new Map();let multi=false
- view.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,button:e.button});multi=pointers.size>1;if(multi&&goal)goal.zoom=null})
+ view.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,button:e.button});multi=pointers.size>1;if(multi){zoomTo=flight=null;if(goal)goal.zoom=null}})
  view.addEventListener('pointermove',e=>{
-  const d=pointers.get(e.pointerId);if(!d||pointers.size>1||d.button===2)return
-  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6&&(goal||follow)){goal=null;release()}   // the user moves the map himself
+  const d=pointers.get(e.pointerId);if(!d||pointers.size>1||Math.hypot(e.clientX-d.x,e.clientY-d.y)<=6)return
+  flight=null;if(d.button===2)spin=0
+  else if(goal||follow){goal=null;release()}   // the user moves the map himself
  })
  view.addEventListener('pointercancel',e=>pointers.delete(e.pointerId))
  view.addEventListener('pointerup',e=>{
@@ -214,20 +217,34 @@ export function atlas(o){
  }
 
  const d=new T.Vector3()
- return {select,house,clear,pick,plots,bend,get plot(){return plot},overview,reset,get selected(){return selected},get follow(){return follow},step(){   // every frame, before the controls update
+ return {select,house,clear,pick,plots,bend,get plot(){return plot},get idle(){return !goal&&!flight&&!spin&&zoomTo===null},target:controls.target,overview,reset,get selected(){return selected},get follow(){return follow},step(){   // every frame, before the controls update
   const now=performance.now(),dt=Math.min(.1,(now-then)/1000);then=now
   const w=walker()
   if(selected&&!goal&&follow)goal={zoom:null}
+  if(!goal&&!flight)still=now
+  const k=1-Math.exp(-dt*6*Math.min(1,.1+(now-still)/400))   // sets off gently, arrives gently
   if(goal){
-   const x=follow&&w?.state?w.state.x:goal.x??plot.x+1, z=follow&&w?.state?w.state.z:goal.z??plot.z+1, k=1-Math.exp(-dt*6)
+   flight=null
+   const x=follow&&w?.state?w.state.x:goal.x??plot.x+1, z=follow&&w?.state?w.state.z:goal.z??plot.z+1
    bend(d.set(x,0,z)).sub(controls.target);const left=d.length();d.multiplyScalar(k)
    controls.target.add(d);camera.position.add(d)
-   if(goal.zoom){
-    camera.zoom+=(goal.zoom-camera.zoom)*k
-    if(Math.abs(goal.zoom-camera.zoom)<.02){camera.zoom=goal.zoom;goal.zoom=null}
-    camera.updateProjectionMatrix()
+   if(goal.zoom){zoomTo=goal.zoom;goal.zoom=null}
+   if(!follow&&zoomTo===null&&left<.01)goal=null
+  }
+  if(flight||spin){
+   const s=new T.Spherical().setFromVector3(d.copy(camera.position).sub(controls.target))
+   if(flight){
+    const {target,to}=flight,a=to.theta-s.theta,round=Math.atan2(Math.sin(a),Math.cos(a))   // the short way round
+    controls.target.lerp(target,k);s.theta+=round*k;s.phi+=(to.phi-s.phi)*k;s.radius+=(to.radius-s.radius)*k
+    if(controls.target.distanceTo(target)<.01&&Math.abs(round)+Math.abs(to.phi-s.phi)<.002)flight=null
    }
-   if(!follow&&!goal.zoom&&left<.01)goal=null
+   const part=Math.abs(spin)<.001?spin:spin*(1-Math.exp(-dt*9));s.theta+=part;spin-=part
+   camera.position.setFromSpherical(s).add(controls.target)
+  }
+  if(zoomTo!==null){
+   camera.zoom*=Math.pow(zoomTo/camera.zoom,goal||flight?k:1-Math.exp(-dt*9))
+   if(Math.abs(zoomTo/camera.zoom-1)<.002){camera.zoom=zoomTo;zoomTo=null}
+   camera.updateProjectionMatrix()
   }
   ring.visible=!!w?.state;if(ring.visible)ring.position.set(w.state.x,.09,w.state.z)
   frame.visible=yard.visible=!!plot?.house
