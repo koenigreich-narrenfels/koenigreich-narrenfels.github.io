@@ -209,6 +209,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 </div>
 <script type="module">
 import * as THREE from 'three';
+import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // what the ruler says about today's events
 import { leben } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -306,9 +307,11 @@ const sfx = (() => {
 const KAPITAL_PRO_EINWOHNER = 100;   // Sternis per new resident
 const STEUER_PRO_ARBEITER = 10;      // Sternis per working resident per day
 const HAUSSTEUER = 10;               // Sternis per house per day (named and anonymous)
-// Mayor happiness 0..10000: moves with events, sinks on bad days
-const GLUECK_MAX = 10000;
-const GLUECK = { einzug: 150, auszug: -300, proArbeiter: 20, tagOhneEinzug: -250, tagOhneArbeit: -150 };
+// Mayor happiness 0..100: moves with events, sinks on bad days
+const GLUECK_MAX = 100;
+const GLUECK = { einzug: 1.5, auszug: -3, proArbeiter: 0.2, tagOhneEinzug: -2.5, tagOhneArbeit: -1.5 };
+// Files written before 2026-12-21 hold the mood as 0..10000 and carry no `skala`
+const launeVon = st => Math.round((st.glueck ?? 0) / (st.skala === 100 ? 1 : 100) * 10) / 10;
 
 const N = 48;                 // map is N x N tiles
 const T0 = 13, T1 = 34;       // town area (inclusive tile range), centered
@@ -2216,7 +2219,7 @@ const KEY = 'followerstadt-tokmond-v1';
 // register = every follower ever seen (also those who moved out); citizens = who lives here now
 const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, plots, citizens: [], register: [], kommentare: [], anon: [] };
 const heute = () => new Date().toISOString().slice(0, 10);
-const changeGlueck = d => { stadt.glueck = Math.max(0, Math.min(GLUECK_MAX, stadt.glueck + d)); };
+const changeGlueck = d => { stadt.glueck = Math.round(Math.max(0, Math.min(GLUECK_MAX, stadt.glueck + d)) * 10) / 10; };
 let departures = [];      // names moved out since the last refresh
 const pops = [];
 let arrivals = [];        // names added since the last refresh
@@ -2509,14 +2512,14 @@ function refresh() {
     (rathaus ? ' · 🏛️ Mondrathaus steht!' : ` · 🏛️ <span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   else document.getElementById('money').innerHTML =
     `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Sternis</b> · Steuern: ${steuernProTag()}/Tag · ` +
-    `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Kommandant Kometzki:${stadt.glueck.toLocaleString('de-DE')} / ${GLUECK_MAX.toLocaleString('de-DE')} ` +
+    `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Kommandant Kometzki: ${Math.round(stadt.glueck)} / ${GLUECK_MAX} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🏛️ Mondrathaus gebaut!'
       : ` · 🏛️ Ziel Mondrathaus: ${Math.floor(stadt.kasse).toLocaleString('de-DE')} / ${RATHAUS_ZIEL.toLocaleString('de-DE')} ` +
         `<span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   drawSign(n);
   mayorReacts();
-  const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, neuHeute: stadt.neuHeute,
+  const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, skala: 100, neuHeute: stadt.neuHeute,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]) });
@@ -2692,7 +2695,7 @@ if (saved) {
   for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   setAnonym(saved.anonym ?? 0);
-  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: saved.glueck ?? 0, neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
+  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: launeVon(saved), neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
 }
 
 // ---- Kotzbrocken's lines, by mood tier ----
@@ -2753,9 +2756,9 @@ function manniSay(text, afterMs = 0) {
 const readTime = s => Math.min(4200, Math.max(2200, 1200 + s.length * 45));
 function manniWorry() {
   const t = tier(), n = stadt.citizens.length;
-  manniSay(fill(pick(Math.random, MANNI[t]), { n: houses() }), readTime(bubble.textContent));   // every house he built, anonymous ones too
+  manniSay(fill(pick(Math.random, aktuell(MANNI[t])), { n: houses() }), readTime(bubble.textContent));   // every house he built, anonymous ones too
 }
-const tier = () => { const g = stadt.glueck; return stadt.citizens.length === 0 ? 0 : g < 2500 ? 1 : g < 6000 ? 2 : 3; };
+const tier = () => { const g = stadt.glueck; return stadt.citizens.length === 0 ? 0 : g < 25 ? 1 : g < 60 ? 2 : 3; };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
 
 const bubble = document.getElementById('bubble');
@@ -2765,9 +2768,13 @@ function say(text, rage = 1) {
   bubble.classList.add('on');
   sayUntil = performance.now() + 4500; anger = Math.max(anger, rage);
 }
+let lage = LIVE ? saved : null;   // the last live state: the running vote for the ruler's lines
+const zielErreicht = () => stadt.kasse >= RATHAUS_ZIEL;
+const aktuell = saetze => zielErreicht() ? saetze.filter(s => !/Rathaus|Methalle/.test(s)) : saetze;   // no "soon" lines once the landmark stands
 function rant() {
   const n = stadt.citizens.length, t = tier();
-  const line = firstRant && n === 0 ? 'Warum wohnt hier KEINER?! Ich hab eine ganze Stadt gebaut!' : pick(Math.random, LINES_BY_TIER[t]);
+  const line = firstRant && n === 0 ? 'Warum wohnt hier KEINER?! Ich hab eine ganze Stadt gebaut!' 
+    : (Math.random() < 0.7 && herrscherSatz('tokmond', lageVon(stadt, { ziel: zielErreicht(), live: lage }))) || pick(Math.random, aktuell(LINES_BY_TIER[t]));
   firstRant = false;
   // free plots counted live: anonymous houses and a fire station's second plot are taken too
   say(fill(line, { n: n + stadt.anon.length, f: plots.filter(p => !p.owner).length, k: stadt.kasse.toLocaleString('de-DE') }), [1, 0.85, 0.6, 0.35][t]);
@@ -2813,7 +2820,7 @@ function newDay(quiet = false) {
   const grund = !stadt.neuHeute ? 'Heute ist NIEMAND eingezogen!' : !w ? 'Und keiner arbeitet!' : 'Na also.';
   stadt.neuHeute = 0;
   if (!quiet) {
-    say(`Tag ${stadt.tag}! ${tax ? `${tax} Sternis Steuern (${h} Häuser, ${w} Arbeiter).` : 'Steuern: NULL!'} ${grund} Laune ${d >= 0 ? '+' : ''}${d}!`, d < 0 ? 1 : 0.4);
+    say(`Tag ${stadt.tag}! ${tax ? `${tax} Sternis Steuern (${h} Häuser, ${w} Arbeiter).` : 'Steuern: NULL!'} ${grund} Laune ${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })}!`, d < 0 ? 1 : 0.4);
     M.mode = 'rant'; M.until = performance.now() + 3200; nextRant = performance.now() + 9000;
   }
   refresh();
@@ -4317,7 +4324,8 @@ if (LIVE) {
     for (const [n, beruf] of st.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c && c.beruf !== beruf) setJob(c, beruf); }
     for (const [n, al] of st.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
     setAnonym(st.anonym ?? 0);
-    Object.assign(stadt, { tag: st.tag ?? stadt.tag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck ?? stadt.glueck });
+    Object.assign(stadt, { tag: st.tag ?? stadt.tag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck == null ? stadt.glueck : launeVon(st) });
+    lage = st;
     refresh(); list(); volk(st); window.__setStand?.(st);
   }, 60000);
 

@@ -1,0 +1,77 @@
+// What two residents talked about when they met on the street (live page; atlas.mjs shows the last talk on the resident card).
+//   gespraech('tubetal', a, b, start)  ->  text; the same meeting always gives the same story
+// {a} and {b} are names only: no he/she, nobody's pronouns are known.
+export const GESPRAECHE = {
+  tubetal: [
+    '{a} hat den Bürgermeister heute flüstern gehört. {b} glaubt kein Wort.',
+    'Es ging um den Bürgermeister. {b} hat ihn noch nie leise erlebt, {a} auch nicht. Damit war alles gesagt.',
+    '{a} schwört, dass Manni seinen Hammer sucht. {b} schwört, dass er ihn in der Hand hält.',
+    '{b} wollte wissen, wer nachts hupt. {a} hat sehr lange auf die eigenen Schuhe geschaut.',
+    '{a} hat ein Formular für die Formulare bekommen. {b} hat es dreifach.',
+    'Streit um den letzten Parkplatz. Dann fiel auf: {a} und {b} sind beide zu Fuß da.',
+    '{b} hat {a} ein Kuchenrezept verraten. Die wichtigste Zutat fehlt. Mit Absicht.',
+    '{a} erzählt von einer Taube, die immer zuerst über den Zebrastreifen geht. {b} kennt die Taube persönlich.',
+    '{a} und {b} haben gewunken und dachten, sie kennen sich. Jetzt stimmt es.',
+    '{a} plant ein Straßenfest. {b} bringt den Nudelsalat mit. Es wird sieben Nudelsalate geben.',
+    '{b} behauptet, die Steuerkasse klappert nachts von allein. {a} geht heute lieber früh ins Bett.',
+    '{a} hat den ganzen Weg nur vom Wetter geredet. {b} weiß jetzt alles über Wolken.',
+    '{a} wollte nur kurz Hallo sagen. {b} kennt nun die ganze Geschichte vom kaputten Toaster.',
+    '{b} hat gefragt, ob der Rasen heute schon gemäht wurde. {a} hat gefragt, wer das wissen will.',
+    '{a} und {b} haben beschlossen, morgen Sport zu machen. Das haben sie gestern auch.',
+    'Es ging um einen Gartenzwerg, der jeden Tag woanders steht. {a} war es nicht. {b} hat zu schnell genickt.',
+    '{a} hat sich über den Lärm beschwert. Der Lärm war {b} beim Singen.',
+    '{b} sucht seit Tagen einen Schlüssel. {a} hat ihn gefunden, aber die passende Tür fehlt.',
+    '{a} findet, das Ortsschild hängt schief. {b} findet, die Stadt steht schief.',
+    'Schere, Stein, Papier um das letzte Brötchen. {b} hat gewonnen, {a} will eine Abstimmung.',
+  ],
+  instad: [
+    '{a} hat den Jarl beim Lächeln erwischt. {b} will Zeugen sehen.',
+    '{b} fragt, warum der Jarl so brüllt. {a} meint: Das ist seine leise Stimme.',
+    '{a} sagt, Olaf ist beim Rudern eingeschlafen. {b} sagt, das Boot war trotzdem schneller.',
+    'Es ging um Met. Erst um guten, dann um viel. {a} und {b} waren sich selten so einig.',
+    '{b} hat ein Schaf gezählt und ist dabei eingeschlafen. {a} hat jetzt zwei Schafe.',
+    '{a} hat einen Raben nach dem Weg gefragt. {b} hat denselben Raben gefragt und steht auch hier.',
+    '{b} erzählt von einem Seeungeheuer. {a} hat nachgesehen: Es war Treibholz. Mit Augen.',
+    '{a} hat Runen in einen Stein geritzt. {b} liest vor: „Milch, Brot, Fisch“.',
+    'Wer hat den längeren Bart? {a} und {b} haben gemessen. Gewonnen hat eine Ziege.',
+    '{b} möchte Skalde werden. {a} hat das erste Lied gehört und rät zum Fischfang.',
+    '{a} hat Donner gehört und Thor gegrüßt. {b} sagt, das war der Magen vom Jarl.',
+    '{b} hat eine Axt verliehen und einen Löffel zurückbekommen. {a} weiß von nichts und isst Suppe.',
+    '{a} will nach Westen segeln. {b} fragt, wo Westen ist. Beide schauen seitdem aufs Meer.',
+    'Es ging um den Winter. {a} findet ihn mild. {b} konnte nicht antworten, die Lippen waren eingefroren.',
+    '{a} hat den Hörnerhelm verkehrt herum aufgesetzt. {b} hält das jetzt für die neue Mode.',
+    '{b} schwört, dass der Stockfisch gezwinkert hat. {a} isst heute lieber Brot.',
+    '{a} und {b} wollten sich duellieren. Dann war das Essen fertig.',
+    '{b} hat ein Langschiff aus Holzresten gebaut. {a} passt mit einem Fuß hinein.',
+    '{a} hat gefragt, wer das Feuer bewacht. {b} dachte, das macht {a}. Beide sind dann gerannt.',
+    'Ein Schaf hat beiden den Weg versperrt. {a} hat verhandelt, {b} hat Zoll bezahlt.',
+  ],
+  tokmond: [
+    '{a} hat gehört, dass Kometzki im Raumhelm schläft. {b} hat ihn darin schnarchen gehört.',
+    '{b} hat Bolzen etwas gefragt. Die Antwort war „BIEP“. {a} hält das für einen guten Rat.',
+    '{a} ist zu hoch gehüpft und kam erst nach dem Mittagessen wieder runter. {b} hat den Nachtisch gegessen.',
+    'Es ging um Mondstaub. {a} hat ihn im Schuh, {b} im Kuchen.',
+    '{b} vermisst eine Socke. {a} hat sie gerade am Fenster vorbeischweben sehen.',
+    '{a} fragt, ob der Mond doch aus Käse ist. {b} hat schon probiert und sagt nichts mehr dazu.',
+    '{b} hat der Erde gewunken. {a} meint, dort winkt jemand zurück. Es war eine Wolke.',
+    '{a} hat einen Krater entdeckt. {b} wohnt darin und hätte gern, dass man anklopft.',
+    'Beide haben sich über Funk unterhalten, obwohl sie voreinander standen. {a} sagt „Over“, {b} sagt „Hä?“.',
+    '{b} hat ein Alien gesehen. {a} hat das Foto geprüft: ein Spiegel.',
+    '{a} wollte den Müll rausbringen. Er kreist jetzt. {b} sieht ihn alle 90 Minuten.',
+    '{b} hat drei Sternschnuppen gezählt. {a} sagt, das war Bolzen beim Schweißen.',
+    '{a} erzählt einen Witz im Vakuum. {b} hat nichts gehört, aber höflich gelacht.',
+    'Wer springt weiter? {a} hat gewonnen. {b} sucht seitdem den Rückweg.',
+    '{b} hat Tomaten gepflanzt. Sie wachsen nach oben, nach unten und zu {a} hinüber.',
+    '{a} hat den roten Knopf gedrückt. {b} auch. Seitdem reden beide sehr leise darüber.',
+    '{b} findet, der Montag dauert auf dem Mond länger. {a} hat nachgemessen: stimmt.',
+    '{a} hat beim Zähneputzen geschwebt. {b} hat die Zahnpasta an der Decke gefunden.',
+    'Es ging um Kometzkis neueste Durchsage. {a} hat „Party“ verstanden, {b} „Putzdienst“.',
+    '{b} hat die Sterne sortiert. {a} hat einmal geniest. Jetzt geht es von vorn los.',
+  ],
+};
+export function gespraech(town, a, b, start) {
+  const liste = GESPRAECHE[town]; if (!liste) return '';
+  let h = Math.round(start * 5);
+  for (const z of a + '|' + b) h = Math.imul(h, 31) + z.charCodeAt(0) | 0;
+  return liste[(h >>> 0) % liste.length].replace(/\{([ab])\}/g, (_, k) => k === 'a' ? a : b);
+}
