@@ -4347,7 +4347,7 @@ if (LIVE) {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
   const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
-    w.append(el('span', '', c.name), el('span', 'likes', `👍 ${c.likes}`)); li.append(w, el('div', '', c.text)); return li; };
+    w.append(el('span', '', c.name), el('span', 'likes', `👍 ${c.likes ?? 0}`)); li.append(w, el('div', '', c.text)); return li; };
   // Tagebuch: the day's moves, new jobs and 2-3 made-up town stories, seeded by the date (same stories for everyone, all day)
   let STORIES = [
     [/landwirt|^bauer|bäuerin|farmer/i, ['{n} hätte mit dem Traktor fast das Feld abgefackelt. Die Kartoffeln sind jetzt vorgegart.', '{n} hat eine Kuh gefunden, die nicht im Register steht. Die Stadtverwaltung prüft noch.', '{n} hat beim Pflügen einen alten Gartenzwerg ausgegraben. Er wird jetzt verehrt.']],
