@@ -230,11 +230,12 @@ const CITY = { id: 'instagram', name: 'Instad', realm: 'Königreich Narrenfels',
   channel: 'https://www.instagram.com/koenigreich_narrenfels_instad/' };
 const FILM = window.VH_FILM || new URLSearchParams(location.search).get('film');   // recording mode: no load, no save
 if (FILM) document.body.classList.add('film');
-const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag8';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
-const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag8', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';
-const TAG5 = FILM === 'tag5', TAG6 = FILM === 'tag6', TAG8 = FILM === 'tag8', T45 = TAG4 || TAG5 || TAG6 || TAG8, T68 = TAG6 || TAG8;   // TAG6 (15.12.): 13:1 vote for England, the open mine, the Ostviertel, willgaan's rowboat; T45 holds for it too (village state of Tag 5)   // TAG5 (14.12.): the mine is blown open; T45: the village state of Tag 4 on (hut, hunter, fool, ship out)   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
+const CINE = FILM === 'tag0' || FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag8' || FILM === 'tag9' || FILM === 'tag10';   // cinematic film: perspective camera, free angles, subtitles instead of bubbles
+const TAG1 = FILM === 'tag1' || FILM === 'tag2' || FILM === 'tag3' || FILM === 'tag4' || FILM === 'tag5' || FILM === 'tag6' || FILM === 'tag8' || FILM === 'tag9' || FILM === 'tag10', TAG2 = FILM === 'tag2', TAG3 = FILM === 'tag3', TAG4 = FILM === 'tag4';
+const TAG5 = FILM === 'tag5', TAG6 = FILM === 'tag6', TAG8 = FILM === 'tag8', TAG9 = FILM === 'tag9' || FILM === 'tag10', T45 = TAG4 || TAG5 || TAG6 || TAG8 || TAG9, T68 = TAG6 || TAG8 || TAG9;   // TAG6 (15.12.): 13:1 vote for England, the open mine, the Ostviertel, willgaan's rowboat; T45 holds for it too (village state of Tag 5)   // TAG5 (14.12.): the mine is blown open; T45: the village state of Tag 4 on (hut, hunter, fool, ship out)   // TAG4 (13.12.): Minenhütte, Jäger, Mast, Dorftrottel   // TAG3 (12.12.): Mastbaum + Sprengmeister   // Tag-1/Tag-2 shorts share this machinery (TAG2: its own shot list, hook and texts). Tag-1 short: today's village, overlays drawn on the WebGL canvas, lighter shadows/AO, off-shot houses hidden (fast render)
 if (CINE) document.body.classList.add('cine');
 if (window.VH_FILM) document.body.classList.add('vh');   // VideoHub: page is 1080x1920 at scale 1, so the overlay is drawn at double size
+const TAG10 = FILM === 'tag10';   // Tag-10 film (18.12.): high-sea storm look only (see STORM below); the film agent adds the shots
 const DEMO = new URLSearchParams(location.search).has('demo');   // look-only demo: 72 test houses, never saved
 const LIVE = !!window.LIVE || new URLSearchParams(location.search).has('live');   // public read-only view: state from state.json, never saved
 // Only the sync opens the page with ?echt and writes the real town (data/stadt.json). A plain localhost visit is a
@@ -2051,6 +2052,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
         window.__dbg.launch = ls;   // console debugging, and the Tag-4 camera follows it
         if (!FILM) ls.visible = false;   // owner decision 2026-12-17: the live map shows only the sailing longship, not the static one parked out in the fjord (films keep it)
         live(ls, t => {
+          if (TAG9) return;   // Tag 9: the film places the ship itself (T9.placeShip)
           if (!path && ls.parent) { ls.parent.updateMatrixWorld(true); ls.parent.localToWorld(P.set(0.36, 0, 0.45));
             let u0 = FJ.end, bd = Infinity; for (let u = 0; u <= FJ.end; u += 0.25) { const [x, z] = fjXZ(u, fjCentre(u)), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; u0 = u; } }
             const wpts = [P.clone()]; for (let u = u0; u >= Math.max(1, u0 - 7); u -= 0.5) { const [x, z] = fjXZ(u, fjCentre(u)); wpts.push(new THREE.Vector3(x, 0, z)); }
@@ -3929,12 +3931,38 @@ if (shipFx) {
   else shipFx.group.visible = false;
 }
 window.__shipFx = shipFx && { group: shipFx.group, camera, controls };
+// ---- Tag-10 storm (?film=tag10 only): dark sky, rain streaks, big swell on the water tiles, ship rocking. Pure functions of t. ----
+const STORM = !TAG10 ? null : (() => {
+  const hemi = scene.children.find(o => o.isHemisphereLight), c = document.createElement('canvas'); c.width = 2; c.height = 256;
+  const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#1b222c'); gr.addColorStop(0.6, '#3a4552'); gr.addColorStop(1, '#59636d'); x.fillStyle = gr; x.fillRect(0, 0, 2, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; scene.background = tex;
+  scene.fog.color.set(0x3a4552); scene.fog.near = FILM ? 7 : 25; scene.fog.far = FILM ? 48 : 120;   // film cameras are low and close: the fog sets the storm horizon
+  sun.color.set(0x9fb0c4); sun.intensity = FILM ? 2.6 : 1.5; if (hemi) { hemi.intensity = FILM ? 2.3 : 1.2; hemi.color.set(0x7d8da0); hemi.groundColor.set(0x2a3038); }
+  const NR = FILM ? 2600 : 1100, pos = new Float32Array(NR * 6), seed = Array.from({ length: NR }, (_, i) => [hv(i, 1, 41), hv(i, 2, 42), hv(i, 3, 43)]);   // seed: x, z, phase of each streak
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xb8c6d6, transparent: true, opacity: 0.8, fog: false })); rain.frustumCulled = false; rain.renderOrder = 9; scene.add(rain);
+  const R = FILM ? 5.5 : 9, H = FILM ? 6 : 9;   // rain box around the camera (world units)
+  return {
+    rain, waveAmp: 0.22, cam: camera,   // cam: whichever camera the rain box follows (default: the film camera)
+    step(t) {   // rain falls and slants with the wind, box follows the camera
+      const cp = this.cam.position;
+      for (let i = 0; i < NR; i++) { const [a, b, p] = seed[i], y = H - ((t * 9 + p * H * 3) % H), px = cp.x + (a - 0.5) * 2 * R + (H - y) * 0.25, pz = cp.z + (b - 0.5) * 2 * R, py = cp.y - 4 + y;
+        pos.set([px, py, pz, px + 0.06, py - 0.55, pz], i * 6); }
+      g.attributes.position.needsUpdate = true;
+    },
+    swell(x, z, t) { return Math.sin(t * 2.1 + x * 0.55 + z * 0.35) * this.waveAmp + Math.sin(t * 1.4 - x * 0.3 + z * 0.6) * this.waveAmp * 0.6; },   // water tile height offset
+    rock(grp, t, yaw, y0 = 0) { const roll = Math.sin(t * 1.3) * 0.16 + Math.sin(t * 2.9) * 0.03, pitch = Math.sin(t * 0.9 + 1) * 0.07;   // the film calls this after it placed the ship; yaw = heading, y0 = base height
+      grp.rotation.set(pitch, yaw, roll); grp.position.y = y0 + Math.sin(t * 1.6) * 0.12; },
+  };
+})();
+if (STORM && FILM) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x1b3550, roughness: 0.9 })); sea.rotation.x = -Math.PI / 2; sea.position.set(N / 2, -0.5, N / 2); sea.receiveShadow = false; scene.add(sea); STORM.sea = sea; for (const im of waterIM) { im.material = im.material.clone(); im.material.color.multiplyScalar(0.55); } }   // open sea beyond the map edge (the fjord ends at x = 0)
+if (STORM) { window.__storm = STORM; window.__dbg.harbour = HARBOUR; }   // the film agent calls __storm.rock(shipGroup, t, yaw, y0) after placing the ship
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
-  for (const im of waterIM) { im.userData.tiles.forEach((w, j) => im.setMatrixAt(j, _wm.makeScale(1, w.sy, 1).setPosition(w.x, w.sy / 2 - 0.5 + Math.sin(t * 1.5 + w.i * 0.7) * 0.03, w.z))); im.instanceMatrix.needsUpdate = true; }
+  for (const im of waterIM) { im.userData.tiles.forEach((w, j) => im.setMatrixAt(j, _wm.makeScale(1, w.sy, 1).setPosition(w.x, w.sy / 2 - 0.5 + Math.sin(t * 1.5 + w.i * 0.7) * 0.03 + (STORM ? STORM.swell(w.x, w.z, t) : 0), w.z))); im.instanceMatrix.needsUpdate = true; }
   // subtle life: trees sway, clouds drift, chimneys smoke, the fountain splashes
   for (const s of anim.sway) s.o.rotation.z = Math.sin(t * 1.2 + s.p) * 0.04;
   for (let i = jobAnims.length - 1; i >= 0; i--) { const a = jobAnims[i]; let o = a.o; while (o.parent) o = o.parent;
@@ -3964,8 +3992,9 @@ function frame(skipRender) {
     dragonFx.update(t, dt);
   }
   shipFx?.update(t, dt);
+  STORM?.step(t);
   if (TAG6) t6Pin(t);   // after the figures were animated: who stands where
-  if (TAG8) t8Want(t); scrubStep(t); if (TAG8) t8Pin(t);
+  if (TAG8) t8Want(t); scrubStep(t); if (TAG8) t8Pin(t); if (TAG9) t9Pin(t);
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
     const k = Math.min((now - pops[i].t0) / 500, 1), c = 1.7;
     pops[i].obj.scale.setScalar(Math.max(0.001, 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2));
@@ -3985,7 +4014,10 @@ function frame(skipRender) {
 // ---- Film mode: start video "Tag 0" (timeline in seconds; audio files in video/audio/) ----
 // Each cue: start s, speaker, audio file, length s, bubble text.
 const CINE_T = CINE ? await loadFile(`video/instad-${FILM}/cues.json`) : null;
-const CINE_TEXT = TAG8 ? ['Sechzehn wollen segeln, einer sagt Nein. Er putzt das Deck!', 'Zelt wollte Pflegefachmann werden. Jetzt pflegt er das Deck.',
+const CINE_TEXT = TAG10 ? ['Pirmin steuert! Das Meer ist anderer Meinung!', 'Vier für Pirmin. Einer für mich. Danke, Paul.', 'Lulu! Deine Tränke gegen Seekrankheit, sofort austeilen!', 'Wer mir folgt, kriegt ein Langhaus. Wer kommentiert, einen Beruf!',
+  'Besser gesteuert hätt ich ja. Oder, Möwe?', 'Das Schiff ist zu schwer! Irgendwas fliegt über Bord!', 'Marcs Banane oder Olafs Fass? Schreib BANANE oder FASS. Bis Samstag, 21 Uhr!', 'Ich bin für Banane. Im Fass sitz nämlich ich!', 'Halt den Kurs, Pirmin! Und Olaf: Schwimmen üben.'] : TAG9 ? ['Alle segeln los. Einer bleibt zurück. Er hat Nein gesagt!', 'Zelt war gegen die Reise. Jetzt putzt er den Steg.', 'Mäntel, Äxte, Tränke: alles an Bord.', 'Du willst mit? Folg mir für dein Langhaus. Schreib deinen Beruf!',
+  'Da fliegt ein Drache über Instad!', 'Das ist Felix. Nick, du bist Drachenzähmer. Zähm ihn, bis wir zurück sind!', 'Zum Glück sitz ich im Fass.',
+  'Olaf?! Du warst doch für Nein!|Wer steuert: Kommandant PIRMIN oder Knecht OLAF? Schreib den Namen, bis heute 21 Uhr!', 'Ich kann steuern. Glaub ich.'] : TAG8 ? ['Sechzehn wollen segeln, einer sagt Nein. Er putzt das Deck!', 'Zelt wollte Pflegefachmann werden. Jetzt pflegt er das Deck.',
   "Admiral Tanjuro hat's so gewünscht: Wer Nein sagt, putzt.", 'Du willst lieber rudern als putzen? Folg mir, dann kriegst du ein Langhaus.|Schreib JA und deinen Beruf für die Überfahrt in die Kommentare!',
   'Heute um 19:48 Uhr wird gezählt. JA segelt, NEIN putzt. Letzte Chance!', 'Äh, Jarl? Warum hab ich auch einen Mopp?', "Weil du »auch für Nein« geflüstert hast, Olaf. Ich hab's gehört.", 'Ich putz ja schon.'] : TAG6 ? ['Dreizehn Wikinger wollen nach England. Und einer sagt Nein!', 'Zelt meint: noch nicht.',
   'Noch nicht?! Stevo näht Mäntel, Anton schärft die Äxte, Lulu braut Tränke gegen Seekrankheit!', 'Du willst mit aufs Schiff? Folg mir und schreib deinen Beruf in die Kommentare!',
@@ -4017,7 +4049,7 @@ const CINE_TEXT = TAG8 ? ['Sechzehn wollen segeln, einer sagt Nein. Er putzt das
   'Schick das jemandem, der noch auf TikTok festsitzt. Den retten wir mit dem Langschiff!',
   'Also: Folgt! Der Erste kriegt das Haus am Feuer. Der Rest kriegt Nebel.'];
 // seconds into a line where the Jarl stops talking calmly and blows up (lines not listed: calm, red face only)
-const CINE_RAGE = TAG8 ? { 0: 0, 4: 3.2 } : TAG6 ? { 0: 0, 2: 0.2 } : TAG5 ? { 0: 0, 7: 4.4 } : TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
+const CINE_RAGE = TAG10 ? { 0: 0, 2: 0.2, 3: 1.2, 5: 0.1, 8: 0 } : TAG9 ? { 0: 0, 3: 2.6, 7: 0.1 } : TAG8 ? { 0: 0, 4: 3.2 } : TAG6 ? { 0: 0, 2: 0.2 } : TAG5 ? { 0: 0, 7: 4.4 } : TAG4 ? { 5: 1.2 } : TAG3 ? { 3: 3.2 } : TAG2 ? { 5: 2.4 } : TAG1 ? { 2: 4.9, 5: 4.0 } : { 0: 3.2, 2: 5.6, 9: 0 };
 const CUES = CINE ? CINE_T.cues.map((c, i, a) => ({ ...c, s: i ? c.s : 0, d: i === a.length - 1 ? CINE_T.end - c.s : i ? c.d : c.s + c.d, text: CINE_TEXT[i] })) : [   // first line from 0, last to the end: the Jarl faces the lens on the loop frames
   { s: 0.3,  who: 'K', file: 'l01_k.mp3', d: 2.05, text: 'Warum wohnt hier KEINER?!' },
   { s: 2.55, who: 'K', file: 'l02_k.mp3', d: 6.08, text: 'Ich hab Straßen gebaut! Grundstücke! Einen Fluss! Und wo sind die LEUTE?!' },
@@ -4526,6 +4558,516 @@ function t8Hud(W, ci, rt, t) {
       rrect(90, 230, W - 180 - 40, 130, 28); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(90, 230, 14, 130);
       hud.fillStyle = '#ffe9a8'; hud.fillText(txt, 90 + (W - 220) / 2, 310); hud.globalAlpha = 1; } }
 }
+// ---- Tag-9 short (?film=tag9, 17.12.): the Steinkopflager casts off, zelt210901 stays on the jetty; loading montage; Felix the dragon over Instad; nick_borch_ at the Drachenhort;
+// Olaf in the barrel; vote PIRMIN or OLAF. The live village is untouched: everything here exists only in this film. All of it is a pure function of t.
+// The ship is the live Steinkopflager (window.__dbg.launch); its own launch animation is off in this film and the ship is placed here (casting off at the harbour jetty, later out on the fjord).
+const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PSC = 0.62, PW = PSC * PERSON_SCALE;   // PSC: scale of every figure next to the ship, PW: that in the world
+const T9 =!TAG9 ? null : await (async () => {
+  const { createDragon } = await import('./models/instad/drache.mjs');
+  const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PSC = 0.62, PW = PSC * PERSON_SCALE;   // PSC: scale of every figure next to the ship, PW: what that is in the world
+  const bx = (g, c, x, y, z, sx, sy, sz, ry = 0) => { const m = new THREE.Mesh(box, smat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; g.add(m); return m; };
+  const cy = (g, c, x, y, z, r, h, seg = 8) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), smat(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const A = HARBOUR.ang, ca = Math.cos(A), sa = Math.sin(A);
+  const hw = (lx, lz, y = 0) => v3(HARBOUR.x + lx * ca + lz * sa, y, HARBOUR.z - lx * sa + lz * ca);   // harbour frame: lz runs inland along the jetty, lx sideways (jetty at lx 0.9)
+  const hyaw = (hx, hz) => Math.atan2(hx * ca + hz * sa, -hx * sa + hz * ca);                          // yaw (rotation.y) of a figure that faces harbour direction (hx, hz)
+  const YSEA = hyaw(0, -1), YSHIP = hyaw(-1, 0), YLAND = hyaw(0, 1), YCAM = hyaw(1, 0);
+  const JY = 0.06, WY = -0.1;                                                                           // jetty plank top; ship origin height
+  // ---- the ship's route: moored at the jetty (d = 0), then along the fjord's centre line out to sea ----
+  const P = [hw(0.15, 3.0, WY), hw(0.0, 0, WY)];
+  // v2 (owner note): the course must stay in open water. A skerry (rock tile) sat on the fjord's centre line and the ship sailed through it:
+  // every route point is pushed sideways (along the fjord's normal) to the nearest spot whose surroundings are all sea.
+  const seaAt = (x, z) => { if (x < 0 || z < 0 || x >= N || z >= N) return true; const k = KIND[Math.floor(x) * N + Math.floor(z)]; return k === 'sea' || k === 'deep'; };
+  const clearAt = (x, z, R = 1.7) => [0, 0.85, R].every(r => (r ? [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]] : [[0, 0]]).every(([dx, dz]) => seaAt(x + dx * r, z + dz * r)));   // the hull is ~4 long: keep a 1.7 ring clear, 0.85 at the least
+  let prevOff = 0;
+  for (let u = FJ.end - 3.5; u >= 0.5; u -= 0.5) {
+    const [x0, z0] = fjXZ(u, fjCentre(u)), [xa, za] = fjXZ(u + 0.5, fjCentre(u + 0.5)), [xb, zb] = fjXZ(Math.max(0, u - 0.5), fjCentre(Math.max(0, u - 0.5)));
+    const tl = Math.hypot(xa - xb, za - zb) || 1, nx = -(za - zb) / tl, nz = (xa - xb) / tl;   // normal of the centre line
+    let best = null;
+    for (const R of [1.7, 1.2, 0.85]) { for (const o of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3, -3]) { if (!clearAt(x0 + 0.5 + nx * o, z0 + 0.5 + nz * o, R)) continue; if (best === null || Math.abs(o - prevOff) < Math.abs(best - prevOff) - 0.01) best = o; } if (best !== null) break; }
+    if (best !== null) prevOff = best;   // nothing clear: keep the previous offset
+    P.push(v3(x0 + 0.5 + nx * prevOff, WY, z0 + 0.5 + nz * prevOff));
+  }
+  const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + P[i].distanceTo(P[i - 1]));
+  const at = (d, out) => { d = Math.min(Math.max(d, 0), cum[cum.length - 1] - 1e-3); let i = 1; while (i < P.length - 1 && cum[i] < d) i++; return out.lerpVectors(P[i - 1], P[i], (d - cum[i - 1]) / (cum[i] - cum[i - 1])); };
+  const _a = v3(), _b = v3();
+  const heading = d => { at(d - 0.6, _a); at(d + 0.6, _b); return Math.atan2(-(_b.z - _a.z), _b.x - _a.x); };   // rotation.y of the ship: its local +x (the bow) points along the route
+  const shipD = t => TAG10 ? cum[cum.length - 1] - 9.5 + 0.2 * t : t < 9.64 ? 2.2 + 0.4 * t + 0.03 * t * t : t < 26.4 ? 0 : 6.5 + 0.7 * (t - 26.4);       // casting off (cues 1-2) / moored: loading + the Jarl's call / out on the fjord
+  const out = { P, cum, hw, hyaw, YSEA, YSHIP, YLAND, YCAM, PW, S0: 0, shipR: 0, shipD, mine: null, keep: [], last: 0, seaAt };
+  const { createLongship } = await import('./models/instad/schiff.mjs');
+  const SHIPK = 0.7, SHIPY = -0.2, HULLY = 0.925;   // the live ship, scaled for the film (the map's 0.5 is too small for a crew); deck height in model units
+  out.ship = createLongship(scene, { scale: SHIPK, hidden: false }); out.hull = out.ship.group.children[0];
+  out.ship.group.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.geometry.parameters?.radiusTop === 0.46 || o.geometry.parameters?.radiusTop === 0.11) o.receiveShadow = false; } });   // shield discs + bosses: no shadow acne (they flickered)
+  // z-fighting fix: neighbouring shields (0.92 wide every 0.75) overlap in ONE plane and flickered where they touch. Every second shield (and its boss) sits 0.03 further out.
+  { const sh = [], bo = []; out.hull.children.forEach(o => { const r = o.geometry?.parameters?.radiusTop; if (r === 0.46) sh.push(o); else if (r === 0.11) bo.push(o); });
+    for (const side of [-1, 1]) sh.filter(o => Math.sign(o.position.x) === side).sort((a, b) => a.position.z - b.position.z).forEach((o, i) => { if (!(i % 2)) return; o.position.x += side * 0.03;
+      const b = bo.find(q => Math.sign(q.position.x) === side && Math.abs(q.position.z - o.position.z) < 1e-3); if (b) b.position.x += side * 0.03; }); }
+  out.keep.push(out.ship.group);
+  const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _s = v3();
+  out.placeShip = t => {
+    const ls = window.__dbg.launch; if (!ls?.parent) return false;
+    ls.parent.updateWorldMatrix(true, false);
+    if (!out.S0) { ls.updateWorldMatrix(true, false); out.S0 = Math.abs(ls.getWorldScale(_s).x); }
+    const d = shipD(t), moored = d === 0, r = heading(d), p = at(d, v3()), bob = moored ? 0.5 : 1;
+    out.shipR = r + Math.sin(t * 0.9 + 1) * 0.012 * bob;
+    _e.set(Math.sin(t * 1.3) * 0.022 * bob, 0, Math.sin(t * 0.9 + 1) * 0.012 * bob, 'YXZ'); _q.setFromEuler(_e);
+    _m.compose(p.setY(WY + Math.sin(t * 1.6) * 0.012), _q.premultiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), r)), v3(out.S0, out.S0, out.S0));
+    _m2.copy(ls.parent.matrixWorld).invert().multiply(_m); _m2.decompose(ls.position, ls.quaternion, ls.scale); ls.updateMatrixWorld(true); ls.visible = false;   // v2: the old build-site hull is only a hidden placement proxy now
+    // the real live longship (models/instad/schiff.mjs) takes its place: same spot, same heading (its bow is +z, the proxy's is +x: yaw + 90 deg)
+    const sg = out.ship.group; sg.position.set(p.x, SHIPY + Math.sin(t * 1.6) * 0.012, p.z); sg.rotation.set(0, out.shipR + Math.PI / 2, 0);
+    out.ship.update(t, 0.04); sg.updateMatrixWorld(true);   // no route set: update() only does the swell (pure function of t)
+    return true;
+  };
+  // deck spot in the proxy's old coordinates (x along the ship, z across, y height over the deck, ~0.2 = deck) -> world point on the live ship's deck
+  out.deck = (x, z, y = 0.2) => out.hull.localToWorld(v3(-z * 5, HULLY + (y - 0.2) * out.S0 / SHIPK, x * 4.1));
+  out.shipYaw = (lx, lz) => Math.atan2(lx * Math.cos(out.shipR) + lz * Math.sin(out.shipR), -lx * Math.sin(out.shipR) + lz * Math.cos(out.shipR));   // yaw of a figure that faces ship-local direction (lx, lz)
+  // ---- figures ----
+  const mkP = (shirt, hair) => { const p = person(shirt, hair); p.hold = new THREE.Group(); p.hold.scale.setScalar(PSC); p.grp.scale.setScalar(PERSON_SCALE); p.hold.add(p.grp); p.hold.visible = false; scene.add(p.hold); out.keep.push(p.hold); return p; };
+  const mopObj = () => { const g = new THREE.Group(); bx(g, 0x8a6240, 0, -0.24, 0.03, 0.02, 0.38, 0.02).rotation.x = 0.12;
+    for (let i = -2; i <= 2; i++) bx(g, i % 2 ? 0xd8d4c4 : 0xece8da, i * 0.022, -0.46, 0.06, 0.02, 0.1, 0.02).rotation.x = 0.12; bx(g, 0x777777, 0, -0.41, 0.055, 0.12, 0.02, 0.03); return g; };
+  const zelt = mkP(0x6f8f9e, 0x4a3a2a); zelt.mop = mopObj(); zelt.arms[1].add(zelt.mop); zelt.mop.position.set(0, -0.2, 0.02);
+  const stevo = mkP(0x8a3a2e, 0x1b1b22), anton = mkP(0x6a5a4a, 0x2a2a2a), lulu = mkP(0x4a6a4a, 0x7a5a3a), pirmin = mkP(0x3a4a5e, 0x2a1d14), nick = mkP(0x6b4a2f, 0x2a1d14);
+  dressFor(anton, 'Schmied'); dressFor(lulu, 'Heiler'); dressFor(pirmin, 'Kommandant');
+  { const c = stevo.grp; bx(c, 0x5a3a24, 0, 0.27, 0.118, 0.17, 0.2, 0.03); const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.06, 9), smat(0x6b5a48)); hat.position.y = 0.62; c.add(hat); }   // Stevo, Gerber: leather apron and cap
+  { const c = nick.grp; bx(c, 0x4a3320, 0, 0.3, 0.12, 0.2, 0.22, 0.03); bx(c, 0x4a3320, 0, 0.42, 0, 0.28, 0.04, 0.2);   // Nick, Drachenzähmer: leather vest + shoulder pad, red scarf, horned cap
+    bx(c, 0xb3262a, 0, 0.43, 0.1, 0.17, 0.045, 0.05); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), smat(0x4a3320)); cap.position.y = 0.58; c.add(cap);
+    for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 6), smat(0xf2ead8)); h.position.set(s * 0.13, 0.66, 0); h.rotation.z = -s * 0.6; c.add(h); } }
+  // Nick's rope coil (left hand) and the meat on a hook (right hand)
+  { const rope = new THREE.Group(); for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.07 - i * 0.006, 0.014, 5, 12), smat(0xc9a46a)); t.rotation.x = Math.PI / 2; t.position.y = i * 0.026; rope.add(t); }
+    rope.position.set(0, -0.2, 0.06); nick.arms[0].add(rope); nick.rope = rope;
+    const meat = new THREE.Group(); bx(meat, 0xb3262a, 0, 0, 0, 0.1, 0.07, 0.08).rotation.z = 0.3; bx(meat, 0xe8d9c0, 0.06, 0.01, 0, 0.05, 0.03, 0.035); bx(meat, 0x8a6240, 0, 0.07, 0, 0.012, 0.09, 0.012);
+    meat.position.set(0, -0.26, 0.04); nick.arms[1].add(meat); nick.meat = meat; }
+  // Marc is the village's Dorftrottel (banana in the right hand); the mead horn goes in the left
+  const horn = new THREE.Group(); { const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 6), smat(0xe8dcc0)); h1.rotation.z = 0.5; h1.position.set(0.03, 0, 0.04); horn.add(h1);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.016, 6), smat(0xc9a227)); rim.position.set(-0.02, 0.07, 0.04); rim.rotation.z = 0.5; horn.add(rim); }
+  fool.arms[0].add(horn); horn.position.set(0, -0.2, 0.02); horn.visible = false; out.keep.push(foolHold);
+  // ---- cargo ----
+  const cloaks = new THREE.Group(); [0xb83a32, 0x2f5d9e, 0xe0b040, 0x2f6b45, 0xefe4cc].forEach((c, i) => bx(cloaks, c, 0, 0.02 + i * 0.032, 0, 0.24 - i * 0.004, 0.03, 0.17, (i % 3 - 1) * 0.12));
+  const axes = new THREE.Group(); for (let i = 0; i < 4; i++) { const a = new THREE.Group(); a.position.set(0, 0.02, (i - 1.5) * 0.05); axes.add(a); bx(a, 0x8a6240, 0, 0, 0, 0.3, 0.02, 0.02); bx(a, 0xb8bcc4, 0.13, 0.015, 0, 0.05, 0.07, 0.014); }
+  const crate = new THREE.Group(); bx(crate, 0x8a6240, 0, 0.07, 0, 0.26, 0.14, 0.17); bx(crate, 0x6e4a2e, 0, 0.145, 0, 0.27, 0.012, 0.18);
+  [[-0.08, 0x7fe36a], [0, 0xd9402b], [0.08, 0x6aa8e8]].forEach(([x, c]) => { cy(crate, c, x, 0.19, 0, 0.026, 0.09, 6); cy(crate, 0xe8dcc0, x, 0.25, 0, 0.011, 0.03, 5); });
+  const cargo = [cloaks, axes, crate]; cargo.forEach(c => { c.visible = false; c.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(c); out.keep.push(c); });
+  out.cloaks = cloaks; out.axes = axes; out.crate = crate;
+  // ---- barrel with a lid, Olaf inside ----
+  const barrel = new THREE.Group(), lid = new THREE.Group();
+  { const body = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.1, 0.3, 12), smat(0x8a5a30)); body.position.y = 0.15; body.castShadow = true; barrel.add(body);
+    for (const y of [0.05, 0.15, 0.25]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.105 + (y - 0.05) * 0.05, 0.007, 4, 14), smat(0x3a3a40)); r.rotation.x = Math.PI / 2; r.position.y = y; barrel.add(r); }
+    cy(lid, 0x9a6a3a, 0, 0, 0, 0.118, 0.018, 12); bx(lid, 0x6e4a2e, 0, 0.012, 0, 0.2, 0.008, 0.02); lid.position.y = 0.309; barrel.add(lid); barrel.visible = false; scene.add(barrel); out.keep.push(barrel); }
+  const tiller = new THREE.Group(); { bx(tiller, 0x6e4a2e, 0, 0.0, 0, 0.03, 0.2, 0.03); bx(tiller, 0x8a6240, 0, 0.11, 0, 0.03, 0.03, 0.42); tiller.visible = false; scene.add(tiller); out.keep.push(tiller); }
+  // ---- Felix ----
+  const dragon = createDragon(scene, 'instad', { hidden: true, scale: 0.7 }); dragon.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  dragon.flyover(v3(-1e5, 5, 0), v3(1e5, 5, 0), { speed: 1e-4, fire: false });   // a flight that never ends: the wing pose is Felix's, the position is set from t below
+  out.keep.push(dragon.group); out.dragon = dragon;
+  // ---- Nick's place: his own figure in front of his house (the house's resident is hidden) ----
+  const resW = (n, ox = 0, oz = 0) => { const h = houseObj(n), r = h.userData.res; h.updateWorldMatrix(true, true); const host = r.parent ?? h, w = r.parent ? r.getWorldPosition(v3()) : h.localToWorld(r.position.clone()), sc = host.getWorldScale(v3()).x, c = Math.cos(h.rotation.y), s = Math.sin(h.rotation.y);
+    return { x: w.x + (c * ox + s * oz) * sc, y: w.y, z: w.z + (-s * ox + c * oz) * sc, ry: h.rotation.y, sc }; };
+  // v2: Felix, whole body in frame. 17.45-22.15 s a slow pass over the roofs towards the Drachenhort (it ends on the south point of the circle),
+  // then a clockwise circle over Nick's hall that sinks from 4.4 to 2.4 high (landing approach) until 26.5 s.
+  const ssmo = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+  out.dragonPose = t => {
+    const cx = (T0 + T1) / 2, w0 = resW('nick_borch_'), R = 4.2, w = { x: w0.x + Math.sin(w0.ry) * 3.3, y: w0.y, z: w0.z + Math.cos(w0.ry) * 3.3 };   // circle over the spot where Nick stands
+    if (t >= 17.45 && t < 22.15) { const k = (t - 17.45) / 4.7, from = v3(cx - 17, 5.6, cx + 1.5), to = v3(w.x, 4.4, w.z + R), p = from.clone().lerp(to, k);
+      p.y += Math.sin(k * Math.PI) * 0.5 + Math.sin(k * 9) * 0.08;
+      return { p, rx: 0.05, ry: Math.atan2(to.x - from.x, to.z - from.z), rz: Math.sin(k * 4) * 0.1, fire: k > 0.18 && k < 0.3 }; }
+    if (t >= 22.15 && t < 26.5) { const u = t - 22.15, a = Math.PI / 2 - u * 0.55, y = 4.4 - 2.0 * ssmo(u / 4.3);
+      return { p: v3(w.x + Math.cos(a) * R, w.y + y + Math.sin(t * 1.7) * 0.12, w.z + Math.sin(a) * R), rx: 0.08, ry: Math.atan2(Math.sin(a), -Math.cos(a)), rz: 0.3, fire: false }; }
+    return null; };
+  // ---- dusk light for the dragon scenes (17.68-26.5 s): low warm sun behind the dragon seen from each shot's camera, violet sky; restored outside ----
+  { const hemi = scene.children.find(o => o.isHemisphereLight), orig = { bg: scene.background, fog: scene.fog.color.clone(), sc: sun.color.clone(), si: sun.intensity, sp: sun.position.clone(), hc: hemi.color.clone(), hg: hemi.groundColor.clone(), hi: hemi.intensity };
+    const cv = document.createElement('canvas'); cv.width = 2; cv.height = 256; { const x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); [[0, '#27306a'], [0.45, '#8a5a8e'], [0.75, '#e0805e'], [1, '#f7c48a']].forEach(([s, c]) => gr.addColorStop(s, c)); x.fillStyle = gr; x.fillRect(0, 0, 2, 256); }
+    const duskTex = new THREE.CanvasTexture(cv); duskTex.colorSpace = THREE.SRGBColorSpace;
+    const WIN = [[17.68, 19.84, 185, 16], [19.84, 22.14, 275, 15], [22.14, 24.44, 10, 27], [24.44, 26.5, 40, 14]], tgt = sun.target.position, c0 = new THREE.Color(0xff9a52), h0 = new THREE.Color(0xa4b0f0), h1 = new THREE.Color(0xc08a6a), f0 = new THREE.Color(0xd9987a);
+    out.light = t => { const w = WIN.find(([a, b]) => t >= a && t < b);
+      if (!w) { scene.background = orig.bg; scene.fog.color.copy(orig.fog); sun.color.copy(orig.sc); sun.intensity = orig.si; sun.position.copy(orig.sp); hemi.color.copy(orig.hc); hemi.groundColor.copy(orig.hg); hemi.intensity = orig.hi; return; }
+      const az = w[2] * Math.PI / 180, el = w[3] * Math.PI / 180;
+      scene.background = duskTex; scene.fog.color.copy(f0); sun.color.copy(c0); sun.intensity = 3.3; hemi.color.copy(h0); hemi.groundColor.copy(h1); hemi.intensity = 1.15;
+      sun.position.set(tgt.x + Math.sin(az) * Math.cos(el) * 60, Math.sin(el) * 60, tgt.z + Math.cos(az) * Math.cos(el) * 60); }; }
+  // ---- v2: the crew. The 16 who voted JA: 12 stand on the deck from the start (each in his own job's clothes), Stevo, Anton, Lulu and Marc join in the loading cuts ----
+  // [name, job for dressFor (null = custom), shirt, hair, action, deck x (across), deck z (along, bow +)] in the live ship's model units
+  const CREWDEF = [['tanjuro.42', null, 0x1f2f5a, 0x8a8a8a, 'point', 0, 1.75],
+    ['fbx_742', 'Koch', 0xd8c9a0, 0x2a2a2a, 'stir', -0.52, -1.5], ['aston.cle', 'Schmied', 0x6a5a4a, 0x2a1d14, 'hammer', -0.52, -0.9], ['m.thormann36', 'Bootsbauer', 0x4a5e7a, 0x4a3a2a, 'saw', -0.52, -0.3],
+    ['061_ette.k', 'Brauer', 0x7a5a3a, 0x7a5a3a, 'horn', -0.52, 0.3], ['mr_shotgun84', 'Krieger', 0x5a4a3a, 0x2a2a2a, 'spear', -0.52, 0.9], ['koopmannpaul', 'Bauarbeiter', 0xe07b1f, 0x2a1d14, 'pick', -0.52, 1.5],
+    ['kidkoex_fotografie_', 'Holzfäller', 0x4a6a3a, 0x7a5a3a, 'chop', 0.52, -1.2], ['goth_hunter_hb', 'Wikinger Nr. 1', 0x7a2420, 0x2a2a2a, 'cheer', 0.52, -0.6], ['noe_meyer_123', 'Zimmermann', 0x8a6a44, 0x2a1d14, 'saw', 0.52, 0],
+    ['erik._.bretti', 'Bauarbeiter', 0x8a3a2e, 0x2a2a2a, 'dyn', 0.52, 0.6], ['bmg_flx', 'Heiler', 0x3f4a3a, 0x2a1d14, 'mage', 0.52, 1.2]];
+  const CREW = CREWDEF.map(([name, job, shirt, hair, act, lx, lz], i) => { const p = mkP(shirt, hair); if (job) dressFor(p, job);
+    else { bx(p.grp, 0x1f2f5a, 0, 0.66, 0, 0.36, 0.05, 0.2).rotation.z = 0.0; bx(p.grp, 0xd4a017, 0, 0.7, 0.1, 0.3, 0.02, 0.02); for (const s of [-1, 1]) bx(p.grp, 0xd4a017, s * 0.15, 0.4, 0, 0.07, 0.025, 0.07); }   // Admiral: bicorne, gold braid, epaulettes
+    if (act === 'dyn') { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 6), smat(0xb3262a)); d.position.set(0, -0.2, 0.05); d.rotation.x = 0.4; p.arms[1].add(d); }   // the Sprengmeister's dynamite stick
+    return { p, name, act, lx, lz, ph: i * 1.37, yaw: 0 }; });
+  const mopW = new THREE.Group(); { mopW.pole = bx(mopW, 0x8a6240, 0, 0.3, 0, 0.022, 0.6, 0.022); const hd = new THREE.Group(); mopW.add(hd);   // pole (scaled to the hands' distance each frame) + wet mop head
+    for (let i = -3; i <= 3; i++) bx(hd, i % 2 ? 0xc9c5b4 : 0xece8da, i * 0.021, 0.035, 0, 0.019, 0.07, 0.12); bx(hd, 0x777777, 0, 0.078, 0, 0.15, 0.018, 0.035); mopW.visible = false; scene.add(mopW); out.keep.push(mopW); }
+  const bucket = new THREE.Group(); { const b = cy(bucket, 0x8a6240, 0, 0.06, 0, 0.075, 0.12, 12); b.geometry = new THREE.CylinderGeometry(0.078, 0.062, 0.12, 12); cy(bucket, 0x6ab8f0, 0, 0.112, 0, 0.07, 0.006, 12);
+    for (const y of [0.03, 0.09]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.07 + (y - 0.03) * 0.1, 0.006, 4, 14), smat(0x3a3a40)); r.rotation.x = Math.PI / 2; r.position.y = y; bucket.add(r); }
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.005, 4, 10, Math.PI), smat(0x555555)); h.position.y = 0.12; bucket.add(h); bucket.visible = false; scene.add(bucket); out.keep.push(bucket); }
+  const suds = [], wets = [];   // foam bubbles on the wet track the mop leaves, and the dark wet streaks on the planks
+  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, emissive: 0x888a90, emissiveIntensity: 0.4 })); m.visible = false; scene.add(m); suds.push(m); out.keep.push(m); }
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x2a1a10, transparent: true, opacity: 0.45, depthWrite: false })); m.scale.set(0.16, 0.004, 0.1); m.visible = false; scene.add(m); wets.push(m); out.keep.push(m); }
+  Object.assign(out, { CREW, mopW, bucket, suds, wets, CREWDEF, HULLY, NICKFRONT: 3.3 });
+  Object.assign(out, { mkP, zelt, stevo, anton, lulu, pirmin, nick, horn, barrel, lid, tiller, resW, ca, sa, JY, WY, bx });
+  out.mine = o => out.keep.some(a => a === o || a.getObjectById(o.id));
+  window.__dbg.T9 = out;
+  return out;
+})();
+const T9C = (t, i) => CUES[i] && t >= CUES[i].s && t < (CUES[i + 1]?.s ?? 1e9);
+const T9_LOAD = [9.66, 10.87, 12.08];   // the three loading cuts (cue 3: coats, axes, potion crate); each carrier walks along the jetty and hoists his load over the rail
+const ssm = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+// pose helpers
+function t9Walk(p, t, ph = 0, carry = false) { const s = Math.sin(t * 9 + ph); p.legs[0].rotation.x = s * 0.7; p.legs[1].rotation.x = -s * 0.7;
+  if (carry) { p.arms[0].rotation.set(-1.35, 0, 0.18); p.arms[1].rotation.set(-1.35, 0, -0.18); p.grp.rotation.x = -0.06; } else { p.arms[0].rotation.x = -s * 0.6; p.arms[1].rotation.x = s * 0.6; p.grp.rotation.x = 0; } p.grp.position.y = Math.abs(s) * 0.012; }
+function t9Stand(p, t = 0, ph = 0) { p.legs.forEach(l => l.rotation.x = 0); p.arms[0].rotation.set(-0.08 + Math.sin(t * 1.4 + ph) * 0.03, 0, 0.08); p.arms[1].rotation.set(-0.08, 0, -0.08); p.grp.rotation.x = 0; p.grp.position.y = 0; }
+function t9Scrub(p, t, ph, kneel) { const s = Math.sin(t * 3.4 + ph), a = Math.sin(t * 3.4 + ph + 1.2);
+  p.grp.rotation.x = 0.55 + s * 0.06; p.grp.position.y = kneel ? -0.07 : 0; p.legs.forEach(l => l.rotation.x = kneel ? 1.45 : 0.2); p.arms[1].rotation.x = -1.62 + s * 0.17; p.arms[1].rotation.z = a * 0.12; p.arms[0].rotation.x = -1.05 - s * 0.1; }
+// ---- v2: Zelt mops. All of it a pure function of t. The wipe is an ellipse in front of him (forward/back + side to side), the mop is a world object
+// whose pole runs from the middle of his two hands to the wipe point on the planks; the body leans and twists with the stroke.
+function t9Mop(t) {
+  const S = T9, p = S.zelt, w = t * 3.1, ca = Math.cos(w), sa = Math.sin(w), yz = S.YSEA + 0.9 + Math.sin(w) * 0.1;
+  const zp = S.hw(0.9, 2.85, S.JY); t9Put(p, zp, yz); p.hold.scale.setScalar(PSC * 1.15);
+  p.legs[0].rotation.x = 0.35; p.legs[1].rotation.x = 0.1; p.grp.rotation.set(0.5 + ca * 0.07, 0, 0); p.grp.position.y = -0.02;
+  p.arms[0].rotation.set(-0.95 + sa * 0.12, 0, 0.2); p.arms[1].rotation.set(-0.8 - ca * 0.12, 0, -0.2);
+  p.hold.updateMatrixWorld(true);
+  const hA = p.arms[0].localToWorld(v3(0, -0.2, 0.05)), hB = p.arms[1].localToWorld(v3(0, -0.2, 0.05)), hand = hA.clone().add(hB).multiplyScalar(0.5);
+  const fx = Math.sin(yz), fz = Math.cos(yz), rx = Math.cos(yz), rz = -Math.sin(yz), U = 0.036;   // forward and right on the jetty, ground units
+  const F = k => { const a = (t - k) * 3.1; return v3(zp.x + fx * (0.3 + Math.cos(a) * 0.1) + rx * Math.sin(a) * 0.16, S.JY + 0.008, zp.z + fz * (0.3 + Math.cos(a) * 0.1) + rz * Math.sin(a) * 0.16); };
+  const f0 = F(0), dir = hand.clone().sub(f0), L = dir.length(); dir.normalize();
+  S.mopW.visible = true; S.mopW.position.copy(f0); S.mopW.quaternion.setFromUnitVectors(v3(0, 1, 0), dir); S.mopW.pole.scale.y = L; S.mopW.pole.position.y = L / 2 + 0.03;
+  const bp = v3(zp.x + fx * 0.06 + rx * -0.34, S.JY, zp.z + fz * 0.06 + rz * -0.34); S.bucket.visible = true; S.bucket.position.copy(bp);
+  S.suds.forEach((m, i) => { const q = F(0.12 + i * 0.16), fade = Math.max(0, 1 - i / S.suds.length); m.visible = true; m.position.set(q.x + Math.sin(i * 2.1) * 0.05, S.JY + 0.014 + (i % 3) * 0.004, q.z + Math.cos(i * 1.7) * 0.04); m.scale.setScalar(0.35 + fade * 0.5 + (i % 4) * 0.08); });
+  S.wets.forEach((m, i) => { const q = F(0.3 + i * 0.28); m.visible = true; m.position.set(q.x, S.JY + 0.002, q.z); m.rotation.y = yz + i * 0.5; m.material.opacity = 0.5 * (1 - i / S.wets.length); });
+}
+function t9CrewHide(g) {
+  const S = T9, c0 = camera.position, seg = v3(g.x, g.y, g.z).sub(c0), L2 = seg.lengthSq() || 1;
+  for (const p of [...S.CREW.map(c => c.p), S.stevo, S.anton, S.lulu]) { if (!p.hold.visible) continue;
+    const q = p.hold.position.clone(); q.y += 0.22; const k = q.clone().sub(c0).dot(seg) / L2; if (k < 0 || k > 0.93) continue;
+    if (c0.clone().addScaledVector(seg, k).distanceTo(q) < 0.42) p.hold.visible = false; }
+}
+function t9Crew(c, t, wave, work) {   // one crew member's pose; pure function of t
+  const p = c.p, a = c.act, ph = c.ph, s = Math.sin(t * 6 + ph), r = p.arms;
+  t9Stand(p, t, ph); p.grp.rotation.z = Math.sin(t * 1.3 + ph) * 0.03;
+  if (wave) { r[1].rotation.set(-2.65 + Math.sin(t * 7 + ph) * 0.3, 0, -0.3); if (a === 'cheer' || a === 'mage') r[0].rotation.set(-2.7 + Math.sin(t * 7 + ph + 1) * 0.3, 0, 0.3); return; }
+  if (work) {
+    if (a === 'hammer') { r[1].rotation.set(-1.7 + Math.max(0, s) * 1.0, 0, -0.1); r[0].rotation.set(-1.0, 0, 0.2); p.grp.rotation.x = 0.1 + Math.max(0, s) * 0.12; }
+    else if (a === 'saw') { r[0].rotation.set(-1.0 + s * 0.35, 0, 0.1); r[1].rotation.set(-1.0 - s * 0.35, 0, -0.1); p.grp.rotation.x = 0.2; }
+    else if (a === 'chop') { const k = Math.max(0, Math.sin(t * 3.6 + ph)); r[0].rotation.set(-2.0 + k * 1.3, 0, 0.1); r[1].rotation.set(-2.0 + k * 1.3, 0, -0.1); p.grp.rotation.x = 0.05 + k * 0.3; }
+    else if (a === 'pick') { const k = Math.max(0, Math.sin(t * 3.2 + ph)); r[0].rotation.set(-2.2 + k * 1.4, 0, 0.1); r[1].rotation.set(-2.2 + k * 1.4, 0, -0.1); p.grp.rotation.x = k * 0.25; }
+    else if (a === 'stir') { r[0].rotation.set(-1.0, 0, 0.25 + Math.sin(t * 7 + ph) * 0.22); r[1].rotation.set(-0.9, 0, -0.25 + Math.cos(t * 7 + ph) * 0.22); }
+    else if (a === 'horn') { r[0].rotation.set(-2.3 + Math.sin(t * 2.2 + ph) * 0.15, 0, 0.2); }
+    else if (a === 'spear') { r[1].rotation.set(-0.3 + Math.max(0, s) * 0.15, 0, -0.1); }
+    else if (a === 'dyn') { r[1].rotation.set(-2.3 + Math.sin(t * 8 + ph) * 0.2, 0, -0.2); }
+    else if (a === 'cheer') { r[0].rotation.set(-2.8 + Math.sin(t * 6 + ph) * 0.2, 0, 0.35); r[1].rotation.set(-2.8 + Math.sin(t * 6 + ph + 1) * 0.2, 0, -0.35); }
+    else if (a === 'mage') { r[0].rotation.set(-1.7, 0, 0.55 + Math.sin(t * 3 + ph) * 0.15); r[1].rotation.set(-1.7, 0, -0.55 - Math.sin(t * 3 + ph) * 0.15); }
+    else if (a === 'point') { r[1].rotation.set(-1.55, 0, 0); }
+    return; }
+  // watch: a little gesture each
+  if (a === 'point') r[1].rotation.set(-1.55, 0, 0.05); else if (a === 'horn') r[0].rotation.set(-2.2 + Math.sin(t * 1.6 + ph) * 0.12 * (Math.sin(t * 0.7 + ph) > 0 ? 1 : 0), 0, 0.2);
+  else if (a === 'spear') r[1].rotation.set(-0.3, 0, -0.1); else if (a === 'dyn') r[1].rotation.set(-1.3 + Math.sin(t * 1.7 + ph) * 0.1, 0, -0.1);
+  else if (a === 'cheer') { r[0].rotation.set(-2.6 + Math.sin(t * 5 + ph) * 0.25 * Math.max(0, Math.sin(t * 0.8 + ph)), 0, 0.3); }
+  else if (a === 'mage') { r[0].rotation.set(-1.2, 0, 0.5); r[1].rotation.set(-1.2, 0, -0.5); }
+  else if (a === 'saw' || a === 'stir') { r[0].rotation.set(-0.6, 0, 0.3); r[1].rotation.set(-0.6, 0, -0.3); }
+}
+function t9Put(p, v, yaw, show = true) { p.hold.visible = show; if (!show) return; p.hold.position.copy(v); p.hold.rotation.y = yaw; }
+function t9Prop(g, v, yaw, sc = T9.PW, show = true) { g.visible = show; if (!show) return; g.position.copy(v); g.rotation.set(0, yaw, 0); g.scale.setScalar(sc); }
+function t9Pin(t) {
+  const S = T9; if (!S) return; if (TAG10) return t10Pin(t);
+  const dt = Math.max(0, Math.min(0.05, t - S.last)); S.last = t;
+  const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s)), rt = t - CUES[ci].s, ship = S.placeShip(t), V = (x, y, z) => v3(x, y, z);
+  const moored = t >= 9.64 && t < 26.4, sea = t >= 26.4;
+  // the village figures this film does not use stay off
+  mayor.visible = manni.visible = false; foolHold.visible = false; S.horn.visible = false; hammer.visible = false; S.barrel.visible = false;
+  for (const p of [S.zelt, S.stevo, S.anton, S.lulu, S.pirmin, S.nick]) p.hold.visible = false;
+  for (const c of S.CREW) c.p.hold.visible = false;
+  S.mopW.visible = S.bucket.visible = false; S.suds.forEach(m => m.visible = false); S.wets.forEach(m => m.visible = false); S.zelt.mop.visible = false;
+  S.tiller.visible = false; S.light(t);
+  const wasHouseRes = (() => { try { const r = houseObj('nick_borch_')?.userData.res; if (r) r.visible = !(ci >= 4 && ci <= 5); const z = houseObj('zelt210901')?.userData.res; if (z) z.visible = false;
+    for (const n of ['stevo_v70', 'anton_chm', 'lulu.a.110', 'pirminchaos111']) { const q = houseObj(n)?.userData.res; if (q && ci >= 1) q.visible = false; } } catch { } })();
+  // ---- the dragon: over Instad in cue 5 (17.45-20.2 s), circling over Nick's Drachenhort while cue 6 runs ----
+  const dg = S.dragon, dgp = dg.group, dp = S.dragonPose(t);
+  dgp.visible = !!dp; if (dp) { dg.update(t * 0.55, dt * 0.55); dgp.position.copy(dp.p); dgp.rotation.set(dp.rx, dp.ry, dp.rz, 'YXZ'); dg.setFire(dp.fire); }   // update() first (wings), then our pose wins
+  if (!ship) return;
+  // ---- cargo on the deck: all loaded while casting off; in the loading cuts each piece arrives when its carrier hoists it over the rail ----
+  const SL = [[-0.3, 0.03, 0.3], [0.06, -0.03, 0.5], [0.3, 0.03, -0.2]], load = (k) => t < 9.64 || t >= 13.3 || t >= T9_LOAD[k] + 1.15, ry = S.shipR;
+  const CARGO = [S.cloaks, S.axes, S.crate];
+  const walkLz = [3.57, 2.95, 2.5];
+  for (let k = 0; k < 3; k++) {
+    const g = CARGO[k], slot = S.deck(SL[k][0], SL[k][1], 0.2), p = [S.stevo, S.anton, S.lulu][k], tau = t - T9_LOAD[k];
+    if (load(k)) { t9Prop(g, slot, ry + SL[k][2]); continue; }
+    if (tau < 0 || t >= 13.3) { g.visible = false; continue; }
+    const lz = walkLz[k], jp = S.hw(0.9, lz, S.JY), arrive = 0.7, wk = ssm((tau + 0.1) / 0.8), pz = 5.6 + (lz - 5.6) * wk;
+    const pos = S.hw(0.9, pz, S.JY);
+    if (tau < arrive + 0.1) {   // walking with the load held in front
+      const yaw = tau < arrive ? S.YSEA : S.YSEA + angDiff(S.YSEA, S.YSHIP) * ssm((tau - arrive) / 0.1);
+      t9Put(p, pos, yaw); t9Walk(p, t, k, tau < arrive); if (tau >= arrive) { p.legs.forEach(l => l.rotation.x = 0); }
+      const f = v3(Math.sin(yaw), 0, Math.cos(yaw)); t9Prop(g, pos.clone().addScaledVector(f, 0.1).setY(S.JY + 0.2), yaw, T9.PW);
+    } else {   // hoist: the load flies in an arc from his hands over the rail onto its slot
+      const e = ssm((tau - arrive - 0.1) / 0.35), yaw = S.YSHIP;
+      t9Put(p, pos, yaw); t9Stand(p, t); p.arms[0].rotation.x = p.arms[1].rotation.x = -1.2 - e * 0.9;
+      const hand = pos.clone().addScaledVector(v3(Math.sin(yaw), 0, Math.cos(yaw)), 0.1).setY(S.JY + 0.2), q = hand.clone().lerp(slot, e); q.y += Math.sin(e * Math.PI) * 0.28; t9Prop(g, q, ry + SL[k][2] * e);
+    }
+  }
+  // Marc: banana and mead horn - he follows Lulu and climbs aboard in the third cut
+  if (t >= T9_LOAD[2] && t < 26.4) { const tau = t - T9_LOAD[2], wk = ssm((tau + 0.1) / 0.8), pz = 5.6 + (2.9 - 5.6) * wk + 0.0, e = ssm((tau - 0.65) / 0.4);
+    const jv = S.hw(0.9, Math.max(3.1, pz), S.JY), dk = S.deck(0.08, -0.07, 0.2), v = jv.clone().lerp(dk, e); v.y += Math.sin(e * Math.PI) * 0.18;
+    foolHold.visible = true; foolHold.scale.setScalar(PSC); foolHold.position.copy(v); foolHold.rotation.y = e > 0 ? S.YSHIP + angDiff(S.YSHIP, S.YCAM) * 0 : S.YSEA; S.horn.visible = true;
+    t9Walk(fool, t, 1.7); fool.arms[0].rotation.x = -2.3 + Math.sin(t * 6) * 0.15; fool.arms[1].rotation.x = -2.5 + Math.sin(t * 8) * 0.3; if (e >= 1 || tau > 1.05) { t9Stand(fool, t); fool.arms[0].rotation.x = -2.3 + Math.sin(t * 6) * 0.15; fool.arms[1].rotation.x = -2.6 + Math.sin(t * 8) * 0.4; } }
+  // ---- v2: the crew on the deck (wave while casting off, work in the loading cuts, stand watch, wave the town goodbye at the end); Stevo, Anton, Lulu after their cut ----
+  { const wave = t < 9.64 || t >= 41.3, work = t >= 9.64 && t < 13.3, face = t < 26.4 ? S.YCAM : wave ? S.shipYaw(-1, 0.2) : S.shipYaw(1, 0);
+    const spot = (lx, lz) => S.hull.localToWorld(v3(lx, S.HULLY, lz));
+    S.CREW.forEach(c => { c.p.hold.visible = true; c.p.hold.position.copy(spot(c.lx, c.lz)); c.p.hold.scale.setScalar(PSC); c.p.hold.rotation.y = face + Math.sin(t * 0.9 + c.ph) * 0.15 + (c.lx > 0 ? 0.25 : -0.25) * (t < 26.4 ? 1 : 0);
+      t9Crew(c, t, wave, work); });
+    if (t >= 13.3) [[S.stevo, 0.18, 0.75, 1.0], [S.anton, 0.2, -0.45, 2.0], [S.lulu, -0.2, 0.55, 3.1]].forEach(([p, lx, lz, ph]) => { t9Put(p, spot(lx, lz), face + (ph - 2) * 0.2); p.hold.scale.setScalar(PSC); t9Stand(p, t, ph); if (wave) p.arms[1].rotation.set(-2.65 + Math.sin(t * 7 + ph) * 0.3, 0, -0.3); }); }
+  // ---- cue 1/2 (t < 9.64): Zelt alone on the jetty; Jarl at the stern of the ship that leaves ----
+  if (t < 9.64) {
+    t9Mop(t);   // v2: Zelt mops the jetty from the first frame on: circling wipe with both hands, bucket, suds and a wet track
+    const jv = S.deck(-0.46, 0.0, 0.2); mayor.visible = true; mayor.position.copy(jv); mayor.scale.setScalar(T9_MAYOR); mayor.rotation.y = S.shipYaw(-1, 0.25);
+    K.arms[1].rotation.set(-2.3 + Math.sin(t * 3) * 0.2, 0, -0.3);   // waving goodbye
+  }
+  // ---- cue 4 (13.29-17.68): the Jarl on the moored ship points at the lens ----
+  if (ci === 3 || (t >= 13.29 && t < 17.68)) { const v = S.deck(0.16, -0.01, 0.2); mayor.visible = true; mayor.position.copy(v); mayor.scale.setScalar(T9_MAYOR); mayor.rotation.y = Math.atan2(camera.position.x - v.x, camera.position.z - v.z);
+    K.arms[1].rotation.set(-1.55, 0, 0.1); K.arms[0].rotation.set(-0.2, 0, 0); }
+  // ---- cue 6 (19.84-26.5): Nick at the Drachenhort with rope and meat, looking up at Felix ----
+  // v2: Nick stands OUTSIDE, in front of his hall (the resident's spot is inside the building), rope in the left hand, meat in the right, facing the lens (shot 22.14: camera 20-35 deg right of the house front)
+  if (t >= 19.84 && t < 26.49) { const w = S.resW('nick_borch_', 0, 0.0), look = dgp.position, np = V(w.x + Math.sin(w.ry) * S.NICKFRONT, w.y, w.z + Math.cos(w.ry) * S.NICKFRONT);
+    t9Put(S.nick, np, w.ry + 0.47 + Math.atan2(look.x - np.x, look.z - np.z) * 0.0);
+    S.nick.hold.scale.setScalar(PSC * 1.15); S.nick.legs.forEach(l => l.rotation.x = 0); S.nick.grp.rotation.x = -0.05; S.nick.grp.position.y = 0;
+    S.nick.arms[1].rotation.set(-1.75 + Math.sin(t * 3) * 0.1, 0, -0.3); S.nick.arms[0].rotation.set(-1.1 + Math.sin(t * 2) * 0.05, 0, 0.3); }   // meat held up towards Felix, rope coil forward
+  // ---- cue 7+ (26.49 on): out on the fjord. Barrel with Olaf; the Jarl rips the lid off; Pirmin and Olaf at the tiller ----
+  if (sea) {
+    const bp = S.deck(-0.25, 0.02, 0.2), ls = window.__dbg.launch; S.barrel.visible = true; S.barrel.position.copy(bp); S.barrel.rotation.y = ry;
+    const tau7 = t - CUES[6].s, tau8 = t - CUES[7].s, lidOff = t >= CUES[7].s + 0.45;
+    // lid: shut, lifts and tilts as Olaf peeks (cue 7), is ripped away in cue 8, gone
+    const lift = ssm((tau7 - 0.45) / 0.9), up = ci === 6 ? lift : (t < CUES[7].s + 0.45 ? 1 : 0);
+    S.lid.visible = !lidOff; S.lid.position.set(0.02 * up, 0.309 + 0.06 * up, 0); S.lid.rotation.set(0, 0, -0.6 * up);
+    if (t >= CUES[7].s + 0.45) { const u = (t - CUES[7].s - 0.45); if (u < 1.3) { S.lid.visible = true; S.lid.position.set(0.05 + u * 0.5, 0.45 + 0.9 * u - 1.9 * u * u, -0.4 * u); S.lid.rotation.set(u * 9, u * 6, u * 4); } }
+    // Olaf in the barrel (cues 7-8), then at the tiller (cue 9)
+    const peek = ci === 6 ? ssm((tau7 - 0.35) / 1.0) : ci === 7 ? 1 : 0, toCam = Math.atan2(camera.position.x - bp.x, camera.position.z - bp.z);
+    if (ci === 6 || ci === 7) { manni.visible = true; manni.scale.setScalar(PW); manni.rotation.order = 'YXZ'; manni.rotation.set(0, toCam, 0);
+      H.legs.forEach(l => l.rotation.x = 0); H.arms[0].rotation.set(-0.2, 0, 0.9); H.arms[1].rotation.set(-0.2, 0, -0.9);
+      const rise = ci === 7 ? 0.05 + Math.min(1, tau8 / 2.5) * 0.05 + (t > CUES[7].s + 0.5 ? 0 : 0) : 0;
+      manni.position.set(bp.x, bp.y - 0.12 + peek * 0.16 + rise, bp.z); if (ci === 7 && tau8 > 0.5) { H.arms[0].rotation.set(-2.5, 0, 0.5 + Math.sin(t * 9) * 0.1); H.arms[1].rotation.set(-2.5, 0, -0.5 - Math.sin(t * 9) * 0.1); } }
+    // the Jarl: rips the lid off at the start of cue 8 (arms up, then down)
+    if (ci === 7) { const v = S.deck(-0.08, 0.14, 0.2), u = Math.min(1, tau8 / 0.5); mayor.visible = true; mayor.position.copy(v); mayor.scale.setScalar(T9_MAYOR); mayor.rotation.y = Math.atan2(camera.position.x - v.x, camera.position.z - v.z) * 0.4 + S.shipYaw(-0.5, -1) * 0.6;
+      K.arms[0].rotation.set(-2.6 * (1 - ssm((tau8 - 0.35) / 0.3)) - 0.5, 0, 0.3); K.arms[1].rotation.set(-2.6 * (1 - ssm((tau8 - 0.35) / 0.3)) - 0.5, 0, -0.3); }
+    // Pirmin (cue 8, vote) and the tiller
+    const tp = S.deck(-0.42, 0.0, 0.3), onTiller = ci === 8, wob = onTiller ? Math.sin(t * 2.6) * 0.35 : 0;
+    if (ci === 7 || ci === 8) { S.tiller.visible = true; S.tiller.position.copy(tp); S.tiller.rotation.set(0, ry + wob, 0); }
+    if (ci === 7 || ci === 8) { const pv = S.deck(-0.55, ci === 8 ? 0.09 : 0.02, 0.2); t9Put(S.pirmin, pv, S.shipYaw(1, 0.15)); S.pirmin.hold.scale.setScalar(PSC);
+      t9Stand(S.pirmin, t, 0.5); if (ci === 7) { S.pirmin.arms[0].rotation.set(-2.2, 0, 0.2); }   // cheers / "me!"
+      if (ci === 8) { S.pirmin.arms[0].rotation.set(-1.45 + Math.sin(t * 2.6) * 0.05, 0, 0.1); S.pirmin.grp.rotation.x = 0.06 + Math.sin(t * 2.6) * 0.03; } }
+    if (ci === 8) { manni.visible = true; const ov = S.deck(-0.55, -0.09, 0.2); manni.position.copy(ov); manni.scale.setScalar(PW); manni.rotation.order = 'YXZ'; manni.rotation.set(0, S.shipYaw(1, -0.15), 0);
+      H.legs.forEach(l => l.rotation.x = 0); H.arms[0].rotation.set(-1.45 + Math.sin(t * 2.6 + 3) * 0.05, 0, -0.1); H.arms[1].rotation.set(-1.45, 0, 0.1); }
+  }
+}
+function hyawCamNick(w, tau) { return Math.atan2(camera.position.x - w.x, camera.position.z - w.z); }
+const T9_MAYOR = TAG9 ? mayor.scale.x * 0.62 : 1;
+
+const T9S = !TAG9 ? null : (() => { const S = T9, g = (v, rot = 0) => ({ x: v.x, y: v.y, z: v.z, r: 1, rot }), HA = HARBOUR.ang;
+  const jet = (lx, lz, y) => () => g(S.hw(lx, lz, y), HA);
+  // v2: the loading cuts follow their carrier along the jetty (same walk as in t9Pin: from lz 5.6 to his drop spot), then rest on him while he hoists
+  const carrier = (k, lz) => () => { const tau = Math.max(0, S.last - T9_LOAD[k]), wk = ssm((tau + 0.1) / 0.8); return g(S.hw(0.85, 5.6 + (lz - 5.6) * wk, 0.42), HA); };
+  const shipT = (x, y, z) => () => g(S.deck(x, z, y), S.shipR);
+  return {
+    hook: jet(0.15, 1.1, 0.4), hookB: jet(0.2, 0.5, 0.4), zelt: jet(0.9, 2.85, 0.3), cut0: carrier(0, 3.57), cut1: carrier(1, 2.95), cut2: carrier(2, 2.5), jetWide: jet(0.0, 0.6, 0.5),
+    jarl: shipT(0.16, 0.42, -0.01), deckMid: shipT(0.0, 0.32, 0), barrel: () => { const b = S.deck(-0.25, 0.02, 0.2); return g(v3(b.x, b.y + 0.3, b.z), S.shipR); },
+    pirmin: shipT(-0.55, 0.4, 0.05), tiller: shipT(-0.5, 0.38, 0), aft: shipT(-0.2, 0.35, 0),
+    town: () => ({ x: (T0 + T1) / 2 - 2, y: 2.5, z: (T0 + T1) / 2 + 2, r: 1, rot: 0 }),
+    nick: () => { const w = S.resW('nick_borch_'); return { x: w.x + Math.sin(w.ry) * S.NICKFRONT, y: w.y + 0.27, z: w.z + Math.cos(w.ry) * S.NICKFRONT, r: 1, rot: w.ry }; },
+    nickHi: () => { const w = S.resW('nick_borch_'); return { x: w.x + Math.sin(w.ry) * S.NICKFRONT, y: w.y + 2.2, z: w.z + Math.cos(w.ry) * S.NICKFRONT, r: 1, rot: w.ry }; },
+    dragon: () => { const p = S.dragon.group.position; return { x: p.x, y: p.y, z: p.z, r: 1, rot: 0 }; } }; })();
+const T9_PLAN = !TAG9 ? null : [
+  { hook: true, shots: [SH(0, T9S.hook, [6.4, 6.0], [13.4, 17], [26, 24], 46, true), SH(3.0, T9S.zelt, [1.7, 1.35], [172, 155], [8, 10], 34, true)] },
+  { gestern: true, shots: [SH(0, T9S.zelt, [2.4, 2.1], [-35, -15], [24, 20], 34, true)] },
+  { shots: [SH(0, T9S.cut0, [3.4, 3.1], [78, 66], [46, 44], 40, true, ['stevo_v70', 'Gerber · näht Mäntel']), SH(1.21, T9S.cut1, [3.4, 3.1], [100, 85], [46, 44], 40, true, ['anton_chm', 'Schmied · schärft die Äxte']),
+    SH(2.42, T9S.cut2, [3.4, 3.1], [70, 55], [46, 44], 40, true, ['lulu.a.110', 'Heiler · Tränke gegen Seekrankheit'])] },
+  { cta: true, shots: [SH(0, T9S.jarl, [1.7, 1.45], [15, 30], [14, 12], 32, true), SH(2.6, T9S.deckMid, [2.0, 2.3], [70, 100], [30, 26], 36, true)] },
+  // v2 dragon scenes: Felix whole in frame, low camera, tracking with the flight, dusk backlight (see T9.light windows 17.68 / 19.84 / 22.14 / 24.44)
+  { shots: [Object.assign(SH(0, T9S.dragon, [18.5, 16.5], [0, 26], [-6, -3], 46), { hideMax: 8 })] },   // hideMax: trees/houses in the line of sight are hidden for the shot
+  { shots: [Object.assign(SH(0, T9S.dragon, [15.5, 14], [95, 72], [-5, -3], 44), { hideMax: 8 }), Object.assign(SH(2.3, T9S.nick, [1.9, 1.75], [20, 34], [5, 5], 36, true, ['nick_borch_', 'Drachenzähmer · zähmt Felix']), { hideMax: 40 }), Object.assign(SH(4.6, T9S.dragon, [13.5, 12], [205, 232], [-4, -1], 46), { hideMax: 8 })] },
+  { shots: [SH(0, T9S.barrel, [1.15, 0.95], [170, 190], [26, 22], 32, true)] },
+  { vote: true, card: [0.5, 2.3, 'pirminchaos111', 'Bitte Kommandant'], shots: [SH(0, T9S.barrel, [1.8, 1.6], [168, 182], [30, 28], 38, true), SH(2.6, T9S.barrel, [1.2, 1.1], [155, 175], [28, 26], 34, true),
+    SH(5.0, T9S.pirmin, [1.35, 1.15], [150, 185], [22, 20], 34, true), SH(7.6, T9S.aft, [2.1, 2.4], [-125, -150], [34, 30], 38, true)] },
+  { end: true, shots: [SH(0, T9S.tiller, [1.9, 1.7], [-35, -55], [36, 36], 38, true), SH(2.3, T9S.aft, [2.4, 3.2], [-96, -100], [30, 26], 40, true)] },
+];
+function t9Hud(W, ci, rt, t) {
+  const plan = CINE_PLAN[ci], cue = CUES[ci];
+  if (plan.hook) { const a = Math.min(1, (5.6 - rt) / 0.3); if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'center';
+    hud.font = '900 108px system-ui'; outlined('EINER BLEIBT', W / 2, 310, '#fff', '#b3262a', 24); outlined('ZURÜCK', W / 2, 418, '#fff', '#b3262a', 24);
+    hud.font = '900 58px system-ui'; outlined('ER HAT NEIN GESAGT', W / 2, 498, '#ffe08a', '#000', 14); hud.globalAlpha = 1; } }
+  if (plan.gestern) { const a = Math.min(1, Math.max(0, (rt - 0.25) / 0.25)); if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'left';
+      rrect(70, 230, W - 140, 170, 28); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(70, 230, 16, 170);
+      hud.font = '700 38px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText('Gestern', 116, 285); hud.font = '900 58px system-ui'; hud.fillStyle = '#fff'; hud.fillText('16 wollten segeln · 1 nicht', 116, 361);
+      hud.textAlign = 'center'; hud.globalAlpha = 1; } }
+  if (plan.cta) { const a = Math.min(1, rt / 0.25, (cue.d + 0.1 - rt) / 0.2); hud.globalAlpha = Math.max(0, a); hud.font = '900 66px system-ui';
+    ['FOLGEN = DEIN LANGHAUS', 'KOMMENTAR = DEIN BERUF'].forEach((txt, i) => { const k = Math.min(1, Math.max(0, (rt - 0.3 - i * 0.45) / 0.2)); if (!k) return; const y = 330 + i * 140, tw = hud.measureText(txt).width + 88;
+      hud.save(); hud.translate(W / 2, y - 40); hud.scale(k, k); hud.translate(-W / 2, -(y - 40));
+      rrect(W / 2 - tw / 2, y - 80, tw, 112, 30); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 92, tw, 112, 30); hud.fillStyle = '#fff'; hud.fill();
+      hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); hud.restore(); });
+    hud.globalAlpha = 1; }
+  if (plan.vote) { const k = Math.min(1, Math.max(0, (rt - 3.3) / 0.3)); if (k > 0) { hud.globalAlpha = k; hud.textAlign = 'center';
+      hud.font = '900 120px system-ui'; outlined('WER STEUERT?', W / 2, 330, '#fff', '#b3262a', 26);
+      for (const [i, txt] of ['PIRMIN', 'OLAF'].entries()) { const x = W / 2 + (i ? 230 : -230); hud.font = '900 80px system-ui'; const tw = hud.measureText(txt).width + 70;
+        rrect(x - tw / 2, 392, tw, 112, 30); hud.fillStyle = i ? '#ffb04a' : '#ff6a5e'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#fff'; hud.stroke(); hud.fillStyle = '#1a1a1a'; hud.fillText(txt, x, 478); }
+      hud.font = '900 44px system-ui'; outlined('als erstes Wort in die Kommentare', W / 2, 570, '#ffe08a', '#000', 12);
+      hud.font = '900 54px system-ui'; outlined('Abstimmung bis heute 21:00', W / 2, 640, '#fff', '#000', 13); hud.globalAlpha = 1; } }
+  if (plan.end) { const k = Math.max(0, Math.min(1, (rt - 0.3) / 0.4)); if (k > 0) { hud.globalAlpha = k; hud.textAlign = 'center';
+      let f = 46; const txt = 'Live: koenigreich-narrenfels.github.io'; do hud.font = `800 ${f}px system-ui`; while (hud.measureText(txt).width > 820 && --f > 28);
+      rrect(90, 230, W - 180 - 40, 130, 28); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(90, 230, 14, 130);
+      hud.fillStyle = '#ffe9a8'; hud.fillText(txt, 90 + (W - 220) / 2, 310); hud.globalAlpha = 1; } }
+}
+// ---- Tag 10 (?film=tag10, 18.12.): storm at sea. The Tag-9 ship and crew (T9) in the Tag-10 storm look (STORM); own props (gull, wave, rope, helmet, bottle), plan, pin, hud. All pure functions of t. ----
+const T10 = !TAG10 ? null : (() => {
+  const S = T9, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), bx = S.bx, X = { all: [] };
+  const reg = g => { g.visible = false; scene.add(g); S.keep.push(g); X.all.push(g); return g; };
+  // gull: body along local +x, two wings that flap about x
+  const gull = new THREE.Group(); { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), smat(0xf2f2ee)); b.scale.set(1.6, 0.8, 0.8); b.castShadow = true; gull.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), smat(0xf6f6f2)); h.position.set(0.085, 0.03, 0); gull.add(h);
+    const k = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.045, 5), smat(0xe8a020)); k.rotation.z = -Math.PI / 2; k.position.set(0.12, 0.026, 0); gull.add(k);
+    bx(gull, 0xc8ccd0, -0.09, 0.01, 0, 0.06, 0.012, 0.05);
+    gull.wings = [-1, 1].map(s => { const w = new THREE.Group(); w.position.set(0, 0.02, s * 0.03); bx(w, 0xe9ebee, 0, 0, s * 0.07, 0.07, 0.006, 0.15); bx(w, 0x3a3f46, 0.0, 0.002, s * 0.15, 0.06, 0.007, 0.04); gull.add(w); return w; }); }
+  reg(gull);
+  const wave = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: 0xe4eef5, transparent: true, opacity: 0.5, roughness: 0.35, emissive: 0xaec2d2, emissiveIntensity: 0.45, depthWrite: false })); reg(wave);
+  const spray = Array.from({ length: 26 }, () => reg(new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf2f7fb, transparent: true, opacity: 0.85, fog: false }))));
+  const rope = reg(new THREE.Mesh(box, smat(0xc9a46a)));
+  // Olaf's helmet (after the goose): iron dome, nose guard, two horns; sits askew in the last lines
+  const helmet = new THREE.Group(); { const d = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), smat(0x8b9199)); d.castShadow = true; helmet.add(d); bx(helmet, 0x6d737a, 0, -0.02, 0.135, 0.025, 0.1, 0.02);
+    for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 6), smat(0xf2ead8)); h.position.set(s * 0.14, 0.06, 0); h.rotation.z = -s * 0.7; helmet.add(h); }
+    helmet.position.set(0.02, 0.6, -0.02); helmet.rotation.set(-0.3, 0, 0.38); helmet.visible = false; H.grp.add(helmet); }
+  // Lulu's potion bottle in her right hand
+  const bottle = new THREE.Group(); { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.1, 8), smat(0x7fe36a)); b.position.y = 0.05; bottle.add(b); bx(bottle, 0xe8dcc0, 0, 0.115, 0, 0.022, 0.03, 0.022); bottle.position.set(0, -0.22, 0.06); bottle.visible = false; S.lulu.arms[1].add(bottle); }
+  const _d = v3(), _e = v3();
+  const D = (x, z, y = 0.2) => S.deck(x, z, y);
+  // a wave coming over the rail: a translucent slab sweeping across the deck + spray (side +1 / -1, big = height factor)
+  X.wave = (t, t0, dur, side = 1, big = 1, xc = 0, len = 0.9) => {
+    const k = (t - t0) / dur; if (k <= 0 || k >= 1) return;
+    const sg = S.ship.group, aL = D(0.5, 0, 0.2).distanceTo(D(-0.5, 0, 0.2)), aW = D(0, 0.1, 0.2).distanceTo(D(0, -0.1, 0.2));
+    const zc = side * (0.3 - 0.6 * ssm(k)), h = (0.04 + 0.2 * big * Math.sin(Math.PI * Math.min(1, k * 1.1))) , c = D(xc, zc, 0.2); c.y += h / 2;
+    wave.visible = true; wave.position.copy(c); wave.quaternion.copy(sg.quaternion); wave.scale.set(aW * 0.45, h, aL * len);
+    spray.forEach((m, i) => { const ph = (i * 0.618034) % 1, ut = (t - t0 - 0.08 - ph * 0.3 * dur) / (dur * 0.8); if (ut <= 0 || ut >= 1) return;
+      const xi = xc + ((i * 0.754877) % 1 - 0.5) * len, p = D(xi, zc - side * ut * 0.06, 0.2); p.y += (1.8 * ut - 2.2 * ut * ut) * 0.45 * big + 0.03;
+      m.visible = true; m.position.copy(p); m.scale.setScalar(0.7 + ((i * 7) % 5) * 0.25); });
+  };
+  X.hide = () => X.all.forEach(g => g.visible = false);
+  X.rope = (a, b) => { _d.copy(b).sub(a); const L = _d.length(); rope.visible = true; rope.position.copy(a).addScaledVector(_d, 0.5); rope.quaternion.setFromUnitVectors(v3(0, 1, 0), _d.normalize()); rope.scale.set(0.012, L, 0.012); };
+  Object.assign(X, { gull, helmet, bottle, D });
+  return X;
+})();
+// storm: how hard the ship heels at each moment (extra roll on top of STORM.rock): the big heel in line 6 (20.7-25 s)
+const t10Heel = t => 0.2 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 20.9) / 3.6))) + 0.06 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 12.9) / 1.6)));
+function t10Pin(t) {
+  const S = T9, X = T10; if (!S) return;
+  const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s)), rt = t - CUES[ci].s, D = X.D, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  mayor.visible = manni.visible = false; foolHold.visible = false; S.horn.visible = false; hammer.visible = false; S.barrel.visible = false;
+  for (const p of [S.zelt, S.stevo, S.anton, S.lulu, S.pirmin, S.nick]) p.hold.visible = false;
+  for (const c of S.CREW) c.p.hold.visible = false;
+  S.mopW.visible = S.bucket.visible = false; S.suds.forEach(m => m.visible = false); S.wets.forEach(m => m.visible = false); S.zelt.mop.visible = false;
+  S.tiller.visible = false; S.dragon.group.visible = false; S.cloaks.visible = S.axes.visible = S.crate.visible = false; X.hide(); X.helmet.visible = false; X.bottle.visible = false;
+  if (!S.placeShip(t)) return;
+  const sg = S.ship.group; sg.rotation.order = 'YXZ'; STORM.rock(sg, t, S.shipR + Math.PI / 2, -0.2); sg.rotation.z += t10Heel(t); sg.updateMatrixWorld(true);   // the ship rolls and pitches; every deck point below follows it
+  const ry = S.shipR, roll = sg.rotation.z, cam = camera.position, toCam = p => Math.atan2(cam.x - p.x, cam.z - p.z);
+  // ---- crew: 12 on the deck, hanging on (a gesture each), facing the middle of the deck ----
+  { const spot = (lx, lz) => S.hull.localToWorld(V(lx, S.HULLY, lz));
+    S.CREW.forEach((c, ci2) => { if (ci2 % 2) return; c.p.hold.visible = true; c.p.hold.position.copy(spot(c.lx, c.lz)); c.p.hold.scale.setScalar(PSC); c.p.hold.rotation.y = S.shipYaw(c.lx > 0 ? -1 : 1, 0.15) + Math.sin(t * 0.9 + c.ph) * 0.1; t9Crew(c, t, false, false); c.p.grp.rotation.z += roll * 0.9; }); }
+  // ---- cargo (the coats, axes and potion crate from Tag 9) lashed on the deck ----
+  const SLOT = [[-0.3, 0.03, 0.3], [0.06, -0.03, 0.5], [0.3, 0.03, -0.2]];
+  t9Prop(S.axes, D(SLOT[1][0], SLOT[1][1], 0.2), ry + SLOT[1][2]);
+  // ---- fixed set: barrel (Olaf in it) amidships-aft, Pirmin at the tiller ----
+  const bp = D(-0.25, 0.02, 0.2), tiltJ = Math.sin(t * 2.4) * 0.05;
+  S.barrel.visible = true; S.barrel.position.copy(bp); S.barrel.rotation.order = 'YXZ'; S.barrel.rotation.set(0, ry, tiltJ); S.lid.visible = false;
+  S.tiller.visible = true; S.tiller.position.copy(D(-0.42, 0, 0.3)); S.tiller.rotation.set(0, ry + Math.sin(t * 2.6) * 0.35, 0);
+  { const pv = D(-0.55, 0.09, 0.2); t9Put(S.pirmin, pv, S.shipYaw(1, 0.15)); S.pirmin.hold.scale.setScalar(PSC); t9Stand(S.pirmin, t, 0.5);
+    S.pirmin.arms[0].rotation.set(-1.45 + Math.sin(t * 2.6) * 0.05, 0, 0.1); S.pirmin.arms[1].rotation.set(-1.4, 0, -0.1); S.pirmin.grp.rotation.x = 0.1 + Math.sin(t * 2.6) * 0.03; S.pirmin.grp.rotation.z = roll * 0.7; }
+  // Olaf in the barrel: only eyes (cue 1), head + shoulders (cues 4, 8), pops up (7)
+  const olaf = (rise, face, helm = false) => { manni.visible = true; manni.scale.setScalar(S.PW); manni.rotation.order = 'YXZ'; manni.rotation.set(0, face, 0); manni.position.set(bp.x, bp.y - 0.4 + rise, bp.z);
+    H.legs.forEach(l => l.rotation.x = 0); H.arms[0].rotation.set(-0.2, 0, 0.9); H.arms[1].rotation.set(-0.2, 0, -0.9); X.helmet.visible = helm; };
+  const OY = window.__oy ??= { eyes: 0.4, mid: 0.5, up: 0.58 };
+  const jarlTo = (v, face) => { mayor.visible = true; mayor.position.copy(v); mayor.scale.setScalar(T9_MAYOR); mayor.rotation.order = 'YXZ'; mayor.rotation.set(0, face, 0); };
+  if (ci === 0) {   // hook: a wave crashes over the deck, Pirmin clings to the tiller, the barrel wobbles behind him
+    X.wave(t, -0.5, 2.6, 1, 0.8, -0.38, 0.6); olaf(OY.eyes - 0.05, toCam(bp), false); S.barrel.rotation.z = Math.sin(t * 5) * 0.06;
+    t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  } else if (ci === 1) {   // result: Olaf's eyes peek out of the barrel (sulking)
+    olaf(OY.eyes, toCam(bp)); t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  } else if (ci === 2) {   // Lulu hands out potions, the crate tips on the rocking deck, Stevo's coats flap
+    const lp = D(0.1, -0.05, 0.2); t9Put(S.lulu, lp, S.shipYaw(0.3, 1)); S.lulu.hold.scale.setScalar(PSC); t9Stand(S.lulu, t, 3.1); S.lulu.grp.rotation.z = roll * 0.7;
+    X.bottle.visible = true; S.lulu.arms[1].rotation.set(-1.4 + Math.sin(t * 3) * 0.2, 0, -0.5);
+    const sp = D(0.22, 0.04, 0.2); t9Put(S.stevo, sp, S.shipYaw(-0.4, 1)); S.stevo.hold.scale.setScalar(PSC); t9Stand(S.stevo, t, 1.0); S.stevo.arms[0].rotation.set(-1.1, 0, 0.1); S.stevo.arms[1].rotation.set(-1.1, 0, -0.1); S.stevo.grp.rotation.z = roll * 0.7;
+    const sl = Math.max(0, Math.sin((rt - 0.3) * 1.6)), cp = D(0.04, -0.04, 0.2); t9Prop(S.crate, cp.clone().addScaledVector(V(Math.cos(ry), 0, -Math.sin(ry)), sl * 0.05), ry + 0.3 * sl); S.crate.rotation.set(0, ry, -0.5 * sl + roll * 0.5, 'YXZ');
+    t9Prop(S.cloaks, sp.clone().add(V(0, 0.26, 0)).addScaledVector(V(Math.sin(S.shipYaw(-0.4, 1)), 0, Math.cos(S.shipYaw(-0.4, 1))), 0.1), S.shipYaw(-0.4, 1) + Math.sin(t * 6) * 0.4); S.cloaks.rotation.z = Math.sin(t * 7) * 0.5;
+    olaf(OY.eyes - 0.05, toCam(bp));
+  } else if (ci === 3) {   // the Jarl at the mast points at the lens, a side wave hits him at ~13 s
+    const v = D(0.16, -0.01, 0.2); jarlTo(v, toCam(v)); const hit = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 13.05) / 1.5)))); mayor.rotation.z = hit * 0.28 * Math.sin(t * 9 + 1) * 0.4 + hit * 0.18;
+    K.arms[1].rotation.set(-1.55, 0, 0.1); K.arms[0].rotation.set(-0.2 - hit * 1.2, 0, 0.1); X.wave(t, 13.0, 1.7, -1, 0.75, 0.16, 0.5);
+    olaf(OY.eyes - 0.05, toCam(bp)); t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  } else if (ci === 4) {   // Olaf whispers to a gull that lands on the barrel rim
+    const cd = V(cam.x - bp.x, 0, cam.z - bp.z).normalize(), rim = bp.clone().add(V(0, 0.34, 0)).addScaledVector(V(-cd.z, 0, cd.x), 0.13), k = ssm((rt - 0.1) / 1.2), st = rim.clone().add(V(-0.55, 0.45, 0.35)), gp = st.clone().lerp(rim, k); gp.y += Math.sin(Math.PI * k) * 0.08;
+    X.gull.visible = true; X.gull.position.copy(gp); X.gull.rotation.set(0, Math.atan2(-(rim.z - st.z), rim.x - st.x) * (k < 1 ? 1 : 0) + (k < 1 ? 0 : Math.atan2(-(cam.z - rim.z), cam.x - rim.x)), 0);
+    const amp = k < 1 ? 0.9 : 0.05; X.gull.scale.setScalar(0.7); X.gull.wings.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * Math.sin(t * 22) * amp; w.scale.z = k < 1 ? 1 : 0.3; });
+    olaf(OY.mid, toCam(bp) + 0.15); H.arms[0].rotation.set(-0.2, 0, 0.9); t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  } else if (ci === 5) {   // the ship heels hard, water over the rail, the Jarl grabs the rope
+    const v = D(0.02, -0.06, 0.2); jarlTo(v, toCam(v)); mayor.rotation.z = roll * 0.8; K.arms[1].rotation.set(-2.3, 0, -0.2); K.arms[0].rotation.set(-2.2, 0, 0.2);
+    K.arms[1].updateWorldMatrix(true, false); const hand = K.arms[1].localToWorld(V(0, -0.2, 0.05)); X.rope(hand, D(0.1, -0.09, 0.2));
+    X.wave(t, 21.2, 2.3, 1, 1.0, 0.0, 0.8); olaf(OY.eyes - 0.05, toCam(bp)); t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  } else if (ci === 6) {   // Marc holds up the banana, the Jarl kicks the barrel
+    const mp = D(0.2, -0.07, 0.2); foolHold.visible = true; foolHold.scale.setScalar(PSC); foolHold.position.copy(mp); foolHold.rotation.y = toCam(mp); t9Stand(fool, t, 1.7);
+    fool.arms[0].rotation.set(-0.5, 0, 0.5); fool.arms[1].rotation.set(-2.7 + Math.sin(t * 6) * 0.15, 0, -0.2); fool.grp.rotation.z = roll * 0.7;
+    const e = ssm((rt - 5.0) / 0.3), back = ssm((rt - 5.3) / 0.9), kick = e * (1 - back);
+    const jp = D(-0.08, -0.05, 0.2); jarlTo(jp, S.shipYaw(0.4, -1) + 0.5); mayor.rotation.z = roll * 0.7; K.arms[1].rotation.set(-1.2 + kick * 0.6, 0, -0.7); K.arms[0].rotation.set(-1.0, 0, 0.5); K.legs[1].rotation.x = -kick * 1.2;
+    S.barrel.position.copy(D(-0.25, 0.02 + 0.05 * kick, 0.2 + 0.25 * Math.sin(Math.PI * Math.min(1, e * (1 - back * 0.3))))); S.barrel.rotation.set(0, ry, 0.5 * kick + tiltJ);
+    olaf(OY.eyes, toCam(bp)); t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  } else if (ci === 7) {   // Olaf pops up out of the barrel, helmet askew
+    olaf(OY.mid + (OY.up - OY.mid) * ssm((rt - 0.15) / 0.35), toCam(bp), true); H.arms[0].rotation.set(-2.5, 0, 0.5 + Math.sin(t * 9) * 0.1); H.arms[1].rotation.set(-2.5, 0, -0.5 - Math.sin(t * 9) * 0.1);
+    t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  } else {   // 8: wide, the ship rides the wave into the dark; the Jarl laughs, Olaf in the barrel
+    const v = D(0.14, -0.02, 0.2); jarlTo(v, toCam(v) * 0.5 + S.shipYaw(-0.3, -1) * 0.5); mayor.rotation.z = roll * 0.7; K.arms[0].rotation.set(-2.6 + Math.sin(t * 6) * 0.15, 0, 0.3); K.arms[1].rotation.set(-2.6 + Math.sin(t * 6 + 1) * 0.15, 0, -0.3);
+    olaf(OY.mid, toCam(bp), true); t9Prop(S.crate, D(0.3, 0.0, 0.2), ry - 0.2); t9Prop(S.cloaks, D(-0.3, 0.03, 0.2), ry + 0.3);
+  }
+}
+const T10S = !TAG10 ? null : (() => { const S = T9, g = (v, rot = 0) => ({ x: v.x, y: v.y, z: v.z, r: 1, rot }), sh = (x, y, z) => () => g(S.deck(x, z, y), S.shipR);
+  return { stern: sh(-0.5, 0.42, 0.05), aft: sh(-0.2, 0.35, 0), mid: sh(0.0, 0.32, 0), barrel: () => { const b = S.deck(-0.25, 0.02, 0.2); return g(V3(b.x, b.y + 0.32, b.z), S.shipR); },
+    lulu: sh(0.1, 0.42, -0.05), stevo: sh(0.22, 0.42, 0.04), jarl: sh(0.16, 0.42, -0.01), jarl5: sh(0.02, 0.42, -0.06), marc: sh(0.2, 0.42, -0.07), jarl6: sh(-0.08, 0.42, -0.05), jarl8: sh(0.14, 0.42, -0.02),
+    bow: sh(0.3, 0.3, 0), kick: sh(-0.17, 0.42, -0.02), barrelHi: () => { const b = S.deck(-0.25, 0.02, 0.2); return g(V3(b.x, b.y + 0.62, b.z), S.shipR); } }; })();
+function V3(x, y, z) { return new THREE.Vector3(x, y, z); }
+const T10_PLAN = !TAG10 ? null : [
+  { hook: true, shots: [SH(0, T10S.stern, [2.1, 1.9], [-75, -75], [14, 14], 42, true), SH(2.4, T10S.stern, [1.5, 1.3], [35, 50], [28, 26], 34, true)] },
+  { res: true, shots: [SH(0, T10S.barrel, [1.15, 0.95], [170, 190], [26, 22], 32, true)] },
+  { shots: [SH(0, T10S.lulu, [1.8, 1.6], [60, 80], [20, 18], 36, true), SH(2.0, T10S.stevo, [1.8, 1.5], [90, 110], [18, 16], 36, true)] },
+  { cta: true, shots: [SH(0, T10S.jarl, [1.7, 1.45], [15, 30], [14, 12], 32, true), SH(2.6, T10S.mid, [2.2, 2.5], [70, 100], [24, 22], 38, true)] },
+  { shots: [SH(0, T10S.barrel, [1.15, 0.95], [165, 185], [24, 22], 32, true)] },
+  { shots: [SH(0, T10S.mid, [3.2, 3.6], [35, 50], [10, 8], 44, true), SH(2.2, T10S.jarl5, [1.9, 1.7], [140, 160], [16, 16], 36, true)] },
+  { vote: true, shots: [SH(0, T10S.marc, [1.4, 1.2], [100, 115], [18, 16], 34, true), SH(3.8, T10S.kick, [2.1, 1.9], [150, 175], [16, 14], 38, true), SH(6.2, T10S.barrel, [1.4, 1.1], [165, 185], [22, 20], 34, true)] },
+  { vote: true, shots: [SH(0, T10S.barrelHi, [1.3, 1.1], [165, 185], [12, 10], 36, true)] },
+  { end: true, shots: [SH(0, T10S.jarl8, [1.9, 1.7], [96, 106], [8, 7], 36, true), SH(3.1, T10S.aft, [3.2, 4.2], [-150, -135], [12, 11], 40, true)] },
+];
+if (T10_PLAN) window.__plan = T10_PLAN;   // film tuning from the console
+function t10Hud(W, ci, rt, t) {
+  const plan = CINE_PLAN[ci], cue = CUES[ci], nameCard = (y, a, who, job) => { if (a <= 0) return; hud.globalAlpha = a; hud.textAlign = 'left'; hud.font = '900 54px system-ui'; const w1 = hud.measureText(who).width; hud.font = '600 38px system-ui'; const w2 = hud.measureText(job).width, bw = Math.max(w1, w2) + 90;
+    hud.fillStyle = 'rgba(15,18,24,.82)'; hud.fillRect(65, y, bw, 130); hud.fillStyle = '#d4a83a'; hud.fillRect(65, y, 14, 130); hud.font = '900 54px system-ui'; hud.fillStyle = '#fff'; hud.fillText(who, 105, y + 62); hud.font = '600 38px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText(job, 105, y + 108); hud.textAlign = 'center'; hud.globalAlpha = 1; };
+  if (plan.hook) { const a = Math.min(1, (3.9 - rt) / 0.3); if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'center';
+    hud.font = '900 120px system-ui'; outlined('PIRMIN STEUERT', W / 2, 330, '#fff', '#b3262a', 26);
+    hud.font = '900 72px system-ui'; outlined('DAS MEER NICHT', W / 2, 430, '#ffe08a', '#000', 16); hud.globalAlpha = 1; }
+    nameCard(560, Math.min(1, Math.max(0, (rt - 0.5) / 0.2), (3.9 - rt) / 0.2), 'pirminchaos111', 'Kommandant'); }
+  if (plan.res) { const k = Math.min(1, Math.max(0, (rt - 0.15) / 0.3)), a = Math.min(k, (cue.d + 0.1 - rt) / 0.25); if (a > 0) { hud.globalAlpha = a; hud.textAlign = 'center'; const y0 = 230 + (1 - k) * 40;
+      rrect(70, y0, W - 140, 560, 30); hud.fillStyle = 'rgba(15,18,24,.9)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(70, y0, 16, 560);
+      hud.font = '800 42px system-ui'; hud.fillStyle = '#ffd98a'; hud.fillText('ABSTIMMUNG BEENDET · STEUERMANN', W / 2 + 6, y0 + 70);
+      hud.font = '900 150px system-ui'; outlined('PIRMIN', W / 2 + 6, y0 + 215, '#fff', '#b3262a', 26);
+      hud.font = '900 82px system-ui'; outlined('4 : 1 gegen OLAF', W / 2 + 6, y0 + 320, '#ffe08a', '#000', 16);
+      hud.font = '700 36px system-ui'; hud.fillStyle = '#fff'; hud.fillText('noe_meyer_123 · erik_b_wa', W / 2 + 6, y0 + 392); hud.fillText('lulu.a.110 · thronderviat4817', W / 2 + 6, y0 + 440);
+      hud.font = '800 36px system-ui'; hud.fillStyle = '#ffb04a'; hud.fillText('OLAF: koopmannpaul', W / 2 + 6, y0 + 508); hud.globalAlpha = 1; } }
+  if (ci === 2) { nameCard(560, Math.min(1, Math.max(0, (rt - 0.2) / 0.2), (2.0 - rt) / 0.2), 'lulu.a.110', 'Heiler · Tränke gegen Seekrankheit'); nameCard(560, Math.min(1, Math.max(0, (rt - 2.2) / 0.2), (cue.d + 0.1 - rt) / 0.2), 'stevo_v70', 'Gerber · Mäntel'); }
+  if (plan.cta) { const a = Math.min(1, rt / 0.25, (cue.d + 0.1 - rt) / 0.2); hud.globalAlpha = Math.max(0, a); hud.font = '900 66px system-ui';
+    ['FOLGEN = DEIN LANGHAUS', 'KOMMENTAR = DEIN BERUF'].forEach((txt, i) => { const k = Math.min(1, Math.max(0, (rt - 0.3 - i * 0.45) / 0.2)); if (!k) return; const y = 330 + i * 140, tw = hud.measureText(txt).width + 88;
+      hud.save(); hud.translate(W / 2, y - 40); hud.scale(k, k); hud.translate(-W / 2, -(y - 40));
+      rrect(W / 2 - tw / 2, y - 80, tw, 112, 30); hud.fillStyle = '#b3262a'; hud.fill(); rrect(W / 2 - tw / 2, y - 92, tw, 112, 30); hud.fillStyle = '#fff'; hud.fill();
+      hud.fillStyle = '#2d3a2e'; hud.fillText(txt, W / 2, y - 14); hud.restore(); });
+    hud.globalAlpha = 1; }
+  if (ci === 6 || ci === 7) { const k = ci === 6 ? Math.min(1, Math.max(0, (rt - 3.4) / 0.3)) : 1; if (k > 0) { hud.globalAlpha = k; hud.textAlign = 'center';
+      hud.font = '900 108px system-ui'; outlined('WAS FLIEGT', W / 2, 310, '#fff', '#b3262a', 24); outlined('ÜBER BORD?', W / 2, 420, '#fff', '#b3262a', 24);
+      for (const [i, txt] of ['BANANE', 'FASS'].entries()) { const x = W / 2 + (i ? 230 : -230); hud.font = '900 80px system-ui'; const tw = hud.measureText(txt).width + 70;
+        rrect(x - tw / 2, 470, tw, 112, 30); hud.fillStyle = i ? '#c98a4a' : '#ffe14a'; hud.fill(); hud.lineWidth = 8; hud.strokeStyle = '#fff'; hud.stroke(); hud.fillStyle = '#1a1a1a'; hud.fillText(txt, x, 556); }
+      hud.font = '900 44px system-ui'; outlined('als erstes Wort in die Kommentare', W / 2, 650, '#ffe08a', '#000', 12);
+      hud.font = '900 50px system-ui'; outlined('bis Samstag 19.12. 21:00', W / 2, 720, '#fff', '#000', 13); hud.globalAlpha = 1; } }
+  if (ci === 6) nameCard(800, Math.min(1, Math.max(0, (rt - 0.3) / 0.2), (3.2 - rt) / 0.2), 'marcbrnk', 'Dorftrottel');
+  if (plan.end) { const a1 = Math.min(1, Math.max(0, (rt - 0.2) / 0.3), (3.1 - rt) / 0.3); if (a1 > 0) { hud.globalAlpha = a1; hud.textAlign = 'center'; hud.font = '900 92px system-ui'; outlined('ERGEBNIS:', W / 2, 330, '#fff', '#b3262a', 22); outlined('NÄCHSTE FOLGE', W / 2, 440, '#ffe08a', '#000', 18); hud.globalAlpha = 1; }
+    const k = Math.max(0, Math.min(1, (rt - 3.2) / 0.4)); if (k > 0) { hud.globalAlpha = k; hud.textAlign = 'center';
+      let f = 46; const txt = 'Live: koenigreich-narrenfels.github.io'; do hud.font = `800 ${f}px system-ui`; while (hud.measureText(txt).width > 820 && --f > 28);
+      rrect(90, 230, W - 180 - 40, 130, 28); hud.fillStyle = 'rgba(15,18,24,.88)'; hud.fill(); hud.fillStyle = '#d4a83a'; hud.fillRect(90, 230, 14, 130);
+      hud.fillStyle = '#ffe9a8'; hud.fillText(txt, 90 + (W - 220) / 2, 310); hud.globalAlpha = 1; } }
+}
 // Mastbaum falls during line 3 (from 1.9 s into it), pure function of t; the log lies by the boat yard from 3.5 s on
 let t3Log = null;
 function t3Step(t) {
@@ -4536,7 +5078,7 @@ function t3Step(t) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.2, 8), mat(0x8a5a32)); m.rotation.z = Math.PI / 2; m.castShadow = true; t3Log.add(m); scene.add(t3Log); }
   if (t3Log) t3Log.visible = felled;
 }
-const CINE_PLAN = TAG8 ? T8_PLAN : TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
+const CINE_PLAN = TAG10 ? T10_PLAN : TAG9 ? T9_PLAN : TAG8 ? T8_PLAN : TAG6 ? T6_PLAN : TAG5 ? T5_PLAN : TAG4 ? T4_PLAN : TAG3 ? T3_PLAN : TAG2 ? T2_PLAN : TAG1 ? T1_PLAN : [
   { mark: plazaMark, sign: 'WER ZIEHT ALS<br>ERSTES EIN?', shots: [SH(0, villageT, [2.5, 2.2], [195, 215], [42, 36], 34), SH(2.4, KH, [2.4, 2.0], [200, 215], [-8, -5], 32)] },
   { sign: 'FOLGEN = EINZIEHEN', shots: [SH(0, MH, [2.0, 1.7], [160, 150], [-4, -2], 32), SH(2.3, duoT, [3.2, 2.8], [180, 195], [8, 12], 34)] },
   { stats: [[0.3, 'Einwohner', '0'], [2.4, 'Silberlinge', '0']], shots: [SH(0, villageT, [1.1, 2.0], [200, 250], [22, 46], 34)] },
@@ -4557,7 +5099,7 @@ function blocked(g, azDeg, elDeg, dist) {   // anything (except the two actors) 
   _o.set(g.x, g.y, g.z); _dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   _ray.set(_o, _dir); _ray.far = dist + 0.2;
   return _ray.intersectObjects(scene.children, true).some(h => h.object.visible && !h.object.isSprite && h.distance > 0.35 &&
-    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id) && !fogLayers.includes(h.object) && !(TAG6 && T6.actors.some(a => a.getObjectById(h.object.id))) && !(TAG8 && SCRUB.deck.getObjectById(h.object.id)));
+    !mayor.getObjectById(h.object.id) && !manni.getObjectById(h.object.id) && !fogLayers.includes(h.object) && !(TAG6 && T6.actors.some(a => a.getObjectById(h.object.id))) && !(TAG8 && SCRUB.deck.getObjectById(h.object.id)) && !(TAG9 && T9.mine(h.object)));
 }
 function clearAz(sh, g) {   // smallest turn (degrees) that gives both ends of the move a free view
   const d0 = Array.isArray(sh.d) ? Math.max(...sh.d) : sh.d;
@@ -4591,7 +5133,7 @@ const T6H = new Set(), _hr = new THREE.Raycaster(), _hp2 = new THREE.Vector3(), 
 function t6Hide(sh, g, face) {
   if (!sh._hide) {
     sh._hide = new Set();
-    const keep = (T6 ?? SCRUB).keep ??= TAG6 ? [...T6.actors, T6.cloaks, T6.anvil, T6.cauldron, ...T6.sparks, ...T6.puffs, mayor, manni] : [SCRUB.deck, mayor, manni, window.__dbg.launch];   // Tag 8: the ship itself is never hidden (its sail/hull are merged), shots clear the sail by their high angle
+    const own = T6 ?? SCRUB ?? T9, keep = own.keepAll ??= TAG6 ? [...T6.actors, T6.cloaks, T6.anvil, T6.cauldron, ...T6.sparks, ...T6.puffs, mayor, manni] : TAG9 ? [...T9.keep, mayor, manni, window.__dbg.launch] : [SCRUB.deck, mayor, manni, window.__dbg.launch];   // Tag 8: the ship itself is never hidden (its sail/hull are merged), shots clear the sail by their high angle
     for (const kk of [0, 0.5, 1]) {
       const dist = (Array.isArray(sh.d) ? lerp(sh.d[0], sh.d[1], kk) : sh.d) * (face ? 1 : g.r), az = THREE.MathUtils.degToRad(lerp(sh.az[0], sh.az[1], kk) + sh._da) + (sh.rel ? g.rot : 0), el = THREE.MathUtils.degToRad(lerp(sh.el[0], sh.el[1], kk));
       const P = new THREE.Vector3(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist), g.z + Math.cos(az) * Math.cos(el) * dist);
@@ -4600,8 +5142,9 @@ function t6Hide(sh, g, face) {
         _hr.set(_hp2, _hd); _hr.far = len - 0.05;
         for (const h of _hr.intersectObjects(scene.children, true)) { const o = h.object;
           if (!o.visible || o.isSprite || h.distance < 0.5 || fogLayers.includes(o) || keep.some(a => a === o || a.getObjectById(o.id))) continue;
-          if (!o.geometry) continue; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-          _hs.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (_hs.radius < 2.5) sh._hide.add(o); }
+          if (!o.geometry || o.userData.tiles) continue;   // v2: the water is ONE InstancedMesh whose geometry is a unit box: its bounding sphere looked tiny and the whole sea got hidden ("the ground is gone")
+          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          _hs.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (_hs.radius < (sh.hideMax ?? 2.5)) sh._hide.add(o); }
       }
     }
     sh._hide.forEach(o => T6H.add(o));
@@ -4609,7 +5152,7 @@ function t6Hide(sh, g, face) {
   for (const o of T6H) o.visible = !sh._hide.has(o);
 }
 function cineStep(t, dt) {
-  if (TAG3) t3Step(t); else if (TAG5) t5Step(t); else if (TAG2 || TAG4 || TAG6 || TAG8) {} else if (TAG1) t1Demo(t); else cineDemo(t);
+  if (TAG3) t3Step(t); else if (TAG5) t5Step(t); else if (TAG2 || TAG4 || TAG6 || TAG8 || TAG9) {} else if (TAG1) t1Demo(t); else cineDemo(t);
   // the Jarl stays on his mark: no wandering in the film
   if (M.mode === 'walk' || M.mode === 'idle') { M.mode = 'idle'; M.until = performance.now() + 1e9; }
   const ci = Math.max(0, CUES.findLastIndex(c => t >= c.s));   // before the first line: its establishing shot (negative o)
@@ -4620,7 +5163,7 @@ function cineStep(t, dt) {
     if (mk) { const m = mk(); if (Math.hypot(m.x - mayor.position.x, m.z - mayor.position.z) > 0.5) {
       mayor.position.x = m.x; mayor.position.z = m.z; manni.position.x = m.x - 0.9; manni.position.z = m.z - 0.7; } }
   }
-  if (TAG6) t6Pin(t); if (TAG8) t8Pin(t);   // the camera needs the pinned figures of this very frame
+  if (TAG6) t6Pin(t); if (TAG8) t8Pin(t); if (TAG9) t9Pin(t);   // the camera needs the pinned figures of this very frame
   const rt = t - cue.s, si = plan.shots.findLastIndex(s => rt >= s.o), sh = plan.shots[Math.max(0, si)];
   const next = plan.shots[si + 1], o1 = next ? next.o : (CUES[ci + 1] ? CUES[ci + 1].s - cue.s : FILM_END - cue.s);
   const k = ease(Math.min(1, Math.max(0, (rt - sh.o) / Math.max(0.1, o1 - sh.o))));
@@ -4633,10 +5176,12 @@ function cineStep(t, dt) {
   camPos.set(g.x + Math.sin(az) * Math.cos(el) * dist, Math.max(0.25, g.y + Math.sin(el) * dist + bob), g.z + Math.cos(az) * Math.cos(el) * dist);
   camLook.set(g.x, g.y, g.z);
   const cut = sh !== cineShot; cineShot = sh;
-  const f = cut || TAG8 ? 1 : 1 - Math.exp(-dt * 7);   // Tag 8: no smoothing, the camera is a pure function of t (any chunk renders the same frame)
+  const f = cut || TAG8 || TAG9 ? 1 : 1 - Math.exp(-dt * 7);   // Tag 8/9: no smoothing, the camera is a pure function of t (any chunk renders the same frame)
   camera.position.lerp(camPos, f); camAt.x = lerp(camAt.x, camLook.x, f); camAt.y = lerp(camAt.y, camLook.y, f); camAt.z = lerp(camAt.z, camLook.z, f);
   if (cut) { camera.position.copy(camPos); camAt.x = camLook.x; camAt.y = camLook.y; camAt.z = camLook.z; }
   camera.fov = sh.fov; camera.updateProjectionMatrix(); camera.lookAt(camAt.x, camAt.y, camAt.z);
+  if (TAG9 && (TAG10 || ci >= 3)) t9CrewHide(g);
+  if (TAG10) camera.rotateZ(Math.sin(t * 1.1) * 0.05 + Math.sin(t * 2.7) * 0.015);   // storm: the horizon rolls   // nothing between the lens and the subject: crew standing in the line of sight steps out of the picture for this shot
   if (TAG5) t5Shake(t);
   if (T68 && window.__dbg.cam) { const c = window.__dbg.cam; camera.fov = c.fov ?? 34; camera.updateProjectionMatrix(); camera.position.set(...c.p); camera.lookAt(...c.l); }   // debug: free camera from the console
   if (t < 0.1) M.yaw = mayor.rotation.y = Math.atan2(camera.position.x - mayor.position.x, camera.position.z - mayor.position.z);   // loop frame: already facing the lens
@@ -4689,7 +5234,7 @@ function t1Cull() {
   const sh = t1State?.sh, face = sh && (sh.tgt === KH || sh.tgt === MH || sh.tgt === duoT);
   const g = sh && !face && sh.tgt !== villageT ? sh.tgt() : null;
   if (g) { _seg[0].set(g.x, g.y, g.z); _seg[1].set(g.x, 0.4, g.z); }
-  const ship = TAG8 ? window.__dbg.launch : null;   // Tag 8: the Steinkopflager is a child of the boat yard's house and sails far from it: that house must stay visible or the ship vanishes
+  const ship = TAG8 || TAG9 ? window.__dbg.launch : null;   // Tag 8: the Steinkopflager is a child of the boat yard's house and sails far from it: that house must stay visible or the ship vanishes
   for (const e of cullList) e.o.visible = (ship && e.o.getObjectById(ship.id) != null) || (_fr.intersectsSphere(_sp.set(e.s.center, e.s.radius + SHADOW_M)) && !(g && blocksView(e.s)));
 }
 const hudCv = document.createElement('canvas'), hud = hudCv.getContext('2d');
@@ -4831,7 +5376,7 @@ function t1Hud() {
     hud.font = '800 35px system-ui'; outlined(sp.who === 'K' ? 'JARL BRÜLLBART' : 'KNECHT OLAF', W / 2, y1 - 82, sp.who === 'K' ? '#ff6a5e' : '#ffb04a', '#000', 9);
     hud.font = `800 ${T68 ? 56 : 61}px system-ui`; lines.forEach((l, i) => outlined(l, W / 2, y1 + i * 76, '#fff', '#000', 13)); }
   // end card
-  if (TAG6) t6End(W, t); if (TAG8) t8Hud(W, ci, rt, t);
+  if (TAG6) t6End(W, t); if (TAG8) t8Hud(W, ci, rt, t); if (TAG10) t10Hud(W, ci, rt, t); else if (TAG9) t9Hud(W, ci, rt, t);
   const ek = T68 ? 0 : Math.max(0, Math.min(1, (t - (FILM_END - 2.2)) / 0.4));
   if (ek > 0) { hud.globalAlpha = ek; hud.fillStyle = 'rgba(45,58,46,.85)'; hud.fillRect(0, 0, W, H);
     hud.font = '900 60px system-ui';
@@ -5103,6 +5648,7 @@ if (FILM) {
     { name: 'Kotzbrocken tobt', t0: 0, t1: 8.3 }, { name: 'Manni: dein Haus', t0: 8.3, t1: 16 },
     { name: 'Steuern + Berufe', t0: 16, t1: 24.5 }, { name: 'Marktplatz + FOLGT', t0: 24.5, t1: 33.6 }, { name: 'Endkarte', t0: 33.6, t1: FILM_END }
   ];
+  window.__film = { THREE, scene, camera, CUES, CINE_PLAN, FILM_END, heads: { K: K.head, M: H.head }, bodies: { K: mayor, M: manni }, bend: typeof bendJS === 'function' ? bendJS : null, bent: typeof TMX !== 'undefined' && !!TMX };   // sichtcheck.mjs hook: read-only handles, film mode only
   window.filmReady = true;
   if (window.VH_FILM) Promise.all(window.__loads ?? []).then(() => { window.renderOut(0); window.READY = true; });   // models first, then the recorder may start
 } else renderer.setAnimationLoop(() => frame());
