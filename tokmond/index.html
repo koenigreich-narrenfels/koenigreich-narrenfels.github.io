@@ -209,6 +209,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 </div>
 <script type="module">
 import * as THREE from 'three';
+import { leben } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { moonBallGeometry, moonCrystalsGeometry, kraterParts, rocketParts } from './lowpoly/cities.mjs';   // procedural landmarks (replace assets/tokmond/*.glb)
@@ -1204,6 +1205,8 @@ function figStep() {
     figs.place(p.h, p.grp.matrixWorld.elements);
   }
 }
+let town = null;   // town life (lowpoly/leben.mjs), started by the first frame
+const TOWN_Y = 0.064;   // walkers' ground: roads and plots
 const PERSON_SCALE = 0.85;   // ~0.5 tiles tall; houses are sized against this
 
 // ---- Mayor: Kommandant Kometzki (pompous, shot to the moon by the royal cannon; same role and mood logic as Tubetal's mayor) ----
@@ -2331,11 +2334,11 @@ function rebuildPlot(plot) {
       const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
       const off = (annexIds(rs[0]).length && !partnerOf(rs[0]) ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
       p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
-      house.add(mergeStatic(p.grp));
+      p.grp.userData.citizen = c.name; house.add(mergeStatic(p.grp));
     });
     if (a) {   // the partner (resident or, if not moved in yet, a decoration figure) stands in front of the twin dome
       const r = mulberry32(hashName(pr?.name ?? pn)), p = person(pick(r, SHIRT), pick(r, HAIR)); p.grp.scale.setScalar(PERSON_SCALE); if (pr) dressFor(p, pr.beruf);
-      p.grp.position.set(base.position.x + a.x - plot.x, 0, base.position.z + a.z - plot.z); p.grp.rotation.y = base.rotation.y; house.add(mergeStatic(p.grp));
+      p.grp.position.set(base.position.x + a.x - plot.x, 0, base.position.z + a.z - plot.z); p.grp.rotation.y = base.rotation.y; if (pr) p.grp.userData.citizen = pr.name; house.add(mergeStatic(p.grp));
     }
   }
   relabel(rs[0]);
@@ -3345,6 +3348,9 @@ function frame(skipRender) {
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   townStep(now); labelsStep();
+  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tokmond', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
+    K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y, figs: FIGS, walkState: 0, idleState: 1,
+    project: v => bendJS(v).project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
   if (FILM || now - shadowT > SHADOW_MS) { renderer.shadowMap.needsUpdate = true; shadowT = now; }   // static shadow map

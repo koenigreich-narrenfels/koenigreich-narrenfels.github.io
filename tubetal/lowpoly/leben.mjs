@@ -1,0 +1,170 @@
+// Town life for the live pages: new rulers, new residents, daily walks and encounters (NF-GOLIVE-03).
+// Positions are flat town coordinates; Tokmond bends them in the shader like everything else.
+import {companion,crowd} from './crew.mjs'
+import {ruler} from './rulers.mjs'
+import {paths} from './routes.mjs'
+import {encounters,interact} from './social.mjs'
+
+const SCALE=.85, NEAR_ZOOM=2.2, TAG_ZOOM=6
+const HEAD_Y=.545
+
+export function leben(o){
+ const {THREE:T,town,scene,camera,plots,stadt,isRoad,N,person,dressFor,mulberry32,hashName,pick,SHIRT,HAIR,nameLabel,shadows,figs}=o
+ const space=town==='tokmond', plain=new T.Color(space?0xefe8db:town==='instad'?0x396451:0x366ca0)
+ const TINTS=[0xffffff,0xebb195,0xaedaff,0xfde5b1].map(c=>new T.Color(c).multiply(plain))
+ const chiefs=rulers(), population=crowd(T,town,400,{dyed:true})
+ for(const b of population.root.children)b.castShadow=shadows
+ scene.add(population.root)
+ const walkers=new Map(), active=[], rows=[], v=new T.Vector3()
+ let route, social, clock=0, then=performance.now(), nextSync=0, key='', nextTags=0
+
+ function rulers(){
+  const {K,H,faceMat,steam,mayorLabel,manniLabel}=o
+  const chief=ruler(T,space?'kometzki':town==='instad'?'jarl':'mayor',faceMat)
+  const worker=companion(T,space?'bolzen':town==='instad'?'olaf':'manni')
+  for(const [old,f,keep] of [[K,chief,[...steam,mayorLabel]],[H,worker,[manniLabel]]]){
+   for(const c of old.grp.children)if(!keep.includes(c))c.visible=false
+   old.grp.add(f.root)
+  }
+  return t=>{
+   for(const [old,f] of [[K,chief],[H,worker]]){
+    for(const part of ['arms','legs'])old[part].forEach((a,i)=>f[part][i].quaternion.copy(a.quaternion))
+    f.head.quaternion.copy(old.head.quaternion)
+   }
+   chief.pose(K.arms.every(a=>Math.abs(a.rotation.x)<.12))
+   if(space){worker.antenna.rotation.z=.25*Math.sin(t*4);worker.legs.forEach(l=>l.rotation.set(0,0,0))}
+  }
+ }
+
+ // The job outfit: everything dressFor() adds to the old figure, baked into one mesh, plus the coat colour.
+ function outfit(c){
+  const r=mulberry32(hashName(c.name)), shirt=pick(r,SHIRT), p=person(shirt,pick(r,HAIR)), look=p.look
+  if(!look){
+   const base=new Set();p.grp.traverse(m=>base.add(m))
+   dressFor(p,c.beruf);p.grp.updateMatrixWorld(true)
+   const parts=[];p.grp.traverse(m=>{if(m.isMesh&&m.visible&&!base.has(m))parts.push(m)})
+   const coat=p.body.material.color
+   return {gear:bakeGear(T,parts),coat:coat.getHex()===new T.Color(shirt).getHex()?null:coat.clone()}
+  }
+  dressFor(p,c.beruf)
+  if(p.look.penguin)return {keep:p}   // the penguin stays a penguin and walks with its own figure
+  figs.delete(p)
+  const l=p.look
+  return {gear:bakeGear(T,lookParts(T,l)),coat:l.fixed===undefined?null:new T.Color(l.fixed)}
+ }
+
+ function sync(){
+  const k=stadt.citizens.map(c=>c.name+'|'+c.beruf+'|'+c.plot+'|'+(plots.find(p=>p.id===c.plot)?.house?.uuid??'')).join('\n')
+  // old doorstep figures: rebuilt together with their house, so hide them on every pass
+  for(const p of plots)for(const f of p.house?.children??[])if(f.userData.citizen||f===p.house.userData.res&&p.owner&&!p.house.userData.anon)f.visible=false
+  if(k===key)return
+  key=k
+  route=paths(plots,isRoad,N,o.trail)
+  const seen=new Set()
+  stadt.citizens.forEach((c,i)=>{
+   if(!plots.some(p=>p.id===c.plot&&p.house))return
+   seen.add(c.name)
+   let w=walkers.get(c.name)
+   if(w&&w.beruf!==c.beruf){drop(w);w=null}
+   if(!w){
+    const fit=outfit(c), grp=new T.Group()
+    grp.scale.setScalar(SCALE);scene.add(grp)
+    if(fit.gear){fit.gear.castShadow=shadows;grp.add(fit.gear)}
+    if(fit.keep)grp.add(fit.keep.grp)
+    w={name:c.name,beruf:c.beruf,grp,keep:fit.keep,gear:fit.gear,arms:[new T.Object3D(),new T.Object3D()],tint:fit.coat??TINTS[hashName(c.name)%4]}
+    walkers.set(c.name,w)
+   }
+   w.display=c.alias||c.name
+   if(w.plot!==c.plot){w.plot=c.plot;w.meet=null;w.delay=0}
+   try{w.sample=route(c.plot,i,c.name);w.sample?.(0)}
+   catch{w.sample=null}   // no road reaches this plot: the resident waits at the door
+   w.door=route.door(c.plot)
+  })
+  for(const w of [...walkers.values()])if(!seen.has(w.name))drop(w)
+  rows.length=0;for(const w of walkers.values()){w.i=rows.length;w.meet=null;w.nextMeet=0;if(w.sample)rows.push(w)}
+  social=encounters(rows,isRoad);social.advance(clock)
+ }
+ function drop(w){
+  scene.remove(w.grp);w.gear?.geometry.dispose();w.gear?.material.dispose()
+  w.tag?.removeFromParent()   // the page forgets labels without a parent
+  walkers.delete(w.name)
+ }
+
+ function step(){
+  const now=performance.now(), dt=Math.min(.25,Math.max(0,(now-then)/1000));then=now;clock+=dt
+  chiefs(now/1000)
+  if(now>nextSync){nextSync=now+1000;sync()}
+  if(!route)return
+  social.advance(clock)
+  active.length=0
+  for(const w of walkers.values()){
+   const s=w.sample?social.sample(w,clock):{...w.door,angle:0,moving:false}
+   w.state=s
+   const y=o.height(s.x,s.z)
+   w.grp.position.set(s.x,y,s.z);w.grp.rotation.set(0,s.angle,0)
+   for(const a of w.arms)a.rotation.set(0,0,0)
+   interact(T,w,s)
+   const swing=s.moving?.54*Math.sin(s.step):0
+   if(w.keep){w.keep.state=s.moving?o.walkState:o.idleState;continue}
+   active.push({x:s.x,y,z:s.z,scale:SCALE,yaw:s.angle,swing,lean:w.grp.rotation.x,arms:s.meeting?w.arms:null,tint:w.tint})
+  }
+  population.update(active,camera.position,camera.zoom>=NEAR_ZOOM?Infinity:0)
+  if(now>nextTags){nextTags=now+150;tags()}
+ }
+
+ // Names over the walkers, only close up and never on top of each other.
+ function tags(){
+  const used=[]
+  for(const w of walkers.values()){
+   let show=camera.zoom>=TAG_ZOOM
+   if(show){
+    v.set(w.grp.position.x,w.grp.position.y+.75,w.grp.position.z);o.project(v)
+    show=Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&!used.some(u=>Math.abs(u.x-v.x)<.17&&Math.abs(u.y-v.y)<.05)
+   }
+   if(show){
+    used.push(v.clone())
+    if(!w.tag){w.tag=nameLabel(w.display);w.tag.scale.multiplyScalar(.6);w.tag.position.y=1.12;w.grp.add(w.tag)}
+   }
+   if(w.tag)w.tag.visible=show
+  }
+ }
+ // read-only check from the console: who is where, who meets, camera
+ globalThis.__leben={walkers,camera,rows,isRoad,clock:()=>clock,seek:s=>{clock+=s}}
+ return step
+}
+
+function bakeGear(T,parts){
+ const xyz=[],nor=[],rgb=[],p=new T.Vector3(),nm=new T.Matrix3()
+ for(const m of parts){
+  const c=m.material.color??new T.Color(0xffffff),g=m.geometry,a=g.attributes.position,n=g.attributes.normal,vc=m.material.vertexColors&&g.attributes.color
+  nm.getNormalMatrix(m.matrixWorld)
+  for(let i=0;i<(g.index?.count??a.count);i++){
+   const j=g.index?g.index.getX(i):i
+   p.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld);xyz.push(p.x,p.y,p.z)
+   p.fromBufferAttribute(n,j).applyMatrix3(nm).normalize();nor.push(p.x,p.y,p.z)
+   rgb.push(...(vc?[vc.getX(j),vc.getY(j),vc.getZ(j)]:[c.r,c.g,c.b]))
+  }
+ }
+ if(!xyz.length)return null
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ return new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true}))
+}
+
+// Tokmond describes jobs as look options (hat, apron, prop) instead of meshes.
+function lookParts(T,l){
+ const out=[],add=(geo,c,x,y,z)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);m.updateMatrixWorld();out.push(m)}
+ const cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,10),box=(w,h,d)=>new T.BoxGeometry(w,h,d)
+ if(l.hat==='cap'||l.hat==='beret'){add(new T.SphereGeometry(.137,10,6,0,Math.PI*2,0,Math.PI/2),l.hatColor,0,HEAD_Y+.035,0);if(l.hat==='cap')add(box(.17,.016,.09),l.hatColor,0,HEAD_Y+.045,.15)}
+ if(l.hat==='chef'){add(cyl(.12,.115,.06),0xffffff,0,HEAD_Y+.09,0);add(new T.SphereGeometry(.13,8,6),0xffffff,0,HEAD_Y+.18,0)}
+ if(l.hat==='straw'){add(cyl(.22,.22,.014),0xe3c77a,0,HEAD_Y+.07,0);add(cyl(.1,.13,.1),0xe3c77a,0,HEAD_Y+.12,0)}
+ if(l.hat==='headset'){add(new T.TorusGeometry(.135,.016,6,14,Math.PI),0x22252e,0,HEAD_Y-.02,0);for(const s of [-1,1])add(box(.04,.08,.07),0x22252e,s*.14,HEAD_Y-.03,0)}
+ if(l.apron!==undefined)add(box(.18,.2,.02),l.apron,0,.3,.115)
+ if(l.vest!==undefined)add(box(.24,.17,.2),l.vest,0,.33,0)
+ if(l.tie)add(box(.035,.12,.015),0xb3262a,0,.33,.115)
+ if(l.scope)add(new T.TorusGeometry(.06,.009,5,12),0x33404f,0,.36,.105)
+ const prop={polish:[box(.03,.06,.03),0xe0457b],wrench:[box(.025,.14,.02),0x9aa3ad],scissors:[box(.02,.1,.015),0xc9d0d8],book:[box(.09,.12,.03),0x8a3b2a],
+  bag:[box(.14,.12,.06),0x8a5a2b],guitar:[box(.11,.26,.04),0xa8622a],board:[box(.12,.09,.012),0x2f8f4e],wrap:[cyl(.02,.035,.12),0xe9cf9a]}[l.prop]
+ if(prop)add(...prop,.13,.27,.11)
+ return out
+}

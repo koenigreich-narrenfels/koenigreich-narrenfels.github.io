@@ -208,6 +208,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 </div>
 <script type="module">
 import * as THREE from 'three';
+import { leben } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1360,6 +1361,8 @@ function dressFor(p, beruf) {
   const job = beruf.toLowerCase();
   for (const [re, fn] of rules) if (re.test(job)) { fn(); return; }
 }
+let town = null;   // town life (lowpoly/leben.mjs), started by the first frame
+const TOWN_Y = 0.064;   // walkers' ground: roads and plots
 const PERSON_SCALE = 0.85;   // ~0.5 tiles tall; houses are sized against this
 
 // ---- Jarl Brüllbart (choleric chieftain of Instad; same role and mood logic as Tubetal's mayor) ----
@@ -2533,7 +2536,7 @@ function rebuildPlot(plot) {
       const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
       const off = (annexIds(rs[0]).length ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
       p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
-      house.add(mergeStatic(p.grp));
+      p.grp.userData.citizen = c.name; house.add(mergeStatic(p.grp));
     });
   }
   const rd = rs.map(c => ROOF_DEKO[c.name]).find(Boolean); if (rd) roofDeko(house, rd);
@@ -3968,6 +3971,9 @@ function frame(skipRender) {
     if (k === 1) pops.splice(i, 1);
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
+  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'instad', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
+    K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y, trail: p => p.site ? homePts({ plot: p.id }) : null,
+    project: v => v.project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
   if (FILM || ++shadowTick % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;   // films: every frame
