@@ -130,7 +130,7 @@ function renderState(s) {
     [CITIES[city].gesamt, s.names.length + (s.anonym ?? 0), 'Einwohner + anonym'],
     ['Mit Beruf', Object.keys(jobs).length, 'von ' + s.names.length],
     ['Kasse', num(s.kasse) + ' ' + CITIES[city].geld, CITIES[city].geldName],
-    ['Laune', num(s.glueck), 'von 10.000'],
+    ['Laune', num(laune100(s)), 'von 100'],
     ['Tag', s.tag, 'Stadtalter'],
   ];
   $('kpis').innerHTML = kpis.map(([l, v, i]) => `<div class="kpi"><small>${l}</small><b>${v}</b><i>${i}</i></div>`).join('');
@@ -156,6 +156,7 @@ function renderState(s) {
     + ((v.chronik ?? []).length ? `<h2 style="margin-top:16px">Frühere Gewinner</h2><table>${v.chronik.map(c => `<tr><td>${esc(c.title)}<br><span class="mut">${esc(c.name)}: ${esc(c.text)}</span></td><td>👍 ${c.likes}</td></tr>`).join('')}</table>` : '');
 }
 
+const laune100 = x => x.glueck == null ? x.glueck : Math.round(x.glueck / (x.skala === 100 ? 1 : 100));   // before 2026-12-21: 0..10000 without `skala`
 function renderLog(days) {
   const wd = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
   const delta = (a, b) => a == null || b == null || a === b ? '' : ` <span class="${a > b ? 'up' : 'down'}">${a > b ? '+' : ''}${num(a - b)}</span>`;
@@ -163,7 +164,7 @@ function renderLog(days) {
     const prev = days.slice(i + 1).find(x => x.einwohner != null) ?? {};
     const snap = d.einwohner == null ? '<div class="snap">Kein Tagesstand gespeichert (vor dem Cloud-Update).</div>' :
       `<div class="snap"><span>Einwohner <b>${d.einwohner}</b>${delta(d.einwohner, prev.einwohner)}</span><span>Anonym <b>${d.anonym}</b>${delta(d.anonym, prev.anonym)}</span>
-       <span>Kasse <b>${num(d.kasse)} ${CITIES[city].geld}</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(d.glueck)}</b>${delta(d.glueck, prev.glueck)}</span><span>Updates <b>${d.updates}</b></span></div>`;
+       <span>Kasse <b>${num(d.kasse)} ${CITIES[city].geld}</b>${delta(d.kasse, prev.kasse)}</span><span>Laune <b>${num(laune100(d))}</b>${delta(laune100(d), laune100(prev))}</span><span>Updates <b>${d.updates}</b></span></div>`;
     const ev = [];
     if (d.tag != null) ev.push(`📅 <em>Stadttag:</em> Tag ${esc(d.tag)}`);
     if (d.eingezogen?.length) ev.push(`🏠 <em>Eingezogen (${d.eingezogen.length}):</em> ${d.eingezogen.map(esc).join(', ')}`);

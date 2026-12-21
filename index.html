@@ -440,7 +440,7 @@
       alt: 'Tokmond von oben: Mondstadt mit Glaskuppeln, Funkturm und einer Rakete', text: 'Die Mondstadt. Kommandant Kometzki wurde mit der Narrenkanone hochgeschossen.', kanalText: 'Zum TikTok-Kanal' },
   };
   const IDS = Object.keys(T), ROUTES = ['start', ...IDS, 'chronik', 'tagebuch', 'regeln', 'bewohner', 'datenschutz'];
-  const ZIEL = 10000, LAUNE_MAX = 10000, KASSENWART = 'goth_hunter_hb';   // Kassenwart/Wikinger Nr. 1 of Instad: instad.html
+  const ZIEL = 10000, LAUNE_MAX = 100, KASSENWART = 'goth_hunter_hb';   // Kassenwart/Wikinger Nr. 1 of Instad: instad.html
   const BILD = 'koenigreich-bilder/';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fmt = n => Number(n).toLocaleString('de-DE');
@@ -465,7 +465,7 @@
     try {
       const r = await fetch(id + '/state.json?t=' + Date.now()); if (!r.ok) throw new Error(r.status);
       const s = await r.json();
-      data[id] = { ew: einwohner(s), kasse: Number(s.kasse) || 0, jobs: Array.isArray(s.jobs) ? s.jobs.length : 0, glueck: Number(s.glueck) || 0, tag: s.tag ?? null, stand: s.stand || null, s };
+      data[id] = { ew: einwohner(s), kasse: Number(s.kasse) || 0, jobs: Array.isArray(s.jobs) ? s.jobs.length : 0, glueck: laune100(s), tag: s.tag ?? null, stand: s.stand || null, s };
     } catch (e) { data[id] = null; }
   }
   const listOf = j => Array.isArray(j) ? j : Array.isArray(j?.items) ? j.items : Array.isArray(j?.gebaeude) ? j.gebaeude : Array.isArray(j?.wahrzeichen) ? j.wahrzeichen : null;
@@ -479,6 +479,7 @@
   const rangListe = () => IDS.slice().sort((a, b) => (data[b]?.ew ?? -1) - (data[a]?.ew ?? -1));
   const alias = id => new Map((data[id]?.s.alias || []).map(([n, a]) => [String(n).toLowerCase(), a]));
   const zeige = (id, name) => alias(id).get(String(name).toLowerCase()) || name;
+  const laune100 = x => Math.round((Number(x.glueck) || 0) / (x.skala === 100 ? 1 : 100));   // 0..100 since 2026-12-21, before 0..10000 without `skala`
   const launeStufe = g => g / LAUNE_MAX < .33 ? ['Stinksauer', 'Der Stadtchef tobt. Neue Einzüge und fleißige Arbeiter helfen.'] : g / LAUNE_MAX < .66 ? ['Mittelprächtig', 'Es geht so. Noch ein paar Einzüge, dann wird er friedlich.'] : ['Bestens gelaunt', 'Der Stadtchef ist zufrieden. So darf es bleiben.'];
 
   /* ---------- low-poly helpers ---------- */
@@ -778,7 +779,7 @@
       const { p, datum } = pts[i];
       [...chart.children].forEach((b, n) => b.setAttribute('aria-pressed', n === i ? 'true' : 'false'));
       info.replaceChildren(); add(info, [h('h4', null, datum ? 'Am ' + dDE(datum) : 'Heute'),
-        h('dl', null, [['Einwohner', fmt(pts[i].ew)], [S.waehrung, p.kasse != null ? fmt(p.kasse) : '—'], ['Laune', p.glueck != null ? fmt(p.glueck) : '—'], ['Tag', p.tag ?? '—']].map(([k, x]) => h('div', null, [h('dt', null, k), h('dd', null, x)]))),
+        h('dl', null, [['Einwohner', fmt(pts[i].ew)], [S.waehrung, p.kasse != null ? fmt(p.kasse) : '—'], ['Laune', p.glueck != null ? fmt(p.heute ? p.glueck : laune100(p)) : '—'], ['Tag', p.tag ?? '—']].map(([k, x]) => h('div', null, [h('dt', null, k), h('dd', null, x)]))),
         p.heute ? h('p', 'klein', 'Das ist der aktuelle Stand.') : [
           h('h4', null, `Eingezogen (${(p.eingezogen || []).length})`), li((p.eingezogen || []).slice(0, 12), n => h('li', null, zeige(id, n))), (p.eingezogen || []).length > 12 ? h('p', 'klein', `und ${(p.eingezogen).length - 12} weitere`) : null,
           (p.ausgezogen || []).length ? [h('h4', null, `Ausgezogen (${p.ausgezogen.length})`), li(p.ausgezogen.slice(0, 12), n => h('li', null, zeige(id, n)))] : null,
@@ -1031,7 +1032,7 @@ let STORIES = [
         const nm = a => a.slice(0, 15).map(n => zeige(id, n)).join(', ') + (a.length > 15 ? ` und ${a.length - 15} weitere` : '');
         const ew = Number.isFinite(p.einwohner) ? p.einwohner + (p.anonym || 0) : null;
         return h('li', 'eintrag ' + id, [h('h3', null, `${dDE(p.datum)} · ${S.name}${p.tag != null ? ' · Tag ' + p.tag : ''}`),
-          h('div', 'zahlen', [ew != null ? h('span', null, ['Einwohner ', h('b', null, fmt(ew))]) : null, p.kasse != null ? h('span', null, [S.waehrung + ' ', h('b', null, fmt(p.kasse))]) : null, p.glueck != null ? h('span', null, ['Laune ', h('b', null, fmt(p.glueck))]) : null]),
+          h('div', 'zahlen', [ew != null ? h('span', null, ['Einwohner ', h('b', null, fmt(ew))]) : null, p.kasse != null ? h('span', null, [S.waehrung + ' ', h('b', null, fmt(p.kasse))]) : null, p.glueck != null ? h('span', null, ['Laune ', h('b', null, fmt(laune100(p)))]) : null]),
           (p.eingezogen || []).length ? h('p', null, [h('strong', null, `Eingezogen (${p.eingezogen.length}): `), nm(p.eingezogen)]) : null,
           (p.ausgezogen || []).length ? h('p', null, [h('strong', null, `Ausgezogen (${p.ausgezogen.length}): `), nm(p.ausgezogen)]) : null,
           (p.berufe || []).length ? h('p', null, [h('strong', null, 'Neue Berufe: '), p.berufe.slice(0, 15).map(([n, j]) => `${zeige(id, n)} (${j})`).join(', ') + (p.berufe.length > 15 ? ` und ${p.berufe.length - 15} weitere` : '')]) : null,
@@ -1051,7 +1052,7 @@ let STORIES = [
     return sektion('hell', 'So wächst das Königreich', 'Alle Regeln auf einen Blick, in einfachen Worten.', h('div', 'regeln', [
       R(1, 'Folgen = dein Haus', [h('p', null, 'Wer einer Stadt folgt, wird Einwohner und bekommt ein Haus mit Namensschild.'), h('p', null, 'Wer nur privat folgt, den kann die Stadt nicht lesen. Dann wohnst du ohne Namensschild in der Stadt und taucht in der Liste nur als Zahl auf.')]),
       R(2, 'Kommentar = dein Beruf', [h('p', null, 'Schreib deinen Traumjob in die Kommentare. Dann baut dir der Baumeister das passende Gebäude, und du arbeitest dort.'), h('p', null, 'Baumeister sind Handwerker Manni in Tubetal, Knecht Olaf in Instad und Robo Bolzen in Tokmond.')]),
-      R(3, 'Die Laune des Stadtchefs', [h('p', null, 'Die Laune liegt zwischen 0 und 10.000.'), h('ul', null, [h('li', null, 'Jeder Einzug: +150'), h('li', null, 'Jeder Auszug: −300'), h('li', null, 'Ein Tag ohne Einzug: −250'), h('li', null, 'Ein Tag mit Einzug: +20 für jeden Arbeiter'), h('li', null, 'Hat die Stadt Einwohner, aber niemand arbeitet: zusätzlich −150')]), h('p', null, 'Darum hilft es, wenn du einen Beruf wählst.')]),
+      R(3, 'Die Laune des Stadtchefs', [h('p', null, 'Die Laune liegt zwischen 0 und 100.'), h('ul', null, [h('li', null, 'Jeder Einzug: +1,5'), h('li', null, 'Jeder Auszug: −3'), h('li', null, 'Ein Tag ohne Einzug: −2,5'), h('li', null, 'Ein Tag mit Einzug: +0,2 für jeden Arbeiter'), h('li', null, 'Hat die Stadt Einwohner, aber niemand arbeitet: zusätzlich −1,5')]), h('p', null, 'Darum hilft es, wenn du einen Beruf wählst.')]),
       R(4, 'Steuern füllen die Kasse', [h('p', null, 'Jeder Einzug bringt der Stadt 100 Münzen. Dazu kommen jeden Tag Steuern: 10 Münzen pro Haus und 10 Münzen pro Arbeiter.'), h('p', null, 'Die Münzen heißen Taler (Tubetal), Silberlinge (Instad) und Sternis (Tokmond).')]),
       R(5, 'Bei 10.000 wächst ein Wahrzeichen', [h('p', null, 'Erreicht die Kasse 10.000 Münzen, baut die Stadt ihr Wahrzeichen: das Rathaus in Tubetal, die Methalle in Instad, das Mondrathaus in Tokmond.'), h('p', null, 'Das Geld wird dabei nicht ausgegeben. Die Kasse bleibt voll.')]),
       R(6, 'Du entscheidest mit', [h('p', null, 'In Tubetal schlägst du in den Kommentaren ein Ereignis vor, zum Beispiel ein Fest oder einen Meteor. Jedes Like ist 1 Punkt. Der Vorschlag mit den meisten Likes passiert wirklich. Bei Gleichstand gewinnt der, der zuerst genannt wurde.'), h('p', null, 'In Instad und Tokmond antwortest du mit JA oder NEIN. Die Stimmen aus allen Videos zählen zusammen, und jeder zählt einmal.')]),
