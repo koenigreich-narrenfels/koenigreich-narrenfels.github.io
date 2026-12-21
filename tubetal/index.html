@@ -209,6 +209,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <script type="module">
 import * as THREE from 'three';
 import { leben } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
+import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -4774,12 +4775,9 @@ if (LIVE) {
     s2.textContent = `Einwohner seit ${reg?.seit ?? c.seit ?? '?'}` + (ids[c.name.toLowerCase()] ? ` · ${ids[c.name.toLowerCase()]}` : '');
     card.replaceChildren(b, j, s2); card.style.display = 'block';
   }
-  let fly = null;   // camera glide to a house
   function focus(c) {
-    const plot = plots.find(p => p.id === c.plot); if (!plot) return;
-    fly = { x: plot.x + 1, z: plot.z + 1, zoom: Math.max(camera.zoom, 5) }; sfx.play('klick', 0.6);
-    showCard(c);
-    for (const li of ul.children) li.classList.toggle('sel', li.dataset.name === c.name);
+    sfx.play('klick', 0.6); if (innerWidth < 700 && !dir.classList.contains('closed')) tog.click();   // phone: the list would cover the town
+    karte.select(c);
   }
   function list() {
     const f = q.value.trim().toLowerCase();
@@ -4798,27 +4796,10 @@ if (LIVE) {
   }
   q.oninput = list; list();
 
-  // a click on a house shows who lives there (dragging the camera is not a click)
-  const ray = new THREE.Raycaster(), pt = new THREE.Vector2(); let down = null;
-  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-  renderer.domElement.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-    pt.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(pt, camera);
-    const owned = plots.filter(p => p.owner && p.house);
-    const hit = ray.intersectObjects(owned.map(p => p.house), true)[0];
-    if (!hit) { card.style.display = 'none'; return; }
-    let o = hit.object; while (o.parent && !owned.some(p => p.house === o)) o = o.parent;
-    const plot = owned.find(p => p.house === o), c = plot && stadt.citizens.find(x => x.plot === plot.id);
-    if (c) focus(c); else if (plot?.owner === ANON) showCard({ anon: true });
-  });
-  const _d = new THREE.Vector3();
-  window.__liveStep = () => {   // runs every frame before the controls update
-    if (!fly) return;
-    _d.set(fly.x - controls.target.x, 0, fly.z - controls.target.z).multiplyScalar(0.08);
-    controls.target.add(_d); camera.position.add(_d);
-    camera.zoom += (fly.zoom - camera.zoom) * 0.08; camera.updateProjectionMatrix();
-    if (_d.length() < 0.002 && Math.abs(fly.zoom - camera.zoom) < 0.01) fly = null;
-  };
+  // camera, map and clicks on residents and houses
+  const karte = atlas({ THREE, scene, renderer, camera, controls, plots, stadt, N, ANON, card, showCard, life: () => town,
+    onSelect: c => { for (const li of ul.children) li.classList.toggle('sel', !!c && li.dataset.name === c.name); } });
+  window.__liveStep = karte.step; window.__karte = karte;
   // on a static host that rewrites state.json, newcomers move in and jobs change without a reload
   setInterval(async () => {
     const st = await loadLive(); if (!st) return;

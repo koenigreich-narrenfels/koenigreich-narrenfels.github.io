@@ -116,10 +116,10 @@ export function leben(o){
  function tags(){
   const used=[]
   for(const w of walkers.values()){
-   let show=camera.zoom>=TAG_ZOOM
+   const chosen=w.name===step.selected;let show=camera.zoom>=TAG_ZOOM||chosen
    if(show){
     v.set(w.grp.position.x,w.grp.position.y+.75,w.grp.position.z);o.project(v)
-    show=Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&!used.some(u=>Math.abs(u.x-v.x)<.17&&Math.abs(u.y-v.y)<.05)
+    show=Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&(chosen||!used.some(u=>Math.abs(u.x-v.x)<.17&&Math.abs(u.y-v.y)<.05))
    }
    if(show){
     used.push(v.clone())
@@ -127,6 +127,13 @@ export function leben(o){
    }
    if(w.tag)w.tag.visible=show
   }
+ }
+ // for atlas.mjs: who walks where, whose name always shows, and the way home
+ step.walkers=walkers;step.crowd=population.root;step.selected=null
+ step.goHome=name=>{
+  const w=walkers.get(name);if(!w?.sample)return
+  social.end(w,clock);const s=w.sample(clock-(w.delay||0))
+  w.delay=(w.delay||0)-s.returnOffset;w.nextMeet=clock+s.untilHome-s.returnOffset+1
  }
  // read-only check from the console: who is where, who meets, camera
  globalThis.__leben={walkers,camera,rows,isRoad,clock:()=>clock,seek:s=>{clock+=s}}
