@@ -209,7 +209,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <script type="module">
 import * as THREE from 'three';
 import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // what the ruler says about today's events
-import { leben } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
+import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1181,7 +1181,7 @@ function dressFor(p, beruf) {
   const job = beruf.toLowerCase();
   for (const [re, fn] of rules) if (re.test(job)) { fn(); return; }
 }
-let town = null;   // town life (lowpoly/leben.mjs), started by the first frame
+let updatePair, town = null;   // town life (lowpoly/leben.mjs), started by the first frame
 const TOWN_Y = 0.064;   // walkers' ground: roads and plots
 const PERSON_SCALE = 0.85;   // ~0.5 tiles tall; houses are sized against this
 
@@ -2527,7 +2527,7 @@ const T11 = !TAG11 ? null : (() => {
   let fl = 0, base = null;
   return {
     live, flashK: () => fl,
-    cine(t, ci, plan, cue) { S = { t, ci, rt: t - cue.s, cue }; hat.forEach(m => { m.visible = false; }); },
+    cine(t, ci, plan, cue) { S = { t, ci, rt: t - cue.s, cue }; K.hatOff = true; hat.forEach(m => { m.visible = false; }); },
     pose(t) {
       if (!S) return; const { ci, rt } = S;
       stack.visible = ci === 9;
@@ -2802,7 +2802,7 @@ const T10 = (FILM === 'tag10' || new URLSearchParams(location.search).has('t10')
     fk = cl(pulse(t - 0.5) * 1.2 + 0.55 * pulse(t - 0.74), 0, 1); wk = t < 1.4 ? cl(pulse(t - 0.5) * 1.15 + 0.4 * pulse(t - 0.74), 0, 0.97) : 0;
     flashLight.intensity = 9 * fk; domeMat.emissiveIntensity = 0.6 + 2.2 * fk; bolt.visible = (t >= 0.5 && t < 0.62) || (t >= 0.74 && t < 0.8);
     layout(t);
-    hatOrig.forEach(m => { m.visible = false; });
+    K.hatOff = true; hatOrig.forEach(m => { m.visible = false; });
   }
 
   function pose(t) {
@@ -3829,6 +3829,7 @@ function frame(skipRender) {
     if (k === 1) pops.splice(i, 1);
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
+  (updatePair ??= bindPair({ THREE, town: 'tubetal', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
   if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y,
     project: v => v.project(camera) }))();

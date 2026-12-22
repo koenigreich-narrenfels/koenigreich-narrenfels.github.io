@@ -9,17 +9,8 @@ import {gespraech} from './gespraeche.mjs'
 const SCALE=.85, NEAR_ZOOM=2.2, TAG_ZOOM=6
 const HEAD_Y=.545
 
-export function leben(o){
- const {THREE:T,town,scene,camera,plots,stadt,isRoad,N,person,dressFor,mulberry32,hashName,pick,SHIRT,HAIR,nameLabel,shadows,figs}=o
- const space=town==='tokmond', plain=new T.Color(space?0xefe8db:town==='instad'?0x396451:0x366ca0)
- const TINTS=[0xffffff,0xebb195,0xaedaff,0xfde5b1].map(c=>new T.Color(c).multiply(plain))
- const chiefs=rulers(), population=crowd(T,town,400,{dyed:true})
- for(const b of population.root.children)b.castShadow=shadows
- scene.add(population.root)
- const walkers=new Map(), active=[], rows=[], v=new T.Vector3()
- let route, social, clock=180, then=performance.now(), nextSync=0, key='', nextTags=0
-
- function rulers(){
+export function bindPair(o){
+  const {THREE:T,town}=o, space=town==='tokmond'
   const {K,H,faceMat,steam,mayorLabel,manniLabel}=o
   const chief=ruler(T,space?'kometzki':town==='instad'?'jarl':'mayor',faceMat)
   const worker=companion(T,space?'bolzen':town==='instad'?'olaf':'manni')
@@ -32,10 +23,22 @@ export function leben(o){
     for(const part of ['arms','legs'])old[part].forEach((a,i)=>f[part][i].quaternion.copy(a.quaternion))
     f.head.quaternion.copy(old.head.quaternion)
    }
+   if(worker.hammer)worker.hammer.visible=o.hammer.visible
+   if(chief.hat)chief.hat.visible=!K.hatOff
    chief.pose(K.arms.every(a=>Math.abs(a.rotation.x)<.12))
    if(space){worker.antenna.rotation.z=.25*Math.sin(t*4);worker.legs.forEach(l=>l.rotation.set(0,0,0))}
   }
  }
+
+export function leben(o){
+ const {THREE:T,town,scene,camera,plots,stadt,isRoad,N,person,dressFor,mulberry32,hashName,pick,SHIRT,HAIR,nameLabel,shadows,figs}=o
+ const space=town==='tokmond', plain=new T.Color(space?0xefe8db:town==='instad'?0x396451:0x366ca0)
+ const TINTS=[0xffffff,0xebb195,0xaedaff,0xfde5b1].map(c=>new T.Color(c).multiply(plain))
+ const population=crowd(T,town,400,{dyed:true})
+ for(const b of population.root.children)b.castShadow=shadows
+ scene.add(population.root)
+ const walkers=new Map(), active=[], rows=[], v=new T.Vector3()
+ let route, social, clock=180, then=performance.now(), nextSync=0, key='', nextTags=0
 
  // The job outfit: everything dressFor() adds to the old figure, baked into one mesh, plus the coat colour.
  function outfit(c){
@@ -99,7 +102,6 @@ export function leben(o){
 
  function step(){
   const now=performance.now(), dt=Math.min(.25,Math.max(0,(now-then)/1000));then=now;clock+=dt
-  chiefs(now/1000)
   if(now>nextSync){nextSync=now+1000;sync()}
   if(!route)return
   social.advance(clock)

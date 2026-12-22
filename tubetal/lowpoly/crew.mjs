@@ -39,7 +39,7 @@ export function companion(T,id){
   for(const s of [-1,1]){
    bolt(dark,s*122,0,0,35,18);bolt(orange,s*135,0,0,26,12)
    panel(cyan,s*45,9,91,13,24,3,11)
-   box(cyan,s*10,-22,93,22,5,4).rotation.z=s*.28
+   box(cyan,s*10,-22,93,22,4,4).rotation.z=s*.28
   }
   antenna=group(head,55,72,0);p=antenna
   cyl(orange,0,5,0,12,18,14);cyl(dark,0,39,0,4,7,67);blob(0xff3c24,0,78,0,16,16,16)
@@ -47,7 +47,7 @@ export function companion(T,id){
    p=group(root,s*88,45,0);legs.push(p)
    const track=panel(dark,0,0,0,108,41,70,21);track.geometry.translate(0,0,-35);track.rotation.y=Math.PI/2;track.position.z=0
    for(let i=-1;i<=1;i++){bolt(iron,s*37,0,i*65,27,9);bolt(dark,s*44,0,i*65,14,7)}
-   for(let i=-3;i<=3;i++)box(0x475262,0,i*11,105-Math.max(0,Math.abs(i)-1)*5,71,6,10)
+   for(let i=-3;i<=3;i++)box(0x344055,0,i*11,109-Math.max(0,Math.abs(i)-1)*5,71,6,10)
    p=group(root,s*126,208,0);arms.push(p)
    bolt(orange,0,0,0,29,44)
    cyl(dark,0,-41,0,15,16,76);cyl(iron,0,-69,0,24,21,48)
@@ -73,19 +73,22 @@ export function companion(T,id){
    box(leather,0,318,112,78,4,3)
   }
   p=head
-  blob(skin,0,0,0,105,114,99)
+  shape(new T.SphereGeometry(1,20,14),skin,0,0,0).scale.set(105,114,99)
   blob(hair,0,10,-32,109,106,82)
-  blob(hair,0,-63,36,95,67,73)
-  blob(skin,0,-21,68,71,43,40)
-  blob(0xdc805a,0,-8,108,23,20,23)
-  blob(0x441d18,0,-48,107,18,olaf?5:10,6)
+  blob(hair,0,-74,19,95,58,66)
+  blob(0xf3a06f,0,-8,99,17,14,15)
+  for(let i=-6;i<6;i++){
+   const lip=n=>new T.Vector3(n*2.6,-57+n*n*.35,106)
+   const a=lip(i),b=lip(i+1),m=a.clone().lerp(b,.5)
+   cyl(0x922f1e,m.x,m.y,m.z,2.6,2.6,a.distanceTo(b)+1).rotation.z=Math.atan2(b.y-a.y,b.x-a.x)-Math.PI/2
+  }
   for(const s of [-1,1]){
    blob(skin,s*101,-2,2,21,29,16)
-   blob(white,s*36,9,91,23,25,12)
-   blob(olaf?0x365353:dark,s*33,8,102,10,14,6)
-   blob(white,s*30,14,108,4,4,3)
-   box(hair,s*39,39,91,49,11,13).rotation.z=s*(olaf?.13:-.32)
-   blob(hair,s*28,-31,106,33,13,12).rotation.z=-s*.32
+   blob(0x141318,s*35,10,94,10,19,7)
+   blob(white,s*37,18,101,3,3,2)
+   blob(0xfa8d79,s*62,-17,80,13,8,6)
+   box(0x754723,s*39,39,91,43,10,13).rotation.z=-s*.12
+   blob(hair,s*28,-31,106,33,10,12).rotation.z=-s*.32
    blob(hair,s*75,-45,60,21,48,28).rotation.z=-s*.48
    if(olaf){
     for(let i=0;i<5;i++)blob(hair,s*(98-i%2*10),-20-i*26,33+i*7,19,24,18)
