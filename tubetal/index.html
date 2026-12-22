@@ -202,6 +202,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   <button id="add">Folgen</button>
   <button id="add10">+10 Test-Follower</button>
   <button id="day">Neuer Tag</button>
+  <button id="appearanceBtn">Bewohner-Stil</button>
   <button id="listBtn">Follower-Liste</button>
   <button id="comBtn">Kommentare</button>
   <button id="reset" class="alt">Zurücksetzen</button>
@@ -209,6 +210,9 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <script type="module">
 import * as THREE from 'three';
 import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // what the ruler says about today's events
+import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
+import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
+import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1131,11 +1135,14 @@ function person(shirt, hair) {
   }
   grp.add(new THREE.Mesh(detailGeo(hair), BAKED_MAT));
   grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
-  return { grp, legs, arms, body, head };
+  return { grp, legs, arms, body, head, hair };
 }
 // Dresses a resident for their job: hat, coat colour, a small prop. Unknown jobs keep their clothes.
-function dressFor(p, beruf) {
-  if (!beruf) return;
+function dressFor(p, beruf, resident) {
+  const look = wardrobeLook('tubetal', beruf, resident);
+  const hair = () => { if (look || resident) dressHair(THREE, p, hairStyleFor(resident ?? {name:beruf}, look?.wear.cut), p.hair); };
+  const costume = () => { if (look) dressWardrobe(THREE, p, look); if (!look?.wear.head) hair(); };
+  if (!beruf || (look && !look.fallback)) { costume(); return; }   // jobs without an own design keep their job look below
   const G = THREE, g = p.grp, R = p.arms[1];
   const M = (geo, c, x, y, z, par = g) => { const m = new G.Mesh(geo, mat(c)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
   const cloth = c => { p.body.material = smat(c); p.arms.forEach(a => { a.children[0].material = mat(c); }); };
@@ -1179,7 +1186,12 @@ function dressFor(p, beruf) {
     [/döner|doener|imbiss|kebab/, () => { cloth(0xffffff); apron(0xc0392b); hold(new G.ConeGeometry(0.04, 0.12, 8), 0xe8c27a, -0.2, 0.08).rotation.x = Math.PI; }],   // apron + a wrap in hand
   ];
   const job = beruf.toLowerCase();
-  for (const [re, fn] of rules) if (re.test(job)) { fn(); return; }
+  for (const [re, fn] of rules) if (re.test(job)) {
+    const n = g.children.length; fn();
+    if (!g.children.slice(n).some(m => m.position.y >= 0.58)) hair();   // no hat: show the hairstyle
+    return;
+  }
+  costume();
 }
 let updatePair, town = null;   // town life (lowpoly/leben.mjs), started by the first frame
 const TOWN_Y = 0.064;   // walkers' ground: roads and plots
@@ -2287,7 +2299,7 @@ function rebuildPlot(plot) {
   if (base) {
     house.remove(base);
     rs.forEach((c, i) => {
-      const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
+      const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf, c);
       const off = (annexIds(rs[0]).length ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
       p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
       p.grp.userData.citizen = c.name; house.add(mergeStatic(p.grp));
@@ -2992,6 +3004,7 @@ function refresh() {
   mayorReacts();
   const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, skala: 100, neuHeute: stadt.neuHeute, bauten: stadt.bauten,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
+    appearance: appearanceRecords(stadt.citizens),
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]), einnahmen: stadt.einnahmen ?? null });
   if (FILM || DEMO || LIVE) return;   // a recording or the public view never touches the real town data
@@ -3092,7 +3105,7 @@ function tractorStep(t) {
 // Farmers after the first work the west strip by hand: walk a furrow, stop, hoe, walk on. Pure function of time.
 const fieldHands = [];   // { name, p, hoe }
 function buildFieldHand(c, i) {
-  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
+  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf, c);
   const hoe = new THREE.Group(); hoe.position.set(0, 0.36, 0.06); p.grp.add(hoe);   // swings with the arms
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), smat(0x8a6a44)); stick.position.set(0, -0.2, 0.12); stick.rotation.x = 0.5; hoe.add(stick);
   const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.07), smat(0x8f949a)); blade.position.set(0, -0.44, 0.27); hoe.add(blade);
@@ -3142,6 +3155,7 @@ const saved = CINE ? await loadFile(`video/${FILM}-stadt.json`) : FILM || DEMO ?
 if (saved) {
   for (const n of saved.names ?? []) addCitizen(n, false);
   for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
+  restoreAppearance(stadt.citizens, saved.appearance, 'tubetal');
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   setAnonym(saved.anonym ?? 0);
   if (saved.register) saved.register = saved.register.filter(e => !KANAL_NAMEN.includes(String(e.name).toLowerCase()));   // the channel moved in once by mistake
@@ -5016,6 +5030,8 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
 }   // daily taxes, also when the page stays open past midnight
 // (above) not frame directly: the loop passes a timestamp, which frame() would read as skipRender
 window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble further down
+
+if (!FILM && !DEMO && !LIVE && !CINE && !STUDIO) installAppearance({city:'tubetal',citizens:()=>stadt.citizens,refresh});
 </script>
 </body>
 </html>

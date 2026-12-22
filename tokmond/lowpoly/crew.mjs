@@ -156,7 +156,7 @@ function bake(T,part){
 
 // One batch per moving part and town style. Inputs in world units.
 // dyed: coat vertices are marked (-1) and take the instance tint as their full colour, so skin and trim keep theirs.
-export function crowd(T,style,capacity,{dyed=false}={}){
+export function crowd(T,style,capacity,{dyed=false,customHair=false}={}){
  const root=new T.Group(), parts=[], tmp=new T.Object3D()
  const space=style==='tokmond',north=style==='instad'
  const coat=space?0xefe8db:north?0x396451:0x366ca0,trim=space?0xe87325:north?0xe1b75c:0xedb34a
@@ -173,38 +173,40 @@ export function crowd(T,style,capacity,{dyed=false}={}){
   const box=(c,x,y,z,w,h,d)=>add(new T.BoxGeometry(w,h,d),c,x,y,z)
   const tube=(c,y,a,b,h,n=8)=>add(new T.CylinderGeometry(a,b,h,n),c,0,y,0)
   const gem=(c,x,y,z,w,h,d)=>add(new T.DodecahedronGeometry(1),c,x,y,z).scale.set(w,h,d)
-  make(box,tube,gem)
+  make(box,tube,gem,add)
   const mesh=bake(T,g);mesh.material.dispose()
   const batch=new T.InstancedMesh(mesh.geometry,materials,capacity)
   batch.instanceMatrix.setUsage(T.DynamicDrawUsage);batch.count=0;batch.frustumCulled=false
   root.add(batch);parts.push({batch,x,y,sign})
  }
- part(0,0,0,(box,tube,gem)=>{
+ part(0,0,0,(box,tube,gem,add)=>{
   tube(coat,282,111,118,225).scale.z=.8
   tube(brown,222,121,121,29).scale.z=.81;box(trim,0,222,99,36,26,8)
   tube(trim,380,86,111,40)
   tube(skin,479,104,82,134,10)
   gem(skin,0,439,36,72,48,61)
-  gem(brown,0,501,-29,113,86,86)
+  if(customHair)add(new T.SphereGeometry(104,10,4,0,Math.PI*2,0,Math.PI/2),skin,0,545,0)   // closed skull under the hairstyles
+  else gem(brown,0,501,-29,113,86,86)
   for(const s of [-1,1]){
-   box(0xfff8ec,s*36,487,88,37,29,12).rotation.y=s*.35
-   box(ink,s*33,486,96,15,22,10)
+   gem(0x141318,s*36,484,88,14,22,8)
+   gem(0xffffff,s*36+5,492,96,4,4,3)
+   gem(0xf08d86,s*58,452,68,14,10,9)
    gem(skin,s*94,476,0,15,24,14)
-   box(brown,s*36,510,91,40,8,16).rotation.z=s*.1
+   box(brown,s*36,516,91,36,8,16).rotation.z=-s*.12
   }
   gem(skin,0,468,96,17,14,14)
-  box(brown,0,445,96,32,5,6)
+  add(new T.TorusGeometry(17,4,4,8,Math.PI),0xa8433c,0,449,90).rotation.z=Math.PI
   if(space){
    box(0x9ca5b2,0,327,-100,161,182,54)
-   tube(coat,557,83,124,71)
+   if(!customHair)tube(coat,557,83,124,71)
    for(const s of [-1,1])box(trim,s*104,491,0,35,111,100)
    box(trim,0,327,89,85,36,8)
   }else if(north){
-   tube(brown,578,31,115,91);tube(trim,538,119,119,24)
-   gem(0xc97637,0,412,56,81,43,51)
+   if(!customHair){tube(brown,578,31,115,91);tube(trim,538,119,119,24)}
+   if(!customHair)gem(0xc97637,0,412,56,81,43,51)   // with own hair the beard comes with the outfit (men only)
    for(const s of [-1,1])gem(brown,s*89,371,0,58,51,95)
   }else{
-   tube(trim,543,132,132,14);tube(coat,578,83,108,62)
+   if(!customHair){tube(trim,543,132,132,14);tube(coat,578,83,108,62)}
    box(trim,0,321,89,12,95,9)
   }
  })

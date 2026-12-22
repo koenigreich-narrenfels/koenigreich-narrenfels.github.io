@@ -5,6 +5,8 @@ import {ruler} from './rulers.mjs'
 import {paths} from './routes.mjs'
 import {encounters,interact} from './social.mjs'
 import {gespraech} from './gespraeche.mjs'
+import {wardrobeParts,wardrobeLook} from './wardrobe.mjs'
+import {hairParts,hairStyleFor} from './hair.mjs'
 
 const SCALE=.85, NEAR_ZOOM=2.2, TAG_ZOOM=6
 const HEAD_Y=.545
@@ -34,7 +36,7 @@ export function leben(o){
  const {THREE:T,town,scene,camera,plots,stadt,isRoad,N,person,dressFor,mulberry32,hashName,pick,SHIRT,HAIR,nameLabel,shadows,figs}=o
  const space=town==='tokmond', plain=new T.Color(space?0xefe8db:town==='instad'?0x396451:0x366ca0)
  const TINTS=[0xffffff,0xebb195,0xaedaff,0xfde5b1].map(c=>new T.Color(c).multiply(plain))
- const population=crowd(T,town,400,{dyed:true})
+ const population=crowd(T,town,400,{dyed:true,customHair:true})
  for(const b of population.root.children)b.castShadow=shadows
  scene.add(population.root)
  const walkers=new Map(), active=[], rows=[], v=new T.Vector3()
@@ -45,12 +47,16 @@ export function leben(o){
   const r=mulberry32(hashName(c.name)), shirt=pick(r,SHIRT), p=person(shirt,pick(r,HAIR)), look=p.look
   if(!look){
    const base=new Set();p.grp.traverse(m=>base.add(m))
-   dressFor(p,c.beruf);p.grp.updateMatrixWorld(true)
+   dressFor(p,c.beruf,c);p.grp.updateMatrixWorld(true)
    const parts=[];p.grp.traverse(m=>{if(m.isMesh&&m.visible&&!base.has(m))parts.push(m)})
+   if(town==='instad'&&hairStyleFor(c,wardrobeLook(town,c.beruf,c)?.wear.cut).cut==='m'){
+    const m=new T.Mesh(new T.DodecahedronGeometry(1),new T.MeshBasicMaterial({color:p.hair??0x5b3524}))
+    m.scale.set(.081,.043,.051);m.position.set(0,.412,.056);m.updateMatrixWorld();parts.push(m)
+   }
    const coat=p.body.material.color
    return {gear:bakeGear(T,parts),coat:coat.getHex()===new T.Color(shirt).getHex()?null:coat.clone()}
   }
-  dressFor(p,c.beruf)
+  dressFor(p,c.beruf,c)
   if(p.look.penguin)return {keep:p}   // the penguin stays a penguin and walks with its own figure
   figs.delete(p)
   const l=p.look
@@ -58,7 +64,7 @@ export function leben(o){
  }
 
  function sync(){
-  const k=stadt.citizens.map(c=>c.name+'|'+c.beruf+'|'+c.plot+'|'+(plots.find(p=>p.id===c.plot)?.house?.uuid??'')).join('\n')
+  const k=stadt.citizens.map(c=>c.name+'|'+c.beruf+'|'+c.plot+'|'+JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht])+'|'+(plots.find(p=>p.id===c.plot)?.house?.uuid??'')).join('\n')
   // old doorstep figures: rebuilt together with their house, so hide them on every pass
   for(const p of plots)for(const f of p.house?.children??[])if(f.userData.citizen||f===p.house.userData.res&&p.owner&&!p.house.userData.anon)f.visible=false
   if(k===key)return
@@ -69,13 +75,14 @@ export function leben(o){
    if(!plots.some(p=>p.id===c.plot&&p.house))return
    seen.add(c.name)
    let w=walkers.get(c.name)
-   if(w&&w.beruf!==c.beruf){drop(w);w=null}
+   const appearance=JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht]);
+   if(w&&(w.beruf!==c.beruf||w.appearance!==appearance)){drop(w);w=null}
    if(!w){
     const fit=outfit(c), grp=new T.Group()
     grp.scale.setScalar(SCALE);scene.add(grp)
     if(fit.gear){fit.gear.castShadow=shadows;grp.add(fit.gear)}
     if(fit.keep)grp.add(fit.keep.grp)
-    w={name:c.name,beruf:c.beruf,grp,keep:fit.keep,gear:fit.gear,arms:[new T.Object3D(),new T.Object3D()],tint:fit.coat??TINTS[hashName(c.name)%4]}
+    w={name:c.name,beruf:c.beruf,appearance,grp,keep:fit.keep,gear:fit.gear,arms:[new T.Object3D(),new T.Object3D()],tint:fit.coat??TINTS[hashName(c.name)%4]}
     walkers.set(c.name,w)
    }
    w.display=c.alias||c.name
@@ -169,7 +176,15 @@ function bakeGear(T,parts){
 
 // Tokmond describes jobs as look options (hat, apron, prop) instead of meshes.
 function lookParts(T,l){
- const out=[],add=(geo,c,x,y,z)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);m.updateMatrixWorld();out.push(m)}
+ const mesh=p=>{const m=new T.Mesh(p.geo,new T.MeshBasicMaterial({color:p.color}));
+   m.position.set(p.x,p.y,p.z);m.rotation.set(p.rx,p.ry,p.rz);m.updateMatrixWorld();return m}
+ const hair=l.wear?.head||l.hat&&l.hat!=='headset'?[]:hairParts(T,l.hairStyle,l.hairColor,true)
+ if(l.wear){
+  const parts=[...wardrobeParts(T,l.wear),...hair];
+  if(l.pants!==undefined)for(const s of [-1,1])parts.push({geo:new T.BoxGeometry(.076,.105,.076),color:l.pants,x:s*.05,y:.103,z:0,rx:0,ry:0,rz:0});
+  return parts.map(mesh);
+ }
+ const out=hair.map(mesh),add=(geo,c,x,y,z)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);m.updateMatrixWorld();out.push(m)}
  const cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,10),box=(w,h,d)=>new T.BoxGeometry(w,h,d)
  if(l.hat==='cap'||l.hat==='beret'){add(new T.SphereGeometry(.137,10,6,0,Math.PI*2,0,Math.PI/2),l.hatColor,0,HEAD_Y+.035,0);if(l.hat==='cap')add(box(.17,.016,.09),l.hatColor,0,HEAD_Y+.045,.15)}
  if(l.hat==='chef'){add(cyl(.12,.115,.06),0xffffff,0,HEAD_Y+.09,0);add(new T.SphereGeometry(.13,8,6),0xffffff,0,HEAD_Y+.18,0)}

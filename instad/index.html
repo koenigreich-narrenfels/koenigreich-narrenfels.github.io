@@ -202,6 +202,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   <button id="add">Folgen</button>
   <button id="add10">+10 Test-Follower</button>
   <button id="day">Neuer Tag</button>
+  <button id="appearanceBtn">Bewohner-Stil</button>
   <button id="listBtn">Follower-Liste</button>
   <button id="comBtn">Kommentare</button>
   <button id="reset" class="alt">Zurücksetzen</button>
@@ -209,6 +210,9 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <script type="module">
 import * as THREE from 'three';
 import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // what the ruler says about today's events
+import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
+import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
+import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1256,8 +1260,8 @@ const LEG_GEO = bake([[PG.box, 0x8a7a62, 0, -0.08, 0, 0.07, 0.16, 0.07], [PG.box
   [PG.box, 0x3a2a1e, 0, -0.15, 0.012, 0.08, 0.04, 0.1], [PG.box, 0x2a1d14, 0, -0.158, 0.06, 0.075, 0.022, 0.03], [PG.box, 0x5e4a36, 0, -0.124, 0.012, 0.085, 0.016, 0.085]]);   // shoe, toe cap, folded boot top
 const HAND_GEO = bake([[PG.hand, SKIN, 0, -0.2, 0], [PG.cuff, 0x5e4a36, 0, -0.178, 0], [PG.box, SKIN, 0, -0.205, 0.028, 0.014, 0.03, 0.014]]);   // hand, leather cuff, thumb
 const DETAIL_GEO = new Map();
-function detailGeo(shirt, hair) {
-  const key = hair + '|' + shirt;
+function detailGeo(shirt, hair, plain = false) {
+  const key = hair + '|' + shirt + '|' + plain;
   if (!DETAIL_GEO.has(key)) {
     const B = PG.box, S = PG.sph, parts = [[S, 0xe3ac86, 0, 0.535, 0.125, 0.018, 0.0162, 0.0198], [B, 0xa0523c, 0, 0.498, 0.121, 0.03, 0.006, 0.01],   // nose, mouth
       [PG.belt, 0x4a3424, 0, 0.23, 0, 1, 1, 1, Math.PI / 2], [B, 0xc9a14a, 0, 0.23, 0.124, 0.035, 0.03, 0.012], [PG.hem, shirt, 0, 0.19, 0], [PG.trim, 0xc9a14a, 0, 0.162, 0]];   // belt + buckle, tunic skirt + woven border
@@ -1265,14 +1269,15 @@ function detailGeo(shirt, hair) {
       parts.push([S, 0x1b1b22, s * 0.045, 0.56, 0.113, 0.0176, 0.0253, 0.0132], [PG.sphS, 0xffffff, s * 0.045 + 0.007, 0.57, 0.126, 0.007, 0.007, 0.007], [S, 0xf29a8e, s * 0.075, 0.52, 0.098, 0.02, 0.012, 0.008],   // eye, highlight, cheek
         [S, 0xe8b896, s * 0.123, 0.54, 0, 0.012, 0.02, 0.02], [B, hair !== undefined ? hair : 0x4a3424, s * 0.045, 0.59, 0.113, 0.04, 0.009, 0.012, 0, s * 0.12]);   // ear, eyebrow
     }
-    if (hair !== undefined) {
+    if (plain) parts.splice(2, 4);
+    if (hair !== undefined && !plain) {
       const look = (hair * 7 + shirt * 13) % 5;           // same colours -> same look
       if (look < 3) {                                     // full beard with moustache, sometimes braided
         parts.push([B, hair, 0, 0.45, 0.1, 0.15, 0.1, 0.05], [B, hair, 0, 0.512, 0.118, 0.13, 0.025, 0.025]);
         if (look === 0) for (const s of [-1, 1]) parts.push([B, hair, s * 0.04, 0.38, 0.115, 0.03, 0.08, 0.03]);
       } else for (const s of [-1, 1]) parts.push([B, hair, s * 0.12, 0.45, -0.03, 0.035, 0.2, 0.035]);   // long braids
     }
-    if ((shirt >> 3) % 2) parts.push([PG.fur, [0x8a7a66, 0x6b5a48, 0xb0a490][shirt % 3], 0, 0.43, 0], [PG.brooch, 0xc9a14a, 0.06, 0.42, 0.14, 1, 1, 1, Math.PI / 2]);   // fur mantle + brooch
+    if (!plain && (shirt >> 3) % 2) parts.push([PG.fur, [0x8a7a66, 0x6b5a48, 0xb0a490][shirt % 3], 0, 0.43, 0], [PG.brooch, 0xc9a14a, 0.06, 0.42, 0.14, 1, 1, 1, Math.PI / 2]);   // fur mantle + brooch
     DETAIL_GEO.set(key, bake(parts));
   }
   return DETAIL_GEO.get(key);
@@ -1292,13 +1297,17 @@ function person(shirt, hair) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair));
     cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; grp.add(cap);
   }
-  grp.add(new THREE.Mesh(detailGeo(shirt, hair), BAKED_MAT));
+  const detail = new THREE.Mesh(detailGeo(shirt, hair), BAKED_MAT); grp.add(detail);
   grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
-  return { grp, legs, arms, body, head };
+  return { grp, legs, arms, body, head, hair, detail, shirt };
 }
 // Dresses a resident for their job: hat, coat colour, a small prop. Unknown jobs keep their clothes.
-function dressFor(p, beruf) {
-  if (!beruf) return;
+function dressFor(p, beruf, resident) {
+  const look = wardrobeLook('instad', beruf, resident);
+  if ((look || resident) && p.detail) p.detail.geometry = detailGeo(p.shirt, p.hair, true);
+  const hair = () => { if (look || resident) dressHair(THREE, p, hairStyleFor(resident ?? {name:beruf}, look?.wear.cut), p.hair); };
+  const costume = () => { if (look) dressWardrobe(THREE, p, look); if (!look?.wear.head) hair(); };
+  if (!beruf || (look && !look.fallback)) { costume(); return; }   // jobs without an own design keep their job look below
   const G = THREE, g = p.grp, R = p.arms[1];
   const M = (geo, c, x, y, z, par = g) => { const m = new G.Mesh(geo, mat(c)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
   const cloth = c => { p.body.material = smat(c); p.arms.forEach(a => { a.children[0].material = mat(c); }); };
@@ -1365,7 +1374,12 @@ function dressFor(p, beruf) {
     [/döner|doener|imbiss|kebab/, () => { cloth(0xffffff); apron(0xc0392b); hold(new G.ConeGeometry(0.04, 0.12, 8), 0xe8c27a, -0.2, 0.08).rotation.x = Math.PI; }],   // apron + a wrap in hand
   ];
   const job = beruf.toLowerCase();
-  for (const [re, fn] of rules) if (re.test(job)) { fn(); return; }
+  for (const [re, fn] of rules) if (re.test(job)) {
+    const n = g.children.length; fn();
+    if (!g.children.slice(n).some(m => m.position.y >= 0.58)) hair();   // no hat: show the hairstyle
+    return;
+  }
+  costume();
 }
 let updatePair, town = null;   // town life (lowpoly/leben.mjs), started by the first frame
 const TOWN_Y = 0.064;   // walkers' ground: roads and plots
@@ -2540,7 +2554,7 @@ function rebuildPlot(plot) {
   if (base) {
     house.remove(base);
     rs.forEach((c, i) => {
-      const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
+      const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf, c);
       const off = (annexIds(rs[0]).length ? [[-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]] : [[0, 0], [-0.3, 0.12], [0.3, 0.12], [0, 0.32]])[i];   // wide: in a row along the front
       p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(base.position.x + off[0], 0, base.position.z + off[1]); p.grp.rotation.y = base.rotation.y;
       p.grp.userData.citizen = c.name; house.add(mergeStatic(p.grp));
@@ -2803,6 +2817,7 @@ function refresh() {
   mayorReacts();
   const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, bauten: stadt.bauten, glueck: stadt.glueck, skala: 100, neuHeute: stadt.neuHeute,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
+    appearance: appearanceRecords(stadt.citizens),
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]), einnahmen: stadt.einnahmen ?? null });
   if (FILM || DEMO || LIVE) return;   // a recording or the public view never touches the real town data
@@ -2862,6 +2877,7 @@ const saved = TAG1 ? await loadFile(`video/instad-${FILM}/stadt.json`) : FILM ||
 if (saved) {
   for (const n of saved.names ?? []) addCitizen(n, false);
   for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
+  restoreAppearance(stadt.citizens, saved.appearance, 'instad');
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   nachbarn();
   setAnonym(saved.anonym ?? 0);
@@ -3518,7 +3534,7 @@ const LOOPS = [[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]], [[0, 0], [0, 3], [3, 3]
   .map(l => l.map(([i, j]) => ({ x: ROADS[i], z: ROADS[j] })));   // clockwise ring, counter-clockwise ring, ring + the east main road across town; all on road lines
 function patrolFig(c) {
   let f = PATROL.figs.get(c.name); if (f) return f;
-  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)), G = THREE, holder = new THREE.Group(); dressFor(p, c.beruf);
+  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)), G = THREE, holder = new THREE.Group(); dressFor(p, c.beruf, c);
   if (!/krieger|wache|wächter|kommandant|häuptling|anführer|wikinger/i.test(c.beruf ?? '')) {   // Berserker, Huskarl, Soldat ...: helmet, spear and shield like the Krieger
     const M = (geo, col, x, y, z, par) => { const m = new G.Mesh(geo, smat(col)); m.position.set(x, y, z); par.add(m); return m; };
     M(new G.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x8a8a8a, 0, 0.575, 0, p.grp); M(new G.CylinderGeometry(0.01, 0.01, 0.7, 5), 0x8a6240, 0, -0.05, 0.03, p.arms[1]);
@@ -3824,7 +3840,7 @@ function honorSeatStep() {
   const old = honorSeat.getObjectByName('sitter'); if (old) honorSeat.remove(old);
   walkerTag(honorSeat, null);
   if (!c) return;
-  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf);
+  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf, c);
   p.grp.name = 'sitter'; p.grp.scale.setScalar(PERSON_SCALE); p.grp.position.set(0, 0.035, 0.02);
   p.legs.forEach(l => l.rotation.x = -Math.PI / 2); p.arms.forEach(a => a.rotation.x = -0.5);   // sitting, hands towards the warmth
   p.grp.traverse(m => { if (m.isMesh) m.castShadow = true; }); honorSeat.add(p.grp);
@@ -5704,6 +5720,8 @@ if (!FILM || TAG3) {
   }
 }
 window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble below it
+
+if (!FILM && !DEMO && !LIVE && !CINE && !STUDIO) installAppearance({city:'instad',citizens:()=>stadt.citizens,refresh});
 </script>
 </body>
 </html>

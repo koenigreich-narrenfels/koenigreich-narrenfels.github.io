@@ -1,5 +1,7 @@
 // Low-poly town builders: flat shaded, vertex colored, no textures, very few draw calls.
 import * as THREE from 'three';
+import { wardrobeParts } from './wardrobe.mjs';
+import { hairParts } from './hair.mjs';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const GROUND_SIZE = 200;
@@ -91,12 +93,12 @@ export function makeResidentGeometry(o = {}) {
   for (const s of [-1, 1]) {
     if (full) {
       const by = (hat === 'horned' ? 0.592 : 0.602) + E.dy;   // horned helmet rim sits just above the brows
-      add(new THREE.IcosahedronGeometry(0.036, 0), W, 0, 0, xf(s * 0.05, 0.558, 0.106, { sy: 1.15, sz: 0.7 }));
-      add(new THREE.IcosahedronGeometry(0.02, 0), EYE, 0, 0, xf(s * 0.048, 0.553, 0.127));
+      add(new THREE.IcosahedronGeometry(0.024, 1), EYE, 0, 0, xf(s * 0.047, 0.556, 0.112, { sx: 0.72, sy: 1.15, sz: 0.5 }));   // owner reference: black eye with a light reflex
+      add(new THREE.IcosahedronGeometry(0.0065, 0), W, 0, 0, xf(s * 0.047 + 0.007, 0.566, 0.124));
       // brow < 0 = friendly (inner ends up), > 0 = grumpy (inner ends down)
       add(new THREE.BoxGeometry(0.064, o.browH ?? 0.014, 0.016), o.browColor ?? (typeof hairHex === 'number' ? new THREE.Color(hairHex).multiplyScalar(0.5).getHex() : 0x2a2a2e), 0, 0,
         xf(s * 0.05, by, 0.112, { rz: s * (o.brow ?? E.brow) }));
-      add(new THREE.ConeGeometry(0.024, 0.03, 3), 0xf29a8e, 0, 0, xf(s * 0.085, 0.512, 0.093, { rx: Math.PI / 2, sx: 1.2, sy: 0.8 }));   // rosy cheek facet
+      add(new THREE.IcosahedronGeometry(0.018, 1), 0xf08d86, 0, 0, xf(s * 0.078, 0.517, 0.09, { sy: 0.7, sz: 0.5 }));   // rosy round cheek
     } else {
       add(new THREE.IcosahedronGeometry(0.022, 0), EYE, 0, 0, xf(s * 0.045, 0.56, 0.113, { sx: 0.8, sy: 1.15, sz: 0.6 }));
     }
@@ -122,14 +124,14 @@ export function makeResidentGeometry(o = {}) {
     }
   }
   if (full) {
-    add(new THREE.ConeGeometry(0.026, 0.065, 4), 0xe0987c, 0, 0, xf(0, 0.527, 0.12, { rx: Math.PI / 2 }));   // nose wedge
+    add(new THREE.IcosahedronGeometry(0.018, 1), 0xe0987c, 0, 0, xf(0, 0.532, 0.124, { sy: 0.85, sz: 0.8 }));   // round nose
     if (!o.beard && o.moustache == null) {
       if (E.mouth === 'o') add(new THREE.IcosahedronGeometry(0.016, 0), 0x6a2020, 0, 0, xf(0, 0.498, 0.114, { sy: 1.3, sz: 0.6 }));
       else if (E.mouth === 'flat') add(new THREE.BoxGeometry(0.05, 0.008, 0.01), 0x8a3a3a, 0, 0, xf(0, 0.503, 0.114));
-      else add(new THREE.TorusGeometry(0.032, 0.006, 3, 4, Math.PI), 0x8a3a3a, 0, 0, xf(0, 0.512, 0.113, { rz: E.mouth === 'frown' ? 0 : Math.PI }));   // smile = lower arc
+      else add(new THREE.TorusGeometry(0.022, 0.005, 4, 8, Math.PI), 0x8a3a3a, 0, 0, xf(0, 0.512, 0.113, { rz: E.mouth === 'frown' ? 0 : Math.PI }));   // smile = lower arc
     }
   }
-  if (hairHex !== false && (hat === 'none' || hat === 'space' || hat === 'headset'))
+  if (!o.hairStyle && !o.wear?.head && hairHex !== false && (hat === 'none' || hat === 'space' || hat === 'headset'))
     add(new THREE.SphereGeometry(0.133, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.55), hairHex, 0, 0, xf(0, 0.55, -0.012, { rx: -0.35 }));
   if (o.hairBack != null) add(new THREE.BoxGeometry(0.21, 0.15, 0.06), o.hairBack, 0, 0, xf(0, 0.5, -0.1));
 
@@ -189,10 +191,10 @@ export function makeResidentGeometry(o = {}) {
       add(C(0.03, 0.03, 0.012, 8), 0xe2b93b, 0, 0, xf(0, 0.295, faceZ + 0.012, { rx: Math.PI / 2 }));   // medallion
     }
   } else if (space) {
-    add(C(0.109, 0.121, 0.04, 8), trim, 0, 0, xf(0, 0.2, 0, { sx: bl, sz: bl }));
-    add(new THREE.BoxGeometry(0.085, 0.06, 0.012), trim, 0, 0, xf(0, 0.33, faceZ));
+    if (!o.wear) add(C(0.109, 0.121, 0.04, 8), trim, 0, 0, xf(0, 0.2, 0, { sx: bl, sz: bl }));
+    if (!o.wear) add(new THREE.BoxGeometry(0.085, 0.06, 0.012), trim, 0, 0, xf(0, 0.33, faceZ));
     add(new THREE.BoxGeometry(0.17, 0.22, 0.07), 0xc9ccd4, 0, 0, xf(0, 0.3, -0.14));             // backpack
-    add(new THREE.BoxGeometry(0.17, 0.04, 0.072), trim, 0, 0, xf(0, 0.39, -0.14));
+    if (!o.wear) add(new THREE.BoxGeometry(0.17, 0.04, 0.072), trim, 0, 0, xf(0, 0.39, -0.14));
     if (o.medals) for (let i = 0; i < 3; i++) {
       add(C(0.017, 0.017, 0.01, 6), 0xf2c230, 0, 0, xf(-0.055 + i * 0.045, 0.37, faceZ + 0.012, { rx: Math.PI / 2 }));
       add(new THREE.BoxGeometry(0.014, 0.034, 0.008), i === 1 ? 0x2c63c9 : 0xc01f26, 0, 0, xf(-0.055 + i * 0.045, 0.4, faceZ + 0.008));
@@ -228,6 +230,10 @@ export function makeResidentGeometry(o = {}) {
     else if (o.prop === 'wrap') Pr(new THREE.ConeGeometry(0.04, 0.12, 5), 0xe8c27a, 0, 0, 0.08, { rx: Math.PI });
   }
 
+  if (o.wear) for (const p of wardrobeParts(THREE, o.wear))
+    add(p.geo.clone(), p.color, 0, 0, xf(p.x, p.y, p.z, { rx:p.rx, ry:p.ry, rz:p.rz }));
+  if (o.hairStyle && !o.wear?.head && (!o.hat || o.hat === 'none' || o.hat === 'space' || o.hat === 'headset')) for (const p of hairParts(THREE, o.hairStyle, o.hairColor, helmet))
+    add(p.geo.clone(), p.color, 0, 0, xf(p.x, p.y, p.z, { rx:p.rx, ry:p.ry, rz:p.rz }));
   const geo = mergeGeometries(parts);
   const k = RES_SCALE * (o.scale ?? 1);
   geo.scale(k, k, k);
