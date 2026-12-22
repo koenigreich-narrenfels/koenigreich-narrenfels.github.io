@@ -103,23 +103,26 @@ export function ruler(T,id,skin) {
   }
  }
  const head=group(root,0,h,0);p=head
- oval(skin,0,0,0,k?47:57,60,49)
- oval(skin,0,-12,25,40,30,31)
- ring(skin,-23,k?42:51,k?37:43,50,.92,0,4)
- oval(skin,0,-37,24,36,21,32)
- oval(hair,0,14,-16,k?50:j?50:60,57,j?35:46)
+ const face=mesh(new T.SphereGeometry(1,20,14),skin,0,0,0)
+ face.scale.set(57,60,54)
+ oval(hair,0,14,-16,j?53:58,57,43)
  for(const s of [-1,1]){
-  oval(skin,s*(k?46:56),-3,0,12,18,10)
-  oval(hair,s*(k?39:48),17,16,8,28,12)
-  oval(0xfff6e8,s*19,4,47,15,10,7)
-  oval(k?0x295776:black,s*17,5,53,5,6,3)
-  oval(0xffffff,s*17-1,7,56,1.6,1.6,1)
-  rod(hair,[s*6,12,53],[s*35,k?16:23,38],6,5)
-  if(!k)path(hair,[0,-17,62,7],[s*16,-19,63,12],[s*36,-30,53,7],[s*49,j?-40:-20,42,1])
+  oval(skin,s*56,-3,0,12,18,10)
+  oval(hair,s*50,17,17,8,28,12)
+  oval(0x141318,s*21,3,50,5.8,k?12:10,5)
+  oval(0xffffff,s*21+1,8,55,1.6,2,1)
+  oval(0xfa9381,s*36,-12,41,7,5,4)
+  rod(j?0x753619:hair,[s*7,13,54],[s*37,k?17:23,40],4.6,4)
+  if(!k)path(hair,[0,-17,58,5],[s*16,-19,61,8],[s*36,-30,45,5],[s*46,j?-24:-23,38,1])
  }
- rod(0x772e21,[-16,k?-29:-32,53],[0,-32,57],1.6);rod(0x772e21,[0,-32,57],[17,k?-26:-32,53],1.6)
- oval(k?skin:0xd97055,0,-6,57,k?10:16,13,15)
+ if(!j)for(let i=-5;i<5;i++){
+  const lip=n=>[n*2.15,k?-27+n*n*.31:-29-n*n*.27,k?50:48]
+  rod(0x9d3e2e,lip(i),lip(i+1),1.8)
+ }
+ oval(0xf6ac79,0,-8,57,10,9,10)
+ let hat
  if(b){
+  p=hat=group(head,0,0,0)
   ring(black,42,80,78,10,.89)
   ring(0x212737,88,60,51,90)
   ring(0xb52a26,57,54,53,20)
@@ -137,8 +140,8 @@ export function ruler(T,id,skin) {
   rod(iron,[44,65,0],[51,109,0],5,2)
   oval(new T.MeshBasicMaterial({color:0xff3123}),51,109,0,9,9,9)
  }else{
-  rod(hair,[0,-28,28],[0,-99,48],47,4)
-  oval(0xcd511a,0,-61,55,25,35,16)
+  rod(hair,[0,-42,15],[0,-99,48],47,4)
+  oval(0xcd511a,0,-62,56,25,30,16)
   for(const s of [-1,1]){
    for(let i=0;i<5;i++)oval(i%2?hair:0xd65b20,s*(38-i%2*4),-38-i*15,56,10,15,12)
    ring(gold,-80,11,11,8,1,s*36,56)
@@ -147,7 +150,7 @@ export function ruler(T,id,skin) {
   }
   mesh(new T.SphereGeometry(57,14,6,0,Math.PI*2,0,Math.PI/2),iron,0,23,0)
   ring(gold,25,58,59,14)
-  path(gold,[0,1,60,7],[0,30,59,8],[0,65,39,8],[0,81,0,8],[0,65,-39,8],[0,25,-57,8])
+  path(gold,[0,24,60,7],[0,65,39,8],[0,81,0,8],[0,65,-39,8],[0,25,-57,8])
   for(let i=-3;i<=3;i++)oval(gold,58*Math.sin(i*.39),25,58*Math.cos(i*.39),4,4,4)
  }
  p=group(root,0,shoulder,0)
@@ -166,6 +169,6 @@ export function ruler(T,id,skin) {
  function pose(idle){folded.visible=idle;arms.forEach(a=>a.visible=!idle)}
  pose(true)
  root.scale.setScalar(.00155)
- return {root,head,body,arms,legs,pose}
+ return {root,head,body,arms,legs,pose,hat}
 }
 

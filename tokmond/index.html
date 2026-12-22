@@ -210,7 +210,7 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <script type="module">
 import * as THREE from 'three';
 import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // what the ruler says about today's events
-import { leben } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
+import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1210,7 +1210,7 @@ function figStep() {
     figs.place(p.h, p.grp.matrixWorld.elements);
   }
 }
-let town = null;   // town life (lowpoly/leben.mjs), started by the first frame
+let updatePair, town = null;   // town life (lowpoly/leben.mjs), started by the first frame
 const TOWN_Y = 0.064;   // walkers' ground: roads and plots
 const PERSON_SCALE = 0.85;   // ~0.5 tiles tall; houses are sized against this
 
@@ -3370,6 +3370,7 @@ function frame(skipRender) {
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   townStep(now); labelsStep();
+  (updatePair ??= bindPair({ THREE, town: 'tokmond', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
   if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tokmond', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y, figs: FIGS, walkState: 0, idleState: 1,
     project: v => bendJS(v).project(camera) }))();
