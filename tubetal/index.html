@@ -4872,7 +4872,6 @@ if (LIVE) {
   const ro = new ResizeObserver(layoutPhone); for (const e of [hudEl, brand, dir]) ro.observe(e);
   addEventListener('resize', layoutPhone); setTimeout(layoutPhone, 0); window.__layoutPhone = layoutPhone;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const rest = ms => { const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return ms <= 0 ? 'Auszählung läuft …' : h ? `noch ${h} h ${m} min` : `noch ${m} min`; };
   const row = (c, top) => { const li = el('li', top ? 'top' : ''); const w = el('div', 'who');
     w.append(el('span', '', c.name), el('span', 'likes', c.punkte != null ? `${c.punkte} ${c.punkte === 1 ? 'Punkt' : 'Punkte'}` : `👍 ${c.likes ?? 0}`)); li.append(w, el('div', '', c.text)); return li; };
   // Tagebuch: the day's moves, new jobs and 2-3 made-up town stories, seeded by the date (same stories for everyone, all day)
@@ -4952,9 +4951,8 @@ if (LIVE) {
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
-        const cd = el('span', 'cd', rest(a.ende - Date.now())); cd.dataset.ende = a.ende;
         const hint = el('p', 'hint', 'Schreib unter irgendein Tubetal-Video, was passieren soll, oder like einen Vorschlag. Jedes Like 1 Punkt. Der Vorschlag mit den meisten Likes passiert. ');
-        hint.append(cd); parts.push(hint);
+        hint.append(el('span', 'cd', 'Offen bis zum nächsten Video.')); parts.push(hint);
         const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Tubetal passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
       if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(`„${last.text}“ – von ${last.name}, ${last.punkte ?? last.likes} ${last.punkte != null ? 'Punkte' : 'Likes'}`)); parts.push(d); }
@@ -4972,7 +4970,6 @@ if (LIVE) {
       setTimeout(() => { say(`Das Volk hat entschieden: ${safe}`); nextRant = performance.now() + 9000; }, 6000); }   // after the mayor's opening line
   }
   volk(saved);
-  setInterval(() => { for (const cd of vk.querySelectorAll('.cd')) cd.textContent = rest(Number(cd.dataset.ende) - Date.now()); }, 30000);
 }
 if (FILM) {
   mayorLabel.visible = manniLabel.visible = false;   // the bubbles already name the speaker

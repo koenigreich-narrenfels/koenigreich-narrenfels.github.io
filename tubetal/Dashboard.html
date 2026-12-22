@@ -151,7 +151,7 @@ function renderState(s) {
     || '<tr><td class="mut">Noch keine Kommentare.</td></tr>';
   const v = s.abstimmung;
   $('vote').innerHTML = !v?.aktuell ? 'Keine laufende Abstimmung.' :
-    `<b>${esc(v.aktuell.title)}</b><br><span class="mut">endet ${dt(v.aktuell.ende)}</span>
+    `<b>${esc(v.aktuell.title)}</b><br><span class="mut">${v.aktuell.ende ? 'endet ' + dt(v.aktuell.ende) : 'offen bis zum nächsten Video'}</span>
      <table>${(v.aktuell.top ?? []).map((t, i) => `<tr><td>${i + 1}.</td><td>${esc(t.text)}<br><span class="mut">${esc(t.name)}</span></td><td>${v.aktuell.art === 'janein' ? '🗳️' : '👍'} ${t.likes}</td></tr>`).join('') || '<tr><td class="mut">Noch keine Vorschläge.</td></tr>'}</table>`
     + ((v.chronik ?? []).length ? `<h2 style="margin-top:16px">Frühere Gewinner</h2><table>${v.chronik.map(c => `<tr><td>${esc(c.title)}<br><span class="mut">${esc(c.name)}: ${esc(c.text)}</span></td><td>👍 ${c.likes}</td></tr>`).join('')}</table>` : '');
 }

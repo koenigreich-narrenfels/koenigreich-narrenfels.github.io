@@ -562,7 +562,7 @@
       k.append(h('div', 'opt', [h('span', null, janein ? o.name : o.text), h('span', null, `${fmt(p)} ${janein ? (p === 1 ? 'Stimme' : 'Stimmen') : (p === 1 ? 'Punkt' : 'Punkte')}`)])); }
     if (!(a.top || []).length) k.append(h('p', 'klein', 'Noch keine Vorschläge. Sei die Erste oder der Erste.'));
     const e = num(a.ende);
-    k.append(h('p', 'klein', e && e > Date.now() ? 'Endet am ' + new Date(e).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr.' : 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'));
+    k.append(h('p', 'klein', !e ? 'Offen bis zum nächsten Video.' : e > Date.now() ? 'Endet am ' + new Date(e).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr.' : 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'));
     return k;
   }
   function stadtKarte(id) {
@@ -736,7 +736,7 @@
       const janein = a.art === 'janein', top = (a.top || []).slice(0, 5), pk = o => o.punkte ?? o.likes ?? 0, sum = top.reduce((n, o) => n + pk(o), 0);
       k.append(h('h3', null, String(a.title || 'Ihr entscheidet').replace(/#\w+/g, '').trim()));
       const uhr = h('p', 'abst-uhr', null, { 'aria-live': 'off' }), e = num(a.ende);
-      const tick = () => { const r = e - Date.now(); if (!e || r <= 0) { uhr.textContent = 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'; return false; }
+      const tick = () => { const r = e - Date.now(); if (!e) { uhr.textContent = 'Offen bis zum nächsten Video'; return false; } if (r <= 0) { uhr.textContent = 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'; return false; }
         const t = Math.floor(r / 6e4); uhr.textContent = `Noch ${t >= 1440 ? Math.floor(t / 1440) + " T " : ""}${Math.floor(t / 60) % 24} Std ${t % 60} Min`; return true; };
       if (tick()) { const iv = setInterval(() => { if (!uhr.isConnected || !tick()) clearInterval(iv); }, 30000); }
       k.append(uhr);
