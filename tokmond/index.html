@@ -305,6 +305,7 @@ const sfx = (() => {
 
 // ---- Economy ----
 const KAPITAL_PRO_EINWOHNER = 100;   // Sternis per new resident
+const EINNAHME_PRO_KOMMENTAR = 20;   // Sternis per new comment (owner, 2026-12-22)
 const STEUER_PRO_ARBEITER = 10;      // Sternis per working resident per day
 const HAUSSTEUER = 10;               // Sternis per house per day (named and anonymous)
 // Mayor happiness 0..100: moves with events, sinks on bad days
@@ -2438,7 +2439,7 @@ window.townApi = {
     const weg = stadt.citizens.filter(c => !f.has(c.name.toLowerCase())).map(c => c.name);
     weg.forEach(moveOut); refresh(); return weg;
   },
-  stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck,
+  stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck, einnahmen: JSON.stringify(stadt.einnahmen ?? null),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
   // follower count from the platform: only named followers move in (TikTok lists them all), so nobody lives anonymously
   abonnenten(count) { setAnonym(0); refresh(); return stadt.anon.length; },
@@ -2450,7 +2451,20 @@ window.townApi = {
     stadt.kommentare.push({ name, text: `(freigegeben) ${beruf ?? ''}`.trim(), datum: heute(), status: `freigegeben: ${beruf ?? '-'}` });
     refresh(); return `eingezogen: ${beruf ?? '-'}`;
   },
+  // comment total from the sync: pays only the growth since the last booking (einnahmenBuchen)
+  einnahmen(kommentare) { const b = einnahmenBuchen(stadt, kommentare); refresh(); return b; },
 };
+// Comments pay into the treasury. st.einnahmen keeps the comment total already paid; the first total is only the
+// baseline (books 0), a lower total books 0 and never lowers the paid counter.
+function einnahmenBuchen(st, kommentare) {
+  const e = st.einnahmen ??= { kommentare: null, log: [] };
+  if (kommentare == null) return 0;
+  if (e.kommentare == null) { e.kommentare = kommentare; return 0; }
+  const nk = Math.max(0, kommentare - e.kommentare), betrag = nk * EINNAHME_PRO_KOMMENTAR;
+  e.kommentare = Math.max(e.kommentare, kommentare);
+  if (betrag) { st.kasse += betrag; e.log = [...e.log, { at: new Date().toISOString(), kommentare: nk, betrag, kasse: st.kasse }].slice(-60); }
+  return betrag;
+}
 const workers = () => stadt.citizens.filter(c => c.beruf).length;
 const houses = () => new Set(stadt.citizens.map(c => c.plot)).size + stadt.anon.length;   // a shared house counts once
 const steuernProTag = () => houses() * HAUSSTEUER + workers() * STEUER_PRO_ARBEITER;
@@ -2522,7 +2536,7 @@ function refresh() {
   const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, skala: 100, neuHeute: stadt.neuHeute,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
-    jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]) });
+    jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]), einnahmen: stadt.einnahmen ?? null });
   if (FILM || DEMO || LIVE) return;   // a recording or the public view never touches the real town data
   if (ECHT) localStorage.setItem(KEY, state);
   clearTimeout(saveTimer);   // debounce: one file write per burst of changes
@@ -2695,7 +2709,7 @@ if (saved) {
   for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   setAnonym(saved.anonym ?? 0);
-  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: launeVon(saved), neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [] });
+  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: launeVon(saved), neuHeute: saved.neuHeute ?? 0, register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [], einnahmen: saved.einnahmen ?? null });
 }
 
 // ---- Kotzbrocken's lines, by mood tier ----
