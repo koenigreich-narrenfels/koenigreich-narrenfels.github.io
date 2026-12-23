@@ -9,7 +9,7 @@ import {wardrobeParts,wardrobeLook} from './wardrobe.mjs'
 import {hairParts,hairStyleFor} from './hair.mjs'
 
 const SCALE=.85, NEAR_ZOOM=2.2, TAG_ZOOM=6
-const HEAD_Y=.545
+const HEAD_Y=.545, HAIR_TIP=.3
 
 export function bindPair(o){
   const {THREE:T,town}=o, space=town==='tokmond'
@@ -51,7 +51,7 @@ export function leben(o){
    const parts=[];p.grp.traverse(m=>{if(m.isMesh&&m.visible&&!base.has(m))parts.push(m)})
    if(town==='instad'&&hairStyleFor(c,wardrobeLook(town,c.beruf,c)?.wear.cut).cut==='m'){
     const m=new T.Mesh(new T.DodecahedronGeometry(1),new T.MeshBasicMaterial({color:p.hair??0x5b3524}))
-    m.scale.set(.081,.043,.051);m.position.set(0,.412,.056);m.updateMatrixWorld();parts.push(m)
+    m.scale.set(.08,.04,.05);m.position.set(0,.44,.06);m.updateMatrixWorld();parts.push(m)   // chin of the round head, below the smile
    }
    const coat=p.body.material.color
    return {gear:bakeGear(T,parts),coat:coat.getHex()===new T.Color(shirt).getHex()?null:coat.clone()}
@@ -158,12 +158,17 @@ export function leben(o){
 
 function bakeGear(T,parts){
  const xyz=[],nor=[],rgb=[],p=new T.Vector3(),nm=new T.Matrix3()
+ // Round heads: the upper hair tips back about the cap centre, so brows and eyes stay free. Low braids stay put.
+ const tip=new T.Matrix4().makeTranslation(0,.55,-.012).multiply(new T.Matrix4().makeRotationX(-HAIR_TIP)).multiply(new T.Matrix4().makeTranslation(0,-.55,.012))
+ const short=parts.some(m=>m.userData.hair&&m.geometry.parameters?.thetaLength===1.35)   // short cuts already clear the forehead
  for(const m of parts){
   const c=m.material.color??new T.Color(0xffffff),g=m.geometry,a=g.attributes.position,n=g.attributes.normal,vc=m.material.vertexColors&&g.attributes.color
-  nm.getNormalMatrix(m.matrixWorld)
+  let world=m.matrixWorld
+  if(m.userData.hair&&!short){g.computeBoundingBox();if(g.boundingBox.getCenter(p).applyMatrix4(world).y>.56)world=tip.clone().multiply(world)}
+  nm.getNormalMatrix(world)
   for(let i=0;i<(g.index?.count??a.count);i++){
    const j=g.index?g.index.getX(i):i
-   p.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld);xyz.push(p.x,p.y,p.z)
+   p.fromBufferAttribute(a,j).applyMatrix4(world);xyz.push(p.x,p.y,p.z)
    p.fromBufferAttribute(n,j).applyMatrix3(nm).normalize();nor.push(p.x,p.y,p.z)
    rgb.push(...(vc?[vc.getX(j),vc.getY(j),vc.getZ(j)]:[c.r,c.g,c.b]))
   }
@@ -177,7 +182,7 @@ function bakeGear(T,parts){
 // Tokmond describes jobs as look options (hat, apron, prop) instead of meshes.
 function lookParts(T,l){
  const mesh=p=>{const m=new T.Mesh(p.geo,new T.MeshBasicMaterial({color:p.color}));
-   m.position.set(p.x,p.y,p.z);m.rotation.set(p.rx,p.ry,p.rz);m.updateMatrixWorld();return m}
+   m.position.set(p.x,p.y,p.z);m.rotation.set(p.rx,p.ry,p.rz);m.userData.hair=hair.includes(p);m.updateMatrixWorld();return m}
  const hair=l.wear?.head||l.hat&&l.hat!=='headset'?[]:hairParts(T,l.hairStyle,l.hairColor,true)
  if(l.wear){
   const parts=[...wardrobeParts(T,l.wear),...hair];

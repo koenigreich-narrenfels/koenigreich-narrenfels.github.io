@@ -216,6 +216,7 @@ import { installAppearance, appearanceRecords, restoreAppearance } from './engin
 import { wardrobeLook } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
+import { mountSigns } from './engine/world/sign-mount.mjs';   // building signs: flat on the wall or on posts on the roof
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { moonBallGeometry, moonCrystalsGeometry, kraterParts, rocketParts } from './lowpoly/cities.mjs';   // procedural landmarks (replace assets/tokmond/*.glb)
@@ -1298,6 +1299,7 @@ const hashName = s => { let h = 2166136261; for (const ch of s.toLowerCase()) h 
 const SHUTTER = [0x3f7f5a, 0x4a6fa5, 0xb3463a, 0x6b4f7a, 0x8a5a36];
 // one draw call per material per house; the resident, label, pilot's plane and swaying/smoking parts stay separate
 function mergeHouse(grp) {
+  mountSigns(grp, THREE, smat(0x3a3d44));   // signs are fixed to the building before it is merged
   const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o), ...JOBANIM.map(a => a.o.parent)]), u = grp.userData;
   if (u.res) mergeStatic(u.res);   // the figure on its own, so rebuildPlot can still swap it
   return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || o === u.truck || moving.has(o));
@@ -1512,7 +1514,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
   const barrel = (x, z, c) => piece(new THREE.CylinderGeometry(0.055, 0.055, 0.15, 10), c, x, 0.155, z);
   const tree = (x, z) => { piece(new THREE.CylinderGeometry(0.03, 0.04, 0.25, 6), 0x7a5232, x, 0.2, z); piece(new THREE.IcosahedronGeometry(0.17, 0), 0x4f9d4f, x, 0.43, z); };
   const flag = (x, z, text, bg) => { piece(new THREE.CylinderGeometry(0.012, 0.012, 0.72, 5), 0x555555, x, 0.44, z);
-    const f = signBoard(text, bg, '#ffffff', 0.46, 0.13, 46); f.position.set(x + 0.075, 0.55, z); f.rotation.set(0, Math.PI / 4, Math.PI / 2); grp.add(f); };
+    const f = signBoard(text, bg, '#ffffff', 0.46, 0.13, 46); f.position.set(x + 0.075, 0.55, z); f.rotation.set(0, Math.PI / 4, Math.PI / 2); f.userData.flag = true; grp.add(f); };
   const bunting = (x0, z0, x1, z1, y = 0.8) => { for (const [x, z] of [[x0, z0], [x1, z1]]) piece(new THREE.CylinderGeometry(0.012, 0.012, y, 5), 0xdddddd, x, y / 2 + 0.08, z);
     const L = Math.hypot(x1 - x0, z1 - z0), k = Math.round(L / 0.14);
     piece(box, 0x555555, (x0 + x1) / 2, y + 0.07, (z0 + z1) / 2, L, 0.006, 0.006).rotation.y = -Math.atan2(z1 - z0, x1 - x0);
@@ -1645,10 +1647,10 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     piece(box, GREEN, -0.25, 0.32, -0.45, 1.21, 0.1, 0.76);                                // club stripe round the walls
     piece(box, 0x6b4a2f, 0.36, 0.36, -0.55, 0.02, 0.5, 0.26);                             // door
     piece(box, 0xfff0b8, -0.55, 0.55, -0.07, 0.3, 0.2, 0.02); piece(box, 0xfff0b8, -0.05, 0.55, -0.07, 0.3, 0.2, 0.02);
-    const ban = signBoard(CLUB, '#1f8a3a', '#ffffff', 1.0, 0.2, 56); ban.position.set(-0.25, 0.78, -0.065); grp.add(ban);   // banner over the windows
+    const ban = signBoard(CLUB, '#1f8a3a', '#ffffff', 1.0, 0.2, 56); ban.userData.mount = { name: CLUB, at: -0.25 }; grp.add(ban);   // banner over the windows
     for (const [x, z] of [[-0.85, 0.15], [0.85, -0.85]]) {                                  // two hanging club banners on poles
       piece(new THREE.CylinderGeometry(0.014, 0.014, 0.95, 6), 0xdddddd, x, 0.5, z);
-      const b = signBoard('FCG', '#1f8a3a', '#ffffff', 0.3, 0.2, 60); b.position.set(x, 0.86, z); b.rotation.y = Math.PI / 4; grp.add(b);   // pennant turned to the camera
+      const b = signBoard('FCG', '#1f8a3a', '#ffffff', 0.3, 0.2, 60); b.position.set(x, 0.86, z); b.rotation.y = Math.PI / 4; b.userData.flag = true; grp.add(b);   // pennant turned to the camera
     }
     bunting(-0.95, 0.95, 0.95, 0.95, 0.42);
     const gx = 0.8, gz = 0.55;                                                              // goal, mouth towards -x
@@ -1776,13 +1778,13 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     piece(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 3), 0xffffff, 0.21, 0.86, bz + d / 2 + 0.175).rotation.set(Math.PI / 2, 0, -Math.PI / 2);
     piece(box, 0xd8d8d8, 0.55, 0.58, bz + d / 2 + 0.16, 0.42, 0.04, 0.3);                  // balcony with neon edge
     piece(box, neonC, 0.55, 0.6, bz + d / 2 + 0.31, 0.42, 0.015, 0.012);
-    const yt = signBoard('YOUTUBER HAUS', '#d9302a', '#ffffff', 0.85, 0.2, 54); yt.position.set(bx - 0.2, top + 0.2, bz + d / 2 + 0.02); yt.rotation.x = -0.25; grp.add(yt);
+    const yt = signBoard('YOUTUBER HAUS', '#d9302a', '#ffffff', 0.85, 0.2, 54); yt.userData.mount = { name: 'YOUTUBER HAUS' }; grp.add(yt);
     piece(new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), 0xf4f4f4, bx - 0.25, top + 0.28, bz - 0.15).rotation.set(-0.9, 0.6, 0);   // satellite dish
     piece(new THREE.CylinderGeometry(0.02, 0.03, 0.2, 6), 0xbbbbbb, bx - 0.25, top + 0.15, bz - 0.15);
     for (const [lx, lz] of [[-0.06, -0.06], [0.06, -0.06], [0, 0.07]]) piece(new THREE.CylinderGeometry(0.006, 0.012, 0.55, 4), 0x555555, bx + 0.2 + lx, top + 0.33, bz - 0.25 + lz);   // antenna mast
     for (const y of [0.2, 0.35, 0.5]) piece(box, 0x555555, bx + 0.2, top + y, bz - 0.25, 0.1, 0.01, 0.01);
     for (let i = 0; i < 3; i++) piece(box, 0x22305a, bx + 0.42, top + 0.1, bz - 0.25 + i * 0.2, 0.3, 0.02, 0.17).rotation.z = 0.35;   // solar panels
-    const air = signBoard('ON AIR', '#c0392b', '#ffffff', 0.3, 0.11, 70); air.position.set(bx + 0.45, top + 0.17, bz + 0.3); grp.add(air);
+    const air = signBoard('ON AIR', '#c0392b', '#ffffff', 0.3, 0.11, 70); air.userData.mount = { name: 'ON AIR', roof: true, at: bx + 0.45 }; grp.add(air);
     const car = [-0.52, 0.62];                                                             // red sports car in the drive
     piece(rbox, 0xe02a24, car[0], 0.15, car[1], 0.5, 0.11, 0.25);
     piece(rbox, 0x1e2a3a, car[0] + 0.02, 0.23, car[1], 0.24, 0.08, 0.21);
@@ -1807,7 +1809,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     top = 0.08 + sh;
     piece(box, 0xe9e9e9, sx, top + 0.04, sz, sw + 0.1, 0.08, sd + 0.1);                          // roof slab
     piece(box, 0x9aa0a6, sx + sw / 4, top + 0.13, sz - 0.12, 0.22, 0.1, 0.16);                   // AC unit
-    const ah = signBoard('AUTOHÄNDLER', '#ffffff', '#c0392b', Math.min(1.5, sw * 0.85), 0.22, 54); ah.position.set(sx, top + 0.22, sz + sd / 2 - 0.02); ah.rotation.x = -0.2; grp.add(ah);
+    const ah = signBoard('AUTOHÄNDLER', '#ffffff', '#c0392b', Math.min(1.5, sw * 0.85), 0.22, 54); ah.userData.mount = { name: 'AUTOHÄNDLER', at: sx }; grp.add(ah);
     const pal = [0xf2c01e, 0xdcdcdc, 0xe0445a, 0x3d7dd8, 0xf28c28, 0xf2f2f2, 0x4fb06a, 0xb0462e];
     let ci = 0; const row = (x0, z, k) => { lines(x0 - 0.2, z, k, 0.4, 0.5); for (let i = 0; i < k; i++) car(x0 + i * 0.4, z, pal[ci++ % pal.length], Math.PI / 2); };
     const ramp = (x, z) => { piece(box, 0x8a8f96, x, 0.12, z, 0.62, 0.06, 0.36); piece(box, 0x6b6f75, x - 0.38, 0.1, z, 0.16, 0.02, 0.3).rotation.z = 0.25;
@@ -1824,7 +1826,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
       if (n >= 3) { row(-1.75, 0.6, 4); if (n === 3) ramp(-1.05, 1.4); else row(-1.75, 1.4, 4); }
       if (n >= 4) { ramp(1.05, 0.7); row(0.35, 1.45, 4); }
       sideFence(); bunting(-xs + 0.05, zmax - 0.05, -1.25, zmax - 0.05); bunting(1.25, zmax - 0.05, xs - 0.05, zmax - 0.05); bunting(sx - sw / 2, sz + sd / 2 + 0.05, sx + sw / 2, sz + sd / 2 + 0.05, sh + 0.1);
-      const fb = signBoard('AUTOHÄNDLER', '#ffffff', '#c0392b', 0.5, 0.13, 40); fb.position.set(-xs + 0.32, 0.2, zmax + 0.02); grp.add(fb);
+      const fb = signBoard('AUTOHÄNDLER', '#ffffff', '#c0392b', 0.5, 0.13, 40); fb.userData.mount = { name: 'AUTOHÄNDLER', low: true, s: zmax - 0.1, at: -xs + 0.32 }; grp.add(fb);
       npc(-0.6, zb + 0.82, 0x3d7dd8, 0.6);                                                       // customer
       if (n >= 3) npc(-0.3, 1.0, 0xe85d9e, -0.4);                                                // buyer
     }
@@ -1841,7 +1843,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     roof.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ');
     const doors = big ? [hx - 0.5, hx + 0.45] : [hx + 0.1];
     for (const x of doors) { piece(box, 0x3a3f46, x, 0.36, hz + hd / 2 + 0.006, 0.62, 0.55, 0.02); piece(box, 0xc9ccd0, x, 0.6, hz + hd / 2 + 0.012, 0.62, 0.1, 0.03); }
-    const ws = signBoard('WERKSTATT', '#f3ead8', '#7a2b1f', 0.95, 0.22, 56); ws.position.set(hx, top + 0.3, hz + hd * 0.3); ws.rotation.x = -0.74; grp.add(ws);
+    const ws = signBoard('WERKSTATT', '#f3ead8', '#7a2b1f', 0.95, 0.22, 56); ws.userData.mount = { name: 'WERKSTATT', at: hx }; grp.add(ws);
     const toolbox = (x, z) => { piece(box, 0xc0392b, x, 0.17, z, 0.14, 0.16, 0.09); piece(box, 0x222222, x, 0.26, z, 0.1, 0.02, 0.05); };
     if (!big) { tires(-0.75, 0.45); tires(-0.6, 0.62, 3); barrel(-0.4, 0.62, 0xc0392b); barrel(-0.28, 0.7, 0x2f5fa8); car(0.45, 0.55, 0x3d7dd8, 0.3); toolbox(0.05, 0.35); }
     else {
@@ -1868,7 +1870,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
         for (const x of [0.6, 0.85]) piece(box, 0x8a8f96, x, 0.13, 0.55, 0.16, 0.04, 0.5).rotation.x = 0.12;
         piece(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10), 0x2f8fd8, 1.55, 0.2, 0.55).rotation.z = Math.PI / 2; piece(box, 0x3f9a5a, 1.7, 0.2, 0.9, 0.16, 0.22, 0.16);
       }
-      sideFence(); const kf = signBoard('KFZ-WERKSTATT', '#ffffff', '#2d2d2d', 0.6, 0.13, 40); kf.position.set(xs - 0.38, 0.2, zmax + 0.02); grp.add(kf);
+      sideFence(); const kf = signBoard('KFZ-WERKSTATT', '#ffffff', '#2d2d2d', 0.6, 0.13, 40); kf.userData.mount = { name: 'KFZ-WERKSTATT', low: true, s: zmax - 0.1, at: xs - 0.38 }; grp.add(kf);
     }
     front = [hx + (big ? -0.2 : 0.15) + (big ? 0 : 0.1), hz + hd / 2 + 0.25];
   } else if (wk.kind === 'pc') {       // computer shop after the template: open-top cut-away with desks, monitors, PC towers, shelves, service counter; sign tower, flags, van, garden
@@ -1889,8 +1891,8 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     piece(box, 0x6b6f78, x0 + 0.08, 0.25, sz + 0.05, 0.08, 0.32, sd * 0.55);                      // shelf with boxes
     for (let i = 0; i < 4; i++) piece(box, [0xc89a5c, 0x3d7dd8, 0xe85d4a, 0x9b59b6][i], x0 + 0.1, 0.16 + (i % 2) * 0.12, sz - 0.12 + Math.floor(i / 2) * 0.24, 0.07, 0.08, 0.14);
     if (big) { piece(box, 0xf2f2f2, x1 - 0.32, 0.16, sz + 0.1, 0.16, 0.14, 0.5); piece(box, glow(0x3de0ff), x1 - 0.34, 0.28, sz + 0.1, 0.01, 0.08, 0.12);   // service counter
-      const sv = signBoard('SERVICE', '#1f2d4a', '#ffffff', 0.4, 0.1, 60); sv.position.set(x1 + 0.02, 0.08 + sh + 0.06, sz); sv.rotation.y = Math.PI / 2; grp.add(sv); }
-    const hw = signBoard('PC & HARDWARE', '#1f2d4a', '#ffffff', Math.min(0.9, sw * 0.5), 0.13, 50); hw.position.set(sx + sw * 0.15, 0.08 + sh + 0.07, z0 + 0.03); grp.add(hw);
+      const sv = signBoard('SERVICE', '#1f2d4a', '#ffffff', 0.4, 0.1, 60); sv.userData.mount = { name: 'SERVICE', front: Math.PI / 2, roof: true }; grp.add(sv); }
+    const hw = signBoard('PC & HARDWARE', '#1f2d4a', '#ffffff', Math.min(0.9, sw * 0.5), 0.13, 50); hw.userData.mount = { name: 'PC & HARDWARE', at: sx + sw * 0.15 }; grp.add(hw);
     const tx = x0 + 0.38, tz = z0 + 0.25;                                                          // sign tower with roof fan
     piece(box, 0x6f747c, tx, 0.08 + sh + 0.17, tz, 0.72, 0.34, 0.46);
     for (const [px, pz, ry] of [[0, 0.24, 0], [0.37, 0, Math.PI / 2]]) { const cs = signBoard('COMPUTER GESCHÄFT', '#1f2d4a', '#ffffff', ry ? 0.44 : 0.68, 0.26, 34); cs.position.set(tx + px, 0.08 + sh + 0.17, tz + pz); cs.rotation.y = ry; grp.add(cs); }
@@ -1930,7 +1932,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     for (const y of [0.12, top - 0.03]) piece(box, glow(0xb04bff), 0, y, hz + d / 2 + 0.01, w, 0.02, 0.01);   // neon lines
     piece(box, glow(0x3de0ff), -0.25, 0.48, hz + d / 2 + 0.01, 0.62, 0.3, 0.02);            // LED screen
     piece(box, 0x16141d, 0.4, 0.31, hz + d / 2 + 0.01, 0.26, 0.44, 0.02);                  // door
-    const es = signBoard('E-SPORT', '#6c3fc4', '#ffffff', 0.7, 0.2, 64); es.position.set(-0.25, top + 0.18, hz + d / 2 + 0.02); es.rotation.x = -0.25; grp.add(es);
+    const es = signBoard('E-SPORT', '#6c3fc4', '#ffffff', 0.7, 0.2, 64); es.userData.mount = { name: 'E-SPORT', at: -0.25 }; grp.add(es);
     const cx = 0.3, cz = hz - 0.1;                                                          // giant controller
     piece(rbox, 0x2a2a33, cx, top + 0.14, cz, 0.42, 0.1, 0.24);
     for (const sx of [-1, 1]) piece(new THREE.SphereGeometry(0.1, 10, 8), 0x2a2a33, cx + sx * 0.19, top + 0.12, cz + 0.06, 1, 0.8, 1);
@@ -1951,7 +1953,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     for (const z of [hz - 0.38, hz + 0.38]) piece(box, 0x3a3a32, hx + w / 2 + 0.45, 0.45, z, 0.05, 0.78, 0.05);   // porch posts
     piece(box, 0x6f7368, -0.05, 0.3, hz + d / 2 + 0.005, 0.24, 0.42, 0.02);               // door
     piece(box, 0x9fc1d0, -0.42, 0.44, hz + d / 2 + 0.005, 0.22, 0.16, 0.02);              // window
-    const sign = signBoard('BUNDESWEHR', '#f0f0f0', '#222222', 0.62, 0.13, 56); sign.position.set(hx + 0.12, 0.66, hz + d / 2 + 0.03); grp.add(sign);   // over the door, facing the street
+    const sign = signBoard('BUNDESWEHR', '#f0f0f0', '#222222', 0.62, 0.13, 56); sign.userData.mount = { name: 'BUNDESWEHR', at: hx + 0.12 }; grp.add(sign);   // over the door, facing the street
     piece(box, 0xffffff, 0.39, 0.66, hz + d / 2 + 0.012, 0.12, 0.12, 0.01); piece(box, 0x111111, 0.39, 0.66, hz + d / 2 + 0.02, 0.1, 0.03, 0.01); piece(box, 0x111111, 0.39, 0.66, hz + d / 2 + 0.02, 0.03, 0.1, 0.01);   // cross emblem
     piece(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 4), 0x555555, hx, top + 0.5, hz);   // antenna
     for (const y of [0.38, 0.48]) piece(box, 0x555555, hx, top + y, hz, 0.12, 0.01, 0.01);
@@ -2000,7 +2002,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     if (wide) front = [-0.2, d / 2 + 0.35];
     // shop sign mounted on the front roof slope (roof: ridge ~0.7 above the eaves, half depth ~0.65)
     const ss = signBoard(wk.sign, wk.color, '#ffffff', wide ? 1.8 : 1.1, 0.3, 70);
-    ss.position.set(0, top + 0.36, 0.34); ss.rotation.x = -0.74; grp.add(ss);
+    ss.userData.mount = { name: wk.sign }; grp.add(ss);
     top += 0.45;
   }
   {
@@ -2089,7 +2091,7 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
     }
   }
   // big roof sign turned to the camera, like the plaza sign, so it reads from afar and over neighbours (shops: on the roof slope instead)
-  if (board) { const sb = signBoard(board[0], board[1], board[2], 1.3, 0.32, board[3] ?? 70); sb.position.set(boardAt[0], top + 0.24, boardAt[1]); sb.rotation.y = Math.PI / 4; grp.add(sb); }
+  if (board) { const sb = signBoard(board[0], board[1], board[2], 1.3, 0.32, board[3] ?? 70); sb.position.set(boardAt[0], top + 0.24, boardAt[1]); sb.userData.mount = { name: board[0] }; grp.add(sb); }
   top += 0.4;
   grp.traverse(m => { if (m.isMesh && !m.material.transparent) { m.castShadow = true; m.receiveShadow = true; } });
   const res = person(pick(r, SHIRT), pick(r, HAIR)).grp;

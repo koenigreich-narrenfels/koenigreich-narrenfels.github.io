@@ -215,6 +215,7 @@ import { installAppearance, appearanceRecords, restoreAppearance } from './engin
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
+import { mountSigns } from './engine/world/sign-mount.mjs';   // building signs: flat on the wall or on posts on the roof
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1443,6 +1444,7 @@ const hashName = s => { let h = 2166136261; for (const ch of s.toLowerCase()) h 
 const SHUTTER = [0x3f7f5a, 0x4a6fa5, 0xb3463a, 0x6b4f7a, 0x8a5a36];
 // one draw call per material per house; the resident, label, pilot's plane and swaying/smoking parts stay separate
 function mergeHouse(grp) {
+  mountSigns(grp, THREE, smat(0x6e4a2e), grp.userData.turn);   // signs are fixed to the building before it is merged (wooden posts)
   const moving = new Set([...anim.sway.map(s => s.o), ...anim.smoke.map(s => s.o), ...anim.chop.map(s => s.root), ...jobAnims.map(a => a.o)]), u = grp.userData;
   if (u.res) mergeStatic(u.res, () => false, true);   // the figure on its own, so rebuildPlot can still swap it
   return mergeStatic(grp, o => o === u.res || o === u.label || o === u.plane || o === u.truck || moving.has(o), true);
@@ -1637,8 +1639,16 @@ function workKind(beruf) {
 // ---- Viking workplaces: every job gets a Norse hall (plank walls, steep roof, dragon heads) plus kind-specific props ----
 const WP_DARK = 0x3a2a1e, WP_STONE = 0x8f8c86, WP_DIRT = 0xa08a66, WP_WOOD = 0x8a5a36, WP_RED = 0xb3262a, WP_CREAM = 0xf2ede0, WP_GOLD = 0xe0b040;
 const WP_BOARD = ['#3e2a1c', '#ffd98a'];   // carved dark board with gold letters
-function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (one per worker, max 4)
-  const r = mulberry32(hashName(name)), grp = new THREE.Group();
+// Roof boards that a neighbour in front would hide in the map view: mount hints (wanted sideways position, side), keyed by plot id and board name
+const SIGN_AT = {
+  '1:Schmiede': { at: 0.2 }, '8:Kochhaus': { at: 0.4 }, '10:Bauernhof': { at: 0.2 }, '25:Sägewerk': { at: 0.4 }, '38:Zimmerei': { at: 0.4 },
+  '41:Wikinger Nr. 1': { at: 0.4 }, '43:Löschtrupp': { at: 0.4 }, '65:Gerberei': { at: 0.4 },
+  '17:Sprengmeister': { front: Math.PI / 2 },   // the hut's gable is too small to dodge the Fischerei roof: the board goes on the side facing away from it
+  '12:Schlosserei': { full: true }, '32:Erzgrube': { full: true }, '80:Steinmetz': { full: true },   // owner: full size, even if the resident's head hides a little of it
+  '74:Außenposten': { front: -Math.PI / 2 },   // the tower's front is turned edge-on to the map view
+};
+function buildWorkplace(wk, name, n = 1, turn, id) {   // n = plots the building covers (one per worker, max 4); turn, id = its yaw and plot in the town, for the signs
+  const r = mulberry32(hashName(name)), grp = new THREE.Group(); grp.userData.turn = turn;
   const piece = (geo, color, x, y, z, sx = 1, sy = 1, sz = 1) => {
     const m = new THREE.Mesh(geo, typeof color === 'number' ? smat(color) : color); m.scale.set(sx, sy, sz); m.position.set(x, y, z); grp.add(m); return m;
   };
@@ -2341,8 +2351,8 @@ function buildWorkplace(wk, name, n = 1) {   // n = plots the building covers (o
   }
   // carved roof board turned to the camera, like the plaza sign, so it reads from afar and over neighbours
   if (board) { const px = boardAt[0] + bp[0], pz = boardAt[1] + bp[1];
-    const sb = signBoard(board[0], board[1], board[2], 1.3, 0.32, 70); sb.position.set(px, top + 0.24, pz); sb.rotation.y = Math.PI / 4; grp.add(sb);
-    piece(box, WP_DARK, px, top + 0.04, pz, 0.5, 0.1, 0.06).rotation.y = Math.PI / 4; }
+    const sb = signBoard(board[0], board[1], board[2], 1.3, 0.32, 70); sb.position.set(px, top + 0.24, pz); sb.userData.mount = { name: board[0], ...SIGN_AT[id + ':' + board[0]] }; grp.add(sb);
+  }
   top += 0.4;
   grp.traverse(m => { if (m.isMesh && !m.material.transparent) { m.castShadow = true; m.receiveShadow = true; } });
   const res = person(pick(r, SHIRT), pick(r, HAIR)).grp;
@@ -2407,7 +2417,7 @@ function applyWorkplace(c) {
     }
   }
   scene.remove(plot.house);
-  plot.house = wk ? buildWorkplace(wk, c.name, n) : buildHouse(c.name);
+  plot.house = wk ? buildWorkplace(wk, c.name, n, turn, plot.id) : buildHouse(c.name);
   plot.house.position.set(ox, plot.site ? plot.y : 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
 }
 
