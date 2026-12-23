@@ -111,5 +111,5 @@ export function lageVon(stadt, { ziel, live, jetzt = new Date() }) {
     weg: reg.filter(r => r.bis && !wohnt.has(r.name) && her(r.bis) <= 1).length,
     flaute: einzuege.length ? her(einzuege.at(-1)) : 0,
     ohneJob: da.length - mitJob.length, job: j && { name: anzeige(j.name), beruf: j.beruf },
-    abst: ende(a?.aktuell) > jetzt.getTime(), ausgez: alt >= 0 && alt < 2 * 864e5 };
+    abst: !!a?.aktuell && !(ende(a.aktuell) <= jetzt.getTime()), ausgez: alt >= 0 && alt < 2 * 864e5 };
 }
