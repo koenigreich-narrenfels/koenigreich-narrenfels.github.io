@@ -136,20 +136,26 @@ export function companion(T,id){
 
 // Flatten rigid parts only. Independent pivots remain animatable.
 function bake(T,part){
- const xyz=[],rgb=[],pos=new T.Vector3()
+ const xyz=[],rgb=[],nor=[],pos=new T.Vector3(),nm=new T.Matrix3(),ab=new T.Vector3(),ac=new T.Vector3()
  for(const m of [...part.children]){
   if(!m.isMesh)continue
-  m.updateMatrix()
-  const g=m.geometry,a=g.attributes.position
+  m.updateMatrix();nm.getNormalMatrix(m.matrix)
+  const g=m.geometry,a=g.attributes.position,start=xyz.length
   for(let i=0;i<(g.index?.count??a.count);i++){
-   pos.fromBufferAttribute(a,g.index?g.index.getX(i):i).applyMatrix4(m.matrix)
+   const j=g.index?g.index.getX(i):i
+   pos.fromBufferAttribute(a,j).applyMatrix4(m.matrix)
    xyz.push(pos.x,pos.y,pos.z);rgb.push(...m.material.color.toArray())
+   if(m.userData.smooth){pos.fromBufferAttribute(g.attributes.normal,j).applyMatrix3(nm).normalize();nor.push(pos.x,pos.y,pos.z)}
+  }
+  if(!m.userData.smooth)for(let i=start;i<xyz.length;i+=9){   // flat: one face normal per triangle
+   ab.set(xyz[i+3]-xyz[i],xyz[i+4]-xyz[i+1],xyz[i+5]-xyz[i+2]);ac.set(xyz[i+6]-xyz[i],xyz[i+7]-xyz[i+1],xyz[i+8]-xyz[i+2])
+   ab.cross(ac).normalize();for(let k=0;k<3;k++)nor.push(ab.x,ab.y,ab.z)
   }
   part.remove(m);g.dispose();m.material.dispose()
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
- g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals()
+ g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3))
  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
  mesh.castShadow=true;part.add(mesh);return mesh
 }
@@ -161,7 +167,7 @@ export function crowd(T,style,capacity,{dyed=false,customHair=false}={}){
  const space=style==='tokmond',north=style==='instad'
  const coat=space?0xefe8db:north?0x396451:0x366ca0,trim=space?0xe87325:north?0xe1b75c:0xedb34a
  const skin=0xe6a57d,brown=0x5b3524,ink=0x272533
- const materials=new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),plain=new T.Color(coat)
+ const materials=new T.MeshStandardMaterial({vertexColors:true}),plain=new T.Color(coat)   // normals come from bake(): smooth skin, flat rest
  if(dyed)materials.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>',
   `vColor=vec3(1.);
 #ifdef USE_INSTANCING_COLOR
@@ -183,10 +189,23 @@ export function crowd(T,style,capacity,{dyed=false,customHair=false}={}){
   tube(coat,282,111,118,225).scale.z=.8
   tube(brown,222,121,121,29).scale.z=.81;box(trim,0,222,99,36,26,8)
   tube(trim,380,86,111,40)
+  if(customHair){   // round face of the owner's reference (gesicht-referenz-bewohner.png), same head as the hair rig
+   const soft=m=>{m.userData.smooth=true;return m},ball=(c,x,y,z,w,h,d,geo=new T.IcosahedronGeometry(1,1))=>{const m=add(geo,c,x,y,z);m.scale.set(w,h,d);return m}
+   soft(add(new T.SphereGeometry(123,18,12),skin,0,548,-12))
+   soft(tube(space?trim:coat,420,66,92,44,12))   // collar up to the chin: no neck (Tokmond: trim, pale tints read as skin)
+   for(const s of [-1,1]){
+    ball(0x141318,s*45,550,97,17,28,9)
+    ball(0xffffff,s*45+7,561,104,6,6,3,new T.IcosahedronGeometry(1,0))
+    soft(ball(0xf08d86,s*76,507,76,19,12,9,new T.SphereGeometry(1,8,4)))
+    soft(ball(skin,s*120,540,-6,13,24,16,new T.SphereGeometry(1,6,4)))
+    box(brown,s*47,579,97,54,13,14).rotation.z=-s*.12
+   }
+   soft(ball(0xe0987c,0,530,110,17,15,13))
+   add(new T.TorusGeometry(21,5,5,10,Math.PI),0xa8433c,0,508,101).rotation.z=Math.PI
+  }else{
   tube(skin,479,104,82,134,10)
   gem(skin,0,439,36,72,48,61)
-  if(customHair)add(new T.SphereGeometry(104,10,4,0,Math.PI*2,0,Math.PI/2),skin,0,545,0)   // closed skull under the hairstyles
-  else gem(brown,0,501,-29,113,86,86)
+  gem(brown,0,501,-29,113,86,86)
   for(const s of [-1,1]){
    gem(0x141318,s*36,484,88,14,22,8)
    gem(0xffffff,s*36+5,492,96,4,4,3)
@@ -196,10 +215,11 @@ export function crowd(T,style,capacity,{dyed=false,customHair=false}={}){
   }
   gem(skin,0,468,96,17,14,14)
   add(new T.TorusGeometry(17,4,4,8,Math.PI),0xa8433c,0,449,90).rotation.z=Math.PI
+  }
   if(space){
    box(0x9ca5b2,0,327,-100,161,182,54)
    if(!customHair)tube(coat,557,83,124,71)
-   for(const s of [-1,1])box(trim,s*104,491,0,35,111,100)
+   for(const s of [-1,1])box(trim,s*(customHair?124:104),customHair?530:491,0,35,111,100)
    box(trim,0,327,89,85,36,8)
   }else if(north){
    if(!customHair){tube(brown,578,31,115,91);tube(trim,538,119,119,24)}
