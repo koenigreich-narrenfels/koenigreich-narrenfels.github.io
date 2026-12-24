@@ -499,5 +499,5 @@ export function createDragon(scene, skinKey = 'instad', opts = {}) {
   buildDragon(); initFireParticles(); applySkin(skinKey);
   dragonGroup.scale.setScalar(S);
   if (opts.hidden) dragonGroup.visible = false;
-  return { group: dragonGroup, update, applySkin, flyover, visit, get flying() { return !!flight || !!seq; }, get landed() { return seq?.phase === 'stay'; }, setFire(v) { isBreathingFire = v; }, get fire() { return isBreathingFire; } };
+  return { group: dragonGroup, update, applySkin, flyover, visit, wings: [leftWingPivot, rightWingPivot, leftWingOuter, rightWingOuter], get flying() { return !!flight || !!seq; }, get landed() { return seq?.phase === 'stay'; }, setFire(v) { isBreathingFire = v; }, get fire() { return isBreathingFire; } };
 }

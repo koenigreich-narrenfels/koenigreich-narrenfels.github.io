@@ -3932,9 +3932,9 @@ function scrubStep(t) {
 }
 // ---- Frost dragon: flies over the town every 25-45 s (not in films; ?nodragon switches it off) ----
 const dragonFx = (FILM || new URLSearchParams(location.search).has('nodragon')) ? null
-  : (await import('./models/instad/drache.mjs')).createDragon(scene, 'instad', { hidden: true, scale: 0.7 });   // model is in metres (villager 1.7 m); a villager is ~0.7 units here, so 0.7 makes the dragon a deliberate giant
+  : (await import('./models/instad/drache.mjs')).createDragon(scene, 'instad', { hidden: true, scale: 0.4 });   // model is in metres (villager 1.7 m); a villager is ~0.7 units here. 0.7 was the free-flying giant, 0.4 fits the net on the plot beside the Drachenhort
 dragonFx?.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
-let dragonNext = 8;
+
 const DRAGON_TAMER_VISIT = false;   // owner decision 2026-12-17: for now Felix only flies over Instad; set true for the landing at nick_borch_'s Drachenhort
 // Felix, the dragon of nick_borch_ (Drachenzähmer): sometimes he lands in front of his hall, is nuzzled, singes the air, yawns, and flies off
 function visitTamer() {
@@ -3954,6 +3954,30 @@ function launchDragon() {
   const from = new THREE.Vector3(cxz + Math.cos(a) * R, h, cxz + Math.sin(a) * R);
   const to = new THREE.Vector3(cxz - Math.cos(a) * R - Math.sin(a) * off, h - 1, cxz - Math.sin(a) * R + Math.cos(a) * off);
   dragonFx.flyover(from, to, { speed: 8, weave: 3, arc: 1.2 });
+}
+// Felix is caught (vote NETZ, Tag 13; owner 24.12.): no free flight any more, he sits under a net in front of nick_borch_'s Drachenhort.
+let felixNetz = null;
+function catchFelix() {
+  // the free plot nearest to the Drachenhort, taken only after every resident has a house: reserving it earlier would move other houses
+  const nick = plots.find(p => p.owner === 'nick_borch_' && p.house); if (!nick) return;
+  const d = p => Math.hypot(p.x - nick.x, p.z - nick.z), plot = plots.filter(isFree).sort((a, b) => d(a) - d(b))[0]; if (!plot) return;
+  plot.owner = '#felix';   // newcomers move in elsewhere while the page is open
+  const spot = new THREE.Vector3(plot.x + 1, 0.05, plot.z + 1.1), from = spot.clone().add(new THREE.Vector3(0, 2, -4));
+  dragonFx.visit({ from, spot, face: spot.clone().add(new THREE.Vector3(0, 0, 3)), exit: from, speed: 7, stay: Infinity });
+  dragonFx.wings.forEach((w, i) => { w.rotation.y = (i % 2 ? -1 : 1) * (i < 2 ? 1.15 : 0.25); });   // wings folded back
+  for (let t = -20; t < 0; t += 0.05) dragonFx.update(t, 0.05);   // landing, nuzzle and yawn are over before the first picture
+  const box3 = new THREE.Box3().setFromObject(dragonFx.group), size = box3.getSize(new THREE.Vector3()), c = box3.getCenter(new THREE.Vector3());
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 9; g.strokeRect(0, 0, 64, 64);
+  const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(26, 9); tx.anisotropy = 8;
+  const rope = new THREE.MeshStandardMaterial({ color: 0xc9a56a, roughness: 1 });
+  const geo = new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.05 * Math.sin(a * 5) * (1 - y) + 0.03 * Math.sin(a * 11 + y * 7); p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k); }
+  geo.computeVertexNormals();
+  felixNetz = new THREE.Group(); felixNetz.position.set(spot.x, spot.y, c.z); scene.add(felixNetz);
+  const rx = Math.min(1.3, size.x * 0.56), rz = Math.min(2.1, size.z * 0.56), h = size.y * 1.08;
+  const net = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc9a56a, alphaMap: tx, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 })); net.scale.set(rx, h, rz); net.castShadow = true; felixNetz.add(net);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 48).rotateX(Math.PI / 2), rope); hem.scale.set(rx, 1.6, rz); hem.position.y = 0.05; felixNetz.add(hem);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.42, 6), smat(0x5a3c24)); st.position.set(Math.cos(a) * rx * 1.04, 0.16, Math.sin(a) * rz * 1.04); st.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); st.castShadow = true; felixNetz.add(st); }
 }
 window.__dragonFx = dragonFx && { launch: launchDragon, visitTamer, get landed() { return dragonFx.landed; }, group: dragonFx.group, get flying() { return dragonFx.flying; } };
 
@@ -4035,7 +4059,7 @@ function frame(skipRender) {
   animateMayor(t, now, dt);
   animateManni(t, now, dt);
   if (dragonFx) {
-    if (t >= dragonNext && !dragonFx.flying && !document.hidden) { launchDragon(); dragonNext = t + 25 + Math.random() * 20; }
+    if (!felixNetz) catchFelix();
     dragonFx.update(t, dt);
   }
   shipFx?.update(t, dt);
@@ -5632,14 +5656,15 @@ if (LIVE) {
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
-        const cd = el('span', 'cd', rest(a.ende - Date.now())); cd.dataset.ende = a.ende;
+        const frage = a.art === 'frage';   // one question from the newest film: no clock, no list
+        const cd = el('span', 'cd', frage ? 'Offen bis zum nächsten Video.' : rest(a.ende - Date.now())); if (!frage) cd.dataset.ende = a.ende;
         const jn = a.art === 'janein';   // JA/NEIN vote: one vote per commenter, counted from the comments
-        const hint = el('p', 'hint', jn ? `${a.title} Schreib JA oder NEIN unter eins der Videos. Stimmen aus allen Videos zählen zusammen, jeder einmal. `
+        const hint = el('p', 'hint', frage ? `${a.title} ${a.wie} ` : jn ? `${a.title} Schreib JA oder NEIN unter eins der Videos. Stimmen aus allen Videos zählen zusammen, jeder einmal. `
           : `Zu „${a.title}“: Schreib unters neueste Video, was in Instad passieren soll. Der Kommentar mit den meisten Likes passiert. `);
         hint.append(cd); parts.push(hint);
-        const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0 && c.likes > 0, jn))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Instad passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
+        const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0 && c.likes > 0, jn))); if (!frage) parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Instad passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
-      if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(`„${last.text}“ – von ${last.name}, ${last.likes} Likes`)); parts.push(d); }
+      if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(last.ergebnis ?? `„${last.text}“ – von ${last.name}, ${last.likes} Likes`)); parts.push(d); }
       const mit = el('a', 'mit', 'Mitbestimmen auf Instagram'); mit.href = CITY.channel; mit.target = '_blank'; mit.rel = 'noopener'; parts.push(mit);
       vb.replaceChildren(...parts);
     } else if (vTab === 't') vb.replaceChildren(...tagebuch(st));
@@ -5654,7 +5679,7 @@ if (LIVE) {
       setTimeout(() => { say(`Das Volk hat entschieden: ${safe}`); nextRant = performance.now() + 9000; }, 6000); }   // after the mayor's opening line
   }
   volk(saved);
-  setInterval(() => { for (const cd of vk.querySelectorAll('.cd')) cd.textContent = rest(Number(cd.dataset.ende) - Date.now()); }, 30000);
+  setInterval(() => { for (const cd of vk.querySelectorAll('.cd[data-ende]')) cd.textContent = rest(Number(cd.dataset.ende) - Date.now()); }, 30000);
 }
 if (FILM) {
   mayorLabel.visible = manniLabel.visible = false;   // the bubbles already name the speaker
