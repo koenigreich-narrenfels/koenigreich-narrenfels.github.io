@@ -2346,12 +2346,12 @@ function setJob(c, beruf) {
 function setAlias(c, alias) { if (alias && c.alias !== alias) { c.alias = alias; relabel(c); } }
 // Each line "Name: text". Every commenter moves in once (no subscription check); a clear job wish comes with the house.
 // A second comment from the same person never builds a second house; it can only change the job.
-function kommentarAbgleich(text) {
+function kommentarAbgleich(text, antworten = []) {   // antworten: lines that answer an open question, never a job wish
   const out = [];
   for (const line of text.split('\n')) {
     const m = line.trim().match(/^@?([^\s:]+)\s*:?\s+(.+)$/);
     if (!m) continue;
-    const [, name, txt] = m, job = findJob(txt), alias = findAlias(txt);
+    const [, name, txt] = m, job = antworten.includes(line) ? null : findJob(txt), alias = findAlias(txt);
     let c = stadt.citizens.find(x => x.name.toLowerCase() === name.toLowerCase()), status;
     if (!c) {
       const ok = job && !job.toLowerCase().startsWith('bürgermeister');   // nobody becomes mayor
@@ -2399,7 +2399,7 @@ function abgleich(text) {
 window.townReady = false;   // set true at the end of this module
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
-  kommentare: text => kommentarAbgleich(text),
+  kommentare: (text, antworten) => kommentarAbgleich(text, antworten),
   stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck, einnahmen: JSON.stringify(stadt.einnahmen ?? null),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
   // subscriber count from the platform: everyone not known by name lives anonymously in the edge quarter
