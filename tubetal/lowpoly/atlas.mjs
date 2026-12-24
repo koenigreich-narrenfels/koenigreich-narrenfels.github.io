@@ -8,12 +8,9 @@ const CSS=`
 #atlas button,#card button{font:600 13px system-ui;border:0;border-radius:999px;padding:6px 10px;cursor:pointer;background:#e8ece6;color:#2d3a2e}
 #atlas button{flex:1;padding:6px 4px}
 #card button.on{background:#2d3a2e;color:#fff}
-#card .talk{width:300px;max-width:100%;box-sizing:border-box;margin:8px auto 0;border-radius:12px;overflow:hidden;background:#ece5dd;font-size:14px;line-height:1.3;text-align:left}
-#card .talk header{background:#1f6f5c;color:#fff;padding:6px 10px;font-weight:700;overflow-wrap:anywhere}#card .talk header small{color:#d6ebe5;font-weight:400}
-#card .talk ol{list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:5px;max-height:min(34vh,230px);overflow-y:auto}
-#card .talk li{max-width:80%;box-sizing:border-box;padding:5px 9px;border-radius:10px;background:#fff;color:#1d2a22;align-self:flex-start;border-top-left-radius:2px;overflow-wrap:anywhere}
-#card .talk li.ich{background:#d9f7c5;align-self:flex-end;border-top-left-radius:10px;border-top-right-radius:2px}
-#card .talk li small{font-weight:700;font-size:11px;color:#1f6f5c}#card .talk li.ich small{color:#4d6b1c}
+#card .talk{max-width:320px;margin:8px auto 0;padding-top:8px;border-top:1px solid #0002;font-size:14px;line-height:1.4;text-align:left}
+#card .talk ol{list-style:none;margin:4px 0 0;padding:0;max-height:min(34vh,230px);overflow-y:auto}
+#card .talk li{margin:0 0 4px;overflow-wrap:anywhere}
 #card .talk:empty{display:none}
 #card .akt{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:7px}
 #hud button.karte{margin:5px 6px 0 0;padding:3px 11px;border-radius:999px;background:#2d3a2e;color:#fff;font:700 12px system-ui;border:1px solid #2d3a2e;pointer-events:auto;cursor:pointer}
@@ -116,13 +113,10 @@ export function atlas(o){
   if(talk.dataset.key===key)return
   talk.dataset.key=key
   if(!t){talk.replaceChildren();return}
-  // chat window: the partner on the left, the selected resident on the right; names and texts are set as text only
-  const head=el('header',t.partner), list=el('ol');head.append(el('small',live?'redet gerade':'zuletzt geredet'))
-  let last=null
+  // plain lines "Name: text" (owner, 2026-12-24: easy to read, not a messenger look); names and texts are set as text only
+  const head=el('small',`${live?'Redet gerade':'Zuletzt geredet'} mit ${t.partner}`), list=el('ol')
   for(const z of t.chat){
-   const ich=z.von===t.ich, li=el('li',null,ich?'ich':null)
-   if(z.von!==last)li.append(el('small',ich?selected.alias||selected.name:t.partner))
-   li.append(z.text);list.append(li);last=z.von
+   const li=el('li');li.append(el('b',(z.von===t.ich?selected.alias||selected.name:t.partner)+': '),z.text);list.append(li)
   }
   talk.replaceChildren(head,list)
  }

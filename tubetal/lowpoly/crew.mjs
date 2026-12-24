@@ -109,10 +109,14 @@ export function companion(T,id){
   for(const s of [-1,1]){
    p=group(root,s*61,184,0);legs.push(p)
    cyl(olaf?0x564133:blue,0,-50,0,58,44,124)
-   cyl(leather,0,-123,0,45,40,90)
-   cyl(olaf?tan:dark,0,-87,0,49,50,24)
-   blob(leather,0,-152,22,49,33,75)
-   cyl(0x332622,0,-175,22,49,49,17).scale.z=1.5
+   const thigh=p
+   p=thigh.knee=group(thigh,0,-80,0)
+   blob(leather,0,0,0,43,35,43)
+   cyl(leather,0,-43,0,45,40,90)
+   cyl(olaf?tan:dark,0,-7,0,49,50,24)
+   p=thigh.foot=group(p,0,-72,0)
+   blob(leather,0,0,22,49,33,75)
+   cyl(0x332622,0,-23,22,49,49,17).scale.z=1.5
    p=group(root,s*137,371,0);arms.push(p)
    const sleeve=olaf?tan:white
    blob(sleeve,0,-15,0,46,50,47);cyl(sleeve,0,-49,0,42,38,78)
@@ -129,7 +133,7 @@ export function companion(T,id){
    }
   }
  }
- for(const part of [body,head,...arms,...legs,hammer,antenna].filter(Boolean)) bake(T,part)
+ for(const part of [body,head,...arms,...legs,...legs.flatMap(l=>[l.knee,l.foot]),hammer,antenna].filter(Boolean)) bake(T,part)
  root.scale.setScalar(.001)
  return {root,head,arms,legs,body,hammer,antenna}
 }
@@ -162,6 +166,14 @@ function bake(T,part){
 
 // One batch per moving part and town style. Inputs in world units.
 // dyed: coat vertices are marked (-1) and take the instance tint as their full colour, so skin and trim keep theirs.
+export function waveResident(arms,seconds){
+ const t=seconds/2.8
+ if(t<0||t>=1)return false
+ const u=Math.min(1,t/.2,(1-t)/.2), lift=u*u*(3-2*u)
+ arms[1].rotation.set(-2.87*lift,0,(.58+.36*Math.sin(8*Math.PI*t))*lift)
+ return true
+}
+
 export function crowd(T,style,capacity,{dyed=false,customHair=false}={}){
  const root=new T.Group(), parts=[], tmp=new T.Object3D()
  const space=style==='tokmond',north=style==='instad'

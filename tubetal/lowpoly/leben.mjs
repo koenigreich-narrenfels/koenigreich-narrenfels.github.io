@@ -2,6 +2,7 @@
 // Positions are flat town coordinates; Tokmond bends them in the shader like everything else.
 import {companion,crowd} from './crew.mjs'
 import {ruler} from './rulers.mjs'
+import {cities,gesture,resetBody} from './animationen/gesten.mjs'   // copy of Filmbibliothek/animationen, never edit it here
 import {paths} from './routes.mjs'
 import {encounters,interact} from './social.mjs'
 import {gespraech} from './gespraeche.mjs'
@@ -20,8 +21,24 @@ export function bindPair(o){
    for(const c of old.grp.children)if(!keep.includes(c))c.visible=false
    old.grp.add(f.root)
   }
+  // Gestures from the shared library: window.NFGesten.play(n) by hand; on the live page a quiet ruler plays one now and then.
+  const clips=cities[town], tracks=[null,null], auto=globalThis.LIVE&&!/[?&]film/.test(location.search)
+  let now=0, next=20, turn=0
+  globalThis.NFGesten={
+   liste:clips.map(({name,duration,role})=>({name,duration,role})),
+   play(n,role='beide'){
+    if(!clips[n-1]||!['chef','begleiter','beide'].includes(role))return false
+    if(role!=='begleiter')tracks[0]={index:n-1,start:now}
+    if(role!=='chef')tracks[1]={index:n-1,start:now}
+    return true
+   },
+   stop(){tracks.fill(null)}
+  }
+  const quiet=f=>[...f.arms,...f.legs].every(a=>Math.abs(a.rotation.x)<.12)
   return t=>{
+   now=t
    for(const [old,f] of [[K,chief],[H,worker]]){
+    resetBody(f)
     for(const part of ['arms','legs'])old[part].forEach((a,i)=>f[part][i].quaternion.copy(a.quaternion))
     f.head.quaternion.copy(old.head.quaternion)
    }
@@ -29,6 +46,15 @@ export function bindPair(o){
    if(chief.hat)chief.hat.visible=!K.hatOff
    chief.pose(K.arms.every(a=>Math.abs(a.rotation.x)<.12))
    if(space){worker.antenna.rotation.z=.25*Math.sin(t*4);worker.legs.forEach(l=>l.rotation.set(0,0,0))}
+   if(auto&&t>next){   // standing still: a gesture without tools, every 25 to 40 s, the two take turns
+    const role=turn++%2, old=role?H:K, fit=clips.flatMap((c,i)=>!c.action&&(c.role==null||c.role===role)?[i]:[])
+    if(fit.length&&quiet(old))tracks[role]={index:fit[Math.floor(Math.random()*fit.length)],start:t}
+    next=t+25+15*Math.random()
+   }
+   tracks.forEach((track,role)=>{
+    if(!track)return
+    if(auto&&!quiet(role?H:K)||!gesture(role?worker:chief,town,role,track.index,t-track.start))tracks[role]=null   // walking or talking comes first
+   })
   }
  }
 
