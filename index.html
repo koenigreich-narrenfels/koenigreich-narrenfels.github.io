@@ -566,7 +566,7 @@
     const janein = a.art === 'janein';
     for (const o of (a.top || []).slice(0, 4)) { const p = o.punkte ?? o.likes ?? 0;
       k.append(h('div', 'opt', [h('span', null, janein ? o.name : o.text), h('span', null, `${fmt(p)} ${janein ? (p === 1 ? 'Stimme' : 'Stimmen') : (p === 1 ? 'Punkt' : 'Punkte')}`)])); }
-    if (!(a.top || []).length) k.append(h('p', 'klein', 'Noch keine Vorschläge. Sei die Erste oder der Erste.'));
+    if (!(a.top || []).length) k.append(h('p', 'klein', a.wie || 'Noch keine Vorschläge. Sei die Erste oder der Erste.'));
     const e = num(a.ende);
     k.append(h('p', 'klein', !e ? 'Offen bis zum nächsten Video.' : e > Date.now() ? 'Endet am ' + new Date(e).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr.' : 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'));
     return k;
@@ -746,10 +746,10 @@
         const t = Math.floor(r / 6e4); uhr.textContent = `Noch ${t >= 1440 ? Math.floor(t / 1440) + " T " : ""}${Math.floor(t / 60) % 24} Std ${t % 60} Min`; return true; };
       if (tick()) { const iv = setInterval(() => { if (!uhr.isConnected || !tick()) clearInterval(iv); }, 30000); }
       k.append(uhr);
-      if (!top.length) k.append(h('p', 'klein', 'Noch keine Vorschläge. Sei die Erste oder der Erste.'));
+      if (!top.length && !a.wie) k.append(h('p', 'klein', 'Noch keine Vorschläge. Sei die Erste oder der Erste.'));
       for (const o of top) { const p = pk(o), pr = sum ? Math.round(p / sum * 100) : 0;
         k.append(h('div', 'abst-opt', [h('div', 'zeile', [h('b', null, janein ? `${o.name} · ${o.text}` : o.text), h('span', null, `${fmt(p)} ${janein ? (p === 1 ? 'Stimme' : 'Stimmen') : (p === 1 ? 'Punkt' : 'Punkte')} · ${pr} %`)]), meter(pr, '', o.text)])); }
-      k.append(h('p', 'klein', janein ? `So stimmst du ab: Like unter dem Video den Kommentar mit JA oder NEIN auf ${S.plattform}.` : `So stimmst du ab: Schreib deinen Vorschlag als Kommentar unter das Video auf ${S.plattform}. Likes auf Vorschläge zählen als Punkte.`));
+      k.append(h('p', 'klein', a.wie ? `So stimmst du ab: ${a.wie}` : janein ? `So stimmst du ab: Like unter dem Video den Kommentar mit JA oder NEIN auf ${S.plattform}.` : `So stimmst du ab: Schreib deinen Vorschlag als Kommentar unter das Video auf ${S.plattform}. Likes auf Vorschläge zählen als Punkte.`));
     }
     k.append(h('div', 'knoepfe', [h('a', 'btn gross kn-' + id, [glyph(S.glyph), video ? 'Zum Abstimmungs-Video' : a ? 'Zum Kanal (Video folgt gleich)' : S.kanalText], { href: video ? video.url : S.kanal, rel: 'noopener' })]));
     const alt = (A.chronik || []).slice(-5).reverse();

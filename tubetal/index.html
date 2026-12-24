@@ -213,6 +213,7 @@ import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // wha
 import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
 import { MARKT, inMarkt, weihnachtsmarkt } from './weihnachtsmarkt.mjs';   // Tag 15, vote MARKT
+import { SOCKEL, inSockel, sockel } from './sockel.mjs';   // Tag 16, empty pedestal for the landmark of the first 100
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
@@ -318,6 +319,7 @@ const sfx = (() => {
 // ---- Economy ----
 const KAPITAL_PRO_EINWOHNER = 100;   // Taler per new resident
 const EINNAHME_PRO_KOMMENTAR = 20;   // Taler per new comment (owner, 2026-12-22)
+const EINNAHME_PRO_LIKE = 10;        // Taler per new like on a video (owner, 2026-12-24)
 const STEUER_PRO_ARBEITER = 10;      // Taler per working resident per day
 const HAUSSTEUER = 10;               // Taler per house per day (named and anonymous)
 // Mayor happiness 0..100: moves with events, sinks on bad days
@@ -674,6 +676,8 @@ const inSchule = (px, pz) => px >= SCHULE.x0 && px < SCHULE.x1 && pz >= SCHULE.z
 for (let x = SCHULE.x0; x < SCHULE.x1; x++) for (let z = SCHULE.z0; z < SCHULE.z1; z++) { scene.remove(TILES[x * N + z]); tile(x, z, C.grass[0], 0.5); }
 for (let x = MARKT.x0; x < MARKT.x1; x++) for (let z = MARKT.z0; z < MARKT.z1; z++) { scene.remove(TILES[x * N + z]); tile(x, z, C.grass[0], 0.5); }
 const markt = weihnachtsmarkt(); scene.add(markt.group);
+for (let x = SOCKEL.x0; x < SOCKEL.x1; x++) for (let z = SOCKEL.z0; z < SOCKEL.z1; z++) { scene.remove(TILES[x * N + z]); tile(x, z, C.grass[0], 0.5); }
+scene.add(sockel().group);
 
 // Diorama base: the island sits on a slab of soil, like a tabletop model
 for (const [h, y, c] of [[1.6, -1.3, C.soil], [1.4, -2.8, C.soilDark]]) {
@@ -768,7 +772,7 @@ const FIELD = { x0: 14, x1: 25, z0: 10, z1: 12 };   // tiles, inclusive
 const inField = (px, pz) => px >= FIELD.x0 && px < FIELD.x1 + 1 && pz >= FIELD.z0 && pz < FIELD.z1 + 1;
 let FIELD_Y = 0;
 {
-  const gone = (px, pz) => inField(px, pz) || inNeu(Math.floor(px), Math.floor(pz)) || inSchule(px, pz) || inMarkt(px, pz);   // the Neubaugebiet and the school lot are cleared the same way
+  const gone = (px, pz) => inField(px, pz) || inNeu(Math.floor(px), Math.floor(pz)) || inSchule(px, pz) || inMarkt(px, pz) || inSockel(px, pz);   // the Neubaugebiet and the school lot are cleared the same way
   for (let i = puffs.length - 1; i >= 0; i--) if (gone(puffs[i].x, puffs[i].z)) puffs.splice(i, 1);
   for (let i = trunks.length - 1; i >= 0; i--) if (gone(trunks[i].x, trunks[i].z)) trunks.splice(i, 1);
   const loose = new Set([rockGeo, bushGeo, flowerGeo, trunkGeo]), crowns = new Set(anim.sway.map(s => s.o)), reeds = new Set([mat(0x6a9a3a), mat(0x6b4a2f)]);
@@ -839,7 +843,8 @@ const STORM_DEMO = new URLSearchParams(location.search).has('sturm'), STORM_DEMO
 // Live window decided by the owner: 17.12.2026 18:00 to 18.12.2026 18:00 Berlin time (CET = UTC+1); outside it the page behaves as before.
 const STORM_FROM = Date.UTC(2026, 11, 17, 17, 0), STORM_TO = Date.UTC(2026, 11, 18, 17, 0);
 // After the window the storm damage stays: roofs of the houses in the tornadoes' way lie on the ground next to their houses (?schaden previews it).
-const STORM_DAMAGE = (!FILM || FILM === 'tag11') && !STORM_DEMO_EARLY && (Date.now() >= STORM_TO || new URLSearchParams(location.search).has('schaden'));
+// Tag 16: every roof is repaired (owner 24.12.: "Alle Dächer reparieren"), so the live page no longer shows the damage; ?schaden still does
+const STORM_DAMAGE = FILM === 'tag11' ? !STORM_DEMO_EARLY : !FILM && !STORM_DEMO_EARLY && new URLSearchParams(location.search).has('schaden');
 const STORM_T = { first: STORM_DEMO ? 3 : 45, period: STORM_DEMO ? 75 : 300, len: 60, force: null, on: STORM_DEMO || (!FILM && Date.now() >= STORM_FROM && Date.now() < STORM_TO) };
 const stoSS = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const STO = (() => {
@@ -2407,18 +2412,23 @@ window.townApi = {
     stadt.kommentare.push({ name, text: `(freigegeben) ${beruf ?? ''}`.trim(), datum: heute(), status: `freigegeben: ${beruf ?? '-'}` });
     refresh(); return `eingezogen: ${beruf ?? '-'}`;
   },
-  // comment total from the sync: pays only the growth since the last booking (einnahmenBuchen)
-  einnahmen(kommentare) { const b = einnahmenBuchen(stadt, kommentare); refresh(); return b; },
+  // totals from the sync: pay only the growth since the last booking (einnahmenBuchen); call after abonnenten()
+  einnahmen(kommentare, likes = null) { const b = einnahmenBuchen(stadt, kommentare, likes); refresh(); return b; },
 };
-// Comments pay into the treasury. st.einnahmen keeps the comment total already paid; the first total is only the
-// baseline (books 0), a lower total books 0 and never lowers the paid counter.
-function einnahmenBuchen(st, kommentare) {
+// Comments, video likes and private followers pay into the treasury (named followers pay in addCitizen). st.einnahmen keeps
+// each total already paid; the first total is only the baseline (books 0), a lower total books 0 and never lowers the paid counter.
+// A private follower who turns public pays again as a named one; the kept counter then skips the next private one, so the sum stays right.
+function einnahmenBuchen(st, kommentare, likes = null) {
   const e = st.einnahmen ??= { kommentare: null, log: [] };
-  if (kommentare == null) return 0;
-  if (e.kommentare == null) { e.kommentare = kommentare; return 0; }
-  const nk = Math.max(0, kommentare - e.kommentare), betrag = nk * EINNAHME_PRO_KOMMENTAR;
-  e.kommentare = Math.max(e.kommentare, kommentare);
-  if (betrag) { st.kasse += betrag; e.log = [...e.log, { at: new Date().toISOString(), kommentare: nk, betrag, kasse: st.kasse }].slice(-60); }
+  const neu = (feld, total) => {
+    if (total == null) return 0;
+    const n = e[feld] == null ? 0 : Math.max(0, total - e[feld]);
+    e[feld] = Math.max(e[feld] ?? 0, total);
+    return n;
+  };
+  const nk = neu('kommentare', kommentare), nl = neu('likes', likes), np = neu('privat', st.anon.length);
+  const betrag = nk * EINNAHME_PRO_KOMMENTAR + nl * EINNAHME_PRO_LIKE + np * KAPITAL_PRO_EINWOHNER;
+  if (betrag) { st.kasse += betrag; e.log = [...e.log, { at: new Date().toISOString(), kommentare: nk, likes: nl, privat: np, betrag, kasse: st.kasse }].slice(-60); }
   return betrag;
 }
 const workers =() => stadt.citizens.filter(c => c.beruf).length;
@@ -4957,11 +4967,12 @@ if (LIVE) {
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
-        const hint = el('p', 'hint', 'Schreib unter irgendein Tubetal-Video, was passieren soll, oder like einen Vorschlag. Jedes Like 1 Punkt. Der Vorschlag mit den meisten Likes passiert. ');
+        const frage = a.art === 'frage';   // one question from the newest film instead of open event proposals
+        const hint = el('p', 'hint', frage ? `${a.title} ${a.wie} ` : 'Schreib unter irgendein Tubetal-Video, was passieren soll, oder like einen Vorschlag. Jedes Like 1 Punkt. Der Vorschlag mit den meisten Likes passiert. ');
         hint.append(el('span', 'cd', 'Offen bis zum nächsten Video.')); parts.push(hint);
-        const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Tubetal passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
+        const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); if (!frage) parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Tubetal passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
-      if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(`„${last.text}“ – von ${last.name}, ${last.punkte ?? last.likes} ${last.punkte != null ? 'Punkte' : 'Likes'}`)); parts.push(d); }
+      if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(last.ergebnis ?? `„${last.text}“ – von ${last.name}, ${last.punkte ?? last.likes} ${last.punkte != null ? 'Punkte' : 'Likes'}`)); parts.push(d); }
       const mit = el('a', 'mit', 'Mitbestimmen auf YouTube'); mit.href = CITY.channel + '/videos'; mit.target = '_blank'; mit.rel = 'noopener'; parts.push(mit);
       vb.replaceChildren(...parts);
     } else if (vTab === 't') vb.replaceChildren(...tagebuch(st));
