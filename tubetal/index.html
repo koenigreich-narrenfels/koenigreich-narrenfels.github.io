@@ -216,6 +216,7 @@ import { MARKT, inMarkt, weihnachtsmarkt } from './weihnachtsmarkt.mjs';   // Ta
 import { SOCKEL, inSockel, sockel } from './sockel.mjs';   // Tag 16, empty pedestal for the landmark of the first 100
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
+import { wachse } from './lowpoly/plaetze.mjs';   // a shared house grows in place
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { mountSigns } from './engine/world/sign-mount.mjs';   // building signs: flat on the wall or on posts on the roof
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -2059,7 +2060,7 @@ function applyWorkplace(c) {
   let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
   if (wk || stable) {
     const want = stable ? 2 : Math.min(MAX_WG, Math.max(rs.length, wk.kind === 'feuer' ? 2 : 1));
-    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = placeWorkplace(plot, m, mine); if (pl) n = m; }   // no room anywhere: a smaller building
+    let pl = null; for (let m = want; m >= 1 && !pl; m--) { pl = FEST || STEHT && (want > 1 || plot.house?.userData.work) ? platzHier(plot, m, mine) : placeWorkplace(plot, m, mine); if (pl) n = m; }   // no room anywhere: a smaller building
     if (pl) {
       if (!pl.cells.includes(plot)) {                  // neighbours taken: the whole workplace moves to the free spot
         const to = pl.cells[0]; scene.remove(plot.house); plot.house = null; plot.owner = null;
@@ -2184,7 +2185,7 @@ function setAnonym(n) {
   n = Math.max(0, Math.round(n) || 0);
   while (stadt.anon.length < n) {               // edge quarter: farthest free plot from the plaza
     // the old quarter first (these plots decide where the anonymous houses stood before the Neubaugebiet), then the new district's far edge
-    const far = [...plots].reverse(), plot = far.find(p => !p.owner && p.id <= PLOTS_OLD) ?? far.find(p => !p.owner); if (!plot) break;
+    const id = festAnon.shift(), far = [...plots].reverse(), plot = plots.find(p => p.id === id && !p.owner) ?? far.find(p => !p.owner && p.id <= PLOTS_OLD) ?? far.find(p => !p.owner); if (!plot) break;
     plot.owner = ANON; if (plot.house) scene.remove(plot.house);
     const house = plot.house = buildAnonHouse(); house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(house);
     stadt.anon.push(plot.id);
@@ -2213,15 +2214,16 @@ const KANAL_NAMEN = ['königreich_narrenfels_tubetal', 'königreich narrenfels t
 function addCitizen(raw, animate = true) {
   const name = raw.trim().replace(/^@/, '');
   if (!name || KANAL_NAMEN.includes(name.toLowerCase()) || stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
-  const plot = plots.find(p => !p.owner);
+  const plot = (FEST && plots.find(p => p.id === FEST.get(name)?.[1])) || plots.find(p => !p.owner);
   if (!plot) return false;
+  if (FEST && plot.owner) { stadt.citizens.push({ name, plot: plot.id, annex: FEST.get(name)?.[2] || null, beruf: null, seit: heute() }); return true; }   // flatmate
   plot.owner = name;
   if (plot.house) scene.remove(plot.house);              // an empty house is replaced by the newcomer's
   const house = plot.house = buildHouse(name);
   house.position.set(plot.x + 1, 0.05, plot.z + 1);
   if (animate) { house.scale.setScalar(0.001); pops.push({ obj: house, t0: performance.now() }); arrivals.push(name); greet.push(plot); }
   scene.add(house);
-  stadt.citizens.push({ name, plot: plot.id, beruf: null, seit: heute() });
+  stadt.citizens.push({ name, plot: plot.id, annex: FEST?.get(name)?.[2] || null, beruf: null, seit: heute() });
   if (wishOf(name)?.stable || wishOf(name)?.kino) { const c = stadt.citizens.at(-1); applyWorkplace(c); if (animate) { plot.house.scale.setScalar(0.001); pops.push({ obj: plot.house, t0: performance.now() }); } }
   const reg = stadt.register.find(e => e.name.toLowerCase() === name.toLowerCase());
   if (reg) reg.bis = null; else stadt.register.push({ name, seit: heute(), bis: null });   // a returning follower keeps the entry
@@ -2267,9 +2269,13 @@ const WORKPLACE = { nagelstudio: 'Nageldesignerin', friseursalon: 'Friseurin', f
   autohaus: 'Autohändler', dönerladen: 'Dönerverkäufer', döner: 'Dönerverkäufer', dönerbude: 'Dönerverkäufer', imbiss: 'Dönerverkäufer', kebab: 'Dönerverkäufer',
   bundeswehr: 'Soldat', armee: 'Soldat', kaserne: 'Soldat', militär: 'Soldat' };
 // "Ich heiße Lia": the first name the resident wants on the house (the handle stays the id).
+// The real name from a comment ("Ich heiße Lia", "mein Name ist Karl", "heiße Johanna"): the town shows it instead of the account name (owner, 2026-12-24).
+// A bare "heiße X" counts only at the end of a clause, so "heiße Schokolade verkaufen" names nobody. A name in any other form is entered by hand.
 function findAlias(text) {
-  const m = text.match(/\bich\s+hei(?:ß|ss)e\s+([A-Za-zÄÖÜäöüß]{2,20})\b/i);
-  return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+  const m = text.match(/(?:^|[^\p{L}])(?:ich\s+hei(?:ß|ss)e|mein\s+(?:richtiger\s+|echter\s+)?name\s+ist|nennt?\s+mich)\s+(?:(?:übrigens|einfach|gerne?|btw)\s+)*(\p{L}{2,20})(?!\p{L})/iu)
+    ?? text.match(/(?:^|[^\p{L}])hei(?:ß|ss)e\s+(\p{L}{2,20})(?=\s*(?:$|[.,!?\n]|btw(?!\p{L})|und(?!\p{L})))/iu);
+  if (!m || /^(ich|auch|nicht|aber|jetzt|so|wie|das|es|der|die|den|doch|hier|immer|anders|würst.*|schoko.*|suppe.*|getränke?|milch|tee|quellen?|luft|ware)$/i.test(m[1])) return null;
+  return m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
 }
 // Finds the wished job: a known job word (also female -in forms), a known workplace, else the noun after "ein/eine/als ... sein/werden".
 // Returns null when unsure: the sync then holds the comment for review instead of guessing.
@@ -2294,6 +2300,37 @@ let jobChanges = [];      // {name, beruf} since the last refresh
 const MAX_WG = 4;
 const jobKey = b => b ? b.toLowerCase().replace(/(innen|in)$/, '') : null;   // Bäckerin and Bäcker share
 const residentsOf = id => stadt.citizens.filter(c => c.plot === id);
+// ---- Places stay: every house keeps its plot (saved as `plaetze`), a house that gets more workers grows where it stands ----
+// Owner, 2026-12-24: "Das Haus nicht versetzen, lieber die ganze Karte anpassen." Rules and test: lowpoly/plaetze.mjs
+let STEHT = false, FEST = null; const festAnon = [];   // STEHT: town is loaded, nothing moves any more; FEST: name -> saved place, only while loading
+const platzWert = p => { if (p.site) return Infinity; if (!p.owner) return 0; if (p.owner === ANON) return 1;
+  const rs = residentsOf(p.id); return rs.length !== 1 || annexIds(rs[0]).length || wishOf(rs[0].name) ? Infinity : workKind(rs[0].beruf) ? 3 : 2; };
+const frei = p => !p.owner && platzWert(p) === 0;
+function umziehen(p, cells) {   // the neighbour makes room: to the nearest free plot
+  const d = q => Math.hypot(q.x - p.x, q.z - p.z) + (!q.viertel === !p.viertel ? 0 : 99), to = plots.filter(q => frei(q) && !cells.includes(q)).sort((a, b) => d(a) - d(b))[0];
+  const house = p.house, c = residentsOf(p.id)[0], gi = greet.indexOf(p); if (gi >= 0) greet[gi] = to;
+  if (to.house) scene.remove(to.house); to.house = null; to.owner = p.owner; p.owner = null; p.house = null;
+  if (c) { scene.remove(house); c.plot = to.id; rebuildPlot(to); return; }
+  stadt.anon[stadt.anon.indexOf(p.id)] = to.id; to.house = house; house.position.set(to.x + 1, 0.05, to.z + 1);
+}
+function platzHier(host, m, mine) {
+  const pl = wachse({ host, mine, plots, shape: SHAPES[m], frei: plots.filter(frei).length, wert: FEST ? () => Infinity : platzWert });
+  if (pl) for (const q of pl.raus) umziehen(q, pl.cells);
+  return pl;
+}
+function festLaden(saved) {
+  FEST = new Map(saved.plaetze.n.filter(e => (saved.names ?? []).includes(e[0])).map(e => [e[0], e])); festAnon.push(...(saved.plaetze.a ?? []));
+  for (const e of FEST.values()) for (const id of [].concat(e[2] || [])) plots.find(p => p.id === id).owner = '#annex';
+  for (const n of FEST.keys()) addCitizen(n, false);
+  for (const c of stadt.citizens) c.beruf = FEST.get(c.name)[3] || null;
+  for (const id of new Set(stadt.citizens.filter(c => c.beruf).map(c => c.plot))) rebuildPlot(plots.find(p => p.id === id));
+  FEST = null; STEHT = true;
+  for (const n of saved.names ?? []) addCitizen(n, false);   // only names without a saved place are still missing
+  for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { if (c.beruf !== beruf) setJob(c, beruf); c.berufSeit = seit; } }
+}
+function haeuserWachsen() {   // a house with fewer plots than workers (no room when they moved in) grows now
+  for (const p of plots) { const rs = residentsOf(p.id); if (!p.site && rs.length > 1 && workKind(rs[0].beruf) && 1 + annexIds(rs[0]).length < Math.min(MAX_WG, rs.length)) rebuildPlot(p); }
+}
 function relabel(c) {
   const plot = plots.find(p => p.id === c.plot), rs = residentsOf(plot.id), house = plot.house, { label, h } = house.userData;
   house.remove(label);
@@ -3003,7 +3040,7 @@ function refresh() {
   checkRathaus(); checkSchule(); refreshedOnce = true;
   const ziel = Math.min(1, stadt.kasse / RATHAUS_ZIEL);
   const small = innerWidth < 700;
-  document.getElementById('stats').textContent = small ? `Tag ${stadt.tag} · ${n} Einwohner · ${plots.filter(p => !p.owner).length} frei` : `Tag ${stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
+  document.getElementById('stats').textContent = small ? `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner · ${plots.filter(p => !p.owner).length} frei` : `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
   if (small) document.getElementById('money').innerHTML =
     `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> (+${steuernProTag()}/Tag) · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
@@ -3021,7 +3058,9 @@ function refresh() {
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
     appearance: appearanceRecords(stadt.citizens),
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
-    jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]), einnahmen: stadt.einnahmen ?? null });
+    jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]),
+    plaetze: STEHT ? { n: stadt.citizens.map(c => [c.name, c.plot, c.annex ?? 0, c.beruf ?? 0]), a: stadt.anon } : undefined,   // where everybody lives: houses never move
+    einnahmen: stadt.einnahmen ?? null });
   if (FILM || DEMO || LIVE) return;   // a recording or the public view never touches the real town data
   if (ECHT) localStorage.setItem(KEY, state);
   clearTimeout(saveTimer);   // debounce: one file write per burst of changes
@@ -3168,13 +3207,16 @@ const saved = CINE ? await loadFile(`video/${FILM}-stadt.json`) : FILM || DEMO ?
   : ECHT ? await loadFile('data/stadt.json') ?? JSON.parse(localStorage.getItem(KEY) || 'null')
   : await loadFile('data/stadt-test.json') ?? await loadFile('data/stadt.json');   // sandbox: no test file yet = copy of the real town
 if (saved) {
-  for (const n of saved.names ?? []) addCitizen(n, false);
-  for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
+  if (saved.plaetze) festLaden(saved);
+  else {
+    for (const n of saved.names ?? []) addCitizen(n, false);
+    for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
+  }
   restoreAppearance(stadt.citizens, saved.appearance, 'tubetal');
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   setAnonym(saved.anonym ?? 0);
   if (saved.register) saved.register = saved.register.filter(e => !KANAL_NAMEN.includes(String(e.name).toLowerCase()));   // the channel moved in once by mistake
-  Object.assign(stadt, { tag: saved.tag ?? 0, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: launeVon(saved), neuHeute: saved.neuHeute ?? 0, bauten: Array.isArray(saved.bauten) ? saved.bauten : [], register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [], einnahmen: saved.einnahmen ?? null });
+  Object.assign(stadt, { tag: saved.tag ?? 0, videoTag: LIVE ? saved.videoTag : null, tagDatum: saved.tagDatum ?? null, kasse: saved.kasse ?? 0, glueck: launeVon(saved), neuHeute: saved.neuHeute ?? 0, bauten: Array.isArray(saved.bauten) ? saved.bauten : [], register: saved.register ?? stadt.register, kommentare: saved.kommentare ?? [], einnahmen: saved.einnahmen ?? null });
 }
 
 // ---- Kotzbrocken's lines, by mood tier ----
@@ -4859,7 +4901,7 @@ if (LIVE) {
     for (const [n, beruf] of st.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c && c.beruf !== beruf) setJob(c, beruf); }
     for (const [n, al] of st.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
     setAnonym(st.anonym ?? 0);
-    Object.assign(stadt, { tag: st.tag ?? stadt.tag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck == null ? stadt.glueck : launeVon(st) });
+    Object.assign(stadt, { tag: st.tag ?? stadt.tag, videoTag: st.videoTag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck == null ? stadt.glueck : launeVon(st) });
     lage = st;
     refresh(); list(); volk(st); window.__setStand?.(st);
   }, 60000);
@@ -5043,6 +5085,7 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
     addEventListener('pointerdown', e => { if (e.target !== tb && !sfx.on) sfx.set(true).then(show); }, { once: true });
 }   // daily taxes, also when the page stays open past midnight
 // (above) not frame directly: the loop passes a timestamp, which frame() would read as skipRender
+if (!FILM && !DEMO && saved) { STEHT = true; haeuserWachsen(); refresh(); }
 window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble further down
 
 if (!FILM && !DEMO && !LIVE && !CINE && !STUDIO) installAppearance({city:'tubetal',citizens:()=>stadt.citizens,refresh});

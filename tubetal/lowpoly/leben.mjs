@@ -89,6 +89,7 @@ export function leben(o){
    if(w.plot!==c.plot){w.plot=c.plot;w.meet=null;w.delay=0}
    try{w.sample=route(c.plot,i,c.name);w.sample?.(0)}
    catch{w.sample=null}   // no road reaches this plot: the resident waits at the door
+   w.fern=o.fern?.(c.name)??null;if(w.fern)w.sample=null   // away in the story: stands there, not in town
    w.door=route.door(c.plot)
   })
   for(const w of [...walkers.values()])if(!seen.has(w.name))drop(w)
@@ -98,8 +99,8 @@ export function leben(o){
  // the last talk stays with both of them; clock starts at 180 s so there already is one when the page opens
  function remember({talk,start,both:[p,q]}){
   if(!talk)return
-  const text=gespraech(town,p.display,q.display,start)
-  p.talk={partner:q.display,text};q.talk={partner:p.display,text}
+  const chat=gespraech(town,p.display,q.display,start);if(!chat.length)return
+  p.talk={partner:q.display,ich:'a',chat};q.talk={partner:p.display,ich:'b',chat}
  }
  function drop(w){
   scene.remove(w.grp);w.gear?.geometry.dispose();w.gear?.material.dispose()
@@ -114,9 +115,9 @@ export function leben(o){
   social.advance(clock)
   active.length=0
   for(const w of walkers.values()){
-   const s=w.sample?social.sample(w,clock):{...w.door,angle:0,moving:false}
+   const s=w.fern??(w.sample?social.sample(w,clock):{...w.door,angle:0,moving:false})
    w.state=s
-   const y=o.height(s.x,s.z)
+   const y=s.y??o.height(s.x,s.z)
    w.grp.position.set(s.x,y,s.z);w.grp.rotation.set(0,s.angle,0)
    for(const a of w.arms)a.rotation.set(0,0,0)
    interact(T,w,s)
