@@ -30,11 +30,18 @@ export function ruler(T,id,skin) {
   const leg=group(root,s*42,hip,0);legs.push(leg);p=leg
   const pants=k?cloth:j?0x403221:0x202534,shoe=k?cloth:j?leather:black
   const boot=b?31:78
-  rod(pants,[0,0,0],[s*6,boot-hip,0],k?34:41,k?27:24)
-  ring(shoe,boot/2-hip,24,22,boot,1,s*6)
-  ring(k?iron:0x261d19,6-hip,27,28,10,1.74,s*9,18)
-  oval(shoe,s*9,19-hip,19,28,18,49)
-  if(!b)ring(k?orange:0x885834,boot-hip,k?27:29,k?27:33,k?9:23,1,s*6)
+  const mid=(hip-19)/2
+  rod(pants,[0,0,0],[s*4,-mid,0],k?34:41,29)
+  p=leg.knee=group(leg,0,-mid,0)
+  oval(pants,s*4,0,0,29,25,29)
+  rod(pants,[s*4,0,0],[s*6,boot-hip+mid,0],29,k?27:24)
+  ring(shoe,boot/2-hip+mid,24,22,boot,1,s*6)
+  p=leg.foot=group(p,0,-mid,0)
+  ring(k?iron:0x261d19,-13,27,28,10,1.74,s*9,18)
+  oval(shoe,s*9,0,19,28,18,49)
+  p=leg.knee
+  if(!b)ring(k?orange:0x885834,boot-hip+mid,k?27:29,k?27:33,k?9:23,1,s*6)
+  p=leg
   if(k){box(orange,s*32,-25,0,10,63,33);oval(iron,s*4,-89,25,20,23,11)}
   p=root
   const arm=group(root,s*(k?74:83),shoulder,0);arms.push(arm);p=arm
