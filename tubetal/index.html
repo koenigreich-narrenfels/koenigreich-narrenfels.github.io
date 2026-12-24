@@ -216,6 +216,7 @@ import { MARKT, inMarkt, weihnachtsmarkt } from './weihnachtsmarkt.mjs';   // Ta
 import { SOCKEL, inSockel, sockel } from './sockel.mjs';   // Tag 16, empty pedestal for the landmark of the first 100
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
+import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
 import { wachse } from './lowpoly/plaetze.mjs';   // a shared house grows in place
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
 import { mountSigns } from './engine/world/sign-mount.mjs';   // building signs: flat on the wall or on posts on the roof
@@ -5015,6 +5016,7 @@ if (LIVE) {
         const ol = el('ol'); a.top.forEach((c, i) => ol.append(row(c, i === 0))); if (!frage) parts.push(a.top.length ? ol : el('div', 'empty', 'Noch kein Event-Vorschlag. Schreib, was in Tubetal passieren soll: Stadtfest, Meteor, Zombie-Invasion …'));
       } else parts.push(el('p', 'hint', 'Gerade läuft keine Abstimmung. Mit dem nächsten Video geht es los.'));
       if (last) { const d = el('div', 'done'); d.append(el('b', '', 'Zuletzt entschieden: '), document.createTextNode(last.ergebnis ?? `„${last.text}“ – von ${last.name}, ${last.punkte ?? last.likes} ${last.punkte != null ? 'Punkte' : 'Likes'}`)); parts.push(d); }
+      if (st) parts.push(zielBox((st.names?.length ?? 0) + (st.anonym ?? 0), 'Abos'));
       const mit = el('a', 'mit', 'Mitbestimmen auf YouTube'); mit.href = CITY.channel + '/videos'; mit.target = '_blank'; mit.rel = 'noopener'; parts.push(mit);
       vb.replaceChildren(...parts);
     } else if (vTab === 't') vb.replaceChildren(...tagebuch(st));
