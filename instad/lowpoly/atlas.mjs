@@ -8,7 +8,9 @@ const CSS=`
 #atlas button,#card button{font:600 13px system-ui;border:0;border-radius:999px;padding:6px 10px;cursor:pointer;background:#e8ece6;color:#2d3a2e}
 #atlas button{flex:1;padding:6px 4px}
 #card button.on{background:#2d3a2e;color:#fff}
-#card .talk{max-width:320px;margin:6px auto 0;font-size:14px}
+#card .talk{max-width:320px;margin:8px auto 0;padding-top:8px;border-top:1px solid #0002;font-size:14px;line-height:1.4;text-align:left}
+#card .talk ol{list-style:none;margin:4px 0 0;padding:0;max-height:min(34vh,230px);overflow-y:auto}
+#card .talk li{margin:0 0 4px;overflow-wrap:anywhere}
 #card .talk:empty{display:none}
 #card .akt{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:7px}
 #hud button.karte{margin:5px 6px 0 0;padding:3px 11px;border-radius:999px;background:#2d3a2e;color:#fff;font:700 12px system-ui;border:1px solid #2d3a2e;pointer-events:auto;cursor:pointer}
@@ -17,7 +19,7 @@ const CSS=`
 const PX=512
 
 export function atlas(o){
- const {THREE:T,scene,renderer,camera,controls,plots,stadt,N,ANON,card,showCard,life,onSelect,bend=v=>v,globe=null,extra=()=>[]}=o
+ const {THREE:T,scene,renderer,camera,controls,plots,stadt,N,ANON,card,showCard,life,onSelect,bend=v=>v,globe=null,extra=()=>[],ort=null}=o
  const view=renderer.domElement, HEAD=.35
  const start={pos:camera.position.clone(),target:controls.target.clone(),zoom:2.6}   // 2.6: where the page's opening flight ends
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
@@ -107,8 +109,16 @@ export function atlas(o){
   if(!status)return
   const a=walker()?.state?.activity, text=`Grundstück ${plot.id}`+(a?' · '+a:'')
   if(status.textContent!==text)status.textContent=text
-  const w=walker(), said=w?.talk?`${w.state?.meeting?.chat?'Redet gerade':'Zuletzt geredet'} mit ${w.talk.partner}: ${w.talk.text}`:''
-  if(talk.textContent!==said)talk.textContent=said
+  const w=walker(), t=w?.talk, live=!!w?.state?.meeting?.chat, key=t?`${live}|${t.partner}|${t.chat.map(z=>z.text).join('|')}`:''
+  if(talk.dataset.key===key)return
+  talk.dataset.key=key
+  if(!t){talk.replaceChildren();return}
+  // plain lines "Name: text" (owner, 2026-12-24: easy to read, not a messenger look); names and texts are set as text only
+  const head=el('small',`${live?'Redet gerade':'Zuletzt geredet'} mit ${t.partner}`), list=el('ol')
+  for(const z of t.chat){
+   const li=el('li');li.append(el('b',(z.von===t.ich?selected.alias||selected.name:t.partner)+': '),z.text);list.append(li)
+  }
+  talk.replaceChildren(head,list)
  }
 
  // ---- a tap picks the resident under it, else the house (dragging is not a tap)
@@ -172,6 +182,14 @@ export function atlas(o){
  const hud=document.getElementById('hud'), toggle=el('button','🗺️ Live-Stadt','karte')
  toggle.type='button';toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',!panel.hidden);layout();nextMap=0}
  hud.append(toggle);document.body.append(panel)
+ if(ort){   // a second place far outside the town map: one button goes there and back
+  const reise=el('button','','karte'), dort=()=>Math.abs(controls.target.x-ort.x)<Math.abs(controls.target.x-start.target.x)
+  reise.type='button'
+  const malen=()=>{const text=dort()?`🏠 Zurück nach ${ort.zurueck}`:`⛵ Nach ${ort.name}`;if(reise.textContent!==text)reise.textContent=text};malen();setInterval(malen,400)
+  reise.onclick=()=>{if(plot)clear();if(dort())return reset()
+   const target=new T.Vector3(ort.x,0,ort.z);place(start.pos.clone().sub(start.target).add(target),target,ort.zoom)}
+  hud.append(reise)
+ }
  panel.hidden=innerWidth<1000;toggle.setAttribute('aria-expanded',!panel.hidden)
  function layout(){   // beside the resident list; under the town sign where both do not fit
   const r=hud.getBoundingClientRect();panel.style.top='16px'
