@@ -1244,6 +1244,16 @@ const hammer = new THREE.Group(); hammer.position.set(0, -0.21, 0.02); H.arms[1]
 mpart(new THREE.BoxGeometry(0.02, 0.02, 0.16), 0x8a5a2b, 0, 0, 0.06, hammer);                             // handle
 mpart(new THREE.BoxGeometry(0.07, 0.04, 0.04), 0x777777, 0, 0, 0.14, hammer);                             // head
 const manniLabel = nameLabel('Handwerker Manni', '#e07b1f'); manniLabel.position.y = 0.85; manni.add(manniLabel);
+const FRAGEN = { J13GtDQUvZg: { title: 'Tag 17: Welches Wahrzeichen bauen wir? Letzte Runde: Gleichstand 1 : 1 : 1.', wie: 'STATUE, PFERD oder RAKETE? Oder schreib eine eigene Idee unter das neueste Tubetal-Video.' } };
+if (!FILM) {   // LIVE-18 (Tag 16): Manni wears the cash-box key on a string around his neck
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf0c040, roughness: 0.25, emissive: 0x805a10, emissiveIntensity: 0.6 }), cord = new THREE.MeshStandardMaterial({ color: 0xc9b68a, roughness: 1 });
+  const key = new THREE.Group(); key.position.set(0, 0.265, 0.14); manni.add(key);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.009, 6, 12), gold); ring.position.y = 0.045; key.add(ring);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), gold); bar.scale.set(0.016, 0.095, 0.014); bar.position.y = -0.03; key.add(bar);
+  for (const [y, w] of [[-0.062, 0.045], [-0.08, 0.03]]) { const z = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), gold); z.scale.set(w, 0.016, 0.014); z.position.set(w / 2, y, 0); key.add(z); }
+  for (const sx of [-1, 1]) { const a = new THREE.Vector3(sx * 0.075, 0.44, 0.1), b = new THREE.Vector3(0, 0.312, 0.14), d = b.clone().sub(a), m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), cord);
+    m.scale.set(0.012, 0.012, d.length()); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); manni.add(m); }
+}
 manni.scale.setScalar(PERSON_SCALE);
 manni.position.set(mid + 2, 0.06, mid + 5.5);
 scene.add(manni);
@@ -5005,7 +5015,8 @@ if (LIVE) {
   }
   function volk(st) {
     vData = st; tV.className = vTab === 'v' ? 'on' : ''; tK.className = vTab === 'k' ? 'on' : ''; tT.className = vTab === 't' ? 'on' : '';
-    const a = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
+    const a0 = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
+    const a = a0 && FRAGEN[a0.videoId] ? { ...a0, art: 'frage', ...FRAGEN[a0.videoId] } : a0;   // Tag 17 landmark question (owner list LIVE-02), runs until the next video
     if (!new URLSearchParams(location.search).has('party')) setParty(!!last && /party|feier|fete/i.test(last.text ?? '') && Date.now() - last.ende < 24 * 3600e3);   // the won party runs 24 h
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
