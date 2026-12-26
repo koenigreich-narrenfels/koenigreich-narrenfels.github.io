@@ -23,6 +23,17 @@ function parcel() {   // closed cardboard box with tape and label (film12/requis
   c.fillStyle = '#1a2040'; c.font = '900 118px system-ui'; c.fillText('EIGENTUM DER', 512, 200); c.fillStyle = '#b3262a'; c.font = '900 236px system-ui'; c.fillText('KVüA', 512, 420);
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
   const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), new THREE.MeshBasicMaterial({ map: tx })); lb.position.set(0, 0.29, 0.366); g.add(lb);
+  // Tag 13: the parcel opened by itself. Lid flap stands up, a red button sits inside, a sign says SCHWERKRAFT AN / AUS.
+  g.userData.lid = [...g.children].filter(o => o.geometry?.parameters?.height === 0.09 || o.geometry?.parameters?.height === 0.098);
+  g.userData.lid.forEach(o => { o.position.set(o.position.x, 0.62, -0.45); o.rotation.x = -1.25; });
+  const base = mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.08, 20), 0x3a3a46, 0, 0.62, 0); g.add(base);
+  const btn = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 20), new THREE.MeshBasicMaterial({ color: 0xe0202a }), 0, 0.7, 0); g.add(btn);
+  const sc = document.createElement('canvas'); sc.width = 512; sc.height = 256; const x = sc.getContext('2d');
+  x.fillStyle = '#fffdf2'; x.fillRect(0, 0, 512, 256); x.lineWidth = 14; x.strokeStyle = '#1a2040'; x.strokeRect(8, 8, 496, 240); x.textAlign = 'center';
+  x.fillStyle = '#b3262a'; x.font = '900 70px system-ui'; x.fillText('SCHWERKRAFT', 256, 112); x.fillStyle = '#1a2040'; x.font = '900 80px system-ui'; x.fillText('AN / AUS', 256, 205);
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+  const pole = mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), 0x6b4a2a, 0.78, 0.45, 0.2); g.add(pole);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshBasicMaterial({ map: st, side: THREE.DoubleSide })); sign.position.set(0.78, 1.05, 0.2); g.add(sign);
   return g;
 }
 
@@ -67,7 +78,7 @@ export function schneeTokmond({ scene, plots, signBoard }) {
 
   // caps and lights follow the houses: rebuilt when a plot gets or loses a house
   const PER = 12, warm = [0xffd23f, 0xffb347, 0xffe9a8].map(c => new THREE.Color(c));
-  let key = '', next = 0, homes = null;
+  let key = '', next = 0, homes = null, off = false;
   const capGeo = new THREE.SphereGeometry(0.8, 18, 8, 0, 6.2832, 0, 0.95), bulbGeo = new THREE.SphereGeometry(0.055, 8, 6), bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   let bulbs = null, bulbAt = [];
   function dress() {
@@ -84,19 +95,12 @@ export function schneeTokmond({ scene, plots, signBoard }) {
   }
 
   return {
-    group: w, parcel: pk,
+    group: w, parcel: pk, float: dy => { if (homes) homes.position.y = dy; },
     tick(t) {
       if (t >= next) { next = t + 2; dress(); }
-      yaw.rotation.y = 1.95 + 0.25 * Math.sin(t * 0.9); fan.rotation.z = t * 14; lamp.visible = Math.sin(t * 6) > -0.3;
-      const q = t % 9, k = q < 1.6 ? 0.135 * Math.sin(6 * Math.PI * q / 1.6) * Math.sin(Math.PI * q / 1.6) ** 2 : 0;   // the parcel shakes every 9 s
-      pk.rotation.z = k; pk.position.y = SN - 0.02 + 0.4 * Math.abs(Math.sin(k));
+      yaw.rotation.y = 1.95; lamp.visible = false;   // Tag 13: Kometzki pushed the button, the cannon is off (the snow on the ground stays)
       bulbAt.forEach(([x, y, z], j) => put(bulbs, j, x, y, z, 0.9 + 0.3 * Math.sin(t * 3 + j * 1.7))); if (bulbs) bulbs.instanceMatrix.needsUpdate = true;
-      const ya = yaw.rotation.y, pi = -pit.rotation.x, dx = Math.sin(ya) * Math.cos(pi), dz = Math.cos(ya) * Math.cos(pi), dy = Math.sin(pi);
-      for (let i = 0; i < JET; i++) { const a = (t + rnd(i) * 1.25) % 1.25, d = 0.75 + 4.6 * a, sp = 0.8 * (0.3 + a * 2);
-        put(jet, i, CAN.x + dx * d + (rnd(i + 50) - 0.5) * sp, 1.1 + dy * d - 2.4 * a * a + (rnd(i + 90) - 0.5) * sp, CAN.z + dz * d + (rnd(i + 130) - 0.5) * sp, (0.5 + a * 1.5) * (0.6 + rnd(i + 7))); }
-      for (let i = 0; i < FALL; i++) { const a = rnd(i) * 6.283 + 0.1 * Math.sin(t * 0.3 + i), r = Math.sqrt(rnd(i + 2000)) * 21;
-        put(fall, i, 24 + Math.cos(a) * r, 6 - (rnd(i + 4000) * 6 + t * (0.5 + 0.6 * rnd(i + 6000))) % 6, 24 + Math.sin(a) * r, 0.8 + rnd(i + 8000)); }
-      jet.instanceMatrix.needsUpdate = fall.instanceMatrix.needsUpdate = true;
+      if (!off) { jet.count = fall.count = 0; off = true; }
     },
   };
 }

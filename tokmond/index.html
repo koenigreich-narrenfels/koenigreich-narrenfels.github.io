@@ -1162,7 +1162,9 @@ function legacyPerson(shirt, hair, suit = true) {   // old mesh rig: now only fo
 // person() hands out a proxy whose grp is an EMPTY Group: position, rotation, scale, parent and visibility behave exactly as with the
 // old 20-mesh rig (houses, labels, pop-in, film shots keep working). figStep() copies each grp's world matrix into the shared
 // InstancedMeshes once per frame. The look (job outfit) is final when the figure first becomes visible, so dressFor() only records it.
+const kidsBefore = new Set(scene.children);
 const figs = makeFigureSet(scene, { blob: 0.4 });
+const figMeshes = scene.children.filter(o => !kidsBefore.has(o));   // for the floating town (LIVE-25)
 const FIGS = new Set();
 const FIG_BASE = { outfit: 'space', helmet: true, face: FILM ? 'full' : 'basic', trim: 0xff8a1f, scale: 1 / RES_SCALE };   // geometry stays in the old 0.67-tall units, PERSON_SCALE applies as before
 const HAIR_LP = [HAIR[0], HAIR[1], HAIR[2], HAIR[3]];   // hair is baked into the geometry: 4 colours = 4 base variants
@@ -3207,6 +3209,9 @@ if (XMAS) {
 }
 // Snow, cannon, Christmas lights and the parcel since Tag 11/12 (not in films)
 const schnee = FILM ? null : (await import('./schnee-tokmond.mjs')).schneeTokmond({ scene, plots, signBoard });
+const SCHWEBE_VIDEO = '7723337750161673494';   // Tag 13 (25.12.): the button switched gravity off; the parcel is open for good, the cannon is off
+const FRAGEN = { [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' } };
+let floatOn = false, floatK = 0;
 const PAKET_VIDEO = '7722915366862589206';   // Tag 12: the parcel stays closed at the crater while this film's question runs, so until Tag 13 is posted
 // ---- Mond-Stadion helpers: players, ball path and ball bot as pure functions of the loop time ph (0..34 s) ----
 const FORM_ST = [[0.95, 0, 1], [0.45, -0.6, 1], [0.45, 0.6, 1], [-0.95, 0, 0], [-0.45, -0.6, 0], [-0.45, 0.6, 0]];   // 0..2 orange (right half), 3..5 cyan
@@ -3416,6 +3421,13 @@ function frame(skipRender) {
     lastMix = t; sfx.loop('ambience', 0); sfx.loop('fountain', 0);
   }
   anim.foliage(t); moonStep(t); stadiumStep(t); schnee?.tick(t); if (TM7) tm7Post(t);
+  if (!FILM) {   // LIVE-25: domes, lights and residents hover softly while SCHWEBEN or LANDEN is open; Bolzen and the ground stay
+    floatK += ((floatOn ? 1 : 0) - floatK) * Math.min(1, dt * 1.5);
+    const dy = floatK * (0.45 + 0.15 * Math.sin(t * 0.9));
+    for (const m of townB.meshes) m.position.y = dy;
+    for (const m of figMeshes) m.position.y = dy;
+    schnee?.float(dy);
+  }
   tractorStep(t); handStep(t); horseStep(t); jobStep(t);
   for (const c of anim.clouds) { c.position.x += dt * 0.6; if (c.position.x > N + 12) c.position.x = -12; }
   for (const s of anim.smoke) {
@@ -4511,8 +4523,9 @@ if (LIVE) {
   }
   function volk(st) {
     vData = st; tV.className = vTab === 'v' ? 'on' : ''; tK.className = vTab === 'k' ? 'on' : ''; tT.className = vTab === 't' ? 'on' : '';
-    const a = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
-    if (schnee) schnee.parcel.visible = a?.videoId === PAKET_VIDEO;
+    const a0 = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
+    const a = a0 && FRAGEN[a0.videoId] ? { ...a0, art: 'frage', ...FRAGEN[a0.videoId] } : a0;   // Tag 13 question (owner list LIVE-11), runs until the next video
+    floatOn = a0?.videoId === SCHWEBE_VIDEO;   // LIVE-25: the town floats while SCHWEBEN or LANDEN is open
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
