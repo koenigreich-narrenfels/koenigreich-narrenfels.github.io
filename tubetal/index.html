@@ -213,7 +213,7 @@ import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // wha
 import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
 import { MARKT, inMarkt, weihnachtsmarkt } from './weihnachtsmarkt.mjs';   // Tag 15, vote MARKT
-import { SOCKEL, inSockel, sockel, rakete } from './sockel.mjs';   // Tag 16, pedestal for the landmark of the first 100; Tag 18 rocket on top
+import { SOCKEL, inSockel, sockel, rakete, ERSTE_100, ersteHundert } from './sockel.mjs';   // Tag 16, pedestal for the landmark of the first 100; Tag 18 rocket on top
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
@@ -681,6 +681,30 @@ const markt = weihnachtsmarkt(); scene.add(markt.group);
 for (let x = SOCKEL.x0; x < SOCKEL.x1; x++) for (let z = SOCKEL.z0; z < SOCKEL.z1; z++) { scene.remove(TILES[x * N + z]); tile(x, z, C.grass[0], 0.5); }
 scene.add(sockel().group);
 if (!FILM) scene.add(rakete());   // LIVE-28 (Tag 18): the rocket on the pedestal, fuse unlit; old film recordings keep the empty top
+if (!FILM) {   // LIVE-32: tap the landmark (rocket or pedestal) and the frozen list of the first 100 opens; names as text, never markup
+  const hit = [scene.getObjectByName('rakete'), scene.children.find(o => o.name === 'sockel')].filter(Boolean), rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let down = null; const cv = renderer.domElement;
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;   // a drag turns the camera, only a tap counts
+    const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rc.setFromCamera(ndc, camera);
+    const first = rc.intersectObjects(scene.children, true).find(h => h.object.visible && !h.object.isSprite);
+    if (!first) return; let o = first.object; while (o && !hit.includes(o)) o = o.parent;
+    if (o) ersteListe();
+  });
+  function ersteListe() {
+    if (document.getElementById('erste100')) return;
+    const w = document.createElement('div'); w.id = 'erste100'; w.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(10,12,24,.6);display:flex;align-items:center;justify-content:center';
+    const b = document.createElement('div'); b.style.cssText = 'background:#fff4d6;color:#2a1c10;border-radius:14px;padding:16px 18px;width:min(92vw,420px);max-height:84vh;display:flex;flex-direction:column;font:15px system-ui,sans-serif;box-shadow:0 10px 40px #0008';
+    const h = document.createElement('b'); h.textContent = 'Die ersten 100 Bewohner'; h.style.cssText = 'font-size:19px';
+    const s = document.createElement('div'); s.textContent = `Stand ${new Date(ERSTE_100.stand).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${ERSTE_100.namen.length} Namen, ${ERSTE_100.pappnasen} Pappnasen (private Abos)`; s.style.cssText = 'font-size:12px;opacity:.7;margin:2px 0 8px';
+    const ol = document.createElement('ol'); ol.style.cssText = 'overflow:auto;margin:0;padding-left:34px;line-height:1.5';
+    for (const n of ersteHundert()) { const li = document.createElement('li'); li.textContent = n; if (n.startsWith('Pappnase')) li.style.opacity = '.6'; ol.append(li); }
+    const x = document.createElement('button'); x.textContent = 'Schließen'; x.style.cssText = 'margin-top:10px;padding:8px;border:0;border-radius:8px;background:#d0322c;color:#fff;font-weight:700;cursor:pointer';
+    const close = () => w.remove(); x.onclick = close; w.onclick = e => { if (e.target === w) close(); };
+    b.append(h, s, ol, x); w.append(b); document.body.append(w);
+  }
+}
 
 // Diorama base: the island sits on a slab of soil, like a tabletop model
 for (const [h, y, c] of [[1.6, -1.3, C.soil], [1.4, -2.8, C.soilDark]]) {
