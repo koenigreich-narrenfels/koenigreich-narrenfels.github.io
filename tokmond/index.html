@@ -3210,8 +3210,10 @@ if (XMAS) {
 // Snow, cannon, Christmas lights and the parcel since Tag 11/12 (not in films)
 const schnee = FILM ? null : (await import('./schnee-tokmond.mjs')).schneeTokmond({ scene, plots, signBoard });
 const SCHWEBE_VIDEO = '7723337750161673494';   // Tag 13 (25.12.): the button switched gravity off; the parcel is open for good, the cannon is off
-const FRAGEN = { [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' } };
-let floatOn = false, floatK = 0;
+const WORT_VIDEO = '7723657762349124886';   // Tag 14 (26.12.): Bolzen stole the KOMMANDANT sign, it sits on Kometzki's helmet showing ??? (LIVE-27)
+const mayorSign = FILM ? null : (() => { const m = signBoard('???', '#f2f2f6', '#1a1a2a', 0.26, 0.1, 80, true, 256); m.position.set(-0.05, 0.78, 0.02); m.rotation.x = -0.25; m.visible = false; mayor.add(m); return m; })();
+const FRAGEN = { [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' }, [WORT_VIDEO]: { title: 'Tag 14: Bolzen hat Kometzkis Schild geklaut, jetzt steht ??? drauf. Welches Wort gehört aufs Schild?', wie: 'Schreib 1 Wort pro Kommentar unter das neueste Tokmond-Video. Die Stadt schwebt weiter, bis LANDEN gewinnt.' } };
+let floatOn = false, floatK = 0; let signOn = false;
 const PAKET_VIDEO = '7722915366862589206';   // Tag 12: the parcel stays closed at the crater while this film's question runs, so until Tag 13 is posted
 // ---- Mond-Stadion helpers: players, ball path and ball bot as pure functions of the loop time ph (0..34 s) ----
 const FORM_ST = [[0.95, 0, 1], [0.45, -0.6, 1], [0.45, 0.6, 1], [-0.95, 0, 0], [-0.45, -0.6, 0], [-0.45, 0.6, 0]];   // 0..2 orange (right half), 3..5 cyan
@@ -3448,6 +3450,7 @@ function frame(skipRender) {
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   townStep(now); labelsStep();
   (updatePair ??= bindPair({ THREE, town: 'tokmond', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
+  if (mayorSign) mayorSign.visible = signOn;   // bindPair hides the old rig's parts, the sign stays
   if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tokmond', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y, figs: FIGS, walkState: 0, idleState: 1,
     project: v => bendJS(v).project(camera) }))();
@@ -4525,7 +4528,7 @@ if (LIVE) {
     vData = st; tV.className = vTab === 'v' ? 'on' : ''; tK.className = vTab === 'k' ? 'on' : ''; tT.className = vTab === 't' ? 'on' : '';
     const a0 = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
     const a = a0 && FRAGEN[a0.videoId] ? { ...a0, art: 'frage', ...FRAGEN[a0.videoId] } : a0;   // Tag 13 question (owner list LIVE-11), runs until the next video
-    floatOn = a0?.videoId === SCHWEBE_VIDEO;   // LIVE-25: the town floats while SCHWEBEN or LANDEN is open
+    floatOn = a0?.videoId === SCHWEBE_VIDEO || a0?.videoId === WORT_VIDEO; signOn = a0?.videoId === WORT_VIDEO;   // LIVE-25: the town floats while SCHWEBEN or LANDEN is open
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
