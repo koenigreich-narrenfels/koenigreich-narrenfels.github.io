@@ -871,6 +871,10 @@ if (VIERTEL) for (let x = VG.x0; x < VG.x0 + 7 * VG.bx; x++) for (let z = VG.z0;
   plots.push({ id: plots.length + 1, x, z, owner: null, viertel: true });
 }
 const isFree = p => !p.owner && !p.site;
+// Tag 18 (LIVE-31): Felix lives on plot 101 without a net, plot 100 carries the next empty sign "DEIN NAME?". Nobody moves in there.
+// The objects come from stadtbau/instad/tag18-felix.mjs; old film recordings keep the town as it was.
+const FELIX18 = !FILM || +String(FILM).replace(/\D/g, '') >= 18;
+if (FELIX18) for (const id of [100, 101]) { const p = plots.find(q => q.id === id); if (p && !p.owner) p.owner = '#felix18'; }
 
 // Low-poly trees (pines and round leafy trees), bushes, flowers, rocks
 const trunkGeo = new THREE.CylinderGeometry(0.08, 0.12, 0.5, 5);
@@ -4020,9 +4024,14 @@ function catchFelix() {
   const nick = plots.find(p => p.owner === 'nick_borch_' && p.house); if (!nick) return;
   const d = p => Math.hypot(p.x - nick.x, p.z - nick.z), plot = festOrte.get('#felix')?.[0] ?? plots.filter(isFree).sort((a, b) => d(a) - d(b))[0]; if (!plot) return;
   plot.owner = '#felix';   // newcomers move in elsewhere while the page is open
+  if (FELIX18) { felixNetz = { update() {} }; return; }   // Tag 18: the net is off, Felix sleeps on plot 101 (stadtbau/instad/tag18-felix.mjs); the reserved plot stays as it is
   // Tag 17 (LIVE-31): Felix thrashes in his net on the village square beside the fire, where the fourth herb tub stood; the reserved plot stays as it is
   felixNetz = felixImNetz(THREE); felixNetz.root.position.set(mid + 4.7, TOWN_Y, mid + 6.8); scene.add(felixNetz.root);
 }
+// Town blocks (stadtbau/instad.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
+let BAUSTEINE = [];
+import('./stadtbau/laden.mjs').then(m => m.laden('instad', { THREE, scene, plots, TOWN_Y, FILM, LIVE }, { tag: FILM ? +String(FILM).replace(/\D/g, '') || 0 : null }))
+  .then(l => { BAUSTEINE = l; }, e => console.warn('stadtbau: loader missing', e?.message));
 window.__dragonFx = dragonFx && { launch: launchDragon, visitTamer, get landed() { return dragonFx.landed; }, group: dragonFx.group, get flying() { return dragonFx.flying; } };
 
 // ---- Viking longship: sails a loop through the open sea around the island (not in films; ?noship switches it off) ----
@@ -4076,6 +4085,7 @@ if (STORM) { window.__storm = STORM; window.__dbg.harbour = HARBOUR; }   // the 
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
+  for (const b of BAUSTEINE) b.update?.(t, dt);
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
   for (const im of waterIM) { im.userData.tiles.forEach((w, j) => im.setMatrixAt(j, _wm.makeScale(1, w.sy, 1).setPosition(w.x, w.sy / 2 - 0.5 + Math.sin(t * 1.5 + w.i * 0.7) * 0.03 + (STORM ? STORM.swell(w.x, w.z, t) : 0), w.z))); im.instanceMatrix.needsUpdate = true; }

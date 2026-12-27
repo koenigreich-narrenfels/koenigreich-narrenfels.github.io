@@ -3212,8 +3212,13 @@ const schnee = FILM ? null : (await import('./schnee-tokmond.mjs')).schneeTokmon
 const SCHWEBE_VIDEO = '7723337750161673494';   // Tag 13 (25.12.): the button switched gravity off; the parcel is open for good, the cannon is off
 const WORT_VIDEO = '7723657762349124886';   // Tag 14 (26.12.): Bolzen stole the KOMMANDANT sign, it sits on Kometzki's helmet showing ??? (LIVE-27)
 const mayorSign = FILM ? null : (() => { const m = signBoard('???', '#f2f2f6', '#1a1a2a', 0.26, 0.1, 80, true, 256); m.position.set(-0.05, 0.78, 0.02); m.rotation.x = -0.25; m.visible = false; mayor.add(m); return m; })();
-const FRAGEN = { [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' }, [WORT_VIDEO]: { title: 'Tag 14: Bolzen hat Kometzkis Schild geklaut, jetzt steht ??? drauf. Welches Wort gehört aufs Schild?', wie: 'Schreib 1 Wort pro Kommentar unter das neueste Tokmond-Video. Die Stadt schwebt weiter, bis LANDEN gewinnt.' } };
+const FEUERN_VIDEO = '7724031030168014102';   // Tag 15 (27.12.): Bolzen has the notice KÜNDIGUNG ready, FEUERN or BLEIBEN; the town still floats (LIVE-32)
+const FRAGEN = { [FEUERN_VIDEO]: { title: 'Tag 15: Bolzen hat die KÜNDIGUNG für Kometzki fertig, es fehlt nur ein Kommentar. FEUERN oder BLEIBEN?', wie: 'Schreib FEUERN oder BLEIBEN unter das neueste Tokmond-Video. Die Stadt schwebt weiter.' }, [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' }, [WORT_VIDEO]: { title: 'Tag 14: Bolzen hat Kometzkis Schild geklaut, jetzt steht ??? drauf. Welches Wort gehört aufs Schild?', wie: 'Schreib 1 Wort pro Kommentar unter das neueste Tokmond-Video. Die Stadt schwebt weiter, bis LANDEN gewinnt.' } };
 let floatOn = false, floatK = 0; let signOn = false;
+// Town blocks (stadtbau/tokmond.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
+let BAUSTEINE = [];
+import('./stadtbau/laden.mjs').then(m => m.laden('tokmond', { THREE, scene, plots, mayor, manni, TOWN_Y, FILM, LIVE }, { tag: FILM ? +String(FILM).replace(/\D/g, '') || 0 : null }))
+  .then(l => { BAUSTEINE = l; }, e => console.warn('stadtbau: loader missing', e?.message));
 const PAKET_VIDEO = '7722915366862589206';   // Tag 12: the parcel stays closed at the crater while this film's question runs, so until Tag 13 is posted
 // ---- Mond-Stadion helpers: players, ball path and ball bot as pure functions of the loop time ph (0..34 s) ----
 const FORM_ST = [[0.95, 0, 1], [0.45, -0.6, 1], [0.45, 0.6, 1], [-0.95, 0, 0], [-0.45, -0.6, 0], [-0.45, 0.6, 0]];   // 0..2 orange (right half), 3..5 cyan
@@ -3413,6 +3418,7 @@ let shadowT = 0; const SHADOW_MS = 250;   // static shadow map: redrawn 4x a sec
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
+  for (const b of BAUSTEINE) b.update?.(t, dt);
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
@@ -4528,7 +4534,8 @@ if (LIVE) {
     vData = st; tV.className = vTab === 'v' ? 'on' : ''; tK.className = vTab === 'k' ? 'on' : ''; tT.className = vTab === 't' ? 'on' : '';
     const a0 = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
     const a = a0 && FRAGEN[a0.videoId] ? { ...a0, art: 'frage', ...FRAGEN[a0.videoId] } : a0;   // Tag 13 question (owner list LIVE-11), runs until the next video
-    floatOn = a0?.videoId === SCHWEBE_VIDEO || a0?.videoId === WORT_VIDEO; signOn = a0?.videoId === WORT_VIDEO;   // LIVE-25: the town floats while SCHWEBEN or LANDEN is open
+    const vt = st?.videoTag ?? 0;   // LIVE-25/27 (27.12.): floating since Tag 13 and the ??? sign since Tag 14 stay until a film resolves them, also when no vote is open
+    floatOn = vt >= 13 || a0?.videoId === SCHWEBE_VIDEO || a0?.videoId === WORT_VIDEO || a0?.videoId === FEUERN_VIDEO; signOn = vt >= 14 || a0?.videoId === WORT_VIDEO;   // LIVE-25: the town floats while SCHWEBEN or LANDEN is open
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {
