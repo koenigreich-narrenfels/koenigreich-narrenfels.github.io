@@ -333,6 +333,7 @@ const launeVon = st => Math.round((st.glueck ?? 0) / (st.skala === 100 ? 1 : 100
 const N = 48;                 // map is N x N tiles
 const T0 = 13, T1 = 34;       // town area (inclusive tile range), centered
 const TR = 41;                // outer ring road of the Neubaugebiet (new district): the road grid continues east and south of the town up to here
+const LAND = { x0: 12, x1: 43, z1: N + 9 };   // Neues Land south of the island: tile edges (x1, z1 exclusive), z starts at N
 const C = {
   grass: [0x9fd16b, 0x96cb62, 0xa8d775], hill: [0x84bd5c, 0x7bb556], road: 0xa79d90, plot: 0xbfe07c, plaza: 0xe6dac2,
   water: 0x67c6ea, deep: 0x4fa9dc, sand: 0xf3e3b3, trunk: 0x8a5a36, leaf: [0x4f9e4c, 0x5fb256, 0x438c45, 0x78c25a],
@@ -387,7 +388,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => { pts.delete(e.pointerId); ang = pts.size === 2 ? twist() : null; });
 }
 controls.addEventListener('change', () => {   // keep the view over the map
-  const t = controls.target, cx0 = Math.min(N, Math.max(0, t.x)), cz0 = Math.min(N, Math.max(0, t.z));
+  const t = controls.target, cx0 = Math.min(N, Math.max(0, t.x)), cz0 = Math.min(LAND.z1, Math.max(0, t.z));
   if (cx0 !== t.x || cz0 !== t.z) { camera.position.x += cx0 - t.x; camera.position.z += cz0 - t.z; t.x = cx0; t.z = cz0; }
 });
 controls.update();
@@ -605,7 +606,11 @@ const inTown = (x, z) => x >= T0 && x <= T1 && z >= T0 && z <= T1;
 const nearTown = (x, z) => x >= T0 - 3 && x <= T1 + 3 && z >= T0 - 3 && z <= T1 + 3;
 // Neubaugebiet: the same 7-tile block grid, east and south of the old town (an L-shaped ring of 7 blocks up to the road at TR)
 const inNeu = (x, z) => x >= T0 && x <= TR && z >= T0 && z <= TR && !inTown(x, z);
-const isRoad = (x, z) => (inTown(x, z) || inNeu(x, z)) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);
+// Neues Land (Tag 19): four more blocks behind the south edge of the island (z >= N); the road at x = T0 leads there, past the pedestal.
+// Old film recordings (before Tag 19) keep the town without it.
+const NEULAND = !FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 19;
+const landRoad = (x, z) => NEULAND && x >= T0 && x <= TR && z > TR && z < LAND.z1 - 1 && (z < N ? x === T0 : (x - T0) % 7 === 0 || (z - T0) % 7 === 0);
+const isRoad = (x, z) => (inTown(x, z) || inNeu(x, z)) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0) || landRoad(x, z);
 const mid = T0 + 7;           // center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
 const isPlaza = (x, z) => x > mid && x < mid + 7 && z > mid && z < mid + 7;
 
@@ -671,6 +676,39 @@ for (let x = T0; x <= TR; x++) for (let z = T0; z <= TR; z++) {
   }
 }
 
+// Neues Land: 36 plots with the ids 136..171, appended after the old ones (ids 1..135 stay as they are). Own groups, so a film can move them.
+// neuland(wiese, plaetze, haeuser): the state of the new land, a pure function of its arguments (drive it with film time, call it every frame).
+//   wiese   0 = no land yet .. 1 = the meadow has swung up from below the town edge
+//   plaetze 0 = bare meadow .. 1 = road and all 36 plots are there (they pop up one after another)
+//   haeuser how many new houses stand: 2.5 = two done, the third is popping up. Named houses first, then the Pappnasen. Default: all
+const PLOTS_NEUBAU = plots.length;
+const neuland = window.neuland = (wiese = 1, plaetze = 1, haeuser = Infinity) => {
+  if (!NEULAND) return;
+  const c01 = k => Math.min(1, Math.max(0, k)), pop = k => { k = c01(k); return k && Math.max(0.001, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2); };
+  const { grund, wege, slabs } = neuland, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_NEUBAU);
+  grund.visible = wiese > 0; grund.rotation.x = (1 - pop(wiese)) * Math.PI / 2;
+  wege.visible = da > 0; wege.position.y = -0.1 * (1 - c01(da * 4));
+  neu.forEach((p, i) => { const k = pop(da * (neu.length + 6) / 6 - i / 6), m = slabs.get(p.id); m.visible = k > 0; m.scale.set(1.84 * k, 0.1, 1.84 * k); });
+  neuland.haeuser().forEach((p, i) => { const k = da >= 1 ? pop(haeuser - i) : 0; p.house.visible = k > 0; p.house.scale.setScalar(k || 0.001); });
+};
+neuland.haeuser = () => plots.filter(p => p.id > PLOTS_NEUBAU && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
+if (NEULAND) {
+  const r = mulberry32(19), grund = neuland.grund = new THREE.Group(), wege = neuland.wege = new THREE.Group(); neuland.slabs = new Map();
+  const W = LAND.x1 - LAND.x0, D = LAND.z1 - N;
+  const add = (g, x, y, z, w, h, d, m) => { const o = new THREE.Mesh(box, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
+  grund.position.z = N;   // the hinge is the old town edge
+  for (const [h, y, c] of [[1.6, -1.3, C.soil], [1.4, -2.8, C.soilDark]]) add(grund, LAND.x0 + W / 2, y, D / 2, W, h, D, mat(c));
+  for (let x = LAND.x0; x < LAND.x1; x++) for (let z = 0; z < D; z++) add(grund, x + 0.5, -0.25, z + 0.5, 1, 0.5, 1, mat(pick(r, C.grass)));
+  for (let x = T0; x <= TR; x++) for (let z = TR + 1; z < LAND.z1; z++) {
+    if (landRoad(x, z)) add(wege, x + 0.5, -0.19, z + 0.5, 1, 0.42, 1, roadMat);
+    else if (z > N && (x - T0) % 7 % 2 === 1 && (z - T0) % 7 % 2 === 1 && z < LAND.z1 - 2) {
+      const m = add(scene, x + 1, 0.0, z + 1, 1.84, 0.1, 1.84, mat(C.plot)); m.userData.neuland = true;
+      plots.push({ id: plots.length + 1, x, z, owner: null }); neuland.slabs.set(plots.length, m);
+    }
+  }
+  scene.add(grund, wege);
+}
+
 // Lot of the Große Schule (stadt.bauten 'grosse-schule'): open land south of the Neubaugebiet's ring road (z 41), out of the camera's way
 // (the default view looks from +x/+z, the school stands in front of nothing but the ring road). Flat grass always, whether built or not.
 const SCHULE = { x0: 19, x1: 30, z0: 43, z1: 48, cx: 24, cz: 44.8 };   // tile edges (x0..x1 exclusive end); cx/cz = centre of the main wing
@@ -680,6 +718,10 @@ for (let x = MARKT.x0; x < MARKT.x1; x++) for (let z = MARKT.z0; z < MARKT.z1; z
 const markt = weihnachtsmarkt(); scene.add(markt.group);
 for (let x = SOCKEL.x0; x < SOCKEL.x1; x++) for (let z = SOCKEL.z0; z < SOCKEL.z1; z++) { scene.remove(TILES[x * N + z]); tile(x, z, C.grass[0], 0.5); }
 scene.add(sockel().group);
+// Town blocks (stadtbau/tubetal.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
+let BAUSTEINE = [];
+import('./stadtbau/laden.mjs').then(m => m.laden('tubetal', { THREE, scene, plots, makeArch, FILM, LIVE }, { tag: FILM ? +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') || 0 : null }))
+  .then(l => { BAUSTEINE = l; }, e => console.warn('stadtbau: loader missing', e?.message));
 if (!FILM) scene.add(rakete());   // LIVE-28 (Tag 18): the rocket on the pedestal, fuse unlit; old film recordings keep the empty top
 if (!FILM) {   // LIVE-32: tap the landmark (rocket or pedestal) and the frozen list of the first 100 opens; names as text, never markup
   const hit = [scene.getObjectByName('rakete'), scene.children.find(o => o.name === 'sockel')].filter(Boolean), rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1270,6 +1312,7 @@ mpart(new THREE.BoxGeometry(0.02, 0.02, 0.16), 0x8a5a2b, 0, 0, 0.06, hammer);   
 mpart(new THREE.BoxGeometry(0.07, 0.04, 0.04), 0x777777, 0, 0, 0.14, hammer);                             // head
 const manniLabel = nameLabel('Handwerker Manni', '#e07b1f'); manniLabel.position.y = 0.85; manni.add(manniLabel);
 const FRAGEN = { HazNRvqRnzY: { title: 'Tag 18: Was bauen wir jetzt?', wie: 'SCHLOSS oder DONUTLADEN? Schreib es unter das neueste Tubetal-Video oder like ein Wort.', zuletzt: 'Wahrzeichen: RAKETE, 2 Stimmen und 1 Like.' } };
+FRAGEN.UdlJ9373Abo = { title: 'Tag 19: Was bauen wir jetzt?', wie: 'WETTERSTATION oder RENNSTRECKE? Oder schreib deine eigene Idee unter das neueste Tubetal-Video oder like den Kommentar, der dir gefällt.', zuletzt: 'SCHLOSS 1 Like, DONUTLADEN 0: nichts gebaut.' };   // LIVE-34
 FRAGEN.J13GtDQUvZg = FRAGEN.HazNRvqRnzY;   // LIVE-02: the Tag 17 landmark vote is decided (RAKETE); until the sync sees the Tag 18 video, state.json still lists it as open
 if (!FILM) {   // LIVE-18 (Tag 16): Manni wears the cash-box key on a string around his neck
   const gold = new THREE.MeshStandardMaterial({ color: 0xf0c040, roughness: 0.25, emissive: 0x805a10, emissiveIntensity: 0.6 }), cord = new THREE.MeshStandardMaterial({ color: 0xc9b68a, roughness: 1 });
@@ -2236,7 +2279,8 @@ function setAnonym(n) {
 
 // ---- Town state ----
 const cx = mid + 3.5, cz = mid + 3.5;   // town grows from the plaza outward
-plots.sort((a, b) => (a.id > PLOTS_OLD) - (b.id > PLOTS_OLD) || Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));   // the old quarter fills first, the Neubaugebiet after it
+const viertel = p => (p.id > PLOTS_OLD) + (p.id > PLOTS_NEUBAU);
+plots.sort((a, b) => viertel(a) - viertel(b) || Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));   // the old quarter fills first, then the Neubaugebiet, then the new land
 const KEY = 'followerstadt-v2';
 // register = every follower ever seen (also those who moved out); citizens = who lives here now
 const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, bauten: [], plots, citizens: [], register: [], kommentare: [], anon: [] };
@@ -2420,6 +2464,17 @@ function setJob(c, beruf) {
 function setAlias(c, alias) { if (alias && c.alias !== alias) { c.alias = alias; relabel(c); } }
 // Each line "Name: text". Every commenter moves in once (no subscription check); a clear job wish comes with the house.
 // A second comment from the same person never builds a second house; it can only change the job.
+// Whoever commented while the town was full moves in as soon as there is a free plot, before the anonymous houses take it (owner, 2026-12-27)
+function nachziehen() {
+  for (const k of stadt.kommentare) {
+    if (k.status !== 'Stadt voll') continue;
+    const name = k.name.replace(/^@/, '');
+    if (stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) { k.status = 'eingezogen'; continue; }   // a second comment
+    if (!addCitizen(name)) continue;
+    const c = stadt.citizens.at(-1), job = findJob(k.text); setAlias(c, findAlias(k.text));
+    if (job && !job.toLowerCase().startsWith('bürgermeister')) { setJob(c, job); jobChanges.push({ name: c.name, beruf: job }); k.status = `eingezogen: ${job}`; } else k.status = 'eingezogen';
+  }
+}
 function kommentarAbgleich(text, antworten = []) {   // antworten: lines that answer an open question, never a job wish
   const out = [];
   for (const line of text.split('\n')) {
@@ -2477,7 +2532,7 @@ window.townApi = {
   stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck, einnahmen: JSON.stringify(stadt.einnahmen ?? null),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
   // subscriber count from the platform: everyone not known by name lives anonymously in the edge quarter
-  abonnenten(count) { setAnonym(count - stadt.citizens.length); refresh(); return stadt.anon.length; },
+  abonnenten(count) { nachziehen(); setAnonym(count - stadt.citizens.length); refresh(); return stadt.anon.length; },
   // a reviewed comment the owner approved: moves in with the given job
   zuziehen(name, beruf, alias) {
     let c = stadt.citizens.find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -3126,6 +3181,7 @@ if (CINE) {
     const edge = Math.max(-x, -z, x - N, z - N); if (r() < edge / 90) { i--; continue; }   // thin out with distance
     const s1 = 0.9 + r() * 1.3, isPine = i % 2 === 0, mesh = isPine ? pines : balls, k = i >> 1;
     q.setFromAxisAngle(ps.set(0, 1, 0), r() * 6.3); sc.setScalar(s1);
+    if (NEULAND && x > LAND.x0 - 1.5 && x < LAND.x1 + 1.5 && z > N && z < LAND.z1 + 1.5) sc.setScalar(0);   // no trees on the meadow the town buys
     m4.compose(ps.set(x, (isPine ? 1.0 : 1.05) * s1, z), q, sc); mesh.setMatrixAt(k, m4);
     mesh.setColorAt(k, col.setHex(isPine ? pick(r, C.leaf) : pick(r, r() < 0.15 ? C.autumn : C.puff)));
     m4.compose(ps.set(x, 0.25 * s1, z), q, sc); trunks2.setMatrixAt(ti++, m4);
@@ -3139,7 +3195,8 @@ if (CINE) {
   }
   labelPass.enabled = false;   // name labels are for the live map; the film names people in its lower thirds
 }
-{ const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => !o.isMesh || keep.has(o)); }
+{ const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => !o.isMesh || keep.has(o) || o.userData.neuland);
+  if (NEULAND) { mergeStatic(neuland.grund); mergeStatic(neuland.wege); } }
 // Karlito's tractor (green, red rims, after the reference in Desktop/Tubetal/Tubetal/Gebäude stile/Trecker.webp):
 // ploughs the field lane by lane. Its place is a pure function of time, so live view and films agree.
 // Shown while a resident works as a farmer; the label carries that resident's name.
@@ -3257,6 +3314,8 @@ if (saved) {
   // LIVE-28 (Tag 18): the rocket costs 10,000 Taler, AdlerICE gives 3,000, the town pays 7,000. Booked once by the sync (?echt) in data/stadt.json;
   // bauten 'rakete' marks it as paid, so a second run never books it again.
   if (ECHT && !stadt.bauten.includes('rakete')) { stadt.kasse -= 7000; stadt.bauten = [...stadt.bauten, 'rakete']; }
+  // LIVE-33 (Tag 19): the town buys the new land for 10,000 Taler, booked once like the rocket
+  if (ECHT && NEULAND && !stadt.bauten.includes('neuland')) { stadt.kasse -= 10000; stadt.bauten = [...stadt.bauten, 'neuland']; }
 }
 
 // ---- Kotzbrocken's lines, by mood tier ----
@@ -3607,7 +3666,7 @@ function truckStep(t, dt) {
   if (!patrol) {
     if (t < nextPatrol) return;
     nextPatrol = t + 45 + Math.random() * 60;
-    const house = plots.map(p => p.house).find(h => h?.userData.truck && h.parent);
+    const house = plots.filter(p => p.id <= PLOTS_NEUBAU).map(p => p.house).find(h => h?.userData.truck && h.parent);
     if (!house) return;
     const truck = house.userData.truck, park = { pos: truck.position.clone(), rot: truck.rotation.y };
     const start = truck.getWorldPosition(new THREE.Vector3());
@@ -3904,6 +3963,7 @@ let last = 0, lastMix = -1;
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
+  for (const b of BAUSTEINE) b.update?.(t, dt);
   T9?.tick();
   if (TAG11) DMG?.tick(t);   // the film's marks (the bed house) need the damage props before the first camera step
   if (FILM) filmStep(t, dt);
@@ -3942,7 +4002,7 @@ function frame(skipRender) {
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   (updatePair ??= bindPair({ THREE, town: 'tubetal', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
-  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
+  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad, N: LAND.z1, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y,
     project: v => v.project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);
@@ -4931,7 +4991,7 @@ if (LIVE) {
   q.oninput = list; list();
 
   // camera, map and clicks on residents and houses
-  const karte = atlas({ THREE, scene, renderer, camera, controls, plots, stadt, N, ANON, card, showCard, life: () => town,
+  const karte = atlas({ THREE, scene, renderer, camera, controls, plots, stadt, N: LAND.z1, ANON, card, showCard, life: () => town,
     onSelect: c => { for (const li of ul.children) li.classList.toggle('sel', !!c && li.dataset.name === c.name); } });
   window.__liveStep = karte.step; window.__karte = karte;
   // on a static host that rewrites state.json, newcomers move in and jobs change without a reload
