@@ -1035,7 +1035,7 @@ for (let i = 0; i < 7; i++) {
     const sh = put(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 12), smat([0xb3262a, 0xe0b040, 0x2f5d9e][i % 3]), s * 0.5, 0.42, -1.5 + i * 0.6); sh.rotation.z = Math.PI / 2;
   }
   // palisade: sharpened stakes round the village, gaps where the roads leave town
-  const stake = new THREE.CylinderGeometry(0.07, 0.08, 0.9, 6), tip = new THREE.ConeGeometry(0.08, 0.18, 6);
+  const stake = new THREE.CylinderGeometry(0.12, 0.135, 1.4, 7), tip = new THREE.ConeGeometry(0.135, 0.28, 7);
   const lo = T0 - 0.8, hi = T1 + 1.8;
   const gate = v => [0, 1, 2, 3].some(i => Math.abs(v - (T0 + 7 * i + 0.5)) < 0.7);
   const jx = Math.sin(HARBOUR.ang), jz = Math.cos(HARBOUR.ang);   // jetty axis (local z) and its side offset (local x = 0.9)
@@ -1046,8 +1046,8 @@ for (let i = 0; i < 7; i++) {
   const runs = new Map();   // side -> [start, end] of the current unbroken stretch
   const flush = side => { const r = runs.get(side); runs.delete(side); if (!r || r[1] - r[0] < 0.5) return;
     const [axis, fixed, out] = side, len = r[1] - r[0] + 0.1, mid2 = (r[0] + r[1]) / 2;
-    for (const ry of [0.26, 0.62]) { const rl = new THREE.Mesh(box, wood); rl.castShadow = true;
-      if (axis === 'x') { rl.scale.set(len, 0.05, 0.035); rl.position.set(mid2, ry, fixed + out * 0.1); } else { rl.scale.set(0.035, 0.05, len); rl.position.set(fixed + out * 0.1, ry, mid2); }
+    for (const ry of [0.3, 0.68, 1.04]) { const rl = new THREE.Mesh(box, wood); rl.castShadow = true;
+      if (axis === 'x') { rl.scale.set(len, 0.1, 0.07); rl.position.set(mid2, ry, fixed + out * 0.16); } else { rl.scale.set(0.07, 0.1, len); rl.position.set(fixed + out * 0.16, ry, mid2); }
       pal.add(rl); } };
   const sides = [['x', lo, -1], ['x', hi, 1], ['z', lo, -1], ['z', hi, 1]];
   for (let v = lo; v <= hi; v += 0.3) sides.forEach((sd, i) => {
@@ -1055,8 +1055,8 @@ for (let i = 0; i < 7; i++) {
     if (gate(v) || onJetty(x, z)) { flush(sd); return; }
     const r = runs.get(sd); if (r) r[1] = v; else runs.set(sd, [v, v]);
     const sc = 0.82 + 0.38 * hv(x, z, 20), lean = (hv(x, z, 21) - 0.5) * 0.08;
-    const st = new THREE.Mesh(stake, wood); st.scale.y = sc; st.position.set(x, 0.45 * sc, z); st.rotation.set(lean, 0, (hv(x, z, 22) - 0.5) * 0.08); st.castShadow = true; pal.add(st);
-    const tp = new THREE.Mesh(tip, wood); tp.position.set(x, 0.9 * sc + 0.08, z); tp.rotation.copy(st.rotation); tp.castShadow = true; pal.add(tp);
+    const st = new THREE.Mesh(stake, wood); st.scale.y = sc; st.position.set(x, 0.7 * sc, z); st.rotation.set(lean, 0, (hv(x, z, 22) - 0.5) * 0.08); st.castShadow = true; pal.add(st);
+    const tp = new THREE.Mesh(tip, wood); tp.position.set(x, 1.4 * sc + 0.13, z); tp.rotation.copy(st.rotation); tp.castShadow = true; pal.add(tp);
   });
   sides.forEach(flush);
   mergeStatic(pal);
@@ -1175,7 +1175,7 @@ board.rotation.y = Math.PI / 4; board.castShadow = true; scene.add(board);
   for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2; logBench(fx + Math.cos(a) * 1.45, fz + Math.sin(a) * 1.45, -a + Math.PI / 2); }
   logBench(mid + 3.5, mid + 5.8, 0);
   // half-barrel planters with herbs, a hay bale and a woodpile instead of clay flower pots
-  for (const [qx, qz] of [[mid + 1.4, mid + 1.4], [mid + 6.5, mid + 6.5], [mid + 6.5, mid + 1.4], [mid + 4.8, mid + 6.4]]) {
+  for (const [qx, qz] of [[mid + 1.4, mid + 1.4], [mid + 6.5, mid + 6.5], [mid + 6.5, mid + 1.4]]) {   // Tag 17: the fourth tub (mid + 4.8, mid + 6.4) made room for Felix's net
     const pot = grpAt(qx, qz, 0);
     put(pot, new THREE.CylinderGeometry(0.17, 0.15, 0.16, 12), wood, 0, 0.08, 0); put(pot, new THREE.TorusGeometry(0.168, 0.012, 4, 14), smat(0x555555), 0, 0.12, 0).rotation.x = Math.PI / 2;
     for (let k = 0; k < 5; k++) put(pot, new THREE.ConeGeometry(0.05, 0.2, 5), smat([0x5f8a3a, 0x6f9a4a, 0x4f7a32][k % 3]), Math.cos(k * 1.3) * 0.08, 0.25, Math.sin(k * 1.3) * 0.08);
@@ -4014,27 +4014,14 @@ function launchDragon() {
 }
 // Felix is caught (vote NETZ, Tag 13; owner 24.12.): no free flight any more, he sits under a net in front of nick_borch_'s Drachenhort.
 let felixNetz = null;
+const { felixImNetz } = dragonFx ? await import('./felix-netz.mjs') : {};
 function catchFelix() {
   // the free plot nearest to the Drachenhort, taken only after every resident has a house: reserving it earlier would move other houses
   const nick = plots.find(p => p.owner === 'nick_borch_' && p.house); if (!nick) return;
   const d = p => Math.hypot(p.x - nick.x, p.z - nick.z), plot = festOrte.get('#felix')?.[0] ?? plots.filter(isFree).sort((a, b) => d(a) - d(b))[0]; if (!plot) return;
   plot.owner = '#felix';   // newcomers move in elsewhere while the page is open
-  const spot = new THREE.Vector3(plot.x + 1, 0.05, plot.z + 1.1), from = spot.clone().add(new THREE.Vector3(0, 2, -4));
-  dragonFx.visit({ from, spot, face: spot.clone().add(new THREE.Vector3(0, 0, 3)), exit: from, speed: 7, stay: Infinity });
-  dragonFx.wings.forEach((w, i) => { w.rotation.y = (i % 2 ? -1 : 1) * (i < 2 ? 1.15 : 0.25); });   // wings folded back
-  for (let t = -20; t < 0; t += 0.05) dragonFx.update(t, 0.05);   // landing, nuzzle and yawn are over before the first picture
-  const box3 = new THREE.Box3().setFromObject(dragonFx.group), size = box3.getSize(new THREE.Vector3()), c = box3.getCenter(new THREE.Vector3());
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 9; g.strokeRect(0, 0, 64, 64);
-  const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(26, 9); tx.anisotropy = 8;
-  const rope = new THREE.MeshStandardMaterial({ color: 0xc9a56a, roughness: 1 });
-  const geo = new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.05 * Math.sin(a * 5) * (1 - y) + 0.03 * Math.sin(a * 11 + y * 7); p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k); }
-  geo.computeVertexNormals();
-  felixNetz = new THREE.Group(); felixNetz.position.set(spot.x, spot.y, c.z); scene.add(felixNetz);
-  const rx = Math.min(1.3, size.x * 0.56), rz = Math.min(2.1, size.z * 0.56), h = size.y * 1.08;
-  const net = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc9a56a, alphaMap: tx, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 })); net.scale.set(rx, h, rz); net.castShadow = true; felixNetz.add(net);
-  const hem = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 48).rotateX(Math.PI / 2), rope); hem.scale.set(rx, 1.6, rz); hem.position.y = 0.05; felixNetz.add(hem);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.42, 6), smat(0x5a3c24)); st.position.set(Math.cos(a) * rx * 1.04, 0.16, Math.sin(a) * rz * 1.04); st.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); st.castShadow = true; felixNetz.add(st); }
+  // Tag 17 (LIVE-31): Felix thrashes in his net on the village square beside the fire, where the fourth herb tub stood; the reserved plot stays as it is
+  felixNetz = felixImNetz(THREE); felixNetz.root.position.set(mid + 4.7, TOWN_Y, mid + 6.8); scene.add(felixNetz.root);
 }
 window.__dragonFx = dragonFx && { launch: launchDragon, visitTamer, get landed() { return dragonFx.landed; }, group: dragonFx.group, get flying() { return dragonFx.flying; } };
 
@@ -4118,7 +4105,7 @@ function frame(skipRender) {
   animateManni(t, now, dt);
   if (dragonFx) {
     if (!felixNetz) catchFelix();
-    dragonFx.update(t, dt);
+    dragonFx.update(t, dt); felixNetz?.update(t);
   }
   shipFx?.update(t, dt);
   STORM?.step(t);

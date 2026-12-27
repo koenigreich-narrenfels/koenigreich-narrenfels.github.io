@@ -5,6 +5,7 @@ import { buildStrand } from './models/instad/strand-northumbria.mjs';
 import { createLongship } from './models/instad/schiff.mjs';
 import { ruler } from './lowpoly/rulers.mjs';
 import { companion } from './lowpoly/crew.mjs';
+import { baueNorthumbria } from './northumbria-bau.mjs';   // wall (Tag 17) and village feast before the monastery (Tag 16)
 
 export const HERRSCHER_WEG = true;
 export const ORT = { x: -100, z: 32 };                        // shoreline in the west; the town map starts at x = 0. The beach looks east, towards Instad
@@ -22,6 +23,8 @@ export const platz = name => { const p = CREW[name.toLowerCase()]; return p && {
 export function northumbria({ THREE, scene, faceMat, nameLabel, scale }) {
   const strand = buildStrand(scene, { x: ORT.x, y: 0, z: ORT.z }), { root } = strand;
   root.rotation.y = Math.PI;
+  const ns = new THREE.Group(); ns.position.set(ORT.x, 0, ORT.z); ns.rotation.y = Math.PI; scene.add(ns);   // same frame as the strand: local x inland, z along the shore
+  const bau = baueNorthumbria(THREE, ns);
   // the page has its own sea and fog: the beach's own far land, haze and wisps stay off, and so does its lamp (a light costs every material)
   for (const m of [].concat(strand.fern, strand.nebel, root.getObjectByName('meer'))) m.visible = false;
   const lampen = []; root.traverse(o => { if (o.isLight) lampen.push(o); }); strand.tuerAuf(1); for (const l of lampen) l.removeFromParent();
@@ -43,7 +46,7 @@ export function northumbria({ THREE, scene, faceMat, nameLabel, scale }) {
   });
   return { jarl: jarl && jarl.root, olaf: olaf && olaf.root, update(t, nacht = 0) {
     for (const { flamme, schein, i } of feuer) { const k = 1 + 0.12 * Math.sin(t * 9 + i * 2); flamme.scale.set(1, k, 1); schein.material.opacity = (0.05 + 0.17 * nacht) * (0.92 + 0.08 * k); }
-    strand.update(t);
+    strand.update(t); bau.update(t);
     if (jarl) { jarl.pose?.(true); jarl.head.rotation.y = 0.35 * Math.sin(t * 0.5); olaf.head.rotation.y = 0.3 * Math.sin(t * 0.7 + 1); olaf.arms[1].rotation.x = -0.25 + 0.15 * Math.sin(t * 1.3); }
   } };
 }
