@@ -27,7 +27,7 @@ const NEUIGKEIT = ['neu', 'neuViele', 'weg', 'flaute', 'abst', 'ausgez'];   // p
 
 export const TEXTE = {
   tubetal: {
-    neu: ['{name} ist heute eingezogen! Und ich musste NICHT mal schreien!', 'Heute neu: {name}! Wer zeigt jetzt den Weg zur Steuerkasse?!'],
+    neu: ['{name} ist heute eingezogen! Und ich musste NICHT mal schreien!', 'Heute neu: {name}! Wer zeigt jetzt den Weg zur Stadtkasse?!'],
     neuViele: ['{neu} neue Einwohner an EINEM Tag! Wo ist mein Stempel?!', 'Heute sind {neu} Leute eingezogen! Manni, schneller hämmern!'],
     weg: ['Da ist jemand AUSGEZOGEN! Ohne Abmeldung! Ohne Formular!', 'Ein Haus steht wieder leer! Das nehme ich PERSÖNLICH!'],
     flaute: ['Seit {flaute} Tagen zieht hier niemand ein! Ist das Ortsschild umgefallen?!', '{flaute} Tage ohne neuen Einwohner! Ich zähle mit! JEDEN Tag!'],

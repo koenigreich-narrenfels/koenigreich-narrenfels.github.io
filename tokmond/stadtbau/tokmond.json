@@ -1,3 +1,5 @@
 [
-  { "datei": "tag15-kuendigung.mjs", "ab": 15, "film": "Tokmond Tag 15 (7724031030168014102), LIVE-32" }
+  { "datei": "tag15-kuendigung.mjs", "ab": 15, "film": "Tokmond Tag 15 (7724031030168014102), LIVE-32", "aus": true },
+  { "datei": "tag16-helm.mjs", "ab": 16, "film": "Tokmond Tag 16 (7724404117493320982), LIVE-39" },
+  { "datei": "tag16-besen.mjs", "ab": 16, "film": "Tokmond Tag 16 (7724404117493320982), LIVE-39" }
 ]

@@ -13,7 +13,7 @@ export const GESPRAECHE = {
     'a: Da ist eine Taube, die geht immer zuerst über den Zebrastreifen.|b: Ach, die. Die kenne ich persönlich.',
     'a: Hallo! Lange nicht gesehen!|b: Hallo! Äh, kennen wir uns?|a: Nein. Ich dachte, du kennst mich.|b: Jetzt schon.',
     'a: Ich plane ein Straßenfest!|b: Super, ich bringe Nudelsalat mit.|a: Das haben schon sechs andere gesagt.|b: Dann werden es eben sieben.',
-    'b: Die Steuerkasse klappert nachts. Ganz von allein.|a: Ich geh heute früher ins Bett.',
+    'b: Die Stadtkasse klappert nachts. Ganz von allein.|a: Ich geh heute früher ins Bett.',
     'a: Da oben, eine Schäfchenwolke! Und da, eine Federwolke!|b: Du redest seit einer halben Stunde vom Wetter.|a: Und da, noch eine!',
     'a: Hallo!|b: Hallo! Also, mein Toaster ist kaputt. Das kam so …|a: Ich wollte nur kurz Hallo sagen.|b: Es begann im Jahr 2019.',
     'b: Wurde der Rasen heute schon gemäht?|a: Wer will das wissen?|b: Der Rasen.',

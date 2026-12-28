@@ -302,8 +302,6 @@ const sfx = (() => {
 // ---- Economy ----
 const KAPITAL_PRO_EINWOHNER = 100;   // Silberlinge per new resident
 const EINNAHME_PRO_KOMMENTAR = 20;   // Silberlinge per new comment (owner, 2026-12-22)
-const STEUER_PRO_ARBEITER = 10;      // Silberlinge per working resident per day
-const HAUSSTEUER = 10;               // Silberlinge per house per day (named and anonymous)
 // Mayor happiness 0..100: moves with events, sinks on bad days
 const GLUECK_MAX = 100;
 const GLUECK = { einzug: 1.5, auszug: -3, proArbeiter: 0.2, tagOhneEinzug: -2.5, tagOhneArbeit: -1.5 };
@@ -2701,6 +2699,7 @@ function kommentarAbgleich(text, antworten = []) {   // antworten: lines that an
     else if (job.toLowerCase().startsWith('bürgermeister')) { status = 'abgelehnt (Bürgermeister)'; jobChanges.push({ name: c.name, beruf: null }); }
     else if (c.berufSeit === heute()) status = 'heute schon gewechselt';
     else if (c.beruf === job) status = 'hat den Beruf schon';
+    else if (c.beruf) status = 'prüfen';   // LIVE-38: a job is kept, another one waits for the owner (connectors/state/pruefen-<p>.json, sync.mjs)
     else { setJob(c, job); status = `umgesetzt: ${job}`; jobChanges.push({ name: c.name, beruf: job }); }
     stadt.kommentare.push({ name, text: txt, datum: heute(), status });
     out.push(`${name}: ${status}`);
@@ -2768,7 +2767,6 @@ function einnahmenBuchen(st, kommentare) {
 }
 const workers = () => stadt.citizens.filter(c => c.beruf).length;
 const houses = () => new Set(stadt.citizens.map(c => c.plot)).size + stadt.anon.length;   // a shared house counts once
-const steuernProTag = () => houses() * HAUSSTEUER + workers() * STEUER_PRO_ARBEITER;
 const mood = () => stadt.glueck / GLUECK_MAX;   // 0 = furious, 1 = happiest
 
 // Treasury goal: at RATHAUS_ZIEL Silberlinge the Methalle (mead hall) is built
@@ -2866,11 +2864,11 @@ function refresh() {
   document.getElementById('stats').textContent = small ? `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner · ${plots.filter(isFree).length} frei`
     : `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(isFree).length} freie Grundstücke`;
   if (small) document.getElementById('money').innerHTML =
-    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> (+${steuernProTag()}/Tag) · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
+    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🍺 Methalle steht!' : ` · 🍺 <span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   else document.getElementById('money').innerHTML =
-    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Silberlinge</b>${kassenwart()} · Steuern: ${steuernProTag()}/Tag · ` +
+    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Silberlinge</b>${kassenwart()} · ` +
     `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Jarl Brüllbart: ${Math.round(stadt.glueck)} / ${GLUECK_MAX} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🍺 Methalle gebaut!'
@@ -3050,8 +3048,8 @@ function mayorReacts() {
     const ok = jobChanges.filter(j => j.beruf), no = jobChanges.filter(j => !j.beruf);
     if (no.length) { say(`${no[0].name} will JARL werden?! Es gibt hier nur EINEN Jarl! MICH!`, 1);
       manniSay(`Psst, ${no[0].name}! Sag sowas nicht laut! Such dir lieber einen anderen Beruf!`, readTime(bubble.textContent)); }
-    else if (ok.length === 1) say(`${ok[0].name} wird ${ok[0].beruf}! Endlich arbeitet hier jemand! Steuern, ich komme!`, 0.3);
-    else say(`${ok.length} neue Arbeitskräfte! ${ok.map(j => j.beruf).join(', ')}! Hach, Steuern!`, 0.3);
+    else if (ok.length === 1) say(`${ok[0].name} wird ${ok[0].beruf}! Endlich arbeitet hier jemand!`, 0.3);
+    else say(`${ok.length} neue Arbeitskräfte! ${ok.map(j => j.beruf).join(', ')}! Hach!`, 0.3);
     jobChanges = []; nextRant = performance.now() + 9000;
     M.mode = 'rant'; M.until = performance.now() + 3200; return;
   }
@@ -3069,31 +3067,29 @@ function mayorReacts() {
 }
 function newDay(quiet = false) {
   stadt.tag++;
-  const w = workers(), h = houses(), tax = steuernProTag(), n = stadt.citizens.length;
-  stadt.kasse += tax;
+  const w = workers(), n = stadt.citizens.length;
   // a day without move-ins always lowers the mood: the worker bonus counts only on days someone moved in (Notion 2026-12-14)
   const d = (stadt.neuHeute ? w * GLUECK.proArbeiter : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
   changeGlueck(d);
   const grund = !stadt.neuHeute ? 'Heute ist NIEMAND eingezogen!' : !w ? 'Und keiner arbeitet!' : 'Na also.';
   stadt.neuHeute = 0;
   if (!quiet) {
-    say(`Tag ${stadt.tag}! ${tax ? `${tax} Silberlinge Steuern (${h} Häuser, ${w} Arbeiter).` : 'Steuern: NULL!'} ${grund} Laune ${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })}!`, d < 0 ? 1 : 0.4);
+    say(`Tag ${stadt.tag}! ${grund} Laune ${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })}!`, d < 0 ? 1 : 0.4);
     M.mode = 'rant'; M.until = performance.now() + 3200; nextRant = performance.now() + 9000;
   }
   refresh();
 }
-// Real calendar days: every day since the last run collects the taxes once (the sync opens the page every few hours).
+// Real calendar days: every day since the last run runs once (no taxes since 2026-12-28) (the sync opens the page every few hours).
 // The first run only remembers today; nothing is back-charged.
 function tageNachholen() {
   if (FILM || DEMO || LIVE) return;
   const today = heute();
   if (!stadt.tagDatum || stadt.tagDatum > today) { stadt.tagDatum = today; refresh(); return; }
-  let k = 0, vorher = stadt.kasse;
+  let k = 0;
   while (stadt.tagDatum < today && k < 60) {
     stadt.tagDatum = new Date(Date.parse(stadt.tagDatum + 'T00:00:00Z') + 86400e3).toISOString().slice(0, 10);
     newDay(true); k++;
   }
-  if (k) { sfx.play('muenzen', 0.8); say(`${k === 1 ? 'Neuer Tag' : k + ' neue Tage'}! Steuern kassiert: +${(stadt.kasse - vorher).toLocaleString('de-DE')} Silberlinge! HACH!`, 0.4); nextRant = performance.now() + 9000; }
 }
 
 // ---- Mayor movement: wanders the road grid, visits the plaza and new houses ----

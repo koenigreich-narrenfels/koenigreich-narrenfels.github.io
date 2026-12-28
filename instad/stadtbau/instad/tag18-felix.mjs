@@ -6,7 +6,7 @@
 import { createDragon } from '../../models/instad/drache.mjs';
 const PI = Math.PI, MM = 0.00085, S = 358;   // 358 mm per dragon metre, the size of Tag 17/18
 
-export function add({ THREE, gruppe, plots, TOWN_Y }) {
+export function add({ THREE, gruppe, plots, TOWN_Y, FILM }) {
   const P1 = plots.find(p => p.id === 101), P2 = plots.find(p => p.id === 100);
   if (!P1 || !P2) throw new Error('plots 100/101 missing');
   const PX = P1.x + 1, PZ = P1.z + 1, y = TOWN_Y ?? 0.064;
@@ -30,6 +30,7 @@ export function add({ THREE, gruppe, plots, TOWN_Y }) {
   };
   schild(0.95, 0, PI / 2, 'FELIX', -0.42);
   schild(0.95, P2.z - P1.z, PI / 2, 'DEIN\nNAME?', 0);
+  if (!FILM || +String(FILM).replace(/\D/g, '') >= 19) return;   // Tag 19: Felix stands guard in the east gate (tag19-wachdrache.mjs), only the two signs stay (LIVE-44)
   // ---- Felix asleep on his plot
   const root = new THREE.Group(); root.scale.setScalar(MM); root.position.set(PX - 0.3, y, PZ - 0.1); root.rotation.y = -0.48; gruppe.add(root);
   const d = createDragon(root, 'instad', { scale: S }), lampen = []; root.traverse(o => o.isLight && lampen.push(o)); lampen.forEach(l => l.removeFromParent());

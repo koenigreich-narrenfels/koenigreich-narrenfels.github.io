@@ -313,8 +313,6 @@ const sfx = (() => {
 // ---- Economy ----
 const KAPITAL_PRO_EINWOHNER = 100;   // Sternis per new resident
 const EINNAHME_PRO_KOMMENTAR = 20;   // Sternis per new comment (owner, 2026-12-22)
-const STEUER_PRO_ARBEITER = 10;      // Sternis per working resident per day
-const HAUSSTEUER = 10;               // Sternis per house per day (named and anonymous)
 // Mayor happiness 0..100: moves with events, sinks on bad days
 const GLUECK_MAX = 100;
 const GLUECK = { einzug: 1.5, auszug: -3, proArbeiter: 0.2, tagOhneEinzug: -2.5, tagOhneArbeit: -1.5 };
@@ -2454,6 +2452,7 @@ function kommentarAbgleich(text, antworten = []) {   // antworten: lines that an
     else if (job.toLowerCase().startsWith('bürgermeister')) { status = 'abgelehnt (Bürgermeister)'; jobChanges.push({ name: c.name, beruf: null }); }
     else if (c.berufSeit === heute()) status = 'heute schon gewechselt';
     else if (c.beruf === job) status = 'hat den Beruf schon';
+    else if (c.beruf) status = 'prüfen';   // LIVE-38: a job is kept, another one waits for the owner (connectors/state/pruefen-<p>.json, sync.mjs)
     else { setJob(c, job); status = `umgesetzt: ${job}`; jobChanges.push({ name: c.name, beruf: job }); }
     stadt.kommentare.push({ name, text: txt, datum: heute(), status });
     out.push(`${name}: ${status}`);
@@ -2523,7 +2522,6 @@ function einnahmenBuchen(st, kommentare) {
 }
 const workers = () => stadt.citizens.filter(c => c.beruf).length;
 const houses = () => new Set(stadt.citizens.map(c => c.plot)).size + stadt.anon.length;   // a shared house counts once
-const steuernProTag = () => houses() * HAUSSTEUER + workers() * STEUER_PRO_ARBEITER;
 const mood = () => stadt.glueck / GLUECK_MAX;   // 0 = furious, 1 = happiest
 
 // Treasury goal: at RATHAUS_ZIEL Sternis the town hall rises at the back of the plaza (the money is not spent)
@@ -2577,11 +2575,11 @@ function refresh() {
   const small = innerWidth < 700;
   document.getElementById('stats').textContent = small ? `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner · ${plots.filter(p => !p.owner).length} frei` : `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
   if (small) document.getElementById('money').innerHTML =
-    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> (+${steuernProTag()}/Tag) · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
+    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🏛️ Mondrathaus steht!' : ` · 🏛️ <span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   else document.getElementById('money').innerHTML =
-    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Sternis</b> · Steuern: ${steuernProTag()}/Tag · ` +
+    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Sternis</b> · ` +
     `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Kommandant Kometzki: ${Math.round(stadt.glueck)} / ${GLUECK_MAX} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🏛️ Mondrathaus gebaut!'
@@ -2786,7 +2784,7 @@ const LINES_BY_TIER = [
    '{k} Sternis in der Kasse. Lächerlich!',
    'Wer hat schon wieder die Luftschleuse offen gelassen?!',
    'Noch {f} Grundstücke frei! Folgt, aber setzt Helme auf!',
-   'Arbeiten will hier auch keiner! Keine Steuern, keine Sternis, NICHTS!'],
+   'Arbeiten will hier auch keiner! Keine Sternis, NICHTS!'],
   ['{n} Siedler! Gar nicht mal so … NEIN! MEHR!',
    '{k} Sternis! Wir sparen auf die Rakete nach Hause!',
    'Ab hundert Leuten funkt die Antenne nach Narrenfels! Die werden staunen!',
@@ -2796,10 +2794,10 @@ const LINES_BY_TIER = [
    'Bald startet die Rakete! Narrenfels wird Augen machen! HAHAHA!']
 ];
 const WELCOME = [
-  '{name}! Willkommen auf dem Mond! Helm auf, Steuern zahlen!',
+  '{name}! Willkommen auf dem Mond! Helm auf!',
   'Na endlich, {name}! Ein Siedler mehr!',
   '{name} landet hier?! Wer hat das genehmigt?! … Ich? Ach so.',
-  '{name}! Bitte nicht wegschweben, du schuldest mir noch Steuern!',
+  '{name}! Bitte nicht wegschweben, wir brauchen dich hier!',
   '+100 Sternis! Ich meine: Hallo {name}!'
 ];
 const MANNI = [
@@ -2809,7 +2807,7 @@ const MANNI = [
    'Psst … die Kanone war kein Unfall. Die wollten ihn LOSWERDEN. … Datei gelöscht!',
    'Folgt der Stadt, dann beruhigt er sich … laut meinen Berechnungen. BIEP!'],
   ['BIEP BIEP! Sein Helm beschlägt schon wieder! Folgt, Leute!',
-   'Schreibt in die Kommentare, was ihr werden wollt! Mit Steuern ist er ruhiger!',
+   'Schreibt in die Kommentare, was ihr werden wollt! Mit Berufen ist er ruhiger!',
    'Mehr Siedler, dann muss ich nicht alles allein bauen! BIEP!',
    'Schon {n} Leute! Meine Batterie hält das kaum aus!'],
   ['Puh, sein Puls sinkt. Bleibt dran, Leute!',
@@ -2870,8 +2868,8 @@ function mayorReacts() {
     const ok = jobChanges.filter(j => j.beruf), no = jobChanges.filter(j => !j.beruf);
     if (no.length) { say(`${no[0].name} will KOMMANDANT werden?! Es gibt hier nur EINEN Kommandanten! MICH! Und ich hab den größeren Helm!`, 1);
       manniSay(`Psst, ${no[0].name}! Sag sowas nicht laut! Such dir lieber einen anderen Beruf!`, readTime(bubble.textContent)); }
-    else if (ok.length === 1) say(`${ok[0].name} wird ${ok[0].beruf}! Endlich arbeitet hier jemand! Steuern, ich komme!`, 0.3);
-    else say(`${ok.length} neue Arbeitskräfte! ${ok.map(j => j.beruf).join(', ')}! Hach, Steuern!`, 0.3);
+    else if (ok.length === 1) say(`${ok[0].name} wird ${ok[0].beruf}! Endlich arbeitet hier jemand!`, 0.3);
+    else say(`${ok.length} neue Arbeitskräfte! ${ok.map(j => j.beruf).join(', ')}! Hach!`, 0.3);
     jobChanges = []; nextRant = performance.now() + 9000;
     M.mode = 'rant'; M.until = performance.now() + 3200; return;
   }
@@ -2889,31 +2887,29 @@ function mayorReacts() {
 }
 function newDay(quiet = false) {
   stadt.tag++;
-  const w = workers(), h = houses(), tax = steuernProTag(), n = stadt.citizens.length;
-  stadt.kasse += tax;
+  const w = workers(), n = stadt.citizens.length;
   // a day without move-ins always lowers the mood: the worker bonus counts only on days someone moved in (Notion 2026-12-14)
   const d = (stadt.neuHeute ? w * GLUECK.proArbeiter : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
   changeGlueck(d);
   const grund = !stadt.neuHeute ? 'Heute ist NIEMAND eingezogen!' : !w ? 'Und keiner arbeitet!' : 'Na also.';
   stadt.neuHeute = 0;
   if (!quiet) {
-    say(`Tag ${stadt.tag}! ${tax ? `${tax} Sternis Steuern (${h} Häuser, ${w} Arbeiter).` : 'Steuern: NULL!'} ${grund} Laune ${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })}!`, d < 0 ? 1 : 0.4);
+    say(`Tag ${stadt.tag}! ${grund} Laune ${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })}!`, d < 0 ? 1 : 0.4);
     M.mode = 'rant'; M.until = performance.now() + 3200; nextRant = performance.now() + 9000;
   }
   refresh();
 }
-// Real calendar days: every day since the last run collects the taxes once (the sync opens the page every few hours).
+// Real calendar days: every day since the last run runs once (no taxes since 2026-12-28) (the sync opens the page every few hours).
 // The first run only remembers today; nothing is back-charged.
 function tageNachholen() {
   if (FILM || DEMO || LIVE) return;
   const today = heute();
   if (!stadt.tagDatum || stadt.tagDatum > today) { stadt.tagDatum = today; refresh(); return; }
-  let k = 0, vorher = stadt.kasse;
+  let k = 0;
   while (stadt.tagDatum < today && k < 60) {
     stadt.tagDatum = new Date(Date.parse(stadt.tagDatum + 'T00:00:00Z') + 86400e3).toISOString().slice(0, 10);
     newDay(true); k++;
   }
-  if (k) { sfx.play('muenzen', 0.8); say(`${k === 1 ? 'Neuer Tag' : k + ' neue Tage'}! Steuern kassiert: +${(stadt.kasse - vorher).toLocaleString('de-DE')} Sternis! HACH!`, 0.4); nextRant = performance.now() + 9000; }
 }
 
 // ---- Mayor movement: wanders the road grid, visits the plaza and new houses ----
@@ -3212,7 +3208,9 @@ const SCHWEBE_VIDEO = '7723337750161673494';   // Tag 13 (25.12.): the button sw
 const WORT_VIDEO = '7723657762349124886';   // Tag 14 (26.12.): Bolzen stole the KOMMANDANT sign, it sits on Kometzki's helmet showing ??? (LIVE-27)
 const mayorSign = FILM ? null : (() => { const m = signBoard('???', '#f2f2f6', '#1a1a2a', 0.26, 0.1, 80, true, 256); m.position.set(-0.05, 0.78, 0.02); m.rotation.x = -0.25; m.visible = false; mayor.add(m); return m; })();
 const FEUERN_VIDEO = '7724031030168014102';   // Tag 15 (27.12.): Bolzen has the notice KÜNDIGUNG ready, FEUERN or BLEIBEN; the town still floats (LIVE-32)
-const FRAGEN = { [FEUERN_VIDEO]: { title: 'Tag 15: Bolzen hat die KÜNDIGUNG für Kometzki fertig, es fehlt nur ein Kommentar. FEUERN oder BLEIBEN?', wie: 'Schreib FEUERN oder BLEIBEN unter das neueste Tokmond-Video. Die Stadt schwebt weiter.' }, [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' }, [WORT_VIDEO]: { title: 'Tag 14: Bolzen hat Kometzkis Schild geklaut, jetzt steht ??? drauf. Welches Wort gehört aufs Schild?', wie: 'Schreib 1 Wort pro Kommentar unter das neueste Tokmond-Video. Die Stadt schwebt weiter, bis LANDEN gewinnt.' } };
+const HELM_FRAGE = { title: 'Tag 16: Kometzki ist gefeuert, Robo Bolzen trägt den Helm. HELM oder BESEN?', wie: 'Schreib HELM, dann ist Kometzki wieder Kommandant, oder BESEN, dann fegt er weiter, unter das neueste Tokmond-Video. Die Stadt schwebt weiter.' };   // LIVE-39
+const FRAGEN = { '7724404117493320982': HELM_FRAGE, [FEUERN_VIDEO]: HELM_FRAGE,   // the Tag 15 vote is decided; until the sync sees the Tag 16 video, state.json still lists it as open
+  [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' }, [WORT_VIDEO]: { title: 'Tag 14: Bolzen hat Kometzkis Schild geklaut, jetzt steht ??? drauf. Welches Wort gehört aufs Schild?', wie: 'Schreib 1 Wort pro Kommentar unter das neueste Tokmond-Video. Die Stadt schwebt weiter, bis LANDEN gewinnt.' } };
 let floatOn = false, floatK = 0;
 // LIVE-25: how high residents and Kometzki hover above the street, each spot swinging on its own
 const hover = (x, z) => floatK * (2.2 + 0.45 * Math.sin(performance.now() * 0.0013 + x * 2.1 + z * 1.7)); let signOn = false;
@@ -3419,7 +3417,6 @@ let shadowT = 0; const SHADOW_MS = 250;   // static shadow map: redrawn 4x a sec
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
-  for (const b of BAUSTEINE) b.update?.(t, dt);
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
   water.forEach((w, i) => w.position.y = 0.35 / 2 - 0.5 + Math.sin(t * 1.5 + i * 0.7) * 0.03);
@@ -3459,6 +3456,7 @@ function frame(skipRender) {
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   townStep(now); labelsStep();
   (updatePair ??= bindPair({ THREE, town: 'tokmond', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
+  for (const b of BAUSTEINE) b.update?.(t, dt);   // after bindPair: a block may change the pose of the two figures
   if (mayorSign) mayorSign.visible = signOn;   // bindPair hides the old rig's parts, the sign stays
   if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tokmond', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y + hover(x, z), figs: FIGS, walkState: 0, idleState: 1,
@@ -4538,7 +4536,8 @@ if (LIVE) {
     const a0 = st?.abstimmung?.aktuell, last = st?.abstimmung?.chronik?.[0];
     const a = a0 && FRAGEN[a0.videoId] ? { ...a0, art: 'frage', ...FRAGEN[a0.videoId] } : a0;   // Tag 13 question (owner list LIVE-11), runs until the next video
     const vt = st?.videoTag ?? 0;   // LIVE-25/27 (27.12.): floating since Tag 13 and the ??? sign since Tag 14 stay until a film resolves them, also when no vote is open
-    floatOn = vt >= 13 || a0?.videoId === SCHWEBE_VIDEO || a0?.videoId === WORT_VIDEO || a0?.videoId === FEUERN_VIDEO; signOn = vt >= 14 || a0?.videoId === WORT_VIDEO;   // LIVE-25: the town floats while SCHWEBEN or LANDEN is open
+    floatOn = vt >= 13 || a0?.videoId === SCHWEBE_VIDEO || a0?.videoId === WORT_VIDEO || a0?.videoId === FEUERN_VIDEO; signOn = vt === 14 || a0?.videoId === WORT_VIDEO;   // LIVE-39: the ??? sign sat on the helmet, since Tag 16 Bolzen wears it and Kometzki is bareheaded
+    // LIVE-25: the town floats while SCHWEBEN or LANDEN is open
     if (vTab === 'v') {
       const parts = [el('h4', '', 'Das Volk entscheidet')];
       if (a) {

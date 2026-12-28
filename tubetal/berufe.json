@@ -338,6 +338,7 @@
     "Funkerin": "radiosender",
     "Meteorologe": "wetterwarte",
     "Meteorologin": "wetterwarte",
+    "Wetterdienst": "wetterwarte",
     "Wettermoderator": "wetterwarte",
     "Wettermoderatorin": "wetterwarte",
     "Bergretter": "bergwacht",
@@ -557,8 +558,8 @@
     "Drummerin": "musikpavillon",
     "Sänger": "buehne",
     "Sängerin": "buehne",
-    "Rapper": "buehne",
-    "Rapperin": "buehne",
+    "Rapper": "musikstudio",
+    "Rapperin": "musikstudio",
     "Songwriter": "buehne",
     "Songwriterin": "buehne",
     "DJ": "djpavillon",
@@ -1742,6 +1743,18 @@
       "deko": [
         "mikrofon",
         "mikrofon",
+        "lautsprecher"
+      ]
+    },
+    "musikstudio": {
+      "form": "pavillon",
+      "wand": "#e8d3f0",
+      "dach": "#7a2f8a",
+      "akzent": "#f2c12e",
+      "schild": "Musikstudio",
+      "deko": [
+        "mikrofon",
+        "lautsprecher",
         "lautsprecher"
       ]
     },
