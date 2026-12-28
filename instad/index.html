@@ -2584,7 +2584,7 @@ function platzHier(host, m, mine) {
 function festLaden(saved) {
   FEST = new Map(saved.plaetze.n.filter(e => (saved.names ?? []).includes(e[0])).map(e => [e[0], e])); festAnon.push(...(saved.plaetze.a ?? []));
   for (const e of FEST.values()) for (const id of [].concat(e[2] || [])) plots.find(p => p.id === id).owner = '#annex';
-  for (const [id, wer] of saved.plaetze.r ?? []) { const p = plots.find(q => q.id === id); p.owner = wer; festOrte.set(wer, [...festOrte.get(wer) ?? [], p]); }
+  for (const [id, wer] of saved.plaetze.r ?? []) { if (FELIX18 && wer === '#felix') continue; const p = plots.find(q => q.id === id); p.owner = wer; festOrte.set(wer, [...festOrte.get(wer) ?? [], p]); }
   for (const n of FEST.keys()) addCitizen(n, false);
   for (const c of stadt.citizens) c.beruf = FEST.get(c.name)[3] || null;
   for (const id of new Set(stadt.citizens.filter(c => c.beruf).map(c => c.plot))) rebuildPlot(plots.find(p => p.id === id));
@@ -2597,7 +2597,7 @@ function haeuserWachsen() {   // a house with fewer plots than workers (no room 
 }
 // the free plot nearest to nick_borch_'s Drachenhort belongs to Felix under his net (catchFelix), nobody is moved there
 function felixPlatz() {
-  if (plots.some(p => p.owner === '#felix')) return null;
+  if (FELIX18 || plots.some(p => p.owner === '#felix')) return null;   // Tag 18: Felix left the net, his reserved plot is free again (owner 28.12.)
   const nick = plots.find(p => p.owner === 'nick_borch_'), d = p => Math.hypot(p.x - nick.x, p.z - nick.z);
   return nick ? plots.filter(isFree).sort((a, b) => d(a) - d(b))[0] : null;
 }
@@ -4020,11 +4020,11 @@ function launchDragon() {
 let felixNetz = null;
 const { felixImNetz } = dragonFx ? await import('./felix-netz.mjs') : {};
 function catchFelix() {
+  if (FELIX18) { felixNetz = { update() {} }; return; }   // Tag 18: Felix sleeps on plot 101 (stadtbau/instad/tag18-felix.mjs), no plot is held for the net
   // the free plot nearest to the Drachenhort, taken only after every resident has a house: reserving it earlier would move other houses
   const nick = plots.find(p => p.owner === 'nick_borch_' && p.house); if (!nick) return;
   const d = p => Math.hypot(p.x - nick.x, p.z - nick.z), plot = festOrte.get('#felix')?.[0] ?? plots.filter(isFree).sort((a, b) => d(a) - d(b))[0]; if (!plot) return;
   plot.owner = '#felix';   // newcomers move in elsewhere while the page is open
-  if (FELIX18) { felixNetz = { update() {} }; return; }   // Tag 18: the net is off, Felix sleeps on plot 101 (stadtbau/instad/tag18-felix.mjs); the reserved plot stays as it is
   // Tag 17 (LIVE-31): Felix thrashes in his net on the village square beside the fire, where the fourth herb tub stood; the reserved plot stays as it is
   felixNetz = felixImNetz(THREE); felixNetz.root.position.set(mid + 4.7, TOWN_Y, mid + 6.8); scene.add(felixNetz.root);
 }

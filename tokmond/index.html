@@ -1162,9 +1162,8 @@ function legacyPerson(shirt, hair, suit = true) {   // old mesh rig: now only fo
 // person() hands out a proxy whose grp is an EMPTY Group: position, rotation, scale, parent and visibility behave exactly as with the
 // old 20-mesh rig (houses, labels, pop-in, film shots keep working). figStep() copies each grp's world matrix into the shared
 // InstancedMeshes once per frame. The look (job outfit) is final when the figure first becomes visible, so dressFor() only records it.
-const kidsBefore = new Set(scene.children);
-const figs = makeFigureSet(scene, { blob: 0.4 });
-const figMeshes = scene.children.filter(o => !kidsBefore.has(o));   // for the floating town (LIVE-25)
+const figRoot = new THREE.Group(); scene.add(figRoot);   // one parent so the floating town can lift the instanced figures (LIVE-25)
+const figs = makeFigureSet(figRoot, { blob: 0.4 });
 const FIGS = new Set();
 const FIG_BASE = { outfit: 'space', helmet: true, face: FILM ? 'full' : 'basic', trim: 0xff8a1f, scale: 1 / RES_SCALE };   // geometry stays in the old 0.67-tall units, PERSON_SCALE applies as before
 const HAIR_LP = [HAIR[0], HAIR[1], HAIR[2], HAIR[3]];   // hair is baked into the geometry: 4 colours = 4 base variants
@@ -3214,7 +3213,9 @@ const WORT_VIDEO = '7723657762349124886';   // Tag 14 (26.12.): Bolzen stole the
 const mayorSign = FILM ? null : (() => { const m = signBoard('???', '#f2f2f6', '#1a1a2a', 0.26, 0.1, 80, true, 256); m.position.set(-0.05, 0.78, 0.02); m.rotation.x = -0.25; m.visible = false; mayor.add(m); return m; })();
 const FEUERN_VIDEO = '7724031030168014102';   // Tag 15 (27.12.): Bolzen has the notice KÜNDIGUNG ready, FEUERN or BLEIBEN; the town still floats (LIVE-32)
 const FRAGEN = { [FEUERN_VIDEO]: { title: 'Tag 15: Bolzen hat die KÜNDIGUNG für Kometzki fertig, es fehlt nur ein Kommentar. FEUERN oder BLEIBEN?', wie: 'Schreib FEUERN oder BLEIBEN unter das neueste Tokmond-Video. Die Stadt schwebt weiter.' }, [SCHWEBE_VIDEO]: { title: 'Tag 13: Die Schwerkraft ist aus! SCHWEBEN oder LANDEN? Zuletzt: ÖFFNEN 0, ZURÜCK 0.', wie: 'Schreib SCHWEBEN oder LANDEN unter das neueste Tokmond-Video.' }, [WORT_VIDEO]: { title: 'Tag 14: Bolzen hat Kometzkis Schild geklaut, jetzt steht ??? drauf. Welches Wort gehört aufs Schild?', wie: 'Schreib 1 Wort pro Kommentar unter das neueste Tokmond-Video. Die Stadt schwebt weiter, bis LANDEN gewinnt.' } };
-let floatOn = false, floatK = 0; let signOn = false;
+let floatOn = false, floatK = 0;
+// LIVE-25: how high residents and Kometzki hover above the street, each spot swinging on its own
+const hover = (x, z) => floatK * (2.2 + 0.45 * Math.sin(performance.now() * 0.0013 + x * 2.1 + z * 1.7)); let signOn = false;
 // Town blocks (stadtbau/tokmond.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
 let BAUSTEINE = [];
 import('./stadtbau/laden.mjs').then(m => m.laden('tokmond', { THREE, scene, plots, mayor, manni, TOWN_Y, FILM, LIVE }, { tag: FILM ? +String(FILM).replace(/\D/g, '') || 0 : null }))
@@ -3431,9 +3432,10 @@ function frame(skipRender) {
   anim.foliage(t); moonStep(t); stadiumStep(t); schnee?.tick(t); if (TM7) tm7Post(t);
   if (!FILM) {   // LIVE-25: domes, lights and residents hover softly while SCHWEBEN or LANDEN is open; Bolzen and the ground stay
     floatK += ((floatOn ? 1 : 0) - floatK) * Math.min(1, dt * 1.5);
-    const dy = floatK * (0.45 + 0.15 * Math.sin(t * 0.9));
+    const dy = floatK * (1.8 + 0.35 * Math.sin(t * 0.9));
     for (const m of townB.meshes) m.position.y = dy;
-    for (const m of figMeshes) m.position.y = dy;
+    figRoot.position.y = dy;
+    for (const h of townB.houses) for (const c of h.children) if (!c.userData.merged) c.position.y = (c.userData.y0 ??= c.position.y) + dy;   // name signs rise with their dome
     schnee?.float(dy);
   }
   tractorStep(t); handStep(t); horseStep(t); jobStep(t);
@@ -3446,6 +3448,7 @@ function frame(skipRender) {
     d.position.set(mid + 3.5 + Math.cos(a) * k * 0.6, 0.86 + Math.sin(k * Math.PI) * 0.3 - k * 0.55, mid + 3.5 + Math.sin(a) * k * 0.6); });
   const now = performance.now();
   animateMayor(t, now, dt);
+  if (!FILM) mayor.position.y += hover(mayor.position.x, mayor.position.z);   // animateMayor sets y anew every frame
   animateManni(t, now, dt);
   if (BENCH) benchStep(dt);
   for (let i = pops.length - 1; i >= 0; i--) {   // pop-in with a small overshoot
@@ -3458,7 +3461,7 @@ function frame(skipRender) {
   (updatePair ??= bindPair({ THREE, town: 'tokmond', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
   if (mayorSign) mayorSign.visible = signOn;   // bindPair hides the old rig's parts, the sign stays
   if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tokmond', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
-    K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y, figs: FIGS, walkState: 0, idleState: 1,
+    K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y + hover(x, z), figs: FIGS, walkState: 0, idleState: 1,
     project: v => bendJS(v).project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
