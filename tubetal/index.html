@@ -322,8 +322,6 @@ const sfx = (() => {
 const KAPITAL_PRO_EINWOHNER = 100;   // Taler per new resident
 const EINNAHME_PRO_KOMMENTAR = 20;   // Taler per new comment (owner, 2026-12-22)
 const EINNAHME_PRO_LIKE = 10;        // Taler per new like on a video (owner, 2026-12-24)
-const STEUER_PRO_ARBEITER = 10;      // Taler per working resident per day
-const HAUSSTEUER = 10;               // Taler per house per day (named and anonymous)
 // Mayor happiness 0..100: moves with events, sinks on bad days
 const GLUECK_MAX = 100;
 const GLUECK = { einzug: 1.5, auszug: -3, proArbeiter: 0.2, tagOhneEinzug: -2.5, tagOhneArbeit: -1.5 };
@@ -334,6 +332,10 @@ const N = 48;                 // map is N x N tiles
 const T0 = 13, T1 = 34;       // town area (inclusive tile range), centered
 const TR = 41;                // outer ring road of the Neubaugebiet (new district): the road grid continues east and south of the town up to here
 const LAND = { x0: 12, x1: 43, z1: N + 9 };   // Neues Land south of the island: tile edges (x1, z1 exclusive), z starts at N
+// Land 2 (Tag 20): another 9 rows south of land 1, same block grid, 36 more plots. Old film recordings (before Tag 20) keep the town without it.
+const LAND2 = { z0: LAND.z1, z1: LAND.z1 + 9 };
+const NEULAND2 = !FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 20;
+const ZEND = NEULAND2 ? LAND2.z1 : LAND.z1;   // south end of the walkable map
 const C = {
   grass: [0x9fd16b, 0x96cb62, 0xa8d775], hill: [0x84bd5c, 0x7bb556], road: 0xa79d90, plot: 0xbfe07c, plaza: 0xe6dac2,
   water: 0x67c6ea, deep: 0x4fa9dc, sand: 0xf3e3b3, trunk: 0x8a5a36, leaf: [0x4f9e4c, 0x5fb256, 0x438c45, 0x78c25a],
@@ -388,7 +390,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => { pts.delete(e.pointerId); ang = pts.size === 2 ? twist() : null; });
 }
 controls.addEventListener('change', () => {   // keep the view over the map
-  const t = controls.target, cx0 = Math.min(N, Math.max(0, t.x)), cz0 = Math.min(LAND.z1, Math.max(0, t.z));
+  const t = controls.target, cx0 = Math.min(N, Math.max(0, t.x)), cz0 = Math.min(ZEND, Math.max(0, t.z));
   if (cx0 !== t.x || cz0 !== t.z) { camera.position.x += cx0 - t.x; camera.position.z += cz0 - t.z; t.x = cx0; t.z = cz0; }
 });
 controls.update();
@@ -610,7 +612,8 @@ const inNeu = (x, z) => x >= T0 && x <= TR && z >= T0 && z <= TR && !inTown(x, z
 // Old film recordings (before Tag 19) keep the town without it.
 const NEULAND = !FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 19;
 const landRoad = (x, z) => NEULAND && x >= T0 && x <= TR && z > TR && z < LAND.z1 - 1 && (z < N ? x === T0 : (x - T0) % 7 === 0 || (z - T0) % 7 === 0);
-const isRoad = (x, z) => (inTown(x, z) || inNeu(x, z)) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0) || landRoad(x, z);
+const landRoad2 = (x, z) => NEULAND2 && x >= T0 && x <= TR && z >= LAND.z1 - 1 && z <= LAND2.z1 - 4 && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);   // land 2: z 56..62
+const isRoad = (x, z) => (inTown(x, z) || inNeu(x, z)) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0) || landRoad(x, z) || landRoad2(x, z);
 const mid = T0 + 7;           // center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
 const isPlaza = (x, z) => x > mid && x < mid + 7 && z > mid && z < mid + 7;
 
@@ -685,13 +688,13 @@ const PLOTS_NEUBAU = plots.length;
 const neuland = window.neuland = (wiese = 1, plaetze = 1, haeuser = Infinity) => {
   if (!NEULAND) return;
   const c01 = k => Math.min(1, Math.max(0, k)), pop = k => { k = c01(k); return k && Math.max(0.001, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2); };
-  const { grund, wege, slabs } = neuland, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_NEUBAU);
+  const { grund, wege, slabs } = neuland, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_NEUBAU && p.id <= PLOTS_LAND1);
   grund.visible = wiese > 0; grund.rotation.x = (1 - pop(wiese)) * Math.PI / 2;
   wege.visible = da > 0; wege.position.y = -0.1 * (1 - c01(da * 4));
   neu.forEach((p, i) => { const k = pop(da * (neu.length + 6) / 6 - i / 6), m = slabs.get(p.id); m.visible = k > 0; m.scale.set(1.84 * k, 0.1, 1.84 * k); });
   neuland.haeuser().forEach((p, i) => { const k = da >= 1 ? pop(haeuser - i) : 0; p.house.visible = k > 0; p.house.scale.setScalar(k || 0.001); });
 };
-neuland.haeuser = () => plots.filter(p => p.id > PLOTS_NEUBAU && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
+neuland.haeuser = () => plots.filter(p => p.id > PLOTS_NEUBAU && p.id <= PLOTS_LAND1 && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
 if (NEULAND) {
   const r = mulberry32(19), grund = neuland.grund = new THREE.Group(), wege = neuland.wege = new THREE.Group(); neuland.slabs = new Map();
   const W = LAND.x1 - LAND.x0, D = LAND.z1 - N;
@@ -704,6 +707,37 @@ if (NEULAND) {
     else if (z > N && (x - T0) % 7 % 2 === 1 && (z - T0) % 7 % 2 === 1 && z < LAND.z1 - 2) {
       const m = add(scene, x + 1, 0.0, z + 1, 1.84, 0.1, 1.84, mat(C.plot)); m.userData.neuland = true;
       plots.push({ id: plots.length + 1, x, z, owner: null }); neuland.slabs.set(plots.length, m);
+    }
+  }
+  scene.add(grund, wege);
+}
+
+// Land 2 (Tag 20): 36 more plots with the ids 172..207 behind land 1 (ids 1..171 stay as they are). Same build as land 1, own groups.
+// neuland2(wiese, plaetze, haeuser): a pure function of its arguments like neuland(); a film drives it with film time (seekable). Default: all there.
+//   haeuser how many houses stand on land 2: 2.5 = two done, the third is popping up. Named houses first, then the Pappnasen.
+const PLOTS_LAND1 = plots.length;
+const neuland2 = window.neuland2 = (wiese = 1, plaetze = 1, haeuser = Infinity) => {
+  if (!NEULAND2) return;
+  const c01 = k => Math.min(1, Math.max(0, k)), pop = k => { k = c01(k); return k && Math.max(0.001, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2); };
+  const { grund, wege, slabs } = neuland2, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_LAND1);
+  grund.visible = wiese > 0; grund.rotation.x = (1 - pop(wiese)) * Math.PI / 2;
+  wege.visible = da > 0; wege.position.y = -0.1 * (1 - c01(da * 4));
+  neu.forEach((p, i) => { const k = pop(da * (neu.length + 6) / 6 - i / 6), m = slabs.get(p.id); m.visible = k > 0; m.scale.set(1.84 * k, 0.1, 1.84 * k); });
+  neuland2.haeuser().forEach((p, i) => { const k = da >= 1 ? pop(haeuser - i) : 0; p.house.visible = k > 0; p.house.scale.setScalar(k || 0.001); });
+};
+neuland2.haeuser = () => plots.filter(p => p.id > PLOTS_LAND1 && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
+if (NEULAND2) {
+  const r = mulberry32(20), grund = neuland2.grund = new THREE.Group(), wege = neuland2.wege = new THREE.Group(); neuland2.slabs = new Map();
+  const W = LAND.x1 - LAND.x0, D = LAND2.z1 - LAND2.z0;
+  const add = (g, x, y, z, w, h, d, m) => { const o = new THREE.Mesh(box, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
+  grund.position.z = LAND2.z0;   // the hinge is the south edge of land 1
+  for (const [h, y, c] of [[1.6, -1.3, C.soil], [1.4, -2.8, C.soilDark]]) add(grund, LAND.x0 + W / 2, y, D / 2, W, h, D, mat(c));
+  for (let x = LAND.x0; x < LAND.x1; x++) for (let z = 0; z < D; z++) add(grund, x + 0.5, -0.25, z + 0.5, 1, 0.5, 1, mat(pick(r, C.grass)));
+  for (let x = T0; x <= TR; x++) for (let z = LAND.z1 - 1; z < LAND2.z1 - 3; z++) {
+    if (landRoad2(x, z)) add(wege, x + 0.5, -0.19, z + 0.5, 1, 0.42, 1, roadMat);
+    else if ((x - T0) % 7 % 2 === 1 && (z - T0) % 7 % 2 === 1 && z < LAND2.z1 - 5) {
+      const m = add(scene, x + 1, 0.0, z + 1, 1.84, 0.1, 1.84, mat(C.plot)); m.userData.neuland = true;
+      plots.push({ id: plots.length + 1, x, z, owner: null }); neuland2.slabs.set(plots.length, m);
     }
   }
   scene.add(grund, wege);
@@ -1312,7 +1346,8 @@ mpart(new THREE.BoxGeometry(0.02, 0.02, 0.16), 0x8a5a2b, 0, 0, 0.06, hammer);   
 mpart(new THREE.BoxGeometry(0.07, 0.04, 0.04), 0x777777, 0, 0, 0.14, hammer);                             // head
 const manniLabel = nameLabel('Handwerker Manni', '#e07b1f'); manniLabel.position.y = 0.85; manni.add(manniLabel);
 const FRAGEN = { HazNRvqRnzY: { title: 'Tag 18: Was bauen wir jetzt?', wie: 'SCHLOSS oder DONUTLADEN? Schreib es unter das neueste Tubetal-Video oder like ein Wort.', zuletzt: 'Wahrzeichen: RAKETE, 2 Stimmen und 1 Like.' } };
-FRAGEN.UdlJ9373Abo = { title: 'Tag 19: Was bauen wir jetzt?', wie: 'WETTERSTATION oder RENNSTRECKE? Oder schreib deine eigene Idee unter das neueste Tubetal-Video oder like den Kommentar, der dir gefällt.', zuletzt: 'SCHLOSS 1 Like, DONUTLADEN 0: nichts gebaut.' };   // LIVE-34
+FRAGEN['9KuUJxVh-Mo'] = { title: 'Tag 20: Was bauen wir jetzt?', wie: 'ATOMKRAFTWERK oder BAHNHOF? Schreib es unter das neueste Tubetal-Video oder like ein Wort.', zuletzt: 'WETTERSTATION 6 Likes, RENNSTRECKE 1 Like: Die Wetterstation steht.' };   // LIVE-42
+FRAGEN.UdlJ9373Abo = FRAGEN['9KuUJxVh-Mo'];   // the Tag 19 vote is decided; until the sync sees the Tag 20 video, state.json still lists it as open
 FRAGEN.J13GtDQUvZg = FRAGEN.HazNRvqRnzY;   // LIVE-02: the Tag 17 landmark vote is decided (RAKETE); until the sync sees the Tag 18 video, state.json still lists it as open
 if (!FILM) {   // LIVE-18 (Tag 16): Manni wears the cash-box key on a string around his neck
   const gold = new THREE.MeshStandardMaterial({ color: 0xf0c040, roughness: 0.25, emissive: 0x805a10, emissiveIntensity: 0.6 }), cord = new THREE.MeshStandardMaterial({ color: 0xc9b68a, roughness: 1 });
@@ -2279,7 +2314,7 @@ function setAnonym(n) {
 
 // ---- Town state ----
 const cx = mid + 3.5, cz = mid + 3.5;   // town grows from the plaza outward
-const viertel = p => (p.id > PLOTS_OLD) + (p.id > PLOTS_NEUBAU);
+const viertel = p => (p.id > PLOTS_OLD) + (p.id > PLOTS_NEUBAU) + (p.id > PLOTS_LAND1);
 plots.sort((a, b) => viertel(a) - viertel(b) || Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));   // the old quarter fills first, then the Neubaugebiet, then the new land
 const KEY = 'followerstadt-v2';
 // register = every follower ever seen (also those who moved out); citizens = who lives here now
@@ -2496,6 +2531,7 @@ function kommentarAbgleich(text, antworten = []) {   // antworten: lines that an
     else if (job.toLowerCase().startsWith('bürgermeister')) { status = 'abgelehnt (Bürgermeister)'; jobChanges.push({ name: c.name, beruf: null }); }
     else if (c.berufSeit === heute()) status = 'heute schon gewechselt';
     else if (c.beruf === job) status = 'hat den Beruf schon';
+    else if (c.beruf) status = 'prüfen';   // LIVE-38: a job is kept, another one waits for the owner (connectors/state/pruefen-<p>.json, sync.mjs)
     else { setJob(c, job); status = `umgesetzt: ${job}`; jobChanges.push({ name: c.name, beruf: job }); }
     stadt.kommentare.push({ name, text: txt, datum: heute(), status });
     out.push(`${name}: ${status}`);
@@ -2562,7 +2598,6 @@ function einnahmenBuchen(st, kommentare, likes = null) {
 }
 const workers =() => stadt.citizens.filter(c => c.beruf).length;
 const houses = () => new Set(stadt.citizens.map(c => c.plot)).size + stadt.anon.length;   // a shared house counts once
-const steuernProTag = () => houses() * HAUSSTEUER + workers() * STEUER_PRO_ARBEITER;
 const mood = () => stadt.glueck / GLUECK_MAX;   // 0 = furious, 1 = happiest
 
 // Treasury goal: at RATHAUS_ZIEL Taler the town hall rises at the back of the plaza (the money is not spent)
@@ -3134,11 +3169,11 @@ function refresh() {
   const small = innerWidth < 700;
   document.getElementById('stats').textContent = small ? `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner · ${plots.filter(p => !p.owner).length} frei` : `Tag ${stadt.videoTag ?? stadt.tag} · ${n} Einwohner${a ? ` (${a} anonym)` : ''} · ${plots.filter(p => !p.owner).length} freie Grundstücke`;
   if (small) document.getElementById('money').innerHTML =
-    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> (+${steuernProTag()}/Tag) · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
+    `💰 <b>${stadt.kasse.toLocaleString('de-DE')}</b> · ${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🏛️ Rathaus steht!' : ` · 🏛️ <span class="bar"><i style="width:${Math.max(4, ziel * 100)}%;background:#d4a83a"></i></span>`);
   else document.getElementById('money').innerHTML =
-    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Taler</b> · Steuern: ${steuernProTag()}/Tag · ` +
+    `Stadtkasse: <b>${stadt.kasse.toLocaleString('de-DE')} Taler</b> · ` +
     `${m < 0.33 ? '😠' : m < 0.66 ? '😐' : '😄'} Laune Bürgermeister Kotzbrocken: ${Math.round(stadt.glueck)} / ${GLUECK_MAX} ` +
     `<span class="bar"><i style="width:${Math.max(4, m * 100)}%;background:hsl(${m * 120},65%,45%)"></i></span>` +
     (rathaus ? ' · 🏛️ Rathaus gebaut!'
@@ -3181,7 +3216,7 @@ if (CINE) {
     const edge = Math.max(-x, -z, x - N, z - N); if (r() < edge / 90) { i--; continue; }   // thin out with distance
     const s1 = 0.9 + r() * 1.3, isPine = i % 2 === 0, mesh = isPine ? pines : balls, k = i >> 1;
     q.setFromAxisAngle(ps.set(0, 1, 0), r() * 6.3); sc.setScalar(s1);
-    if (NEULAND && x > LAND.x0 - 1.5 && x < LAND.x1 + 1.5 && z > N && z < LAND.z1 + 1.5) sc.setScalar(0);   // no trees on the meadow the town buys
+    if (NEULAND && x > LAND.x0 - 1.5 && x < LAND.x1 + 1.5 && z > N && z < ZEND + 1.5) sc.setScalar(0);   // no trees on the meadow the town buys
     m4.compose(ps.set(x, (isPine ? 1.0 : 1.05) * s1, z), q, sc); mesh.setMatrixAt(k, m4);
     mesh.setColorAt(k, col.setHex(isPine ? pick(r, C.leaf) : pick(r, r() < 0.15 ? C.autumn : C.puff)));
     m4.compose(ps.set(x, 0.25 * s1, z), q, sc); trunks2.setMatrixAt(ti++, m4);
@@ -3196,7 +3231,8 @@ if (CINE) {
   labelPass.enabled = false;   // name labels are for the live map; the film names people in its lower thirds
 }
 { const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => !o.isMesh || keep.has(o) || o.userData.neuland);
-  if (NEULAND) { mergeStatic(neuland.grund); mergeStatic(neuland.wege); } }
+  if (NEULAND) { mergeStatic(neuland.grund); mergeStatic(neuland.wege); }
+  if (NEULAND2) { mergeStatic(neuland2.grund); mergeStatic(neuland2.wege); } }
 // Karlito's tractor (green, red rims, after the reference in Desktop/Tubetal/Tubetal/Gebäude stile/Trecker.webp):
 // ploughs the field lane by lane. Its place is a pure function of time, so live view and films agree.
 // Shown while a resident works as a farmer; the label carries that resident's name.
@@ -3316,6 +3352,8 @@ if (saved) {
   if (ECHT && !stadt.bauten.includes('rakete')) { stadt.kasse -= 7000; stadt.bauten = [...stadt.bauten, 'rakete']; }
   // LIVE-33 (Tag 19): the town buys the new land for 10,000 Taler, booked once like the rocket
   if (ECHT && NEULAND && !stadt.bauten.includes('neuland')) { stadt.kasse -= 10000; stadt.bauten = [...stadt.bauten, 'neuland']; }
+  // LIVE-40, LIVE-41 (Tag 20): weather station 3,000 + second land 10,000 Taler, booked once like the rocket
+  if (ECHT && NEULAND2 && !stadt.bauten.includes('neuland2')) { stadt.kasse -= 13000; stadt.bauten = [...stadt.bauten, 'wetterstation', 'neuland2']; }
 }
 
 // ---- Kotzbrocken's lines, by mood tier ----
@@ -3330,7 +3368,7 @@ const LINES_BY_TIER = [
    '{k} Taler in der Kasse. Lächerlich!',
    'Wer hat hier den Rasen nicht gemäht?!',
    'Noch {f} Grundstücke frei! Folgt, verflixt nochmal!',
-   'Arbeiten will hier auch keiner! Keine Steuern, NICHTS!'],
+   'Arbeiten will hier auch keiner! NICHTS!'],
   ['{n} Einwohner. Gar nicht mal so … NEIN! MEHR!',
    'Ich bin heute fast gut gelaunt. FAST!',
    '{k} Taler! Wir sparen fürs Rathaus!',
@@ -3343,7 +3381,7 @@ const WELCOME = [
   '{name}! Willkommen! Und jetzt ab an die Arbeit!',
   'Na endlich, {name}! Wurde auch Zeit!',
   '{name} zieht ein?! Wer hat das genehmigt?! … Ich? Na gut.',
-  '{name}! Hoffentlich zahlst du deine Steuern pünktlich!',
+  '{name}! Hoffentlich bleibst du auch!',
   '+100 Taler! Ich meine: Hallo {name}!'
 ];
 const MANNI = [
@@ -3353,7 +3391,7 @@ const MANNI = [
    'Bitte folgt! Ich halt das nicht mehr aus!',
    'Folgt der Stadt, dann wird er ruhiger … glaub ich.'],
   ['Oh je, er ist schon wieder sauer! Folgt, Leute, folgt!',
-   'Schreibt in die Kommentare, was ihr werden wollt! Mit Steuern ist er ruhiger!',
+   'Schreibt in die Kommentare, was ihr werden wollt! Mit Berufen ist er ruhiger!',
    'Noch mehr Einwohner, dann lächelt er vielleicht mal!',
    'Ich hab schon {n} Häuser gebaut! Wir brauchen MEHR!'],
   ['Puh, er wird ruhiger. Bleibt dran, Leute!',
@@ -3414,8 +3452,8 @@ function mayorReacts() {
     const ok = jobChanges.filter(j => j.beruf), no = jobChanges.filter(j => !j.beruf);
     if (no.length) { say(`${no[0].name} will BÜRGERMEISTER werden?! Es gibt hier nur EINEN Bürgermeister! MICH!`, 1);
       manniSay(`Psst, ${no[0].name}! Sag sowas nicht laut! Such dir lieber einen anderen Beruf!`, readTime(bubble.textContent)); }
-    else if (ok.length === 1) say(`${ok[0].name} wird ${ok[0].beruf}! Endlich arbeitet hier jemand! Steuern, ich komme!`, 0.3);
-    else say(`${ok.length} neue Arbeitskräfte! ${ok.map(j => j.beruf).join(', ')}! Hach, Steuern!`, 0.3);
+    else if (ok.length === 1) say(`${ok[0].name} wird ${ok[0].beruf}! Endlich arbeitet hier jemand!`, 0.3);
+    else say(`${ok.length} neue Arbeitskräfte! ${ok.map(j => j.beruf).join(', ')}! Hach!`, 0.3);
     jobChanges = []; nextRant = performance.now() + 9000;
     M.mode = 'rant'; M.until = performance.now() + 3200; return;
   }
@@ -3433,31 +3471,29 @@ function mayorReacts() {
 }
 function newDay(quiet = false) {
   stadt.tag++;
-  const w = workers(), h = houses(), tax = steuernProTag(), n = stadt.citizens.length;
-  stadt.kasse += tax;
+  const w = workers(), n = stadt.citizens.length;
   // a day without move-ins always lowers the mood: the worker bonus counts only on days someone moved in (Notion 2026-12-14)
   const d = (stadt.neuHeute ? w * GLUECK.proArbeiter : GLUECK.tagOhneEinzug) + (n && !w ? GLUECK.tagOhneArbeit : 0);
   changeGlueck(d);
   const grund = !stadt.neuHeute ? 'Heute ist NIEMAND eingezogen!' : !w ? 'Und keiner arbeitet!' : 'Na also.';
   stadt.neuHeute = 0;
   if (!quiet) {
-    say(`Tag ${stadt.tag}! ${tax ? `${tax} Taler Steuern (${h} Häuser, ${w} Arbeiter).` : 'Steuern: NULL!'} ${grund} Laune ${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })}!`, d < 0 ? 1 : 0.4);
+    say(`Tag ${stadt.tag}! ${grund} Laune ${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE', { maximumFractionDigits: 1 })}!`, d < 0 ? 1 : 0.4);
     M.mode = 'rant'; M.until = performance.now() + 3200; nextRant = performance.now() + 9000;
   }
   refresh();
 }
-// Real calendar days: every day since the last run collects the taxes once (the sync opens the page every few hours).
+// Real calendar days: every day since the last run runs once (no taxes since 2026-12-28) (the sync opens the page every few hours).
 // The first run only remembers today; nothing is back-charged.
 function tageNachholen() {
   if (FILM || DEMO || LIVE) return;
   const today = heute();
   if (!stadt.tagDatum || stadt.tagDatum > today) { stadt.tagDatum = today; refresh(); return; }
-  let k = 0, vorher = stadt.kasse;
+  let k = 0;
   while (stadt.tagDatum < today && k < 60) {
     stadt.tagDatum = new Date(Date.parse(stadt.tagDatum + 'T00:00:00Z') + 86400e3).toISOString().slice(0, 10);
     newDay(true); k++;
   }
-  if (k) { sfx.play('muenzen', 0.8); say(`${k === 1 ? 'Neuer Tag' : k + ' neue Tage'}! Steuern kassiert: +${(stadt.kasse - vorher).toLocaleString('de-DE')} Taler! HACH!`, 0.4); nextRant = performance.now() + 9000; }
 }
 
 // ---- Mayor movement: wanders the road grid, visits the plaza and new houses ----
@@ -4002,7 +4038,7 @@ function frame(skipRender) {
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   (updatePair ??= bindPair({ THREE, town: 'tubetal', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
-  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad, N: LAND.z1, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
+  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad, N: ZEND, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y,
     project: v => v.project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);
@@ -4991,7 +5027,7 @@ if (LIVE) {
   q.oninput = list; list();
 
   // camera, map and clicks on residents and houses
-  const karte = atlas({ THREE, scene, renderer, camera, controls, plots, stadt, N: LAND.z1, ANON, card, showCard, life: () => town,
+  const karte = atlas({ THREE, scene, renderer, camera, controls, plots, stadt, N: ZEND, ANON, card, showCard, life: () => town,
     onSelect: c => { for (const li of ul.children) li.classList.toggle('sel', !!c && li.dataset.name === c.name); } });
   window.__liveStep = karte.step; window.__karte = karte;
   // on a static host that rewrites state.json, newcomers move in and jobs change without a reload
