@@ -452,7 +452,7 @@
     {"stadt":"instad","tag":1,"datum":"2026-12-10","titel":"21 Follower, 21 Langhäuser","url":"https://www.instagram.com/p/DgxpO2WNHye/"},
   ];
   const T = {
-    tubetal: { name: 'Tubetal', plattform: 'YouTube', glyph: 'g-yt', wahrzeichen: 'Rathaus', waehrung: 'Taler', chef: 'Bürgermeister Kotzbrocken', bau: 'Handwerker Manni', follow: 'Abonniere den Kanal', farbe: '#c4302b',
+    tubetal: { name: 'Tubetal', plattform: 'YouTube', glyph: 'g-yt', wahrzeichen: 'Rathaus', steht: true, waehrung: 'Taler', chef: 'Bürgermeister Kotzbrocken', bau: 'Handwerker Manni', follow: 'Abonniere den Kanal', farbe: '#c4302b',
       kanal: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ', alle: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ/shorts', bild: 'koenigreich-bilder/tubetal.jpg',
       alt: 'Tubetal von oben: ein Städtchen mit Marktplatz, Feuerwehr, Feldern und vielen kleinen Häusern', text: 'Die YouTube-Stadt. Hier regiert Bürgermeister Kotzbrocken, der auf sein Rathaus wartet.', kanalText: 'Zum YouTube-Kanal' },
     instad: { name: 'Instad', plattform: 'Instagram', glyph: 'g-ig', wahrzeichen: 'Methalle', waehrung: 'Silberlinge', chef: 'Jarl Brüllbart', bau: 'Knecht Olaf', follow: 'Folge dem Profil', farbe: '#8a3ab9',
@@ -720,7 +720,7 @@
     for (const [n, re] of G.regeln) if (re.test(t)) return n; return G.form[norm(x.form)] || 'Sonstiges'; };
 
   function wahrzeichenSektion(id) {
-    const S = T[id], d = data[id], list = (WZ[id] && WZ[id].length) ? WZ[id] : [{ name: S.wahrzeichen, datei: null, text: d && d.kasse >= ZIEL ? `Das ${S.wahrzeichen} steht bereits.` : `Das ${S.wahrzeichen} wird gebaut, sobald die Kasse ${fmt(ZIEL)} ${S.waehrung} erreicht.` }];
+    const S = T[id], d = data[id], list = (WZ[id] && WZ[id].length) ? WZ[id] : [{ name: S.wahrzeichen, datei: null, text: S.steht || d && d.kasse >= ZIEL ? `Das ${S.wahrzeichen} steht bereits.` : `Das ${S.wahrzeichen} wird gebaut, sobald die Kasse ${fmt(ZIEL)} ${S.waehrung} erreicht.` }];
     return sektion('dunkel', 'Wahrzeichen', `Die Bauwerke, auf die ${S.name} stolz ist.`, h('div', 'wz' + (list.length === 1 ? ' eins' : ''), list.map(w => h('article', 'wzk', [bildMit(w.datei ? `${BILD}wahrzeichen/${id}/${w.datei}` : null, id, w.name), h('div', 'in', [h('h3', null, w.name), h('p', null, w.text || '')])]))), 'Inventar');
   }
   function gebaeudeSektion(id) {
@@ -780,11 +780,11 @@
     if (!d) { v.append(sektion('hell', S.name, null, h('p', 'meld', 'Die Zahlen dieser Stadt sind gerade nicht erreichbar. Versuch es später noch einmal.'))); return v; }
     const s = d.s;
 
-    const [lw, lt] = launeStufe(d.glueck), prozK = Math.min(100, d.kasse / ZIEL * 100);
+    const [lw, lt] = launeStufe(d.glueck), prozK = S.steht ? 100 : Math.min(100, d.kasse / ZIEL * 100);
     const zustand = h('div', 'karte', [h('h3', null, 'Zustand der Stadt'),
       h('div', 'zeile', [h('b', null, 'Laune von ' + S.chef), h('span', null, `${fmt(d.glueck)} / ${fmt(LAUNE_MAX)}`)]), meter(Math.min(100, d.glueck / LAUNE_MAX * 100), 'laune', 'Laune'), h('p', 'klein', lw + '. ' + lt),
       h('div', 'zeile', [h('b', null, 'Kasse'), h('span', null, `${fmt(d.kasse)} ${S.waehrung}`)], { style: 'margin-top:12px' }), meter(prozK, '', 'Weg zum Wahrzeichen'),
-      h('p', 'klein', d.kasse >= ZIEL ? `Ziel erreicht: Das ${S.wahrzeichen} steht.` : `Noch ${fmt(ZIEL - d.kasse)} ${S.waehrung} bis zum ${S.wahrzeichen}.`)]);
+      h('p', 'klein', S.steht || d.kasse >= ZIEL ? `Ziel erreicht: Das ${S.wahrzeichen} steht.` : `Noch ${fmt(ZIEL - d.kasse)} ${S.waehrung} bis zum ${S.wahrzeichen}.`)]);
     const rollen = [[S.chef, 'Stadtchef, regiert mit Launen', S.chef], [S.bau, 'Baumeister, baut deine Gebäude', S.bau]];
     if (id === 'instad') { const n = (s.names || []).find(x => String(x).toLowerCase() === KASSENWART); if (n) rollen.push([zeige(id, n), 'Kassenwart und Wikinger Nr. 1 mit goldener Halle', KASSENWART]); }
     const anf = h('div', 'karte', [h('h3', null, 'Anführer'), h('ul', 'anfuehrer', rollen.map(([n, r, hd]) => h('li', null, [portraitA(id, hd), h('div', null, [h('b', null, n), h('span', 'r', r)])])))]);
