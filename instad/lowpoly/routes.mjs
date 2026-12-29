@@ -3,7 +3,8 @@
 // Bind the old doorstep position to the resident, never to the order in a menu.
 export function paths(plots,road,N,trail){
  const nodes=[],lookup=new Map()
- for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(road(x,z)){
+ if(road.knoten)nodes.push(...road.knoten())   // free road network (welt/netz.mjs): curves instead of tiles
+ else for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(road(x,z)){
   const n={x:x+.5,z:z+.5,links:[]}
   for(const key of [(x-1)*N+z,x*N+z-1]){
    const near=lookup.get(key)

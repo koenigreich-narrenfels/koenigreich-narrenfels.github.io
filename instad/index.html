@@ -18,8 +18,9 @@
   #hud #realm { margin: 0 0 2px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #8a6a3a; font-weight: 700; }
   .bar { display: inline-block; width: 70px; height: 9px; background: #ddd; border-radius: 5px; vertical-align: middle; overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 5px; transition: width .6s, background .6s; }
-  #test { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px;
+  #test { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: none; gap: 6px;
           background: rgba(255,255,255,.85); padding: 8px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  body.sandbox #test { display: flex; }
   #test input, #test button { font: 14px system-ui; padding: 6px 10px; border-radius: 8px; border: 1px solid #b9c4b5; }
   #test button { background: #4f9a5c; color: #fff; border: 0; cursor: pointer; }
   #test button.alt { background: #8a8f86; }
@@ -215,6 +216,8 @@ import { installAppearance, appearanceRecords, restoreAppearance } from './engin
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { northumbria, platz as platzInNorthumbria, HERRSCHER_WEG, ORT, NEBELLOCH } from './northumbria.mjs';   // who is away in the story stands there, not in town
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
+import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
+import { ausKacheln } from './welt/netz.mjs';
 import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
 import { wachse } from './lowpoly/plaetze.mjs';   // a shared house grows in place
 import { atlas } from './lowpoly/atlas.mjs';   // public camera, bird's-eye map, resident and house selection
@@ -251,7 +254,7 @@ const LIVE = !!window.LIVE || new URLSearchParams(location.search).has('live'); 
 // test sandbox: it starts from a copy of the real town and saves to data/stadt-test.json, so tests never reach the live site.
 const ECHT = new URLSearchParams(location.search).has('echt');
 const SAVE_URL = ECHT ? 'save?city=instagram' : 'save?city=instagram-test';
-if (LIVE) document.body.classList.add('live');
+document.body.classList.add(LIVE ? 'live' : 'sandbox');   // the test bar shows only with `sandbox`: on a slow phone the live page once showed it while loading
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const rr = (a, b) => a + Math.random() * (b - a);
 
@@ -324,6 +327,10 @@ const C = {
   flower: [0xc9a0ff, 0xffe27a, 0xffffff, 0x8fb8ff, 0xff9a8a]
 };
 
+// The free world (owner 29.12.): smooth ground, curved roads, water, mist (welt/). Recordings of older films keep the old tile map; ?altewelt shows it.
+const WELT = !new URLSearchParams(location.search).has('altewelt') && (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 21);
+const WELTDOK = !WELT ? LEER() : pruefeDok(await fetch(window.WELT_DOK ?? 'stadtbau/instad-welt.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null));   // what the owner built
+let welt = null;
 const scene = new THREE.Scene();
 { // fairy-tale sky: gradient from soft blue to warm haze
   const c = document.createElement('canvas'); c.width = 2; c.height = 256;
@@ -472,7 +479,7 @@ function autoQuality(t) {
   qSum += ms; if (++qN < 120) return;
   const avg = qSum / qN; qSum = qN = 0;
   if (avg < 28 || qLevel > 1) return;
-  if (qLevel++ === 0) ao.enabled = false;
+  if (qLevel++ === 0) { ao.enabled = false; welt?.sparen(); }
   else { renderer.setPixelRatio(1); composer.setPixelRatio(1); sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; shadowEvery = 3; }
   console.info('Followerstadt: Qualitaet reduziert, Stufe', qLevel, `(${avg.toFixed(0)} ms/Frame)`);
 }
@@ -597,10 +604,11 @@ function mergeStatic(root, skip = () => false, palette = false) {
 const box = new THREE.BoxGeometry(1, 1, 1);
 
 const ground = new Float32Array(N * N);   // top surface height per tile
+const TILES = [];   // the free world takes the tiles away again
 function tile(x, z, color, h) {
   const m = new THREE.Mesh(box, typeof color === 'number' ? mat(color) : color);
   m.scale.y = h; m.position.set(x + 0.5, h / 2 - 0.5, z + 0.5);
-  m.receiveShadow = true; m.castShadow = h > 1; scene.add(m);
+  m.receiveShadow = true; m.castShadow = h > 1; scene.add(m); TILES.push(m);
   ground[x * N + z] = h - 0.5; return m;
 }
 
@@ -2460,6 +2468,7 @@ function setAnonym(n) {
 // ---- Town state ----
 const cx = mid + 3.5, cz = mid + 3.5;   // town grows from the plaza outward
 plots.sort((a, b) => Math.hypot(a.x + 1 - cx, a.z + 1 - cz) - Math.hypot(b.x + 1 - cx, b.z + 1 - cz));
+plaetzeSetzen(plots, WELTDOK);   // houses the owner moved
 const KEY = 'followerstadt-instad-v1';
 // register = every follower ever seen (also those who moved out); citizens = who lives here now
 const stadt = window.stadt = { tag: 0, kasse: 0, glueck: 0, neuHeute: 0, bauten: [], plots, citizens: [], register: [], kommentare: [], anon: [] };
@@ -2662,11 +2671,11 @@ function nachbarn() {
     leavePlot(c); free.owner = c.name; if (free.house) scene.remove(free.house); free.house = null; c.plot = free.id; rebuildPlot(free);
   }
 }
-function setJob(c, beruf) {
+function setJob(c, beruf, neu = false) {
   c.beruf = beruf; c.berufSeit = heute();
   const key = jobKey(beruf);
-  // same job somewhere with room: move in there
-  const host = key && stadt.citizens.find(o => o !== c && o.plot !== c.plot && jobKey(o.beruf) === key && residentsOf(o.plot).length < MAX_WG);
+  // owner 29.12.: whoever already has an own house keeps it on a job change and gets the job building there; only newcomers share
+  const host = (neu || residentsOf(c.plot).length > 1) && key && stadt.citizens.find(o => o !== c && o.plot !== c.plot && jobKey(o.beruf) === key && residentsOf(o.plot).length < MAX_WG);
   if (host) {
     const old = leavePlot(c), gi = greet.indexOf(old); c.plot = host.plot;
     const plot = plots.find(p => p.id === host.plot); if (gi >= 0) greet[gi] = plot;   // the mayor greets at the shared house
@@ -2897,6 +2906,25 @@ const loadFile = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() 
 // the static world (tiles, rocks, bushes, lamps, plaza) as a few merged meshes; groups, water and the fountain spray stay live
 // Cinematic film: the map gets countryside around it (meadow, forest ring, far hills), so the camera can look in any direction
 if (CINE) labelPass.enabled = false;   // name labels are for the live map; the film uses lower thirds
+// ---- The free world replaces the tile map (the tiles above still decide heights, water and random streams, then they go) ----
+if (WELT) {
+  const weg = new Set([...TILES, ...water]), slabM = mat(C.plot), blob = new Set([blobGeo, trunkGeo, leafGeo]), klein = new Set([rockGeo, bushGeo, flowerGeo]), kronen = new Set(anim.sway.map(s => s.o));
+  for (const m of scene.children) if (m.isInstancedMesh ? blob.has(m.geometry) || m.material === mat(0xb9afa0) : m.isMesh && (m.geometry === trunkGeo || m.geometry === box && (m.material === slabM || m.scale.x === N))) weg.add(m);
+  for (const g of []) if (g) weg.add(g);
+  scene.remove(...weg); anim.sway = anim.sway.filter(s => !weg.has(s.o)); anim.foliage = anim.pines = () => {}; water.length = 0;
+  const handy = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+  welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: N, plots, dok: WELTDOK, stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
+    hoehe: (x, z) => ground[x * N + z], nass: (x, z) => !!waterAt(x, z), himmelIstNebel: !CINE, gluehen: glow, tabu: () => [mayor, manni, ...anim.clouds].flat().filter(Boolean),
+    farben: { gras0: 0x5f8f45, gras1: 0x7ba551, gras2: 0x99ad5c, hof: 0x8fb15d, fuge: 0x8f7650, stein0: 0xb4966a, stein1: 0xd0b586, platz: 0xcdb68e, erde: 0x8a6a46, sand: 0xdcc797, fels0: 0x77777a, fels1: 0xa3a19e, holz: 0x5f4530, seicht: 0x5fb0b8, tief: 0x1f5f86,
+      laub: [0x5f9a42, 0x74a848, 0x4d8a3c, 0x8bb04f], herbst: [0xd99140, 0xc96a3c, 0xe0ad4c], nadel: [0x2f6e45, 0x3d7d4b, 0x28603e] },
+    netz: [...ausKacheln(isRoad, T0, T0, N - 1, N - 1), ...[...Object.values(SITES), MINE].filter(s => s?.trail?.length > 2).map(s => ({ p: s.trail.filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map(q => [q.x, q.z]), b: 0.8, art: 'weg' }))],
+    bauland: [[T0 - 1, T0 - 1, T1 + 2, T1 + 2], ...(VIERTEL ? [[VG.x0 - 1, VG.z0, VG.x0 + 7 * VG.bx + 1, VG.z0 + 7 * VG.bz + 1]] : [])],
+    klar: [{ box: [8, 8, N - 8, N - 8], saum: 17 }], loch: NEBELLOCH, strassenArt: 'sand', lampen: false, baeume: [...puffs, ...pines.map(q => ({ x: q.x, z: q.z, s: q.sx, nadel: true }))],
+    flaechen: [{ x0: mid + 1, z0: mid + 1, x1: mid + 7, z1: mid + 7 }] });
+  // small things of the meadow settle on the new ground; what now stands on a road, in a yard or under water goes
+  for (const m of [...scene.children]) if (m.isMesh && klein.has(m.geometry)) { const { x, z } = m.position, y = welt.hoehe(x, z), i = Math.floor(x) * N + Math.floor(z); if (y < -0.12) scene.remove(m); else m.position.y += y - ground[i]; }
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (!waterAt(x, z)) ground[x * N + z] = welt.hoehe(x + 0.5, z + 0.5);
+}
 { const keep = new Set([...water, ...anim.spray, anim.pool]); mergeStatic(scene, o => !o.isMesh || keep.has(o)); }
 // water: ~1400 bobbing tiles as one InstancedMesh per colour (2 draw calls instead of one per tile and pass)
 const waterIM = [], _wm = new THREE.Matrix4();
@@ -2927,10 +2955,10 @@ const fogMat = (y, alpha, scale) => new THREE.ShaderMaterial({
       vec3 col = mix(vec3(0.012, 0.016, 0.026), vec3(0.07, 0.085, 0.11), clamp(k * k2 * 2.2, 0.0, 1.0));   // linear values: very dark slate
       gl_FragColor = vec4(col, a * alpha);
     }` });
-{ // open ocean under the mist, so the half-transparent fog edge never shows the sky
+if (!WELT) { // open ocean under the mist, so the half-transparent fog edge never shows the sky
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(N * 12, N * 12), new THREE.MeshStandardMaterial({ color: 0x1d3f5c, roughness: 0.6, fog: false })); sea.rotation.x = -Math.PI / 2; sea.position.set(N / 2, -0.2, N / 2); sea.receiveShadow = true; scene.add(sea);
 }
-const fogLayers = [[0.45, 0.97, 1.0], [2.2, 0.55, 1.6]].map(([y, a, sc]) => {
+const fogLayers = WELT ? [] : [[0.45, 0.97, 1.0], [2.2, 0.55, 1.6]].map(([y, a, sc]) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(N * 12, N * 12), fogMat(y, a, sc));
   m.rotation.x = -Math.PI / 2; m.position.set(N / 2, y, N / 2); m.renderOrder = 5; m.frustumCulled = false; scene.add(m); return m;
 });
@@ -3112,6 +3140,7 @@ function route(from, to) {
 }
 function nextGoal() {
   const from = { x: mayor.position.x, z: mayor.position.z };
+  if (welt?.dok.strassen) { const g = greet.shift(), z = g ? { x: g.x + 1, z: g.z + 2.4 } : welt.ziel(Math.random), w = z ? welt.weg(from, z) : []; return w.length ? w : [from]; }   // roads the owner drew
   while (greet.length && (greet[0].site || greet[0].viertel)) greet.shift();   // outside sites and the district lie beyond the roads: no visit
   if (greet.length) {
     const p = greet.shift(), hx = p.x + 1, hz = p.z + 1, nx = nearestRoad(hx), nz = nearestRoad(hz);
@@ -3309,7 +3338,8 @@ function truckStep(t, dt) {
     const a2 = a1 - 7 * Math.sign(fwd[along]) * (a1 === T0 + 0.5 || a1 === T1 + 0.5 ? 1 : (Math.random() < 0.5 ? 1 : -1));
     const P = (av, ov) => { const v = new THREE.Vector3(0, ROAD_Y, 0); v[along] = av; v[other] = ov; return v; };
     const entry = P(a1, start[other]);
-    const path = [start.clone().setY(ROAD_Y), entry, P(a1, b1), P(a2, b1), P(a2, b0), P(a1, b0), entry, start.clone().setY(ROAD_Y)];
+    const frei = welt?.dok.strassen ? welt.weg(start, welt.ziel(Math.random) ?? start).map(q => new THREE.Vector3(q.x, ROAD_Y, q.z)) : null;   // roads the owner drew
+    const path = frei ? [start.clone().setY(ROAD_Y), ...frei, ...frei.slice(0, -1).reverse(), start.clone().setY(ROAD_Y)] : [start.clone().setY(ROAD_Y), entry, P(a1, b1), P(a2, b1), P(a2, b0), P(a1, b0), entry, start.clone().setY(ROAD_Y)];
     scene.attach(truck);
     // vehicles carry their driver's name while they are out (like the pilot's plane)
     const plot = plots.find(p => p.house === house), crew = plot ? residentsOf(plot.id) : [];
@@ -4026,7 +4056,7 @@ function catchFelix() {
 }
 // Town blocks (stadtbau/instad.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
 let BAUSTEINE = [];
-import('./stadtbau/laden.mjs').then(m => m.laden('instad', { THREE, scene, plots, TOWN_Y, FILM, LIVE }, { tag: FILM ? +String(FILM).replace(/\D/g, '') || 0 : null }))
+import('./stadtbau/laden.mjs').then(m => m.laden('instad', { THREE, scene, plots, TOWN_Y, FILM, LIVE, HARBOUR }, { tag: FILM ? +String(FILM).replace(/\D/g, '') || 0 : null }))
   .then(l => { BAUSTEINE = l; }, e => console.warn('stadtbau: loader missing', e?.message));
 window.__dragonFx = dragonFx && { launch: launchDragon, visitTamer, get landed() { return dragonFx.landed; }, group: dragonFx.group, get flying() { return dragonFx.flying; } };
 
@@ -4078,10 +4108,12 @@ const STORM = !TAG10 ? null : (() => {
 })();
 if (STORM && FILM) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x1b3550, roughness: 0.9 })); sea.rotation.x = -Math.PI / 2; sea.position.set(N / 2, -0.5, N / 2); sea.receiveShadow = false; scene.add(sea); STORM.sea = sea; for (const im of waterIM) { im.material = im.material.clone(); im.material.color.multiplyScalar(0.55); } }   // open sea beyond the map edge (the fjord ends at x = 0)
 if (STORM) { window.__storm = STORM; window.__dbg.harbour = HARBOUR; }   // the film agent calls __storm.rock(shipGroup, t, yaw, y0) after placing the ship
+let schattenBild = false;
 function frame(skipRender) {
   const t = FILM ? window.__vt / 1000 : clock.getElapsedTime(), dt = Math.max(0, Math.min(0.05, t - last)); last = t;
   autoQuality(t);
   for (const b of BAUSTEINE) b.update?.(t, dt);
+  if (welt) { welt.schnee(XMAS ? 1 : 0); welt.update(t, DAYNIGHT.night); }
   if (FILM) filmStep(t, dt);
   else if (t < 6) { const k = t / 6, e = k * k * (3 - 2 * k); camera.zoom = 1 + 1.6 * e; camera.updateProjectionMatrix(); }  // intro: fly in to the town
   for (const im of waterIM) { im.userData.tiles.forEach((w, j) => im.setMatrixAt(j, _wm.makeScale(1, w.sy, 1).setPosition(w.x, w.sy / 2 - 0.5 + Math.sin(t * 1.5 + w.i * 0.7) * 0.03 + (STORM ? STORM.swell(w.x, w.z, t) : 0), w.z))); im.instanceMatrix.needsUpdate = true; }
@@ -4125,10 +4157,11 @@ function frame(skipRender) {
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   if (!FILM && !DEMO) { (fernland ??= northumbria({ THREE, scene, faceMat, nameLabel, scale: K.grp.scale.x })).update(t, DAYNIGHT.night); if (HERRSCHER_WEG) mayor.visible = manni.visible = false; }
   (updatePair ??= bindPair({ THREE, town: 'instad', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
-  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'instad', scene, camera, plots, stadt, isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
-    K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.autoUpdate, height: (x, z) => TOWN_Y, fern: platzInNorthumbria, trail: p => p.site ? homePts({ plot: p.id }) : null,
+  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'instad', scene, camera, plots, stadt, isRoad: welt ? welt.strasse : isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
+    K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.enabled, height: (x, z) => TOWN_Y, fern: platzInNorthumbria, trail: p => p.site ? homePts({ plot: p.id }) : null,
     project: v => v.project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);
+  if (welt && !skipRender) { if (FILM) welt.spiegeln(camera); const S = renderer.shadowMap; S.autoUpdate = false; S.needsUpdate = FILM ? true : (schattenBild = !schattenBild); }   // one shadow pass per picture (live: every other one) instead of one per render pass
   if (skipRender) return;   // film catch-up steps: update the world, draw nothing
   if (FILM || ++shadowTick % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;   // films: every frame
   if (NOFX) { renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; const bg = scene.background; scene.background = null; renderer.render(scene, labelCam); scene.background = bg; renderer.autoClear = true; }
@@ -5808,6 +5841,8 @@ if (!FILM || TAG3) {
   }
 }
 if (!FILM && !DEMO && saved) { STEHT = true; haeuserWachsen(); refresh(); }
+if (window.BAUEN && welt) (await import('./welt/bauen.mjs')).bauen({ THREE, welt, scene, camera, renderer, controls, plots, name: p => p.owner === ANON ? 'Anonym' : residentsOf(p.id).map(c => c.alias ?? c.name).join(', ') || p.owner || 'niemandem',   // the owner's builder, local only
+  teile: p => [p, ...residentsOf(p.id).flatMap(annexIds).map(id => plots.find(q => q.id === id)).filter(Boolean)] });
 window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble below it
 
 if (!FILM && !DEMO && !LIVE && !CINE && !STUDIO) installAppearance({city:'instad',citizens:()=>stadt.citizens,refresh});

@@ -46,8 +46,9 @@ export function helm(THREE, parent) {
   return h;
 }
 
-export function add({ THREE, gruppe, TOWN_Y }) {
+export function add({ THREE, gruppe, TOWN_Y, FILM }) {
   const y = TOWN_Y ?? 0.064; wachposten(THREE, gruppe, y);
+  if (!FILM || +String(FILM).replace(/\D/g, '') >= 20) return;   // Tag 20: Felix lies on the jetty (tag20-steg.mjs); guard post and sign stay at the gate (LIVE-48)
   const root = new THREE.Group(); root.scale.setScalar(MM); root.position.set(TOR.x + 1.6, y, TOR.z - 1.05); root.rotation.y = PI / 2; gruppe.add(root);
   const d = createDragon(root, 'instad', { scale: S }), lampen = []; root.traverse(o => o.isLight && lampen.push(o)); lampen.forEach(l => l.removeFromParent());
   const h = helm(THREE, d.head); h.position.set(0, 0.5, 0.1); h.rotation.x = -0.12;
