@@ -217,6 +217,7 @@ import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { northumbria, platz as platzInNorthumbria, HERRSCHER_WEG, ORT, NEBELLOCH } from './northumbria.mjs';   // who is away in the story stands there, not in town
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
+import { baukasten } from './welt/haeuser.mjs';
 import { ausKacheln } from './welt/netz.mjs';
 import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
 import { wachse } from './lowpoly/plaetze.mjs';   // a shared house grows in place
@@ -2913,7 +2914,7 @@ if (WELT) {
   for (const g of []) if (g) weg.add(g);
   scene.remove(...weg); anim.sway = anim.sway.filter(s => !weg.has(s.o)); anim.foliage = anim.pines = () => {}; water.length = 0;
   const handy = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
-  welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: N, plots, dok: WELTDOK, stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
+  welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: N, plots, dok: WELTDOK, bauen: baukasten({ BERUFE, SHOPS, workKind, buildWorkplace, buildHouse }), stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
     hoehe: (x, z) => ground[x * N + z], nass: (x, z) => !!waterAt(x, z), himmelIstNebel: !CINE, gluehen: glow, tabu: () => [mayor, manni, ...anim.clouds].flat().filter(Boolean),
     farben: { gras0: 0x5f8f45, gras1: 0x7ba551, gras2: 0x99ad5c, hof: 0x8fb15d, fuge: 0x8f7650, stein0: 0xb4966a, stein1: 0xd0b586, platz: 0xcdb68e, erde: 0x8a6a46, sand: 0xdcc797, fels0: 0x77777a, fels1: 0xa3a19e, holz: 0x5f4530, seicht: 0x5fb0b8, tief: 0x1f5f86,
       laub: [0x5f9a42, 0x74a848, 0x4d8a3c, 0x8bb04f], herbst: [0xd99140, 0xc96a3c, 0xe0ad4c], nadel: [0x2f6e45, 0x3d7d4b, 0x28603e] },
