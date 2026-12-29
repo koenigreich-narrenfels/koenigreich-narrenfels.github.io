@@ -218,6 +218,7 @@ import { SOCKEL, inSockel, sockel, rakete, ERSTE_100, ersteHundert } from './soc
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
+import { baukasten } from './welt/haeuser.mjs';
 import { ausKacheln } from './welt/netz.mjs';
 import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
 import { wachse } from './lowpoly/plaetze.mjs';   // a shared house grows in place
@@ -3258,7 +3259,7 @@ if (WELT) {
   for (const g of [neuland.grund, neuland.wege, neuland2.grund, neuland2.wege, ...country]) if (g) weg.add(g);
   scene.remove(...weg); anim.sway = anim.sway.filter(s => !weg.has(s.o)); anim.foliage = () => {}; water.length = 0;
   const handy = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
-  welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: ZEND, plots, dok: WELTDOK, stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
+  welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: ZEND, plots, dok: WELTDOK, bauen: baukasten({ BERUFE, SHOPS, workKind, buildWorkplace, buildHouse }), stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
     hoehe: (x, z) => ground[x * N + z], nass: (x, z, rx = x, rz = z) => { const w = waterAt(x, z); return w === 'sea' ? rx >= N - 3 + 2 + 1.7 * Math.sin(rz * 0.23 + 0.8) + 1.1 * Math.sin(rz * 0.57 + rx * 0.2) : !!w; },   // the shore winds instead of running along one tile column
     himmelIstNebel: !CINE, gluehen: glow, tabu: () => [mayor, manni, ...anim.clouds].flat().filter(Boolean),
     farben: { gras0: 0x79b04a, gras1: 0x93c65a, gras2: 0xb3cf6a, hof: 0xa9d770, fuge: 0x7d6d5c, stein0: 0xb39c84, stein1: 0xd2bfa4, platz: 0xe6d3b2, erde: 0x9c7a52, sand: 0xe9d6a2, fels0: 0x8d867c, fels1: 0xb3aa9c, holz: 0x6e4e36, seicht: 0x6fcbd6, tief: 0x2c86b4,
