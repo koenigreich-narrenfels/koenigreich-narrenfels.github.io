@@ -637,7 +637,13 @@
     "Burgerbrater": "burgerladen",
     "Burgerbraterin": "burgerladen",
     "Burgerladen": "burgerladen",
-    "Burger": "burgerladen"
+    "Burger": "burgerladen",
+    "KFC-Verkäufer": "haehnchenladen",
+    "KFC-Verkäuferin": "haehnchenladen",
+    "Millionär": "villa",
+    "Millionärin": "villa",
+    "Atomkraftwerker": "atomlabor",
+    "Atomkraftwerkerin": "atomlabor"
   },
   "stile": {
     "imkerei": {
@@ -1903,6 +1909,42 @@
         "kaffeetisch"
       ],
       "dachdeko": "burger"
+    },
+    "haehnchenladen": {
+      "form": "laden",
+      "wand": "#f4f1ea",
+      "dach": "#c8102e",
+      "akzent": "#c8102e",
+      "schild": "Brathähnchen",
+      "deko": [
+        "grill",
+        "sonnenschirm",
+        "kaffeetisch"
+      ]
+    },
+    "villa": {
+      "form": "glas",
+      "wand": "#f4f1ea",
+      "dach": "#d9a930",
+      "akzent": "#d9a930",
+      "schild": "Millionärsvilla",
+      "deko": [
+        "sonnenschirm",
+        "blumenkuebel",
+        "kaffeetisch"
+      ]
+    },
+    "atomlabor": {
+      "form": "turm",
+      "wand": "#e8e8e0",
+      "dach": "#f2c12e",
+      "akzent": "#2b2b2b",
+      "schild": "Atomlabor",
+      "deko": [
+        "funkmast",
+        "solarpanel",
+        "fass"
+      ]
     }
   }
 }
