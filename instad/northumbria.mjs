@@ -5,10 +5,12 @@ import { buildStrand } from './models/instad/strand-northumbria.mjs';
 import { createLongship } from './models/instad/schiff.mjs';
 import { ruler } from './lowpoly/rulers.mjs';
 import { companion } from './lowpoly/crew.mjs';
+import { baueInsel, inselBox } from './welt/insel.mjs';
 import { baueNorthumbria } from './northumbria-bau.mjs';   // wall (Tag 17) and village feast before the monastery (Tag 16)
 
 export const HERRSCHER_WEG = true;
 export const ORT = { x: -100, z: 32 };                        // shoreline in the west; the town map starts at x = 0. The beach looks east, towards Instad
+export const INSELBOX = inselBox(ORT.x, ORT.z, -1);
 export const NEBELLOCH = { x: ORT.x - 9, z: ORT.z, r: 18 };   // round clearing in the page's fog
 // name -> [x inland, z along the shore, heading in degrees (0 = +z)], all local, the whole beach is turned by 180 degrees; sea at x < 0, monastery door at (15.6, 0), shipyard at (4.6, 8.2)
 export const CREW = {
@@ -20,9 +22,11 @@ export const CREW = {
 const rad = g => g * Math.PI / 180;
 export const platz = name => { const p = CREW[name.toLowerCase()]; return p && { x: ORT.x - p[0], y: 0, z: ORT.z - p[1], angle: rad(p[2] + 180), moving: false, activity: 'In Northumbria' }; };
 
-export function northumbria({ THREE, scene, faceMat, nameLabel, scale }) {
+export function northumbria({ THREE, scene, faceMat, nameLabel, scale, welt, ...o }) {
   const strand = buildStrand(scene, { x: ORT.x, y: 0, z: ORT.z }), { root } = strand;
   root.rotation.y = Math.PI;
+  const insel = welt && baueInsel({ THREE, scene, ...o, farben: welt.farben, stufe: welt.stufe, strand: root, x: ORT.x, z: ORT.z, richtung: -1 });   // ground, water, trees and mist in the look of the towns
+  if (insel) welt.insel = insel;   // a film camera here calls welt.insel.spiegeln(camera)
   const ns = new THREE.Group(); ns.position.set(ORT.x, 0, ORT.z); ns.rotation.y = Math.PI; scene.add(ns);   // same frame as the strand: local x inland, z along the shore
   const bau = baueNorthumbria(THREE, ns);
   // the page has its own sea and fog: the beach's own far land, haze and wisps stay off, and so does its lamp (a light costs every material)
@@ -44,9 +48,10 @@ export function northumbria({ THREE, scene, faceMat, nameLabel, scale }) {
     const schein = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })); schein.scale.setScalar(5); schein.position.y = 0.3; f.add(schein);
     return { flamme, schein, i };
   });
-  return { jarl: jarl && jarl.root, olaf: olaf && olaf.root, update(t, nacht = 0) {
+  for (const { schein } of feuer) schein.isLine = true;   // GTAOPass leaves lines out: the glow must not cast square shade
+  return { jarl: jarl && jarl.root, olaf: olaf && olaf.root, update(t, nacht = 0, nah = true) {
     for (const { flamme, schein, i } of feuer) { const k = 1 + 0.12 * Math.sin(t * 9 + i * 2); flamme.scale.set(1, k, 1); schein.material.opacity = (0.05 + 0.17 * nacht) * (0.92 + 0.08 * k); }
-    strand.update(t); bau.update(t);
+    strand.update(t); bau.update(t); if (insel && (insel.grp.visible = nah)) insel.update(t, nacht);
     if (jarl) { jarl.pose?.(true); jarl.head.rotation.y = 0.35 * Math.sin(t * 0.5); olaf.head.rotation.y = 0.3 * Math.sin(t * 0.7 + 1); olaf.arms[1].rotation.x = -0.25 + 0.15 * Math.sin(t * 1.3); }
   } };
 }

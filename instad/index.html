@@ -214,7 +214,7 @@ import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // wha
 import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
-import { northumbria, platz as platzInNorthumbria, HERRSCHER_WEG, ORT, NEBELLOCH } from './northumbria.mjs';   // who is away in the story stands there, not in town
+import { northumbria, platz as platzInNorthumbria, HERRSCHER_WEG, ORT, NEBELLOCH, INSELBOX } from './northumbria.mjs';   // who is away in the story stands there, not in town
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
 import { baukasten } from './welt/haeuser.mjs';
@@ -2920,7 +2920,7 @@ if (WELT) {
       laub: [0x5f9a42, 0x74a848, 0x4d8a3c, 0x8bb04f], herbst: [0xd99140, 0xc96a3c, 0xe0ad4c], nadel: [0x2f6e45, 0x3d7d4b, 0x28603e] },
     netz: [...ausKacheln(isRoad, T0, T0, N - 1, N - 1), ...[...Object.values(SITES), MINE].filter(s => s?.trail?.length > 2).map(s => ({ p: s.trail.filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map(q => [q.x, q.z]), b: 0.8, art: 'weg' }))],
     bauland: [[T0 - 1, T0 - 1, T1 + 2, T1 + 2], ...(VIERTEL ? [[VG.x0 - 1, VG.z0, VG.x0 + 7 * VG.bx + 1, VG.z0 + 7 * VG.bz + 1]] : [])],
-    klar: [{ box: [8, 8, N - 8, N - 8], saum: 17 }], loch: NEBELLOCH, strassenArt: 'sand', lampen: false, baeume: [...puffs, ...pines.map(q => ({ x: q.x, z: q.z, s: q.sx, nadel: true }))],
+    klar: [{ box: [8, 8, N - 8, N - 8], saum: 17 }], aussparung: FILM ? null : INSELBOX, strassenArt: 'sand', lampen: false, baeume: [...puffs, ...pines.map(q => ({ x: q.x, z: q.z, s: q.sx, nadel: true }))],
     flaechen: [{ x0: mid + 1, z0: mid + 1, x1: mid + 7, z1: mid + 7 }] });
   // small things of the meadow settle on the new ground; what now stands on a road, in a yard or under water goes
   for (const m of [...scene.children]) if (m.isMesh && klein.has(m.geometry)) { const { x, z } = m.position, y = welt.hoehe(x, z), i = Math.floor(x) * N + Math.floor(z); if (y < -0.12) scene.remove(m); else m.position.y += y - ground[i]; }
@@ -4156,7 +4156,7 @@ function frame(skipRender) {
     if (k === 1) pops.splice(i, 1);
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
-  if (!FILM && !DEMO) { (fernland ??= northumbria({ THREE, scene, faceMat, nameLabel, scale: K.grp.scale.x })).update(t, DAYNIGHT.night); if (HERRSCHER_WEG) mayor.visible = manni.visible = false; }
+  if (!FILM && !DEMO) { (fernland ??= northumbria({ THREE, scene, faceMat, nameLabel, scale: K.grp.scale.x, welt, mergeGeometries, renderer, sun })).update(t, DAYNIGHT.night, controls.target.x < -35); if (HERRSCHER_WEG) mayor.visible = manni.visible = false; }
   (updatePair ??= bindPair({ THREE, town: 'instad', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
   if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'instad', scene, camera, plots, stadt, isRoad: welt ? welt.strasse : isRoad, N, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.enabled, height: (x, z) => TOWN_Y, fern: platzInNorthumbria, trail: p => p.site ? homePts({ plot: p.id }) : null,
