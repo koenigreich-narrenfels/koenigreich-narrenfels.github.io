@@ -2481,11 +2481,11 @@ function leavePlot(c) {
   else { scene.remove(old.house); old.house = null; old.owner = null; }
   return old;
 }
-function setJob(c, beruf) {
+function setJob(c, beruf, neu = false) {
   c.beruf = beruf; c.berufSeit = heute();
   const key = jobKey(beruf);
-  // same job somewhere with room: move in there
-  const host = key && stadt.citizens.find(o => o !== c && o.plot !== c.plot && jobKey(o.beruf) === key && residentsOf(o.plot).length < MAX_WG);
+  // owner 29.12.: whoever already has an own house keeps it on a job change and gets the job building there; only newcomers share
+  const host = (neu || residentsOf(c.plot).length > 1) && key && stadt.citizens.find(o => o !== c && o.plot !== c.plot && jobKey(o.beruf) === key && residentsOf(o.plot).length < MAX_WG);
   if (host) {
     const old = leavePlot(c), gi = greet.indexOf(old); c.plot = host.plot;
     const plot = plots.find(p => p.id === host.plot); if (gi >= 0) greet[gi] = plot;   // the mayor greets at the shared house
@@ -2509,7 +2509,7 @@ function nachziehen() {
     if (stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) { k.status = 'eingezogen'; continue; }   // a second comment
     if (!addCitizen(name)) continue;
     const c = stadt.citizens.at(-1), job = findJob(k.text); setAlias(c, findAlias(k.text));
-    if (job && !job.toLowerCase().startsWith('bürgermeister')) { setJob(c, job); jobChanges.push({ name: c.name, beruf: job }); k.status = `eingezogen: ${job}`; } else k.status = 'eingezogen';
+    if (job && !job.toLowerCase().startsWith('bürgermeister')) { setJob(c, job, true); jobChanges.push({ name: c.name, beruf: job }); k.status = `eingezogen: ${job}`; } else k.status = 'eingezogen';
   }
 }
 function kommentarAbgleich(text, antworten = []) {   // antworten: lines that answer an open question, never a job wish
@@ -2523,7 +2523,7 @@ function kommentarAbgleich(text, antworten = []) {   // antworten: lines that an
       const ok = job && !job.toLowerCase().startsWith('bürgermeister');   // nobody becomes mayor
       if (addCitizen(name)) {
         c = stadt.citizens.at(-1); setAlias(c, alias);
-        if (ok) { setJob(c, job); jobChanges.push({ name: c.name, beruf: job }); }
+        if (ok) { setJob(c, job, true); jobChanges.push({ name: c.name, beruf: job }); }
         status = ok ? `eingezogen: ${job}` : 'eingezogen';
       } else status = 'Stadt voll';
       stadt.kommentare.push({ name, text: txt, datum: heute(), status }); out.push(`${name}: ${status}`); continue;
@@ -2574,8 +2574,9 @@ window.townApi = {
   // a reviewed comment the owner approved: moves in with the given job
   zuziehen(name, beruf, alias) {
     let c = stadt.citizens.find(x => x.name.toLowerCase() === name.toLowerCase());
-    if (!c) { if (!addCitizen(name)) return 'Stadt voll'; c = stadt.citizens.at(-1); }
-    setAlias(c, alias); if (beruf) setJob(c, beruf);
+    let neu = false;
+    if (!c) { if (!addCitizen(name)) return 'Stadt voll'; c = stadt.citizens.at(-1); neu = true; }
+    setAlias(c, alias); if (beruf) setJob(c, beruf, neu);
     stadt.kommentare.push({ name, text: `(freigegeben) ${beruf ?? ''}`.trim(), datum: heute(), status: `freigegeben: ${beruf ?? '-'}` });
     refresh(); return `eingezogen: ${beruf ?? '-'}`;
   },
