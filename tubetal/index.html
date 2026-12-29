@@ -1347,7 +1347,9 @@ mpart(new THREE.BoxGeometry(0.07, 0.04, 0.04), 0x777777, 0, 0, 0.14, hammer);   
 const manniLabel = nameLabel('Handwerker Manni', '#e07b1f'); manniLabel.position.y = 0.85; manni.add(manniLabel);
 const FRAGEN = { HazNRvqRnzY: { title: 'Tag 18: Was bauen wir jetzt?', wie: 'SCHLOSS oder DONUTLADEN? Schreib es unter das neueste Tubetal-Video oder like ein Wort.', zuletzt: 'Wahrzeichen: RAKETE, 2 Stimmen und 1 Like.' } };
 FRAGEN['9KuUJxVh-Mo'] = { title: 'Tag 20: Was bauen wir jetzt?', wie: 'ATOMKRAFTWERK oder BAHNHOF? Schreib es unter das neueste Tubetal-Video oder like ein Wort.', zuletzt: 'WETTERSTATION 6 Likes, RENNSTRECKE 1 Like: Die Wetterstation steht.' };   // LIVE-42
-FRAGEN.UdlJ9373Abo = FRAGEN['9KuUJxVh-Mo'];   // the Tag 19 vote is decided; until the sync sees the Tag 20 video, state.json still lists it as open
+FRAGEN.t5aphntUIMQ = { title: 'Tag 21: Was wird echt?', wie: 'VILLA oder KFC? Schreib es unter das neueste Tubetal-Video oder like ein Wort.', zuletzt: 'BAHNHOF hat gewonnen (Stimmen aus Tag 19 und 20).' };   // LIVE-51
+FRAGEN['9KuUJxVh-Mo'] = FRAGEN.t5aphntUIMQ;   // the Tag 20 vote is decided; until the sync sees the Tag 21 video, state.json still lists it as open
+FRAGEN.UdlJ9373Abo = FRAGEN.t5aphntUIMQ;   // the Tag 19 vote is decided; until the sync sees the Tag 20 video, state.json still lists it as open
 FRAGEN.J13GtDQUvZg = FRAGEN.HazNRvqRnzY;   // LIVE-02: the Tag 17 landmark vote is decided (RAKETE); until the sync sees the Tag 18 video, state.json still lists it as open
 if (!FILM) {   // LIVE-18 (Tag 16): Manni wears the cash-box key on a string around his neck
   const gold = new THREE.MeshStandardMaterial({ color: 0xf0c040, roughness: 0.25, emissive: 0x805a10, emissiveIntensity: 0.6 }), cord = new THREE.MeshStandardMaterial({ color: 0xc9b68a, roughness: 1 });
