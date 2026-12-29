@@ -11,6 +11,7 @@
 //
 // Quality `stufe`: 'leicht' (phones), 'hoch' (desktop), 'film'. Reflection and the dense mist run in films only.
 import { graph, kurve, weg as wegSuchen } from './netz.mjs';
+import { istHaus } from './haeuser.mjs';
 import { fraktalBaum, laubTextur, musterTextur, zufall } from './natur.mjs';
 
 export const LEER = () => ({ v: 1, haeuser: {}, strassen: null, objekte: {}, deko: [], gerodet: [], nebel: [] });
@@ -29,7 +30,7 @@ export function bauWelt(o) {
   const { THREE, mergeGeometries, scene, renderer, sun, N, ZE, plots, hoehe, nass, farben: F } = o;
   const Q = STUFEN[o.stufe] ?? STUFEN.hoch, E = o.ebene ?? 0.045, W = -0.15, M = 26, RES = 4;
   let dok = pruefeDok(o.dok);
-  const grp = new THREE.Group(); grp.name = 'welt'; scene.add(grp);
+  const grp = new THREE.Group(); grp.name = 'welt'; scene.add(grp); const um = o.um ? new THREE.Vector3(o.um.x, o.um.y ?? 0, o.um.z) : new THREE.Vector3(); grp.position.copy(um);   // um = where this piece of world lies; its own coordinates always start at 0
   const muster = musterTextur(THREE), zeit = { value: 0 }, nacht = { value: 0 }, L = a => new THREE.Color(a);
   const still = m => { m.raycast = () => {}; return m; };          // clicks go to houses, never to the ground's own meshes
   const ohneAO = m => { m.isLine = true; return m; };              // GTAOPass leaves lines out: mist and leaf cards must not cast square shade
@@ -38,7 +39,8 @@ export function bauWelt(o) {
   const KB = N + 2 * M, KH = ZE + 2 * M, karteD = new Uint8Array(KB * KH * 4), karte = new THREE.DataTexture(karteD, KB, KH);
   karte.minFilter = karte.magFilter = THREE.LinearFilter;
   const loch = o.loch ? new THREE.Vector3(o.loch.x, o.loch.z, o.loch.r) : new THREE.Vector3(1e5, 1e5, 1);
-  const nb = { nbKarte: { value: karte }, nbFeld: { value: new THREE.Vector4(-M, -M, 1 / KB, 1 / KH) }, nbK: { value: new THREE.Vector3(1, 1, 1) }, nbFarbe: { value: L(0xe8eef0) },
+  const box = o.um ? [-M, -M, N + M, ZE + M] : o.aussparung ?? [1e6, 1e6, 1e6, 1e6];   // two pieces of world never overlap: a shifted one ends at its box, the town leaves that box free (all of it deep in the mist)
+  const nb = { nbUm: { value: um }, nbBox: { value: new THREE.Vector4(...box) }, nbKarte: { value: karte }, nbFeld: { value: new THREE.Vector4(-M, -M, 1 / KB, 1 / KH) }, nbK: { value: new THREE.Vector3(1, 1, 1) }, nbFarbe: { value: L(0xe8eef0) },
     nbZeit: zeit, nbLoch: { value: loch }, nbMuster: { value: muster } };
   const NB = `uniform sampler2D nbKarte, nbMuster; uniform vec4 nbFeld; uniform vec3 nbK, nbFarbe, nbLoch; uniform float nbZeit;
     float nbRausch(vec2 w) { return texture2D(nbMuster, w * 0.013 + nbZeit * vec2(0.0035, 0.002)).r * 0.6 + texture2D(nbMuster, mat2(0.8, 0.6, -0.6, 0.8) * w * 0.029 - nbZeit * vec2(0.004, -0.0025)).r * 0.4; }
@@ -47,11 +49,11 @@ export function bauWelt(o) {
     vec3 nbTon(float n) { return nbFarbe * mix(vec3(0.74, 0.82, 0.93), vec3(1.12, 1.1, 1.06), smoothstep(0.28, 0.72, n)); }`;
   // every ground, water and tree material melts into the mist by itself; the drifting layers above only add depth
   const mitNebel = (m, extra) => { m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, nb); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-      .replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wW = instanceMatrix * wW;\n#endif\n vW = (modelMatrix * wW).xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${NB}`)
-      .replace('#include <opaque_fragment>', `{ float n = nbRausch(vW.xz), d = nbDicht(vW.xz, n) * (1.0 - 0.55 * smoothstep(0.6, 5.0, vW.y)); outgoingLight = mix(outgoingLight, nbTon(n), d); }\n#include <opaque_fragment>`);
-    extra?.(s); }; m.fog = false; m.customProgramCacheKey = () => 'welt' + o.stufe + (extra ?? ''); return m; };
+    Object.assign(s.uniforms, nb); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform vec3 nbUm;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wW = instanceMatrix * wW;\n#endif\n vW = (modelMatrix * wW).xyz - nbUm;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform vec3 nbUm; uniform vec4 nbBox;\n${NB}`)
+      .replace('#include <opaque_fragment>', `{ bool inBox = all(greaterThan(vW.xz, nbBox.xy)) && all(lessThan(vW.xz, nbBox.zw)); if (inBox != ${!!o.um}) discard; float n = nbRausch(vW.xz), d = nbDicht(vW.xz, n) * (1.0 - 0.55 * smoothstep(0.6, 5.0, vW.y)); outgoingLight = mix(outgoingLight, nbTon(n), d); }\n#include <opaque_fragment>`);
+    extra?.(s); }; m.fog = false; m.customProgramCacheKey = () => 'welt' + !!o.um + o.stufe + (extra ?? ''); return m; };
 
   // ---- raster: height, wetness and flat building land, all blurred, so no edge follows a tile ----
   const RB = KB * RES + 1, RH = KH * RES + 1, H = new Float32Array(RB * RH), NAH = new Float32Array(RB * RH), roh = new Float32Array(RB * RH), flach = new Float32Array(RB * RH), tmp = new Float32Array(RB * RH);
@@ -59,7 +61,7 @@ export function bauWelt(o) {
     for (let j = 0; j < RH; j++) { let s = 0; const z = j * RB; for (let i = -r; i <= r; i++) s += a[z + Math.min(RB - 1, Math.max(0, i))]; for (let i = 0; i < RB; i++) { tmp[z + i] = s / (2 * r + 1); s += a[z + Math.min(RB - 1, i + r + 1)] - a[z + Math.max(0, i - r)]; } }
     for (let i = 0; i < RB; i++) { let s = 0; for (let j = -r; j <= r; j++) s += tmp[Math.min(RH - 1, Math.max(0, j)) * RB + i]; for (let j = 0; j < RH; j++) { a[j * RB + i] = s / (2 * r + 1); s += tmp[Math.min(RH - 1, j + r + 1) * RB + i] - tmp[Math.max(0, j - r) * RB + i]; } } } };
   { const kl = v => Math.min(N - 1, Math.max(0, Math.floor(v)));
-    for (let j = 0; j < RH; j++) for (let i = 0; i < RB; i++) { const x = kl(i / RES - M), z = kl(j / RES - M), w = nass(x, z, i / RES - M, j / RES - M); NAH[j * RB + i] = w ? 1 : 0; roh[j * RB + i] = w ? -0.62 : Math.max(0.02, hoehe(x, z)); }
+    for (let j = 0; j < RH; j++) for (let i = 0; i < RB; i++) { const x = kl(i / RES - M), z = kl(j / RES - M), w = nass(x, z, i / RES - M, j / RES - M); NAH[j * RB + i] = w ? 1 : o.sandig?.(i / RES - M, j / RES - M) ? 0.6 : 0; roh[j * RB + i] = w ? -0.62 : Math.max(0.02, hoehe(x, z)); }
     blur(roh, 2); blur(NAH, 5);
     const r = zufall(3), g = Array.from({ length: 4096 }, () => r()), rau = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, q = (a, b) => g[(a & 63) * 64 + (b & 63)]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
     for (let j = 0; j < RH; j++) for (let i = 0; i < RB; i++) { const k = j * RB + i, x = i / RES + 7, z = j / RES + 7, h = roh[k];   // displacement: ridges grow with the height, meadows only roll
@@ -76,7 +78,7 @@ export function bauWelt(o) {
   const linie = (x, p, b) => { x.lineWidth = b; x.beginPath(); p.forEach(([a, c], i) => i ? x.lineTo(a, c) : x.moveTo(a, c)); x.stroke(); };
   function malen() {
     strassen = (dok.strassen ?? o.netz).filter(s => s?.p?.length > 1); knoten = graph(strassen); boden = new Set();
-    const fein = strassen.map(s => ({ s, p: kurve(s.p) })), mitHaus = plots.filter(p => p.id <= (o.plaetzeBis ?? Infinity));
+    const fein = strassen.map(s => ({ s, p: kurve(s.p) })), mitHaus = [...plots.filter(p => p.id <= (o.plaetzeBis ?? Infinity)), ...dok.deko.filter(istHaus).map(d => ({ x: d.x - 1, z: d.z - 1, r: d.r }))];
     for (const { s, p } of fein) if (s.art !== 'weg') for (const [x, z] of p) boden.add(Math.floor(x) + '|' + Math.floor(z));
     sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalCompositeOperation = 'source-over'; sx.fillStyle = '#000'; sx.fillRect(0, 0, sB, sH);
     sx.setTransform(Q.splat, 0, 0, Q.splat, S * Q.splat, S * Q.splat); sx.globalCompositeOperation = 'lighten'; sx.lineCap = sx.lineJoin = 'round';
@@ -90,13 +92,13 @@ export function bauWelt(o) {
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.fillStyle = '#000'; fx.fillRect(0, 0, RB, RH); fx.setTransform(RES, 0, 0, RES, M * RES, M * RES); fx.fillStyle = fx.strokeStyle = '#fff'; fx.lineCap = fx.lineJoin = 'round';
     for (const [a, b, c, d] of o.bauland) fx.fillRect(a, b, c - a, d - b);
     for (const p of mitHaus) hof(fx, p, 1.5); for (const { s, p } of fein) linie(fx, p, (s.b ?? 1) + 1.1);
-    for (const e of dok.deko) if (!BAUM[e.typ]) { fx.beginPath(); fx.arc(e.x, e.z, 0.9, 0, 7); fx.fill(); }
+    for (const e of dok.deko) if (!BAUM[e.typ] && !istHaus(e)) { fx.beginPath(); fx.arc(e.x, e.z, 0.9, 0, 7); fx.fill(); }
     const px = fx.getImageData(0, 0, RB, RH).data; for (let i = 0; i < flach.length; i++) flach[i] = px[i * 4] / 255;
     blur(flach, 2); for (let i = 0; i < H.length; i++) { const f = weich(0.12, 0.62, flach[i]); H[i] = roh[i] * (1 - f) + E * f; }
     belegt = [...mitHaus.map(p => [p.x + 1, p.z + 1, 1.5]), ...fein.flatMap(({ s, p }) => p.filter((_, i) => i % 3 === 0).map(([x, z]) => [x, z, (s.b ?? 1) / 2 + 0.45]))];
   }
   function nebelMalen() {
-    const e = [...(o.klar ?? []), ...plots.filter(p => dok.haeuser[p.id]).map(p => ({ kreis: [p.x + 1, p.z + 1, 3] })), ...dok.deko.filter(d => d.offen).map(d => ({ kreis: [d.x, d.z, 2] }))];
+    const e = [...(o.klar ?? []), ...plots.filter(p => dok.haeuser[p.id]).map(p => ({ kreis: [p.x + 1, p.z + 1, 3] })), ...dok.deko.filter(d => d.offen || istHaus(d)).map(d => ({ kreis: [d.x, d.z, 3] }))];
     for (const s of dok.strassen ?? []) for (const [x, z] of kurve(s.p, 2)) e.push({ kreis: [x, z, 2.5] });
     const ab = (f, x, z) => { if (f.kreis) return Math.hypot(x - f.kreis[0], z - f.kreis[1]) - f.kreis[2]; const [a, b, c, d] = f.box, u = Math.max(a - x, x - c), v = Math.max(b - z, z - d); return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(0, Math.max(u, v)); };
     for (let j = 0; j < KH; j++) for (let i = 0; i < KB; i++) { const x = i + 0.5 - M, z = j + 0.5 - M, k = [0, 0, 0];
@@ -163,7 +165,7 @@ export function bauWelt(o) {
         schaum = smoothstep(0.13, 0.02, vT + (welle - 0.5) * 0.22) + 0.55 * smoothstep(0.86, 1.0, sin(vT * 24.0 - nbZeit * 1.1 + welle * 7.0)) * smoothstep(0.34, 0.08, vT) ;
         diffuseColor.rgb = mix(c, vec3(0.95, 0.98, 1.0), clamp(schaum, 0.0, 0.85)); diffuseColor.a = smoothstep(-0.02, 0.1, vT) * mix(0.72, 0.97, smoothstep(0.05, 0.6, vT)); }`)
       .replace('#include <normal_fragment_maps>', `{ vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), r1 = cross(b, normal), r2 = cross(normal, a); float d = dot(a, r1), h = welle * 0.22; normal = normalize(abs(d) * normal - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }`);
-    if (Q.spiegel) s.fragmentShader = s.fragmentShader.replace('{ float n = nbRausch', `{ vec4 q = spM * vec4(vW, 1.0); vec2 u = q.xy / q.w * 0.5 + 0.5 + (welle - 0.5) * 0.05; outgoingLight = mix(outgoingLight, texture2D(spiegel, u).rgb, 0.42 * (1.0 - clamp(schaum, 0.0, 1.0)) * smoothstep(0.02, 0.3, vT)); }\n { float n = nbRausch`);
+    if (Q.spiegel) s.fragmentShader = s.fragmentShader.replace('float n = nbRausch', `vec4 q = spM * vec4(vW + nbUm, 1.0); vec2 u = q.xy / q.w * 0.5 + 0.5 + (welle - 0.5) * 0.05; outgoingLight = mix(outgoingLight, texture2D(spiegel, u).rgb, 0.42 * (1.0 - clamp(schaum, 0.0, 1.0)) * smoothstep(0.02, 0.3, vT)); }\n { float n = nbRausch`);
   });
   const meer = still(new THREE.Mesh(wg, wasserMat)); meer.receiveShadow = true; meer.renderOrder = 1; meer.frustumCulled = false; grp.add(meer);
   // planar reflection (films): the scene once more through a camera mirrored at the water
@@ -180,7 +182,7 @@ export function bauWelt(o) {
   const schwaden = (() => {
     const xs = []; for (let v = -M; v <= N + M; v += 4) xs.push(v); const zs = []; for (let v = -M; v <= ZE + M; v += 4) zs.push(v);
     const g = gitter(xs, zs), n = Q.schwaden, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { ...nb, lagen: { value: n } },
-      vertexShader: 'varying vec3 vW; varying float vL; uniform float lagen; void main() { vL = instanceMatrix[3].x / lagen; vec4 p = vec4(position.x, 0.2 + vL * 3.0, position.z, 1.0); vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+      vertexShader: 'varying vec3 vW; varying float vL; uniform float lagen; uniform vec3 nbUm; void main() { vL = instanceMatrix[3].x / lagen; vec4 p = vec4(position.x, 0.2 + vL * 3.0, position.z, 1.0); vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * (p + vec4(nbUm, 0.0)); }',
       fragmentShader: `varying vec3 vW; varying float vL; uniform float lagen; ${NB}
         void main() { float zu = nbZu(vW.xz); if (zu < 0.04) discard; vec2 q = vW.xz + vL * vec2(5.0, 3.0); float n = nbRausch(q), m = texture2D(nbMuster, q * 0.075 + nbZeit * vec2(0.006, -0.004) * (1.0 + vL)).r;
           float d = nbDicht(vW.xz, n), a = d * smoothstep(vL * 0.75, vL * 0.75 + 0.45, n * 0.6 + m * 0.4 + d * 0.32) * (1.0 - vL * 0.55);
@@ -216,6 +218,7 @@ export function bauWelt(o) {
   const scheinMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { nacht }, vertexShader: 'varying vec2 u; void main() { u = uv - 0.5; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec2 u; uniform float nacht; void main() { float a = max(0.0, 1.0 - 2.0 * length(u)); gl_FragColor = vec4(vec3(1.0, 0.62, 0.24) * a * a * 0.85 * nacht, 1.0); }' });
   let wald = new THREE.Group(); const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const gebaut = new THREE.Group(), hausVorlage = new Map(); grp.add(gebaut);
   const viele = (geo, mat, liste, { farbe, schatten = true, ao = true } = {}) => { if (!liste.length) return null; const im = still(new THREE.InstancedMesh(geo, mat, liste.length)); liste.forEach((e, i) => { im.setMatrixAt(i, _m.compose(_p.set(e.x, e.y, e.z), _q.setFromAxisAngle(_y, e.r ?? 0), typeof e.s === 'object' ? _s.set(...e.s) : _s.setScalar(e.s ?? 1))); if (farbe) im.setColorAt(i, farbe(e)); }); im.castShadow = schatten; im.receiveShadow = true; im.frustumCulled = false; if (!ao) ohneAO(im); wald.add(im); return im; };
   function pflanzen() {
     grp.remove(wald); wald.traverse(m => m.isInstancedMesh && m.dispose()); wald = new THREE.Group(); grp.add(wald);
@@ -230,6 +233,9 @@ export function bauWelt(o) {
     const farbe = new THREE.Color();
     arten.forEach((a, i) => { const l = baeume.filter(b => b.art === i).map(b => ({ ...b, r: hash(b.z, b.x) * 6.283 })); viele(a.holz, holzMat, l, { ao: false });
       const m = viele(a.laub, laubMat, l, { ao: false, farbe: e => { const p = i > 2 ? F.nadel : hash(e.x + 3, e.z) < 0.1 ? F.herbst : F.laub, k = hash(e.x, e.z + 5); return farbe.set(p[Math.floor(k * p.length)]).offsetHSL((hash(e.x + 1, e.z) - 0.5) * 0.03, 0, (hash(e.x, e.z + 1) - 0.5) * 0.08); } }); if (m) m.customDepthMaterial = tiefeMat; });
+    gebaut.clear();   // the owner's placed buildings: one model per kind, copies share its geometry
+    for (const d of dok.deko) if (istHaus(d)) { if (!hausVorlage.has(d.typ)) hausVorlage.set(d.typ, o.bauen?.bau(d.typ) ?? null); const v = hausVorlage.get(d.typ); if (!v) continue;
+      const g = v.clone(true); g.position.set(d.x, hoeheAn(d.x, d.z), d.z); g.rotation.y = d.r || 0; g.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); gebaut.add(g); }
     const dinge = dok.deko.filter(d => DEKO[d.typ]).map(d => ({ ...d, y: hoeheAn(d.x, d.z) }));
     if (o.lampen) for (const n of knoten) if (n.links.length > 2) {   // street lamps stand in the widest gap between the roads of a crossing
       const w = n.links.map(l => Math.atan2(l.z - n.z, l.x - n.x)).sort((a, b) => a - b); let g = 0, m = 0; w.forEach((a, i) => { const e = (w[i + 1] ?? w[0] + 6.283) - a; if (e > g + 0.05) { g = e; m = a + e / 2; } }); const d = g > 2.5 ? 0.62 : 0.8;
@@ -239,22 +245,36 @@ export function bauWelt(o) {
     const sch = viele(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2), scheinMat, la.map(d => ({ ...d, y: d.y + 0.035, r: 0, s: 1 })), { schatten: false, ao: false }); if (sch) sch.renderOrder = 2;
   }
 
+  // ---- film sky: blue with drifting clouds, melts into the mist at the horizon. Only for a perspective camera; the live pages look down and never see it ----
+  if (o.stufe === 'film' && !o.um) { const d = ohneAO(still(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { nbMuster: nb.nbMuster, nbFarbe: nb.nbFarbe, nbZeit: zeit, nacht },
+      vertexShader: 'varying vec3 r; void main() { r = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
+      fragmentShader: `varying vec3 r; uniform sampler2D nbMuster; uniform vec3 nbFarbe; uniform float nbZeit, nacht;
+        void main() { if (isOrthographic) discard; vec3 v = normalize(r); float h = max(v.y, 0.0);
+          vec3 c = mix(mix(vec3(0.17, 0.42, 0.8), vec3(0.03, 0.15, 0.5), smoothstep(0.03, 0.5, h)), vec3(0.012, 0.022, 0.07), nacht);
+          vec2 q = v.xz / (h + 0.16) * 0.055 + nbZeit * vec2(0.0011, 0.0004); float n = texture2D(nbMuster, q).r * 0.62 + texture2D(nbMuster, q * 2.7 + 0.31).r * 0.27 + texture2D(nbMuster, q * 6.1 + 0.7).r * 0.11, m = texture2D(nbMuster, q + vec2(0.012, -0.009)).r;
+          float w = smoothstep(0.54, 0.68, n) * smoothstep(0.02, 0.14, h); vec3 wo = mix(vec3(0.8, 0.86, 0.94), vec3(1.0), clamp(0.6 + (n - m) * 2.5, 0.0, 1.0)) * mix(1.0, 0.07, nacht);
+          c = mix(c, wo, w * 0.92); c = mix(nbFarbe, c, smoothstep(0.0, 0.1, v.y));
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` })))); d.frustumCulled = false; d.renderOrder = -100; grp.add(d); }
+
   // ---- particles: pollen by day, fireflies at night. Light shafts through the haze on strong machines and in films ----
   { const n = Q.partikel, r = zufall(77), p = new Float32Array(n * 3), k = new Float32Array(n), g = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) { p.set([-4 + r() * (N + 8), 0.3 + r() * 3, -4 + r() * (ZE + 8)], i * 3); k[i] = r() * 6.28; }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('k', new THREE.BufferAttribute(k, 1));
-    const pt = still(new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: zeit, nacht, gr: { value: 2.4 * renderer.getPixelRatio() } },
-      vertexShader: 'attribute float k; uniform float t, nacht, gr; varying float a; void main() { vec3 p = position; p.x += sin(t * 0.21 + k) * 1.6 + sin(t * 0.07 + k * 3.0) * 2.0; p.z += cos(t * 0.17 + k * 2.0) * 1.6; p.y = mix(p.y + sin(t * 0.4 + k) * 0.4, 0.25 + p.y * 0.4, nacht); a = mix(0.35, max(0.0, sin(t * 1.3 + k * 5.0)), nacht); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_PointSize = gr * mix(1.0, 1.9, nacht); }',
+    const pt = still(new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { nbUm: nb.nbUm, t: zeit, nacht, gr: { value: 2.4 * renderer.getPixelRatio() } },
+      vertexShader: 'attribute float k; uniform vec3 nbUm; uniform float t, nacht, gr; varying float a; void main() { vec3 p = position; p.x += sin(t * 0.21 + k) * 1.6 + sin(t * 0.07 + k * 3.0) * 2.0; p.z += cos(t * 0.17 + k * 2.0) * 1.6; p.y = mix(p.y + sin(t * 0.4 + k) * 0.4, 0.25 + p.y * 0.4, nacht); a = mix(0.35, max(0.0, sin(t * 1.3 + k * 5.0)), nacht); gl_Position = projectionMatrix * viewMatrix * vec4(p + nbUm, 1.0); gl_PointSize = gr * mix(1.0, 1.9, nacht); }',
       fragmentShader: 'uniform float nacht; varying float a; void main() { float d = max(0.0, 1.0 - 2.0 * length(gl_PointCoord - 0.5)); gl_FragColor = vec4(mix(vec3(1.0, 0.95, 0.75), vec3(1.6, 1.9, 0.5), nacht) * d * a, 1.0); }' }))); pt.frustumCulled = false; pt.renderOrder = 7; grp.add(pt); }
-  const uS = { t: zeit, L: { value: new THREE.Vector3(0, 1, 0) }, kraft: { value: 0 } };
+  const uS = { nbUm: nb.nbUm, t: zeit, L: { value: new THREE.Vector3(0, 1, 0) }, kraft: { value: 0 } };
   let strahlen = null;
   if (Q.strahlen) { const r = zufall(41), n = Q.strahlen, im = ohneAO(still(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uS,
-      vertexShader: 'varying vec2 u; varying float k; uniform vec3 L; void main() { u = uv; vec3 b = instanceMatrix[3].xyz; k = b.x * 1.3 + b.z; vec3 v = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z), X = normalize(cross(L, v)); float s = instanceMatrix[0].x; gl_Position = projectionMatrix * viewMatrix * vec4(b + X * position.x * s + L * uv.y * 13.0, 1.0); }',
+      vertexShader: 'varying vec2 u; varying float k; uniform vec3 L, nbUm; void main() { u = uv; vec3 b = instanceMatrix[3].xyz; k = b.x * 1.3 + b.z; vec3 v = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z), X = normalize(cross(L, v)); float s = instanceMatrix[0].x; gl_Position = projectionMatrix * viewMatrix * vec4(b + nbUm + X * position.x * s + L * uv.y * 13.0, 1.0); }',
       fragmentShader: 'varying vec2 u; varying float k; uniform float t, kraft; void main() { float a = smoothstep(0.0, 0.4, u.x) * smoothstep(1.0, 0.6, u.x) * smoothstep(0.0, 0.25, u.y) * smoothstep(1.0, 0.35, u.y) * (0.6 + 0.4 * sin(u.x * 11.0 + k + t * 0.15)) * (0.65 + 0.35 * sin(t * 0.21 + k)); gl_FragColor = vec4(vec3(1.0, 0.86, 0.6) * a * kraft, 1.0); }' }), n)));
     for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 0.42 + r() * 0.24; im.setMatrixAt(i, _m.makeScale(1.6 + r() * 3, 1, 1).setPosition(N / 2 + Math.cos(a) * N * d, 0, ZE / 2 + Math.sin(a) * ZE * d)); } im.frustumCulled = false; im.renderOrder = 8; grp.add(im); strahlen = im; }
 
   // ---- big single buildings: every group standing in the scene can be shifted; its key is where the page puts it ----
   const objekte = new Map(), _b = new THREE.Box3();
-  function objekteSetzen() {
+  function objekteSetzen() { if (o.um) return;   // buildings belong to the town's own world
     const haus = new Set(plots.map(p => p.house).filter(Boolean)), tabu = new Set(o.tabu?.() ?? []);
     for (const g of scene.children) {
       if (!g.isGroup || g === grp || haus.has(g) || tabu.has(g) || !g.visible && !g.userData.weltWeg) continue;
@@ -271,7 +291,7 @@ export function bauWelt(o) {
 
   let naechste = 0, laufend = -1;
   const api = {
-    grp, plots, objekte, karte: { offen }, hoehe: hoeheAn, DEKO: [...Object.keys(BAUM), ...Object.keys(DEKO)],
+    grp, farben: F, stufe: o.stufe, plots, objekte, karte: { offen }, hoehe: hoeheAn, HAEUSER: o.bauen?.liste ?? [], DEKO: [...Object.keys(BAUM), ...Object.keys(DEKO)],
     get dok() { return dok; }, get strassen() { return strassen; },
     // was: which parts changed; the builder redraws only these
     neu(d = dok, was = 'alles') { dok = pruefeDok(d); if (was !== 'objekte') { malen(); nebelMalen(); gelaende(); pflanzen(); } drehen(); objekteSetzen(); renderer.shadowMap.needsUpdate = true; },
