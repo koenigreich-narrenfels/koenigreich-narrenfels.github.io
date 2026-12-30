@@ -554,6 +554,80 @@
   /* crest stage: still picture first, the slapstick film replaces it once loaded; none with reduced motion */
   .wappenkarte > .wfiguren { position: absolute; left: -17.361%; top: 36.458%; width: 134.722%; max-width: none; height: auto; pointer-events: none; border-radius: 0; }
   .wappenkarte > .wband { position: absolute; left: 24.537%; top: 87.587%; width: 50.926%; height: auto; pointer-events: none; border-radius: 0; }
+
+  /* ---------- house search, map, votes, projects, time travel, citizen page, awards, news (2026-12-30) ---------- */
+  .haus-suche .wrap { max-width: 760px; }
+  .haus-suche .titel { text-align: center; margin-bottom: 20px; }
+  .haus-form { display: grid; gap: 10px; }
+  .haus-q { font-size: 19px; min-height: 62px; border-width: 3px; }
+  .haus-form .btn { min-height: 56px; font-size: 17px; }
+  @media (min-width: 640px) { .haus-form { grid-template-columns: 1fr auto; } }
+  .liste .treffer { grid-column: 1 / -1; display: grid; gap: 0 12px; grid-template-columns: auto 1fr auto; align-items: center; text-decoration: none; color: inherit; min-height: 48px; }
+  .liste li:has(.treffer) { display: block; } .liste .treffer .bf { color: var(--acc-d); text-decoration: underline; text-underline-offset: 3px; }
+
+  .einzuege { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 760px) { .einzuege { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .einzuege a { display: grid; justify-items: center; gap: 2px; padding: 14px 10px; text-align: center; text-decoration: none; color: var(--ink); background: #fff; border-radius: 14px; border-bottom: 5px solid var(--c); height: 100%; }
+  .einzuege .rund { width: 76px; height: 76px; margin-bottom: 6px; } .einzuege .rund img { width: 100%; height: 100%; }
+  .einzuege b { font: 700 16px/1.25 var(--serif); overflow-wrap: anywhere; } .einzuege span:last-child { font-size: 14px; color: var(--soft); }
+  .einzuege .frisch a { animation: frisch .5s cubic-bezier(.23,1,.32,1); background: #fff6d8; } @keyframes frisch { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+  .live-stand { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-weight: 600; color: var(--soft); }
+  .live-stand .punkt { width: 10px; height: 10px; border-radius: 50%; background: #2f9e44; animation: puls 2s ease-out infinite; } @keyframes puls { from { box-shadow: 0 0 0 0 rgba(47,158,68,.5); } to { box-shadow: 0 0 0 12px rgba(47,158,68,0); } }
+
+  .wahlen .karte { display: flex; flex-direction: column; } .wahlen .btn { margin-top: 16px; } .wahlen .countdown { margin-top: auto; padding-top: 14px; }
+  .cd-kopf { margin: 0; font-weight: 700; } .cd-zahl { display: flex; gap: 8px; margin: 6px 0; }
+  .cd-zahl span { flex: 1; text-align: center; background: var(--d1); color: #fff; border-radius: 10px; padding: 8px 4px; } .cd-zahl b { display: block; font: 800 30px/1 var(--serif); font-variant-numeric: tabular-nums; } .cd-zahl small { font-size: 13px; }
+
+  .wk-hinweis { text-align: center; margin: 0 0 16px; }
+  .wk-buehne.welt-an { position: relative; aspect-ratio: 100 / 62; border-radius: 20px; overflow: hidden; background: linear-gradient(180deg, #0a0f2c 0, #2b2f63 30%, #7fa9c9 52%, #3f7f9d 62%, #245a77 100%); }
+  .wk-buehne .sterne { position: absolute; inset: 0 0 58%; background: radial-gradient(1.5px 1.5px at 12% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 28% 60%, #fff, transparent), radial-gradient(2px 2px at 70% 24%, #fff, transparent), radial-gradient(1.5px 1.5px at 86% 55%, #fff, transparent), radial-gradient(1.5px 1.5px at 92% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 78%, #fff, transparent); }
+  .wk-buehne > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .wk-buehne > svg path { fill: none; stroke: #ffe9b0; stroke-width: 2.5; stroke-dasharray: 7 8; vector-effect: non-scaling-stroke; opacity: .75; }
+  .insel { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; transform: translate(-50%, -50%); }
+  .insel .land { display: block; transition: transform .25s cubic-bezier(.23,1,.32,1); } .insel .land img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .insel.tubetal { left: 25%; top: 69%; width: 43%; } .insel.instad { left: 75%; top: 69%; width: 43%; } .insel.tokmond { left: 50%; top: 25%; width: 26%; }
+  .insel.tubetal .land, .insel.instad .land { aspect-ratio: 16/10; -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+  .insel.tokmond .land { aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 40px 6px rgba(214,222,255,.45); }
+  .ortstafel { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); display: grid; background: #fffaf0; color: #2e1420; border: 3px solid #b8892c; border-radius: 10px; padding: 5px 14px; white-space: nowrap; line-height: 1.2; text-align: center; } .ortstafel b { font: 800 19px var(--serif); } .ortstafel small { font-size: 13px; }
+  @media (hover: hover) { .insel:hover .land { transform: scale(1.04); } } .insel:active .land { transform: scale(.98); }
+  @media (max-width: 640px) { .wk-buehne.welt-an { aspect-ratio: 3/4; } .insel.tokmond { top: 20%; width: 46%; } .insel.tubetal { left: 34%; top: 54%; width: 72%; } .insel.instad { left: 64%; top: 82%; width: 72%; } .wk-buehne.welt-an > svg { display: none; } }
+  .wk-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 12px; } .wk-kopf h3 { font-size: 26px; margin: 0; }
+
+  .skarte { position: relative; } .skarte .fenster { position: relative; aspect-ratio: 16/9; overflow: hidden; border-radius: 16px; background: #26364a; cursor: pointer; touch-action: pan-y pinch-zoom; user-select: none; } .skarte .fenster.nah { touch-action: none; cursor: grab; }
+  .skarte .ebene { position: absolute; inset: 0; transform-origin: 0 0; } .skarte .ebene.weich { transition: transform .45s cubic-bezier(.23,1,.32,1); } .skarte .ebene img { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
+  .nadeln i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--c, var(--acc)); border: 1.5px solid #fff; transform: scale(calc(1.25 / var(--z, 1))); pointer-events: none; } .nadeln i.anonym { background: #8b8b8b; }
+  .nadeln i.an { z-index: 2; width: 26px; height: 26px; margin: -26px -13px 0; border-radius: 50% 50% 50% 0; transform: scale(calc(1.3 / var(--z, 1))) rotate(-45deg); transform-origin: 50% 100%; background: #d92b2b; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .zoomer { position: absolute; top: 10px; right: 10px; display: grid; gap: 6px; } .zoomer button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: #fff; color: #1c1c1c; font: 700 24px/1 var(--sans); cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.35); } .zoomer button:disabled { opacity: .5; cursor: default; }
+  .zettel { min-height: 48px; padding: 12px 2px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; } .zettel a { font-weight: 700; min-height: 32px; }
+
+  .projekte { display: grid; gap: 16px; align-items: start; } @media (min-width: 720px) { .projekte { grid-template-columns: repeat(2, 1fr); } } @media (min-width: 1000px) { .projekte { grid-template-columns: repeat(3, 1fr); } }
+  .projekt { background: #fff; color: var(--ink); border-radius: 16px; overflow: hidden; border-top: 6px solid var(--c); } .projekt > img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; } .projekt > div { padding: 16px 18px 18px; }
+  .projekt .tag { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 700; color: var(--soft); } .projekt .tag svg { width: 15px; height: 15px; } .projekt h3 { font-size: 21px; margin: 4px 0 10px; overflow-wrap: anywhere; } .pwert { margin: 4px 0; } .pwert b { font: 800 22px var(--serif); margin-right: 4px; } .projekt .klein { margin: 6px 0 0; }
+  .fertig { margin-top: 28px; } .fertig h3 { font-size: 20px; margin: 0 0 10px; } .fertig ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; } .fertig li { background: #fff; border-left: 5px solid var(--c); border-radius: 8px; padding: 8px 12px; font-size: 15px; }
+
+  .vergleich { position: relative; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; --p: 50%; } .vergleich img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .vorher { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--p)) 0 0); } .vz { position: absolute; top: 12px; background: rgba(10,10,20,.75); color: #fff; border-radius: 8px; padding: 4px 10px; font-weight: 700; } .vz.l { left: 12px; } .vz.r { right: 12px; }
+  .griff { position: absolute; top: 0; bottom: 0; left: var(--p); width: 4px; margin-left: -2px; background: #fff; } .griff::after { content: "◂ ▸"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #2e1420; border-radius: 999px; padding: 9px 11px; font: 700 15px/1 var(--sans); white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+  .vergleich input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; } .vergleich:has(input:focus-visible) { outline: 3px solid var(--hi); outline-offset: 3px; } .vg-text { text-align: center; margin: 14px 0 0; } .vg-text b { font: 800 20px var(--serif); }
+
+  .zr-bild { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 16px; } .zr-regler { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 16px 0; } .zr-regler h3 { text-align: center; margin: 0; font-size: 22px; font-variant-numeric: tabular-nums; } .zr-regler .btn { padding: 10px 14px; } .zr-regler input { grid-column: 1 / -1; width: 100%; height: 44px; accent-color: var(--hi); cursor: pointer; }
+  .zeitreise { --leise: color-mix(in srgb, currentColor 78%, transparent); max-width: 900px; margin: 0 auto; } .zr-info { display: grid; gap: 14px; } .zr-info > * { margin: 0; } .zr-text { max-width: 68ch; line-height: 1.65; }
+
+  .hell .tabs button { background: #fff; border-color: color-mix(in srgb, var(--ink) 30%, transparent); } .hell .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .kapitel { list-style: none; max-width: 760px; margin: 0 auto; padding: 0; display: grid; gap: 34px; } .kapitel h3 { font-size: clamp(21px, 5vw, 27px); margin: 2px 0 8px; text-wrap: balance; overflow-wrap: anywhere; } .kapitel p { margin: 0 0 8px; line-height: 1.65; } .kapitel .k-tag { font-weight: 700; color: var(--soft); margin: 0; }
+  .kapitel summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; } .k-links { display: flex; flex-wrap: wrap; gap: 4px 20px; } .k-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; } .k-links svg { width: 16px; height: 16px; color: var(--c); }
+
+  .orden { flex: none; width: 44px; height: 50px; background: linear-gradient(135deg, var(--gem1), var(--gem2) 50%, var(--gem3)); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); position: relative; } .orden::after { content: ""; position: absolute; inset: 28%; background: rgba(255,255,255,.85); clip-path: polygon(50% 0, 63% 36%, 100% 38%, 70% 60%, 80% 98%, 50% 76%, 20% 98%, 30% 60%, 0 38%, 37% 36%); }
+  .ehren { display: grid; gap: 24px 32px; } @media (min-width: 760px) { .ehren { grid-template-columns: 1fr 1fr; } } .ehren article { display: flex; gap: 14px; align-items: flex-start; } .ehren h3 { font-size: 20px; margin: 0; } .ehren p { margin: 2px 0; } .halter { font-size: 15px; overflow-wrap: anywhere; opacity: .92; } .halter a { color: inherit; }
+  .ziele { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 6px; }
+  .orden-liste { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; } .orden-liste li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; } .orden-liste .orden { grid-row: span 2; } .orden-liste b { font: 700 18px var(--serif); align-self: end; } .orden-liste span { font-size: 15px; align-self: start; opacity: .9; }
+  .buerger { display: grid; gap: 28px; --leise: color-mix(in srgb, currentColor 78%, transparent); } @media (min-width: 820px) { .buerger { grid-template-columns: 380px 1fr; align-items: start; } } .bk-bild { width: 100%; max-width: 380px; margin: 0 auto; aspect-ratio: 4/5; border-radius: 18px; overflow: hidden; background: rgba(255,255,255,.08); box-shadow: 0 18px 40px -18px rgba(0,0,0,.7); } .bk-bild canvas { display: block; width: 100%; height: auto; } .buerger dd { font-size: 20px; overflow-wrap: anywhere; } .buerger-kopf .titel { overflow-wrap: anywhere; }
+
+  .nachrichten { max-width: 760px; margin: 0 auto; } .nachrichten h3 { font-size: 21px; margin: 26px 0 8px; } .nachrichten ul { list-style: none; margin: 0; padding: 0; } .nachrichten li + li { border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); } .nachrichten a { display: grid; gap: 2px; padding: 12px 4px; color: inherit; text-decoration: none; } .nachrichten a:hover b { text-decoration: underline; text-underline-offset: 3px; } .nachrichten small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--soft); } .nachrichten small svg { width: 15px; height: 15px; color: var(--c); } .nachrichten b { font: 700 18px/1.3 var(--serif); overflow-wrap: anywhere; } .nachrichten a > span { font-size: 15px; overflow-wrap: anywhere; } .n-filter { max-width: 300px; margin: 0 auto; }
+  .designer-von { display: flex; align-items: center; gap: 14px; max-width: 660px; margin: 0 auto 22px; } .designer-von .rund { width: 72px; height: 72px; } .designer-von .rund img { width: 100%; height: 100%; } .designer-von p { margin: 0; }
+  .nav details { position: relative; } .nav summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 10px; font-weight: 600; } .nav summary::-webkit-details-marker { display: none; } .nav summary::after { content: "▾"; margin-left: 6px; } .nav summary:hover { background: rgba(255,255,255,.1); }
+  @media (min-width: 900px) { .nav summary { font-size: 15px; } .nav details > div { position: absolute; right: 0; top: 100%; min-width: 180px; background: var(--d1); border: 1px solid var(--acc); border-radius: 12px; padding: 6px; box-shadow: 0 12px 28px rgba(0,0,0,.45); } }
+  @media (min-width: 900px) and (max-width: 1100px) { .nav a, .nav summary { padding: 8px 8px; font-size: 14px; } .nav a svg { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .einzuege .frisch a, .live-stand .punkt { animation: none; } .insel .land { transition: none; } }
 </style>
 </head>
 <body>
@@ -654,7 +728,7 @@
       kanal: 'https://www.tiktok.com/@tokmond_narrenfels', alle: 'https://www.tiktok.com/@tokmond_narrenfels', bild: 'koenigreich-bilder/tokmond.jpg',
       alt: 'Tokmond von oben: Mondstadt mit Glaskuppeln, Funkturm und einer Rakete', text: 'Die Mondstadt unter Glaskuppeln. Kommandant Kometzki und Robo Bolzen streiten um den Helm.', kanalText: 'Zum TikTok-Kanal' },
   };
-  const IDS = Object.keys(T), ROUTES = ['start', ...IDS, 'chronik', 'tagebuch', 'regeln', 'bewohner', 'datenschutz'];
+  const IDS = Object.keys(T), ROUTES = ['start', ...IDS, 'chronik', 'tagebuch', 'regeln', 'bewohner', 'datenschutz', 'nachrichten', 'geschichte', 'zeitreise', 'erfolge', 'buerger'];
   const ZIEL = 10000, LAUNE_MAX = 100, KASSENWART = 'goth_hunter_hb';   // Kassenwart/Wikinger Nr. 1 of Instad: instad.html
   const BILD = 'koenigreich-bilder/';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -845,13 +919,13 @@
     document.querySelectorAll('main > .sec').forEach(x => { if (!reduce && x.getBoundingClientRect().top > innerHeight) x.classList.add('wartet'); blick.observe(x); });
   }
   function weltBand(id) {
-    const S = T[id], d = data[id], hid = 'welt-' + id, wahl = abstimmungKarte(id), neu = videosNeu().find(x => x.stadt === id);
-    wahl.className = 'wahl'; wahl.querySelector('.tag').remove();
+    const S = T[id], d = data[id], hid = 'welt-' + id, neu = videosNeu().find(x => x.stadt === id);
+    
     const werte = [['Einwohner', d && fmt(d.ew)], [S.waehrung + ' in der Kasse', d && fmt(d.kasse)], ['Laune', d && launeStufe(d.glueck)[0]]];
     return h('section', 'sec welt welt-' + id, [szene(id), h('div', 'wrap welt-raster', [
       h('div', 'welt-rahmen', [h('a', 'welt-bild', [h('span', 'laden l'), h('span', 'laden r'), h('img', null, null, { src: S.bild, alt: S.alt, width: 1200, height: 800, loading: 'lazy', decoding: 'async' })], { href: '#' + id, 'aria-label': S.name + ' ansehen' }), h('img', 'chef', null, { src: BILD + 'laeufer/' + id + '/_chef0.webp', alt: '', width: 320, height: 400, loading: 'lazy', decoding: 'async' })]),
       h('div', 'welt-text', [h('h2', null, S.name, { id: hid }), h('p', 'welt-wo', [glyph(S.glyph), 'Die Stadt auf ' + S.plattform]), h('p', 'welt-satz', S.text),
-        h('dl', 'welt-werte', werte.map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w || '—')]))), wahl,
+        h('dl', 'welt-werte', werte.map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w || '—')]))),
         h('div', 'welt-knoepfe', [h('a', 'btn', [glyph(S.glyph), 'In ' + S.name + ' einziehen'], { href: S.kanal, rel: 'noopener' }), h('a', 'btn zweit', 'Stadt ansehen', { href: '#' + id })]),
         neu ? h('a', 'welt-video', [glyph(S.glyph), h('span', null, [h('small', null, 'Neuestes Video, ' + dDE(neu.datum)), neu.titel])], { href: neu.url, rel: 'noopener' }) : null])])], { 'aria-labelledby': hid });
   }
@@ -863,7 +937,7 @@
       h('p', 'pitch', 'Narrenfels hat drei Städte, eine pro Plattform. Du bekommst ein Haus mit deinem Namen. Dein Kommentar bestimmt deinen Beruf.'),
       h('div', 'kanaele', IDS.map(i => h('a', 'kanal ' + ({ tubetal: 'yt', instad: 'ig', tokmond: 'tt' })[i], [glyph(T[i].glyph), T[i].name + ' auf ' + T[i].plattform], { href: T[i].kanal, rel: 'noopener' }))),
       h('button', 'hero-teilen', 'Königreich teilen', { type: 'button', id: 'teilen' })])])), einzugsZug());
-    v.append(hero, ...IDS.map(weltBand));
+    v.append(hero, hausSuche(), wahlSektion(), einzugsAnzeige(), weltkarte(), ...IDS.map(weltBand), projekte(), vorherNachher());
 
     v.append(sektion('hell', 'So spielst du mit', 'Vom Follower zum Bürger mit Beruf, in drei Schritten.', [h('ol', 'quest', [
       h('li', null, [h('b', null, 'Folgen'), 'Folge einer der drei Städte. Du bekommst ein Haus mit deinem Namen.']),
@@ -887,7 +961,7 @@
     const st = ok().map(i => data[i].stand).filter(Boolean).sort().pop(), summe = ok().reduce((a, i) => a + data[i].ew, 0);
     v.append(sektion('dunkel', 'Wer führt das Reich?', summe ? fmt(summe) + ' Einwohner leben in Narrenfels. Je mehr einziehen, desto höher der Turm.' : null, [tuerme, h('div', 'tabelle', tb, { style: 'margin-top:34px' }),
       st ? h('p', 'stand', 'Stand: ' + new Date(st).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr', { style: 'color:inherit;margin-top:18px' }) : null]));
-    const teaser = tagebuchTeaser(); if (teaser) v.append(teaser);
+    const teaser = tagebuchTeaser(), neues = nachrichtenTeaser(); if (neues) v.append(neues); if (teaser) v.append(teaser);
     return v;
   }
 
@@ -1030,6 +1104,7 @@
     v.append(sektion('hell', 'Einwohner pro Tag', 'Tipp auf einen Tag, dann siehst du, was passiert ist.', h('div', 'karte ' + id, [chart, info]), 'Wachstum'));
     zeigeTag(pts.length - 1);
 
+    v.append(projekte(id), sektion('dunkel', 'Vorher und nachher', 'Zieh den Regler. ' + NACHGESTELLT, [vergleich(id), h('div', 'kanaele', [h('a', 'btn', 'Zur Zeitreise', { href: tab('zeitreise', id) }), h('a', 'btn zweit', 'Die Geschichte lesen', { href: tab('geschichte', id) })])]));
     v.append(gebaeudeSektion(id));
 
     const al = alias(id), jobs = new Map((s.jobs || []).map(([n, j]) => [String(n).toLowerCase(), j])), seit = new Map((s.register || []).filter(r => !r.bis).map(r => [String(r.name).toLowerCase(), r.seit]));
@@ -1357,7 +1432,7 @@ let STORIES = [
     const bild = () => { if (V.r) { V.r.render(V.scene, V.cam); return V.r.domElement; } return V.img && V.img.complete ? V.img : null; };
     return { show, bild, get ausr() { return V.ausr; } };
   }
-  function bewohnerSeite() {
+  function bewohnerSeite(ich) {
     const v = document.createDocumentFragment();
     const idx = []; for (const i of IDS) { const s = data[i]?.s; if (!s) continue; const al = alias(i), jb = new Map((s.jobs || []).map(([n, j]) => [String(n).toLowerCase(), j])), sn = new Map((s.register || []).filter(r => !r.bis).map(r => [String(r.name).toLowerCase(), r.seit]));
       for (const n of s.names || []) { const k = String(n).toLowerCase(), a = al.get(k); idx.push({ id: i, n, an: a || n, such: k + ' ' + (a || '').toLowerCase(), j: jb.get(k) || null, seit: sn.get(k) || null }); } }
@@ -1369,15 +1444,15 @@ let STORIES = [
       const hits = idx.filter(e => e.such.includes(t));
       if (!hits.length) { info.textContent = 'Niemanden gefunden. Folgst du schon? Dann dauert es bis zum nächsten Update.'; return; }
       info.textContent = hits.length > 20 ? `${hits.length} Treffer, die ersten 20 siehst du hier.` : `${hits.length} Treffer.`;
-      ul.append(...hits.slice(0, 20).map(e => h('li', e.id, [portrait(e.id, e.n), h('span', 'nm', e.an), h('span', 'bf', e.j || 'noch ohne Beruf'), h('span', 'mt', [platTag(e.id), ` · ${T[e.id].name}${e.seit ? ' · eingezogen seit ' + dDE(e.seit) : ''}`])]))); });
+      ul.append(...hits.slice(0, 20).map(e => h('li', e.id, h('a', 'treffer', [portrait(e.id, e.n), h('span', 'nm', e.an), h('span', 'bf', e.j || 'noch ohne Beruf'), h('span', 'mt', [platTag(e.id), ` · ${T[e.id].name}${e.seit ? ' · eingezogen seit ' + dDE(e.seit) : ''}`])], { href: buergerLink(e) })))); });
     v.append(sektion('hell', 'Finde deinen Bewohner', 'Wir suchen in allen drei Städten.', h('div', null, [h('label', 'l', 'Name oder Spitzname', { for: 'q' }), q, info, ul], { style: 'max-width:660px;margin:0 auto' }), 'Suche'));
 
     // designer
-    const o = { stadt: 'tubetal', geschl: 'männlich', haut: 'mittel', stil: 'kurz', haar: 'braun', bart: 'kein', kleid: 'blau', hut: 'ohne', fell: false, beruf: '' }; let schritt = 0;
+    const o = { stadt: 'tubetal', geschl: 'männlich', haut: 'mittel', stil: 'kurz', haar: 'braun', bart: 'kein', kleid: 'blau', hut: 'ohne', fell: false, beruf: '' }; let schritt = ich ? 1 : 0; if (ich) Object.assign(o, lookVon(ich));
     const fig = h('div', 'figur'), ansicht = figurAnsicht(fig, () => o), figInfo = h('p', 'klein'), speichern = h('button', 'btn zweit', 'Als Bild speichern', { type: 'button' }), zufall = h('button', 'btn zweit', '🎲 Zufällig', { type: 'button' });
     const beruf = h('input', 'suchfeld', null, { id: 'beruf', type: 'text', maxlength: 40, placeholder: 'z. B. Bäcker, Pilotin, Schmied', autocomplete: 'off' });
     const out = h('textarea', 'ausgabe', null, { id: 'ausgabe', readonly: true, 'aria-label': 'Dein fertiger Kommentar' }), kop = h('button', 'btn', 'Kommentar kopieren', { type: 'button' }), zk = h('a', 'btn acc', null, { rel: 'noopener' });
-    const vorschlag = h('div', 'vorschlag'), gebBox = h('div', 'vorschau-geb'), panel = h('div'), stepNav = h('ol', 'schritte');
+    const vorschlag = h('div', 'vorschlag'), gebBox = h('div', 'vorschau-geb'), panel = h('div'), stepNav = h('ol', 'schritte'); beruf.value = o.beruf;
     const berufe = () => { const g = GEB[o.stadt]; if (g && g.length) return [...new Set(g.flatMap(namenVon))].sort((a, b) => a.localeCompare(b, 'de'));
       const j = [...new Set((data[o.stadt]?.s.jobs || []).map(x => String(x[1]).trim()))]; return j.length ? j.sort((a, b) => a.localeCompare(b, 'de')) : ['Bäcker', 'Schmied', 'Koch', 'Pilot', 'Arzt']; };
     const radio = (grp, legend, list, key, fn) => { const fs = h('fieldset', null, h('legend', null, legend)), box = h('div', 'opts');
@@ -1422,7 +1497,7 @@ let STORIES = [
       x.fillStyle = '#3b0c18'; x.textAlign = 'center'; x.font = 'bold 30px Georgia, serif'; x.fillText(o.beruf.trim() ? 'Ich will ' + o.beruf.trim() + ' werden!' : 'Mein Bewohner', 300, 768, 560); x.font = '19px system-ui, sans-serif'; x.fillText('Königreich Narrenfels · ' + T[o.stadt].name, 300, 806);
       c.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'mein-bewohner-' + o.stadt + '.png'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Bild gespeichert.'); }, 'image/png'); });
     const links = h('div', 'figurkarte tafel', [fig, figInfo, h('div', 'aktionen', [zufall, speichern], { style: 'justify-content:center' })]);
-    v.append(sektion('dunkel', 'Gestalte deinen Bewohner', 'Bau dir eine Figur und nimm den fertigen Kommentar mit.', h('div', 'tafel', h('div', 'designer', [links, h('div', null, [stepNav, panel])])), 'Designer'));
+    v.append(sektion('dunkel', 'Gestalte deinen Bewohner', 'Bau dir eine Figur und nimm den fertigen Kommentar mit.', [ich ? h('div', 'designer-von', [portrait(ich.id, ich.n), h('p', null, [h('b', null, ich.an), ich.j ? `, ${ich.j} in ${T[ich.id].name}. Ändere, was dir nicht gefällt, und schreib den Kommentar unter das neueste Video.` : ` wohnt in ${T[ich.id].name} und hat noch keinen Beruf. Such dir einen aus und schreib den Kommentar unter das neueste Video.`])]) : null, h('div', 'tafel', h('div', 'designer', [links, h('div', null, [stepNav, panel])]))], 'Designer')); if (ich) v.prepend(v.lastChild);
     build();
     return v;
   }
@@ -1436,31 +1511,273 @@ let STORIES = [
       h('p', null, 'Wenn du „Kommentar kopieren“ nutzt, bleibt der Text auf deinem Gerät, bis du ihn selbst bei der Plattform einfügst. Beim Speichern deines Bewohners als Bild wird nichts hochgeladen.')], { style: 'max-width:660px;margin:0 auto' }), 'Rechtliches');
   }
 
+  /* ---------- house search, world map, votes, projects, time travel, citizen card, awards, news (owner, 2026-12-30) ---------- */
+  // Aerial pictures zeit/<town>/<day>.webp: today's map with the residents of that day. plaetze.json: plot id -> position on the picture in percent.
+  const LUFT = { tubetal: ['2026-12-10', '2026-12-15', '2026-12-21', '2026-12-27', '2026-12-30'], instad: ['2026-12-10', '2026-12-12', '2026-12-15', '2026-12-22', '2026-12-30'], tokmond: ['2026-12-13', '2026-12-15', '2026-12-18', '2026-12-22', '2026-12-30'] };
+  const luftbild = (id, tag) => `${BILD}zeit/${id}/${tag}.webp`, POS = {}, KAPITEL = {};
+  const tagHeute = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+  const tageSeit = d => Math.max(0, Math.round((Date.parse(tagHeute()) - Date.parse(d)) / 864e5));
+  const tab = (id, name, extra) => '#' + [id, ...[name, extra].filter(Boolean).map(encodeURIComponent)].join('/');
+  // Building projects. fertig: finished; preis: paid from the treasury (progress = treasury / price); abos: resident goal; land: next land when all plots are taken.
+  const PROJEKTE = {
+    tubetal: { offen: [{ name: 'Schloss für real_redfox', preis: 10000, text: 'Ein Zuschauerwunsch. Gebaut wird erst, wenn genug Leute dafür stimmen.' }],
+      fertig: [['Fünf Villen', '2026-12-30'], ['Bahnhof', '2026-12-29'], ['Wetterstation', '2026-12-28'], ['Rakete', '2026-12-26', 'rakete'], ['Weihnachtsmarkt', '2026-12-23', 'weihnachtsmarkt'], ['Rathaus', null, 'rathaus']] },
+    instad: { offen: [], fertig: [['Werft in Northumbria', '2026-12-23'], ['Mine', '2026-12-14', 'mine'], ['Methalle', null, 'methalle']] },
+    tokmond: { offen: [{ name: 'Mondrathaus', preis: 10000, datei: 'mondrathaus', text: 'Das Wahrzeichen von Tokmond. Es wird gebaut, sobald die Kasse voll ist.' }], fertig: [['Mond-Stadion', '2026-12-17', 'stadion']] } };
+  const ZIELE = [10, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000], PRAEMIE = [100, 200, 500, 1000, 2000, 5000, 10000];
+
+  function stadtTabs(aktiv, wahl, alle) {
+    const box = h('div', 'tabs', null, { role: 'tablist', 'aria-label': 'Stadt wählen' }), ids = alle ? ['alle', ...IDS] : IDS;
+    const zeig = id => [...box.children].forEach(b => { const an = b.dataset.f === id; b.setAttribute('aria-selected', an); b.tabIndex = an ? 0 : -1; });
+    for (const id of ids) { const b = h('button', null, id === 'alle' ? 'Alle Städte' : [glyph(T[id].glyph), ' ' + T[id].name], { type: 'button', role: 'tab', 'data-f': id }); b.addEventListener('click', () => { zeig(id); wahl(id); }); box.append(b); }
+    box.addEventListener('keydown', e => { if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return; const bs = [...box.children], i = bs.indexOf(document.activeElement), n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); n.click(); });
+    zeig(aktiv); return box;
+  }
+
+  // ---- residents: one entry per person with house, neighbours and move-in number ----
+  function buergerListe(id) {
+    const s = data[id]?.s; if (!s) return []; if (s._liste) return s._liste;
+    const al = alias(id), jobs = new Map((s.jobs || []).map(([n, j]) => [String(n).toLowerCase(), j])), seit = new Map((s.register || []).filter(r => !r.bis).map(r => [String(r.name).toLowerCase(), r.seit])), haus = new Map((s.plaetze?.n || []).map(p => [String(p[0]).toLowerCase(), p[1]]));
+    const l = (s.names || []).map((n, i) => { const k = String(n).toLowerCase(); return { id, n, k, i, an: al.get(k) || n, j: jobs.get(k) || null, seit: seit.get(k) || null, haus: haus.get(k) ?? null }; });
+    l.slice().sort((a, b) => (a.seit || '9').localeCompare(b.seit || '9') || a.i - b.i).forEach((e, i) => { e.nr = i + 1; });
+    return s._liste = l;
+  }
+  const alleBuerger = () => IDS.flatMap(buergerListe), findeBuerger = (id, name) => buergerListe(id).find(e => e.k === String(name || '').toLowerCase());
+  const neueste = n => alleBuerger().filter(e => e.seit).sort((a, b) => b.seit.localeCompare(a.seit) || b.i - a.i).slice(0, n);
+  const buergerLink = e => tab('buerger', e.id, e.n);
+  function sucheBuerger(t) { t = t.trim().replace(/^@/, '').toLowerCase(); if (t.length < 2) return null;
+    const rang = e => e.k === t || e.an.toLowerCase() === t ? 0 : e.k.startsWith(t) || e.an.toLowerCase().startsWith(t) ? 1 : 2; return alleBuerger().filter(e => e.k.includes(t) || e.an.toLowerCase().includes(t)).sort((a, b) => rang(a) - rang(b) || a.k.localeCompare(b.k)); }
+
+  // ---- 24: "Wo ist mein Haus?" ----
+  function hausSuche() {
+    const q = h('input', 'suchfeld haus-q', null, { id: 'haus-q', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Dein Name auf YouTube, Instagram oder TikTok', 'aria-describedby': 'haus-info' });
+    const info = h('p', 'meld', '', { id: 'haus-info', role: 'status', 'aria-live': 'polite' }), ul = h('ul', 'liste haus-treffer');
+    const draw = () => { const f = sucheBuerger(q.value); ul.replaceChildren(); if (!f) { info.textContent = q.value ? 'Noch ein Buchstabe.' : ''; return; }
+      if (!alleBuerger().length) { info.textContent = 'Die Einwohnerlisten sind gerade nicht erreichbar.'; return; }
+      info.textContent = !f.length ? 'Niemanden gefunden. Folgst du schon? Neue Bewohner kommen mit dem nächsten Update.' : f.length > 6 ? `${f.length} Treffer, die ersten 6 siehst du hier.` : f.length === 1 ? '1 Treffer.' : `${f.length} Treffer.`;
+      ul.append(...f.slice(0, 6).map(e => h('li', e.id, h('a', 'treffer', [portrait(e.id, e.n), h('span', 'nm', e.an), h('span', 'bf', 'Zum Haus'), h('span', 'mt', `${T[e.id].name}, ${e.j || 'noch ohne Beruf'}`)], { href: buergerLink(e) })))); };
+    q.addEventListener('input', draw);
+    const f = h('form', 'haus-form', [q, h('button', 'btn acc', 'Haus finden', { type: 'submit' })]); f.addEventListener('submit', ev => { ev.preventDefault(); const t = sucheBuerger(q.value); if (t?.length) location.hash = buergerLink(t[0]); else { draw(); q.focus(); } });
+    return h('section', 'sec hell haus-suche', h('div', 'wrap', [h('h2', 'titel', h('label', null, 'Wo ist mein Haus?', { for: 'haus-q' })), f, info, ul]));
+  }
+
+  // ---- 25: map of one town with every house ----
+  function stadtKarte(id, tag) {
+    const box = h('div', 'skarte ' + id), ebene = h('div', 'ebene'), bild = h('img', null, null, { src: luftbild(id, tag || LUFT[id].at(-1)), alt: `Luftbild von ${T[id].name}`, width: 1600, height: 900, draggable: 'false', decoding: 'async' }), nadeln = h('div', 'nadeln', null, { 'aria-hidden': 'true' }), zettel = h('div', 'zettel', null, { role: 'status', 'aria-live': 'polite' });
+    ebene.append(bild, nadeln); const fenster = h('div', 'fenster', ebene); let z = 1, x = 0, y = 0, da = [];
+    const setz = weich => { const w = fenster.clientWidth, hh = fenster.clientHeight; x = Math.min(0, Math.max(w - w * z, x)); y = Math.min(0, Math.max(hh - hh * z, y)); ebene.classList.toggle('weich', !!weich && !reduce); ebene.style.transform = `translate(${x}px,${y}px) scale(${z})`; ebene.style.setProperty('--z', z); fenster.classList.toggle('nah', z > 1); minus.disabled = z <= 1; plus.disabled = z >= 5; };
+    const zoom = (nz, px = fenster.clientWidth / 2, py = fenster.clientHeight / 2) => { nz = Math.min(5, Math.max(1, nz)); x = px - (px - x) / z * nz; y = py - (py - y) / z * nz; z = nz; setz(true); };
+    const plus = h('button', null, '+', { type: 'button', 'aria-label': 'Karte vergrößern' }), minus = h('button', null, '−', { type: 'button', 'aria-label': 'Karte verkleinern' }); plus.addEventListener('click', () => zoom(z * 1.7)); minus.addEventListener('click', () => zoom(z / 1.7));
+    const wohnt = p => p.leute.map(e => h('a', null, e.an + (e.j ? ', ' + e.j : ''), { href: buergerLink(e) }));
+    const waehle = p => { nadeln.querySelector('.an')?.classList.remove('an'); if (!p) { zettel.replaceChildren(); return; } p.el.classList.add('an'); zettel.replaceChildren(...(p.leute.length ? [h('b', null, p.leute.length > 1 ? 'Hier wohnen und arbeiten' : 'Hier wohnt'), ...wohnt(p)] : [h('b', null, 'Pappnasen-Haus'), h('span', null, 'Dieses Abo ist nicht öffentlich, deshalb steht hier kein Name.')])); };
+    // one finger scrolls the page until the map is zoomed in, then it moves the map
+    let zug = null; fenster.addEventListener('pointerdown', e => { zug = { x: e.clientX, y: e.clientY, ox: x, oy: y, weit: 0 }; });
+    fenster.addEventListener('pointermove', e => { if (!zug) return; const dx = e.clientX - zug.x, dy = e.clientY - zug.y; zug.weit = Math.max(zug.weit, Math.hypot(dx, dy)); if (z > 1 && zug.weit > 5) { fenster.setPointerCapture?.(e.pointerId); x = zug.ox + dx; y = zug.oy + dy; setz(); } });
+    fenster.addEventListener('pointercancel', () => { zug = null; });
+    fenster.addEventListener('pointerup', e => { const tipp = zug && zug.weit < 6; zug = null; if (!tipp) return; const r = fenster.getBoundingClientRect(), mx = (e.clientX - r.left - x) / z, my = (e.clientY - r.top - y) / z; let best = null, bd = 24 / z;
+      for (const p of da) { const d = Math.hypot(p.p[0] / 100 * r.width - mx, p.p[1] / 100 * r.height - my); if (d < bd) { bd = d; best = p; } } waehle(best); });
+    const bereit = (async () => { const pos = POS[id] ||= await getJson(`${BILD}zeit/${id}/plaetze.json`); if (!pos) return; const haus = new Map();
+      for (const e of buergerListe(id)) if (e.haus != null && pos[e.haus]) { if (!haus.has(e.haus)) haus.set(e.haus, []); haus.get(e.haus).push(e); }
+      for (const a of data[id]?.s.plaetze?.a || []) if (pos[a] && !haus.has(a)) haus.set(a, []);
+      da = [...haus].map(([p, leute]) => { const el = h('i', leute.length ? '' : 'anonym'); el.style.left = pos[p][0] + '%'; el.style.top = pos[p][1] + '%'; return { p: pos[p], leute, el }; }); if (!tag) nadeln.append(...da.map(p => p.el)); })();
+    box.append(fenster, h('div', 'zoomer', [plus, minus]), zettel); requestAnimationFrame(() => setz());
+    box.zeige = async (name, nah = 2.6) => { await bereit; const p = da.find(p => p.leute.some(e => e.k === String(name).toLowerCase())); if (!p) return false; waehle(p); z = nah; x = fenster.clientWidth * (.5 - p.p[0] / 100 * z); y = fenster.clientHeight * (.5 - p.p[1] / 100 * z); setz(true); return true; };
+    return box;
+  }
+  function weltkarte() {
+    const buehne = h('div', 'wk-buehne'), hinweis = h('p', 'wk-hinweis', 'Tipp auf eine Stadt, dann siehst du jedes Haus.');
+    const welt = () => { buehne.className = 'wk-buehne welt-an'; hinweis.textContent = 'Tipp auf eine Stadt, dann siehst du jedes Haus.';
+      const wege = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); wege.setAttribute('viewBox', '0 0 100 62'); wege.setAttribute('preserveAspectRatio', 'none'); wege.setAttribute('aria-hidden', 'true'); wege.innerHTML = '<path d="M27 47 Q50 60 73 47"/><path d="M27 40 Q30 18 50 17"/><path d="M73 40 Q70 18 50 17"/>';
+      buehne.replaceChildren(h('i', 'sterne', null, { 'aria-hidden': 'true' }), wege, ...IDS.map(id => { const b = h('button', 'insel ' + id, [h('span', 'land', h('img', null, null, { src: luftbild(id, LUFT[id].at(-1)), alt: '', width: 1600, height: 900, decoding: 'async' })), h('span', 'ortstafel', [h('b', null, T[id].name), h('small', null, data[id] ? fmt(data[id].ew) + ' Einwohner' : 'gerade nicht erreichbar')])], { type: 'button', 'aria-label': `Karte von ${T[id].name} öffnen` }); b.addEventListener('click', () => stadt(id)); return b; })); };
+    const stadt = id => { buehne.className = 'wk-buehne'; hinweis.textContent = 'Tipp auf ein Haus, dann siehst du, wer dort wohnt.'; const zurueck = h('button', 'btn zweit', 'Zur Weltkarte', { type: 'button' }); zurueck.addEventListener('click', () => { welt(); buehne.querySelector('.insel.' + id).focus(); });
+      buehne.replaceChildren(h('div', 'wk-kopf', [zurueck, h('h3', null, T[id].name), h('a', 'btn acc', 'In 3D ansehen', { href: id + '/' })]), stadtKarte(id)); zurueck.focus({ preventScroll: true }); };
+    welt(); return sektion('dunkel weltkarte', 'Die Weltkarte', null, [hinweis, buehne]);
+  }
+
+  // ---- 27 + 28: votes with a countdown ----
+  const berlin18 = tag => { const t = Date.parse(tag + 'T17:00:00Z'), std = +new Date(t).toLocaleString('de-DE', { hour: '2-digit', hour12: false, timeZone: 'Europe/Berlin' }).replace(/\D/g, ''); return t + (18 - std) * 36e5; };
+  // A vote without a fixed end is counted when the next film is made. The films come daily from 18:00 on (YouTube upload times of 16.12. to 30.12.: 18:00 to 21:31).
+  function entscheidung(id) { const a = data[id]?.s.abstimmung?.aktuell; if (!a) return null; if (a.ende > Date.now()) return { ziel: a.ende, text: 'Dann wird ausgezählt.' }; if (a.ende) return { text: 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.' };
+    const v = videosNeu().find(x => x.stadt === id); if (!v || tageSeit(v.datum) >= 2) return { text: 'Entschieden wird mit dem nächsten Video.' };
+    const ziel = berlin18(new Date(Date.parse(v.datum) + 864e5).toISOString().slice(0, 10)); return ziel > Date.now() ? { ziel, text: 'Voraussichtlich. Das nächste Video kommt meist ab 18 Uhr.' } : { text: 'Das nächste Video kann jeden Moment kommen. Stimm jetzt noch ab.' }; }
+  function countdown(id) {
+    const box = h('div', 'countdown'), e = entscheidung(id); if (!e) return null; if (!e.ziel) { box.append(h('p', 'klein', e.text)); return box; }
+    const zahl = h('p', 'cd-zahl', null, { role: 'timer', 'aria-live': 'off' }); box.append(h('p', 'cd-kopf', 'Nächste Entscheidung in'), zahl, h('p', 'klein', e.text));
+    const tick = () => { const s = Math.max(0, Math.round((e.ziel - Date.now()) / 1000)), t = Math.floor(s / 86400), w = [[t, 'T'], [Math.floor(s / 3600) % 24, 'Std'], [Math.floor(s / 60) % 60, 'Min'], [s % 60, 'Sek']].slice(t ? 0 : 1); zahl.replaceChildren(...w.map(([n, l]) => h('span', null, [h('b', null, String(n).padStart(2, '0')), h('small', null, l)]))); if (!s) box.replaceChildren(h('p', 'klein', 'Das nächste Video kann jeden Moment kommen. Stimm jetzt noch ab.')); };
+    every(tick, 1000); return box;
+  }
+  function wahlSektion() {
+    return sektion('dunkel wahlen', 'Jetzt entscheidest du', 'Schreib deine Stimme unter das neueste Video der Stadt.', h('div', 'abst', IDS.map(id => { const k = abstimmungKarte(id), a = data[id]?.s.abstimmung?.aktuell, v = videosNeu().find(x => x.stadt === id); if (!a) return k;
+      k.lastChild.remove(); const c = countdown(id); if (c) k.append(c); if (v) k.append(h('a', 'btn acc', [glyph(T[id].glyph), 'Jetzt abstimmen'], { href: v.url, rel: 'noopener' })); return k; })));
+  }
+
+  // ---- 26: who moved in, refreshed every minute while the page is visible ----
+  function einzugsAnzeige() {
+    const ul = h('ul', 'einzuege'), stand = h('p', 'live-stand'); let bekannt = new Set(alleBuerger().map(e => e.id + e.k)), frisch = new Set();
+    const wann = e => { const t = tageSeit(e.seit); return t === 0 ? 'heute' : t === 1 ? 'gestern' : `vor ${t} Tagen`; };
+    const draw = () => { ul.replaceChildren(...neueste(8).map(e => h('li', e.id + (frisch.has(e.id + e.k) ? ' frisch' : ''), h('a', null, [portrait(e.id, e.n), h('b', null, e.an), h('span', null, `${T[e.id].name}, ${wann(e)}`)], { href: buergerLink(e) }))));
+      const st = ok().map(i => data[i].stand).filter(Boolean).sort().pop(), min = st ? Math.max(0, Math.round((Date.now() - Date.parse(st)) / 6e4)) : null; stand.replaceChildren(h('i', 'punkt', null, { 'aria-hidden': 'true' }), min == null ? 'Gerade keine Verbindung' : min < 1 ? 'Gerade aktualisiert' : min < 90 ? `Zuletzt aktualisiert vor ${min} Min.` : 'Zuletzt aktualisiert ' + new Date(st).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr'); };
+    draw(); timers.push(setInterval(async () => { if (document.hidden) return; const alt = { ...data }; await Promise.all(IDS.map(laden)); for (const i of IDS) data[i] ||= alt[i]; if (!ul.isConnected) return;
+      const neu = alleBuerger().filter(e => !bekannt.has(e.id + e.k)); neu.forEach(e => { bekannt.add(e.id + e.k); frisch.add(e.id + e.k); }); draw(); if (neu.length) toast(neu.length === 1 ? `${neu[0].an} ist gerade in ${T[neu[0].id].name} eingezogen.` : `${neu.length} neue Bewohner sind eingezogen.`); }, 60000));
+    return sektion('hell', 'Frisch eingezogen', null, [stand, ul]);
+  }
+
+  // ---- 29: building projects ----
+  const belegt = id => { const p = data[id]?.s.plaetze, u = new Set(p?.a || []); for (const [, a, b] of p?.n || []) { if (a != null) u.add(a); (Array.isArray(b) ? b : []).forEach(x => u.add(x)); } (p?.r || []).forEach(x => u.add(x[0])); return u.size; };
+  function projektKarten(id) {
+    const d = data[id], S = T[id]; if (!d) return []; const P = PROJEKTE[id], karten = [];
+    const karte = (name, wert, ziel, einheit, text, datei) => { const pr = Math.min(100, wert / ziel * 100); return h('article', 'projekt ' + id, [datei ? h('img', null, null, { src: `${BILD}wahrzeichen/${id}/${datei}.webp`, alt: '', loading: 'lazy', width: 1200, height: 900 }) : null, h('div', null, [h('p', 'tag', [glyph(S.glyph), S.name]), h('h3', null, name), meter(pr, '', `${name}: ${Math.floor(pr)} Prozent`), h('p', 'pwert', [h('b', null, Math.floor(pr) + ' %'), ` ${fmt(wert)} von ${fmt(ziel)} ${einheit}`]), h('p', 'klein', text)])]); };
+    for (const p of P.offen) karten.push(karte(p.name, Math.min(d.kasse, p.preis), p.preis, S.waehrung, p.text, p.datei));
+    const z = PRAEMIE.find(x => x > d.ew); if (z) karten.push(karte(`${fmt(z)} Einwohner`, d.ew, z, 'Einwohnern', `Ist das Ziel erreicht, bekommt die Stadt 10.000 ${S.waehrung}.`));
+    const ges = Object.keys(POS[id] || {}).length, bel = Math.min(ges, belegt(id)); if (ges) karten.push(karte('Bauland', bel, ges, 'Grundstücken belegt', bel >= ges ? 'Alles voll. Als Nächstes kauft die Stadt neues Land.' : `Noch ${fmt(ges - bel)} Grundstücke frei. Ist alles voll, kauft die Stadt neues Land.`));
+    return karten;
+  }
+  function projekte(id) {
+    const ids = id ? [id] : IDS, fertig = ids.flatMap(i => PROJEKTE[i].fertig.map(([name, tag, datei]) => ({ i, name, tag }))).sort((a, b) => (b.tag || '').localeCompare(a.tag || '')).slice(0, 8);
+    return sektion('hell', 'Was gerade gebaut wird', null, [h('div', 'projekte', ids.flatMap(projektKarten)), h('div', 'fertig', [h('h3', null, 'Schon fertig'), h('ul', null, fertig.map(f => h('li', f.i, [h('b', null, f.name), ` ${T[f.i].name}${f.tag ? ', ' + dKurz(f.tag) : ''}`])))])]);
+  }
+
+  // ---- 30: before and after ----
+  function vergleich(id) {
+    const tage = LUFT[id], vor = h('img', null, null, { src: luftbild(id, tage[0]), alt: '', width: 1600, height: 900, loading: 'lazy' }), nach = h('img', null, null, { src: luftbild(id, tage.at(-1)), alt: '', width: 1600, height: 900, loading: 'lazy' });
+    const box = h('div', 'vergleich', [nach, h('div', 'vorher', vor), h('span', 'vz l', dKurz(tage[0])), h('span', 'vz r', dKurz(tage.at(-1))), h('i', 'griff', null, { 'aria-hidden': 'true' })]), r = h('input', null, null, { type: 'range', min: 0, max: 100, value: 50, step: 1, 'aria-label': `${T[id].name}: Regler zwischen ${dDE(tage[0])} und ${dDE(tage.at(-1))}` });
+    const set = () => box.style.setProperty('--p', r.value + '%'); r.addEventListener('input', set); set(); box.append(r);
+    const pr = data[id]?.s.protokoll || [], ew = t => { const p = pr.find(x => x.datum === t); return p && Number.isFinite(p.einwohner) ? p.einwohner + (p.anonym || 0) : null; }, a = ew(tage[0]), b = data[id]?.ew;
+    return h('div', null, [box, a != null && b ? h('p', 'vg-text', [h('b', null, `${fmt(a)} Einwohner`), ` am ${dKurz(tage[0])} `, h('b', null, `${fmt(b)} Einwohner`), ' heute']) : null]);
+  }
+  const NACHGESTELLT = 'Die Luftbilder sind mit der heutigen Karte nachgestellt.';
+  function vorherNachher() {
+    const platz = h('div'), zeig = id => platz.replaceChildren(vergleich(id)); zeig('tubetal');
+    return sektion('dunkel', 'Vorher und nachher', 'Zieh den Regler. ' + NACHGESTELLT, [stadtTabs('tubetal', zeig), platz, h('div', 'kanaele', h('a', 'btn', 'Zur Zeitreise', { href: '#zeitreise' }))]);
+  }
+
+  // ---- 31: time travel ----
+  function zeitreiseSeite(id0, tag0) {
+    let id = IDS.includes(id0) ? id0 : 'tubetal'; const platz = h('div', 'zeitreise');
+    const bau = tagWunsch => { const s = data[id]?.s; if (!s) { platz.replaceChildren(h('p', 'lead', 'Die Zahlen dieser Stadt sind gerade nicht erreichbar.')); return; }
+      const vids = videosNeu().filter(v => v.stadt === id), tage = [...new Set([...(s.protokoll || []).map(p => p.datum), ...vids.map(v => v.datum)].filter(Boolean))].sort(); let n = Math.max(0, tagWunsch && tage.includes(tagWunsch) ? tage.indexOf(tagWunsch) : tage.length - 1);
+      const bild = h('img', 'zr-bild', null, { alt: '', width: 1600, height: 900 }), regler = h('input', null, null, { type: 'range', min: 0, max: tage.length - 1, step: 1, 'aria-label': 'Tag wählen' }), kopf = h('h3'), vor = h('button', 'btn zweit', 'Tag zurück', { type: 'button' }), wei = h('button', 'btn zweit', 'Tag vor', { type: 'button' }), info = h('div', 'zr-info', null, { 'aria-live': 'polite' });
+      const zeig = () => { const t = tage[n], p = (s.protokoll || []).find(x => x.datum === t) || {}, st = LUFT[id].filter(x => x <= t).at(-1) || LUFT[id][0]; if (!bild.src.endsWith(`/${id}/${st}.webp`)) bild.src = luftbild(id, st); bild.alt = `${T[id].name} von oben, nachgestellt für den ${dDE(st)}`;
+        regler.value = n; regler.setAttribute('aria-valuetext', dDE(t)); kopf.textContent = dDE(t); vor.disabled = n === 0; wei.disabled = n === tage.length - 1; history.replaceState(null, '', tab('zeitreise', id, t));
+        const k = (KAPITEL[id] || []).find(x => x.datum === t), v = vids.filter(x => x.datum === t), ein = p.eingezogen || [], ew = Number.isFinite(p.einwohner) ? p.einwohner + (p.anonym || 0) : null; info.replaceChildren();
+        add(info, [h('dl', 'welt-werte', [['Einwohner', ew], [T[id].waehrung, p.kasse], ['Neu eingezogen', p.eingezogen ? ein.length : null]].map(([l, w]) => h('div', null, [h('dt', null, l), h('dd', null, w != null ? fmt(w) : '—')]))), v.map(videoKarte), k ? h('p', 'zr-text', k.text) : null, ein.length ? h('p', 'klein', [h('b', null, 'Eingezogen: '), ein.slice(0, 20).map(x => zeige(id, x)).join(', ') + (ein.length > 20 ? ` und ${ein.length - 20} weitere` : '')]) : null, !v.length && !k && !ein.length ? h('p', null, 'Ein ruhiger Tag ohne Video.') : null]); };
+      regler.addEventListener('input', () => { n = +regler.value; zeig(); }); vor.addEventListener('click', () => { n--; zeig(); }); wei.addEventListener('click', () => { n++; zeig(); });
+      platz.replaceChildren(bild, h('div', 'zr-regler', [vor, kopf, wei, regler]), info); zeig(); };
+    const v = document.createDocumentFragment(); v.append(sektion('dunkel', 'Zeitreise', 'Schieb den Regler auf einen Videotag. ' + NACHGESTELLT, [stadtTabs(id, i => { id = i; bau(); }), platz])); bau(tag0); return v;
+  }
+
+  // ---- 35: the story, told from the published videos ----
+  function geschichteSeite(id0) {
+    const start = IDS.includes(id0) ? id0 : 'tubetal', ol = h('ol', 'kapitel');
+    const zeig = id => { const k = KAPITEL[id] || []; ol.className = 'kapitel ' + id; history.replaceState(null, '', tab('geschichte', id)); ol.replaceChildren(...(k.length ? k.map(x => { const v = VIDEOS.find(y => y.stadt === id && y.datum === x.datum), s = x.text.match(/[^.!?]+[.!?]+["“”]?\s*/g) || [x.text], rest = s.slice(3).join('').trim();
+      return h('li', null, [h('p', 'k-tag', `${x.name}, ${dDE(x.datum)}`), h('h3', null, v ? String(v.titel).replace(/^Tag \d+:\s*/, '') : x.name), h('p', null, s.slice(0, 3).join('').trim()), rest ? h('details', null, [h('summary', null, 'Weiterlesen'), h('p', null, rest)]) : null, h('p', 'k-links', [v ? h('a', null, [glyph(T[id].glyph), 'Video ansehen'], { href: v.url, rel: 'noopener' }) : null, h('a', null, 'Diesen Tag besuchen', { href: tab('zeitreise', id, x.datum) })])]); }) : [h('li', null, 'Die Geschichte ist gerade nicht erreichbar.')])); };
+    zeig(start); const v = document.createDocumentFragment(); v.append(sektion('hell', 'Die Geschichte der Städte', 'Alles hier ist in den Videos wirklich passiert.', [stadtTabs(start, zeig), ol])); return v;
+  }
+
+  // ---- 34: awards ----
+  const genannt = e => (KAPITEL[e.id] || []).filter(k => k.text.toLowerCase().split(/[^\p{L}\p{N}_.-]+/u).some(w => w.replace(/[.-]+$/, '') === e.k.replace(/[.-]+$/, '')));
+  const EHREN = [
+    ['Siegerstimme', 'Hat eine Abstimmung gewonnen', e => (data[e.id].s.abstimmung?.chronik || []).some(c => String(c.name || '').toLowerCase().split(/,\s*/).includes(e.k))],
+    ['Filmstar', 'Kommt in einem Video vor', e => genannt(e).length > 0],
+    ['Kassenwart', 'Hütet die Stadtkasse', e => e.id === 'instad' && e.k === KASSENWART],
+    ['Gründer', 'War am ersten Tag dabei', e => e.seit && e.seit === buergerListe(e.id).reduce((m, x) => x.seit && x.seit < m ? x.seit : m, '9')],
+    ['Erste Zehn', 'Gehört zu den ersten zehn Bewohnern', e => e.seit && e.nr <= 10],
+    ['Einzelstück', 'Hat als Einzige oder Einziger diesen Beruf in der Stadt', e => e.j && buergerListe(e.id).filter(x => x.j && norm(x.j) === norm(e.j)).length === 1],
+    ['Hausgemeinschaft', 'Teilt sich ein Haus mit anderen', e => e.haus != null && buergerListe(e.id).some(x => x !== e && x.haus === e.haus)],
+    ['Zwei Wochen treu', 'Wohnt seit mindestens 14 Tagen hier', e => e.seit && tageSeit(e.seit) >= 14],
+    ['Berufen', 'Hat einen Beruf bekommen', e => !!e.j]];
+  const ehrenVon = e => EHREN.filter(([, , f]) => f(e));
+  const orden = ([name, text]) => h('li', null, [h('i', 'orden', null, { 'aria-hidden': 'true' }), h('b', null, name), h('span', null, text)]);
+  function erfolgeSeite() {
+    const v = document.createDocumentFragment(), alle = alleBuerger();
+    v.append(sektion('dunkel', 'Titel und Auszeichnungen', 'Jeder Bewohner sammelt sie von allein. Such deinen Namen, dann siehst du deine.', [h('div', 'ehren', EHREN.map(f => { const l = alle.filter(f[2]).sort((a, b) => (a.seit || '9').localeCompare(b.seit || '9')), ul = h('p', 'halter', l.slice(0, 8).flatMap((e, i) => [i ? ', ' : '', h('a', null, e.an, { href: buergerLink(e) })]).concat(l.length > 8 ? ` und ${fmt(l.length - 8)} weitere` : '')); return h('article', null, [h('i', 'orden', null, { 'aria-hidden': 'true' }), h('div', null, [h('h3', null, f[0]), h('p', null, f[1] + '.'), l.length ? ul : h('p', 'halter', 'Noch niemand. Das könntest du sein.')])]); })), h('div', 'kanaele', h('a', 'btn', 'Meinen Namen suchen', { href: '#bewohner' }))]));
+    v.append(sektion('hell', 'Erfolge der Städte', null, h('div', 'staedte', IDS.filter(i => data[i]).map(id => { const d = data[id], pr = (d.s.protokoll || []).filter(p => Number.isFinite(p.einwohner)).slice().sort((a, b) => a.datum.localeCompare(b.datum)), naechst = ZIELE.find(z => z > d.ew);
+      return h('article', 'karte ' + id, [h('p', 'tag', [glyph(T[id].glyph), T[id].name]), h('ul', 'ziele', ZIELE.filter(z => z <= d.ew).reverse().map(z => { const p = pr.find(x => x.einwohner + (x.anonym || 0) >= z); return h('li', null, [h('b', null, `${fmt(z)} Einwohner`), p ? ' am ' + dDE(p.datum) : '']); })), naechst ? [h('p', 'klein', `Nächstes Ziel: ${fmt(naechst)} Einwohner`), meter(d.ew / naechst * 100, '', `${fmt(d.ew)} von ${fmt(naechst)} Einwohnern`)] : null]); }))));
+    return v;
+  }
+
+  // ---- 32 + 33: citizen page, card as a picture, way into the designer ----
+  async function buergerBild(e) {
+    const c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, x = c.getContext('2d'), F = { tubetal: ['#1f5a36', '#0e2c19', '#f2c14e', '#f3f6e3'], instad: ['#4a3a63', '#15110e', '#cfd8e0', '#eef2f5'], tokmond: ['#1c2556', '#060a20', '#8fe9ee', '#e6e8f0'] }[e.id];
+    const lade = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }), f = PIDX[e.id]?.get(e.k);
+    const [luft, kopf, wappen] = await Promise.all([lade(luftbild(e.id, LUFT[e.id].at(-1))), lade(`${BILD}bewohner/${e.id}/${f || '_standard.webp'}`), lade(BILD + 'wappen-klein.webp')]);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, F[0]); g.addColorStop(1, F[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    if (luft) { const p = POS[e.id]?.[e.haus] || [50, 50], sw = 760, sh = 457, sx = Math.max(0, Math.min(1600 - sw, p[0] * 16 - sw / 2)), sy = Math.max(0, Math.min(900 - sh, p[1] * 9 - sh / 2)); x.drawImage(luft, sx, sy, sw, sh, 0, 0, W, 650); }
+    const v = x.createLinearGradient(0, 380, 0, 652); v.addColorStop(0, F[0] + '00'); v.addColorStop(1, F[0]); x.fillStyle = v; x.fillRect(0, 380, W, 272);
+    x.save(); x.beginPath(); x.arc(W / 2, 590, 190, 0, 7); x.fillStyle = F[3]; x.fill(); x.clip(); if (kopf) x.drawImage(kopf, W / 2 - 190, 400, 380, 380); x.restore(); x.beginPath(); x.arc(W / 2, 590, 190, 0, 7); x.lineWidth = 12; x.strokeStyle = F[2]; x.stroke();
+    x.textAlign = 'center'; const passt = (t, y, gr, art, farbe) => { x.fillStyle = farbe; do { x.font = `${art} ${gr}px "Palatino Linotype", Palatino, Georgia, serif`; gr -= 3; } while (x.measureText(t).width > W - 120 && gr > 24); x.fillText(t, W / 2, y); };
+    passt(e.an, 880, 92, 'bold', F[3]); passt(e.j || 'Noch ohne Beruf', 950, 50, 'normal', F[2]); passt(`Bürger Nr. ${e.nr} in ${T[e.id].name}${e.seit ? ', seit ' + dDE(e.seit) : ''}`, 1018, 38, 'normal', F[3]);
+    const t = ehrenVon(e).slice(0, 3).map(a => a[0]).join('  ·  '); if (t) passt(t, 1092, 40, 'bold', F[2]);
+    if (wappen) x.drawImage(wappen, W / 2 - 42, 1130, 84, 84 * wappen.height / wappen.width); passt('koenigreich-narrenfels.github.io', 1306, 32, 'normal', F[3]); return c;
+  }
+  function buergerSeite(id, name) {
+    const v = document.createDocumentFragment(), e = IDS.includes(id) ? findeBuerger(id, name) : null;
+    if (!e) { v.append(hausSuche(), sektion('dunkel', 'Hier wohnt niemand mit diesem Namen', 'Vielleicht ist die Person ausgezogen oder das Update läuft noch. Such oben noch einmal.', null)); return v; }
+    const karte = stadtKarte(e.id), nachbarn = buergerListe(e.id).filter(x => x !== e && x.haus != null && x.haus === e.haus), knopf = h('button', 'btn acc', 'Bürgerkarte teilen', { type: 'button' }), sichern = h('button', 'btn zweit', 'Als Bild speichern', { type: 'button' }), vorschau = h('div', 'bk-bild', null, { role: 'img', 'aria-label': `Bürgerkarte von ${e.an}` });
+    let fertig; const bild = () => fertig ||= buergerBild(e), datei = async () => { const c = await bild(), b = await new Promise(r => c.toBlob(r, 'image/png')); return new File([b], `buergerkarte-${e.k.replace(/[^a-z0-9_-]+/g, '-')}.png`, { type: 'image/png' }); };
+    const speichere = async () => { const f = await datei(), a = h('a', null, null, { href: URL.createObjectURL(f), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Bürgerkarte gespeichert.'); };
+    knopf.addEventListener('click', async () => { const f = await datei(), d = { files: [f], title: 'Meine Bürgerkarte', text: `${e.an} wohnt in ${T[e.id].name}. Hol dir dein Haus: ${location.origin}${location.pathname}` }; if (navigator.canShare?.(d)) { try { await navigator.share(d); } catch (err) { if (err.name !== 'AbortError') speichere(); } } else speichere(); }); sichern.addEventListener('click', speichere);
+    v.append(sektion('dunkel buerger-kopf', e.an, `${e.j || 'Noch ohne Beruf'} in ${T[e.id].name}`, [h('div', 'buerger', [vorschau, h('div', null, [h('dl', 'welt-werte', [['Bürger', 'Nr. ' + e.nr], ['Eingezogen', e.seit ? dDE(e.seit) : 'unbekannt'], ['Im Haus mit', nachbarn.length ? nachbarn.map(x => x.an).join(', ') : 'niemandem']].map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w)]))), h('ul', 'orden-liste', ehrenVon(e).map(orden)), h('div', 'welt-knoepfe', [knopf, sichern, h('a', 'btn zweit', e.j ? 'Aussehen ändern' : 'Beruf wünschen', { href: tab('bewohner', e.id, e.n) })])])])]));
+    v.append(sektion('hell', 'Hier steht das Haus', null, [karte, h('div', 'kanaele', h('a', 'btn acc', 'In 3D ansehen', { href: e.id + '/' }))])); const film = genannt(e);
+    if (film.length) v.append(sektion('dunkel', 'Auftritte in den Videos', null, h('div', 'videos drei', film.slice(-6).reverse().map(k => { const w = VIDEOS.find(y => y.stadt === e.id && y.datum === k.datum); return w ? videoKarte(w) : h('a', 'video ' + e.id, [h('small', null, dDE(k.datum)), k.name], { href: tab('zeitreise', e.id, k.datum) }); }))));
+    requestAnimationFrame(() => karte.zeige(e.n).then(da => { if (!da) karte.querySelector('.zettel').textContent = 'Das Haus wird mit dem nächsten Update eingezeichnet.'; return bild(); }).then(c => vorschau.replaceChildren(c))); return v;
+  }
+  // The towns pick hair and coat colour from the name (SHIRT/HAIR in index.html, instad.html, tokmond.html); same rule here, moved to the nearest colour of the designer.
+  function lookVon(e) {
+    const SH = { tubetal: ['#e85d4a', '#3d7dd8', '#f2b134', '#4fb06a', '#9b59b6', '#333333'], instad: ['#8a5a3a', '#52688a', '#8a3a2e', '#5e7a4a', '#a08a62', '#6a4a6a', '#3f5a5a'], tokmond: ['#e8e8f0', '#d07a3a', '#3a4a7a', '#6a4aa0', '#3a8a9a', '#c8ccd6'] }[e.id], HA = ['#3a2a1e', '#6b4a2f', '#e0b25a', '#1b1b22', '#a0522d', '#d8d0c4'];
+    let a = 2166136261; for (const ch of e.k) a = Math.imul(a ^ ch.codePointAt(0), 16777619); a >>>= 0; const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const rgb = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), nah = (f, l) => l.map(([n, c]) => [n, Math.hypot(...rgb(c).map((w, i) => w - rgb(f)[i]))]).sort((p, q) => p[1] - q[1])[0][0], kleid = nah(SH[Math.floor(r() * SH.length)], KLEID), haar = nah(HA[Math.floor(r() * HA.length)], HAAR); return { stadt: e.id, kleid, haar, beruf: e.j || '' };
+  }
+
+  // ---- 36: news of all towns ----
+  function nachrichtenListe() {
+    const l = []; for (const id of IDS) { const s = data[id]?.s; if (!s) continue; const S = T[id], pr = (s.protokoll || []).filter(p => p.datum).slice().sort((a, b) => a.datum.localeCompare(b.datum)); let max = 0;
+      for (const p of pr) { const ein = p.eingezogen || [], be = p.berufe || [], ew = Number.isFinite(p.einwohner) ? p.einwohner + (p.anonym || 0) : null, nm = ein.slice(0, 4).map(n => zeige(id, n)).join(', ');
+        if (ein.length) l.push({ id, art: 'Einzüge', datum: p.datum, r: 2, titel: ein.length === 1 ? `${nm} zieht nach ${S.name}` : `${ein.length} neue Bewohner in ${S.name}`, text: ein.length === 1 ? null : nm + (ein.length > 4 ? ` und ${ein.length - 4} weitere` : ''), href: tab('zeitreise', id, p.datum) });
+        if (be.length) l.push({ id, art: 'Berufe', datum: p.datum, r: 1, titel: be.length === 1 ? `${zeige(id, be[0][0])} arbeitet jetzt als ${be[0][1]}` : `${be.length} neue Berufe in ${S.name}`, text: be.length === 1 ? null : be.slice(0, 4).map(([n, j]) => `${zeige(id, n)}: ${j}`).join(', ') + (be.length > 4 ? ` und ${be.length - 4} weitere` : ''), href: tab('zeitreise', id, p.datum) });
+        if (ew != null) { const z = ZIELE.filter(q => q <= ew && q > max).pop(); if (z && max) l.push({ id, art: 'Meilensteine', datum: p.datum, r: 4, titel: `${S.name} hat ${fmt(z)} Einwohner`, href: '#erfolge' }); max = Math.max(max, ew); } }
+      for (const c of s.abstimmung?.chronik || []) if (c.ende) l.push({ id, art: 'Abstimmungen', datum: new Date(c.ende).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), r: 3, titel: 'Ausgezählt: ' + c.title, text: c.ergebnis || c.text, href: '#' + id });
+      for (const [name, tag] of PROJEKTE[id].fertig) if (tag) l.push({ id, art: 'Bauten', datum: tag, r: 4, titel: `Neu in ${S.name}: ${name}`, href: '#' + id }); }
+    for (const v of VIDEOS) if (v.datum) l.push({ id: v.stadt, art: 'Videos', datum: v.datum, r: 5, titel: v.titel, href: v.url });
+    return l.sort((a, b) => b.datum.localeCompare(a.datum) || b.r - a.r);
+  }
+  const meldung = m => h('li', m.id, h('a', null, [h('small', null, [glyph(T[m.id].glyph), `${T[m.id].name}, ${m.art}`]), h('b', null, m.titel), m.text ? h('span', null, m.text) : null], { href: m.href, rel: /^http/.test(m.href) ? 'noopener' : null }));
+  function nachrichtenSeite() {
+    const alle = nachrichtenListe(), arten = ['Alles', ...new Set(alle.map(m => m.art))], ort = h('div', 'nachrichten'), mehr = h('button', 'btn zweit', 'Ältere Tage zeigen', { type: 'button' }), wahl = h('select', 'suchfeld', arten.map(a => h('option', null, a, { value: a })), { id: 'n-art' }); let stadt = 'alle', tage = 4;
+    const draw = () => { const f = alle.filter(m => (stadt === 'alle' || m.id === stadt) && (wahl.value === 'Alles' || m.art === wahl.value)), d = [...new Set(f.map(m => m.datum))]; ort.replaceChildren(...(d.length ? d.slice(0, tage).map(t => h('section', null, [h('h3', null, tageSeit(t) === 0 ? 'Heute' : tageSeit(t) === 1 ? 'Gestern' : dDE(t)), h('ul', null, f.filter(m => m.datum === t).map(meldung))])) : [h('p', 'lead', 'Dazu gibt es noch keine Nachrichten.')])); mehr.hidden = d.length <= tage; };
+    wahl.addEventListener('change', () => { tage = 4; draw(); }); mehr.addEventListener('click', () => { tage += 6; draw(); }); draw(); const v = document.createDocumentFragment();
+    v.append(sektion('hell', 'Nachrichten aus dem Königreich', null, [stadtTabs('alle', i => { stadt = i; tage = 4; draw(); }, true), h('div', 'n-filter', [h('label', 'l', 'Thema', { for: 'n-art' }), wahl]), ort, h('div', 'kanaele', mehr)])); return v;
+  }
+  const nachrichtenTeaser = () => { const l = nachrichtenListe().slice(0, 5); return l.length ? sektion('hell', 'Neues aus dem Königreich', null, [h('div', 'nachrichten', h('ul', null, l.map(meldung))), h('div', 'kanaele', h('a', 'btn', 'Alle Nachrichten', { href: '#nachrichten' }))]) : null; };
+
   /* ---------- shell + router ---------- */
   const main = document.getElementById('inhalt'), nav = document.getElementById('nav'), burger = document.getElementById('burger');
-  nav.append(h('a', null, 'Königreich Narrenfels', { href: '#start' }), ...IDS.map(i => h('a', i, [glyph(T[i].glyph), T[i].name], { href: '#' + i })), h('a', null, 'Chronik', { href: '#chronik' }), h('a', null, 'Tagebuch', { href: '#tagebuch' }), h('a', null, 'Regeln', { href: '#regeln' }), h('a', null, 'Dein Bewohner', { href: '#bewohner' }));
+  nav.append(h('a', null, 'Königreich Narrenfels', { href: '#start' }), ...IDS.map(i => h('a', i, [glyph(T[i].glyph), T[i].name], { href: '#' + i })), h('a', null, 'Nachrichten', { href: '#nachrichten' }), h('a', null, 'Dein Bewohner', { href: '#bewohner' }),
+    h('details', null, [h('summary', null, 'Mehr'), h('div', null, [['Geschichte', 'geschichte'], ['Zeitreise', 'zeitreise'], ['Erfolge', 'erfolge'], ['Chronik', 'chronik'], ['Tagebuch', 'tagebuch'], ['Regeln', 'regeln']].map(([l, z]) => h('a', null, l, { href: '#' + z })))]));
+  document.addEventListener('click', e => { const d = nav.querySelector('details'); if (d.open && !d.contains(e.target)) d.open = false; });
   const fuss = document.getElementById('fuss');
   fuss.append(bergeSvg(), h('img', null, null, { src: 'koenigreich-bilder/wappen-klein.webp', alt: 'Wappen des Königreichs Narrenfels', width: 56, height: 72 }), h('p', 'gold', 'Königreich Narrenfels', { style: 'font:800 22px var(--serif)' }), h('p', null, 'Drei Städte · ein Reich · ein Spiel von Followern für Follower'),
     h('p', null, [h('a', null, 'Datenschutz', { href: '#datenschutz' }), ' · ', h('a', null, 'Regeln', { href: '#regeln' })]),
     h('p', null, IDS.map(i => h('a', null, [glyph(T[i].glyph), `${T[i].name} auf ${T[i].plattform}`], { href: T[i].kanal, rel: 'noopener' }))));
-  const TITEL = { start: 'Königreich Narrenfels', chronik: 'Chronik', tagebuch: 'Tagebuch', regeln: 'Regeln', bewohner: 'Dein Bewohner', datenschutz: 'Datenschutz' };
+  const TITEL = { start: 'Königreich Narrenfels', chronik: 'Chronik', tagebuch: 'Tagebuch', regeln: 'Regeln', bewohner: 'Dein Bewohner', nachrichten: 'Nachrichten', geschichte: 'Geschichte', zeitreise: 'Zeitreise', erfolge: 'Erfolge', buerger: 'Bürgerkarte', datenschutz: 'Datenschutz' };
   let first = true;
   function render() {
-    let r = decodeURIComponent(location.hash.slice(1)) || 'start'; if (!ROUTES.includes(r)) r = 'start';
+    let [r, x1, x2] = location.hash.slice(1).split('/').map(s => { try { return decodeURIComponent(s); } catch (e) { return ''; } }); r ||= 'start'; if (!ROUTES.includes(r)) r = 'start';
     timers.forEach(clearInterval); timers = [];
     setzeTheme(IDS.includes(r) ? r : '');
-    const view = r === 'start' ? startSeite() : IDS.includes(r) ? stadtSeite(r) : r === 'chronik' ? chronikSeite() : r === 'tagebuch' ? tagebuchSeite() : r === 'regeln' ? regelnSeite() : r === 'bewohner' ? bewohnerSeite() : rechtSeite(r);
+    const view = r === 'start' ? startSeite() : IDS.includes(r) ? stadtSeite(r) : r === 'chronik' ? chronikSeite() : r === 'tagebuch' ? tagebuchSeite() : r === 'regeln' ? regelnSeite() : r === 'bewohner' ? bewohnerSeite(findeBuerger(x1, x2)) : r === 'nachrichten' ? nachrichtenSeite() : r === 'geschichte' ? geschichteSeite(x1) : r === 'zeitreise' ? zeitreiseSeite(x1, x2) : r === 'erfolge' ? erfolgeSeite() : r === 'buerger' ? buergerSeite(x1, x2) : rechtSeite(r);
     main.replaceChildren(view);
     if (r !== 'start' && !IDS.includes(r)) main.prepend(h('h1', 'nur-sr', TITEL[r]));
     document.title = (IDS.includes(r) ? T[r].name : TITEL[r]) + (r === 'start' ? '' : ' · Königreich Narrenfels');
     for (const a of nav.querySelectorAll('a')) { if (a.getAttribute('href') === '#' + r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    nav.classList.remove('offen'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Menü öffnen');
+    nav.querySelector('details').open = false; nav.classList.remove('offen'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Menü öffnen');
     const tb = document.getElementById('teilen'); if (tb) tb.addEventListener('click', teilen);
     if (!first) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); } first = false; beleben();
   }
   burger.addEventListener('click', () => { const o = nav.classList.toggle('offen'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Menü schließen' : 'Menü öffnen'); });
   addEventListener('hashchange', render);
-  Promise.all([...IDS.map(laden), ...IDS.map(ladenBilder), ...['instad', 'tokmond'].map(async i => { const g = await getJson(`${i}/geschichten-${i}.json`); if (g) DIARY[i].setJson(g); })])
+  Promise.all([...IDS.map(laden), ...IDS.map(ladenBilder), ...['instad', 'tokmond'].map(async i => { const g = await getJson(`${i}/geschichten-${i}.json`); if (g) DIARY[i].setJson(g); }),
+    getJson(BILD + 'geschichte.json').then(g => Object.assign(KAPITEL, g || {})), ...IDS.map(async i => { POS[i] = await getJson(`${BILD}zeit/${i}/plaetze.json`); })])
     // the extra diary entries come from each town's own folder, so this page always matches the published town
     .then(() => Promise.all(['tubetal', 'instad'].map(i => import(`./${i}/lowpoly/texte-${i}.mjs`).then(m => DIARY[i].mehr(m.TAGEBUCH)).catch(() => {}))))
     .then(render);
