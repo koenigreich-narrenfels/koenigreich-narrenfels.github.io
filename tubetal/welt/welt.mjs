@@ -144,12 +144,13 @@ export function bauWelt(o) {
         float ufer = smoothstep(0.16, 0.34, vNah + (k.r - 0.5) * 0.2) * (1.0 - smoothstep(0.05, 0.4, vW.y)); c = mix(c, sand * (0.86 + 0.26 * k.g), ufer * (1.0 - max(sp.r, sp.g)));
         float steil = smoothstep(0.2, 0.42, 1.0 - normalize(vHang).y + (g.r - 0.5) * 0.12); vec3 fe = mix(fels0, fels1, k.r) * (0.75 + 0.4 * k.g); c = mix(c, fe, max(steil * smoothstep(0.1, 0.5, vW.y), smoothstep(1.7, 2.5, y))); relief = mix(relief, k.r * 0.16, steil);
         c = mix(c, vec3(0.94, 0.96, 1.0), smoothstep(3.0, 3.8, y) * (1.0 - steil * 0.6));
-        float rau = (k.g - 0.5) * 0.35, weg = smoothstep(0.16, 0.36, sp.b * step(sp.b, 0.62) + rau * 0.4); vec3 we = erde * (0.82 + 0.4 * k.g); we = mix(we, stein1, step(0.72, t.a) * smoothstep(0.2, 0.4, t.b) * 0.5); c = mix(c, we, weg);
-        float saum = smoothstep(0.1, 0.4, sp.r + rau * 0.5); c = mix(c, erde * (0.85 + 0.3 * k.g), saum * 0.7);
-        float str = smoothstep(0.44, 0.58, sp.r + rau * 0.3), pl = smoothstep(0.7, 0.85, sp.b), pf = smoothstep(0.08, 0.3, t.b);
-        ${o.strassenArt === 'sand' ? `vec3 st = mix(stein0, stein1, k.r) * (0.84 + 0.34 * k.g); st = mix(st, fuge, step(0.8, t.a) * pf * 0.45);`
-          : `vec3 st = mix(fuge, mix(stein0, stein1, t.a) * (0.9 + 0.2 * k.g), pf);`}
-        c = mix(c, st, str); vec3 pz = mix(fuge, platz * (0.86 + 0.24 * t.a), pf); c = mix(c, pz, pl); relief = mix(relief, pf * 0.06, max(str, pl));
+        // walkways: plain colour, no pattern, no noise (owner 2026-12-30: the texture looked grainy); only the plaza keeps its stones
+        float weg = smoothstep(0.16, 0.36, sp.b * step(sp.b, 0.62)); c = mix(c, erde, weg);
+        float saum = smoothstep(0.1, 0.4, sp.r); c = mix(c, erde, saum * 0.7);
+        float str = smoothstep(0.44, 0.58, sp.r), pl = smoothstep(0.7, 0.85, sp.b), pf = smoothstep(0.08, 0.3, t.b);
+        ${o.strassenArt === 'sand' ? `vec3 st = mix(stein0, stein1, 0.5);`
+          : `vec3 st = mix(fuge, mix(stein0, stein1, 0.5), 0.8);`}
+        c = mix(c, st, str); vec3 pz = mix(fuge, platz * (0.86 + 0.24 * t.a), pf); c = mix(c, pz, pl); relief = mix(mix(relief, 0.0, max(str, weg)), pf * 0.06, pl);
         c = mix(c, vec3(0.93, 0.95, 1.0), schnee * smoothstep(0.25, 0.6, k.r + 0.25) * (1.0 - 0.75 * max(str, pl)));
         diffuseColor.rgb = c * (1.0 - 0.35 * smoothstep(-0.12, -0.5, vW.y)); }`)
       .replace('#include <normal_fragment_maps>', Q.relief ? `{ vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), r1 = cross(b, normal), r2 = cross(normal, a); float d = dot(a, r1); normal = normalize(abs(d) * normal - sign(d) * (dFdx(relief) * r1 + dFdy(relief) * r2)); }` : '');

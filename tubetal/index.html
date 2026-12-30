@@ -444,7 +444,7 @@ scene.add(sun, sun.target);
 // Films keep the fixed afternoon look. ?uhr=HH(.h) previews another Berlin hour.
 const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set(), WINDOWS = [];   // GLOWS: lamp materials, they glow brighter at night; WINDOWS: lit only at night
 {
-  const SKY_DAY = WELT ? ['#58b9f2', '#aee4fb', '#fff3d6'] : ['#8fcdf0', '#cfe9f5', '#fbe8d2'], SKY_DUSK = ['#4a5a9a', '#e8a07a', '#ffc98a'], SKY_NIGHT = WELT ? ['#1a2c74', '#3557a8', '#7c86d6'] : ['#0a1230', '#1b2a55', '#33406e'];
+  const SKY_DAY = WELT ? ['#58b9f2', '#aee4fb', '#fff3d6'] : ['#8fcdf0', '#cfe9f5', '#fbe8d2'], SKY_DUSK = ['#4a5a9a', '#e8a07a', '#ffc98a'], SKY_NIGHT = WELT ? ['#0a1436', '#182a62', '#34437f'] : ['#0a1230', '#1b2a55', '#33406e'];
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
   const hemi = scene.children.find(o => o.isHemisphereLight), base = sun.position.clone().sub(sun.target.position);
   const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
@@ -460,6 +460,7 @@ const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set(), WINDOWS = [];   /
     const H0 = Math.acos(-Math.tan(lat) * Math.tan(dec));   // hour angle of sunset
     return { el: el / rad, p: Math.atan2(Math.sin(H), Math.cos(H)) / H0 };   // p: -1 sunrise, 0 noon, +1 sunset
   }
+  // night must read as night (owner 2026-12-30): the brighter world look had made it nearly as bright as the day; the day values are unchanged
   function dayNight(forced) {   // forced = { el, p }: a film drives the sun itself (deterministic)
     const { el, p } = forced?.el != null ? forced : sunNow(), lift = forced?.lift ?? 0, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const day = sm(-7, 5, el), dusk = Math.max(0, 1 - Math.abs(el - 1) / 7) * (1 - day * 0.4);   // 0 at night, 1 by day; dusk peaks around the horizon
@@ -467,15 +468,15 @@ const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set(), WINDOWS = [];   /
     const x = sky.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
     [0, 0.6, 1].forEach((s, i) => { const c = mix(SKY_NIGHT[i], SKY_DAY[i], day).lerp(new THREE.Color(SKY_DUSK[i]), dusk * 0.6); gr.addColorStop(s, '#' + c.getHexString()); });
     x.fillStyle = gr; x.fillRect(0, 0, 2, 256); skyTex.needsUpdate = true; scene.background = skyTex;
-    scene.fog.color.copy(WELT ? mix(0x4460b4, 0xcdeafa, day) : mix(0x1c2648, 0xf3e6d6, day));
+    scene.fog.color.copy(WELT ? mix(0x22326a, 0xcdeafa, day) : mix(0x1c2648, 0xf3e6d6, day));
     // by day the sun walks east to west (visual height kept pleasant); at night a weak blue moon light from the opposite side
     const vis = Math.abs(p) <= 1 ? p : Math.sign(p), a = vis * 1.1, h = 0.35 + 0.65 * Math.cos(vis * Math.PI / 2);
     const dir = base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), day > 0.05 ? a : a + Math.PI); dir.y = base.length() * (day > 0.05 ? 0.45 + 0.55 * h : 0.8);
     sun.position.copy(sun.target.position).add(dir);
     const lit = Math.max(day, lift);   // a film lifts the light at night so faces stay readable; sky, lamps and tags stay night
-    sun.color.copy(WELT ? mix(0xc8d4ff, mix(0xffbf80, 0xfff0d4, sm(0, 14, el)), day) : mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = WELT ? 1.9 + 1.1 * lit : 0.8 + 2.0 * lit;
-    if (hemi) { hemi.intensity = WELT ? 1.45 + 0.05 * lit : 0.65 + 0.5 * lit; hemi.color.copy(WELT ? mix(0x9fb2ec, 0xdff2ff, day) : mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(WELT ? mix(0xc08a5a, 0xcfc07a, day) : mix(0x2a2030, 0xb08a5a, day)); }
-    renderer.toneMappingExposure = WELT ? 1.12 - 0.04 * lit : 0.95 + 0.2 * lit;
+    sun.color.copy(WELT ? mix(0xc8d4ff, mix(0xffbf80, 0xfff0d4, sm(0, 14, el)), day) : mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = WELT ? 0.8 + 2.2 * lit : 0.8 + 2.0 * lit;
+    if (hemi) { hemi.intensity = WELT ? 0.75 + 0.75 * lit : 0.65 + 0.5 * lit; hemi.color.copy(WELT ? mix(0x9fb2ec, 0xdff2ff, day) : mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(WELT ? mix(0xc08a5a, 0xcfc07a, day) : mix(0x2a2030, 0xb08a5a, day)); }
+    renderer.toneMappingExposure = WELT ? 1 + 0.08 * lit : 0.95 + 0.2 * lit;
     for (const m of GLOWS) m.emissiveIntensity = 1.6 * (1 + 1.2 * DAYNIGHT.night);
     for (const m of WINDOWS) m.emissiveIntensity = 1.9 * DAYNIGHT.night;
     const dark = DAYNIGHT.night > 0.5;
