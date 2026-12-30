@@ -219,6 +219,8 @@ import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
 import { baukasten } from './welt/haeuser.mjs';
+import { kit } from './welt/kit.mjs';
+import { GEBAEUDE as NEUE_HAEUSER } from './welt/gebaeude/tubetal.mjs';
 import { ausKacheln } from './welt/netz.mjs';
 import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
 import { wachse } from './lowpoly/plaetze.mjs';   // a shared house grows in place
@@ -410,7 +412,7 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
 ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.5, scale: 1.2 });
-ao.blendIntensity = 0.85;
+ao.blendIntensity = WELT ? 0.55 : 0.85;
 if (!new URLSearchParams(location.search).has('noao')) composer.addPass(ao);   // ?noao: debug/weak GPUs
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.4, 0.92));
 // name labels live on layer 1 and are drawn after AO and bloom, so they stay crisp and readable
@@ -421,15 +423,15 @@ labelPass.render = function (...args) { const bg = scene.background; scene.backg
 composer.addPass(new OutputPass());
 // final grade: a bit more saturation and contrast for the vivid cartoon look (filmic tone mapping washes colours out)
 composer.addPass(new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, sat: { value: 1.22 }, con: { value: 1.06 } },
+  uniforms: { tDiffuse: { value: null }, sat: { value: WELT ? 1.3 : 1.22 }, con: { value: 1.06 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con; varying vec2 vUv;
     void main() { vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
       vec3 o = mix(vec3(l), c.rgb, sat); o = (o - 0.5) * con + 0.5; gl_FragColor = vec4(clamp(o, 0.0, 1.0), c.a); }`
 }));
 
-scene.add(new THREE.HemisphereLight(0xd6ecff, 0xb08a5a, 1.15));
-const sun = new THREE.DirectionalLight(0xffcf99, 2.8);   // golden afternoon sun, long soft shadows
+scene.add(WELT ? new THREE.HemisphereLight(0xdff2ff, 0xcfc07a, 1.65) : new THREE.HemisphereLight(0xd6ecff, 0xb08a5a, 1.15));   // free world: bright and cheerful, by day and by night (owner, 2026-12-29)
+const sun = new THREE.DirectionalLight(WELT ? 0xffe3b4 : 0xffcf99, 2.8);   // golden afternoon sun, long soft shadows
 sun.position.set(N / 2 - 38, 42, N / 2 + 22);
 sun.target.position.set(N / 2, 0, N / 2);
 sun.castShadow = true;
@@ -441,7 +443,7 @@ scene.add(sun, sun.target);
 // Films keep the fixed afternoon look. ?uhr=HH(.h) previews another Berlin hour.
 const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set(), WINDOWS = [];   // GLOWS: lamp materials, they glow brighter at night; WINDOWS: lit only at night
 {
-  const SKY_DAY = ['#8fcdf0', '#cfe9f5', '#fbe8d2'], SKY_DUSK = ['#4a5a9a', '#e8a07a', '#ffc98a'], SKY_NIGHT = ['#0a1230', '#1b2a55', '#33406e'];
+  const SKY_DAY = WELT ? ['#58b9f2', '#aee4fb', '#fff3d6'] : ['#8fcdf0', '#cfe9f5', '#fbe8d2'], SKY_DUSK = ['#4a5a9a', '#e8a07a', '#ffc98a'], SKY_NIGHT = WELT ? ['#1a2c74', '#3557a8', '#7c86d6'] : ['#0a1230', '#1b2a55', '#33406e'];
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
   const hemi = scene.children.find(o => o.isHemisphereLight), base = sun.position.clone().sub(sun.target.position);
   const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
@@ -464,21 +466,21 @@ const DAYNIGHT = { night: 0 }, GLOWS = [], LABELS = new Set(), WINDOWS = [];   /
     const x = sky.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
     [0, 0.6, 1].forEach((s, i) => { const c = mix(SKY_NIGHT[i], SKY_DAY[i], day).lerp(new THREE.Color(SKY_DUSK[i]), dusk * 0.6); gr.addColorStop(s, '#' + c.getHexString()); });
     x.fillStyle = gr; x.fillRect(0, 0, 2, 256); skyTex.needsUpdate = true; scene.background = skyTex;
-    scene.fog.color.copy(mix(0x1c2648, 0xf3e6d6, day));
+    scene.fog.color.copy(WELT ? mix(0x4460b4, 0xcdeafa, day) : mix(0x1c2648, 0xf3e6d6, day));
     // by day the sun walks east to west (visual height kept pleasant); at night a weak blue moon light from the opposite side
     const vis = Math.abs(p) <= 1 ? p : Math.sign(p), a = vis * 1.1, h = 0.35 + 0.65 * Math.cos(vis * Math.PI / 2);
     const dir = base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), day > 0.05 ? a : a + Math.PI); dir.y = base.length() * (day > 0.05 ? 0.45 + 0.55 * h : 0.8);
     sun.position.copy(sun.target.position).add(dir);
     const lit = Math.max(day, lift);   // a film lifts the light at night so faces stay readable; sky, lamps and tags stay night
-    sun.color.copy(mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = 0.8 + 2.0 * lit;
-    if (hemi) { hemi.intensity = 0.65 + 0.5 * lit; hemi.color.copy(mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(mix(0x2a2030, 0xb08a5a, day)); }
-    renderer.toneMappingExposure = 0.95 + 0.2 * lit;
+    sun.color.copy(WELT ? mix(0xc8d4ff, mix(0xffbf80, 0xfff0d4, sm(0, 14, el)), day) : mix(0x9fb4ff, mix(0xff9a5a, 0xffcf99, sm(0, 18, el)), day)); sun.intensity = WELT ? 1.9 + 1.1 * lit : 0.8 + 2.0 * lit;
+    if (hemi) { hemi.intensity = WELT ? 1.45 + 0.05 * lit : 0.65 + 0.5 * lit; hemi.color.copy(WELT ? mix(0x9fb2ec, 0xdff2ff, day) : mix(0x5a6aa8, 0xd6ecff, day)); hemi.groundColor.copy(WELT ? mix(0xc08a5a, 0xcfc07a, day) : mix(0x2a2030, 0xb08a5a, day)); }
+    renderer.toneMappingExposure = WELT ? 1.12 - 0.04 * lit : 0.95 + 0.2 * lit;
     for (const m of GLOWS) m.emissiveIntensity = 1.6 * (1 + 1.2 * DAYNIGHT.night);
     for (const m of WINDOWS) m.emissiveIntensity = 1.9 * DAYNIGHT.night;
     const dark = DAYNIGHT.night > 0.5;
     if (dark !== DAYNIGHT.dark) { DAYNIGHT.dark = dark;   // swap name tags only when day turns into night or back; drop tags that left the scene
       for (const l of LABELS) { if (!l.s.parent && l.seen) { LABELS.delete(l); continue; } l.seen ||= !!l.s.parent; l.s.material.map = dark ? l.night : l.day; l.s.material.needsUpdate = true; } }
-    try { cloudMat.emissiveIntensity = 0.15 * day; cloudMat.color.copy(mix(0x5a6488, 0xffffff, day)); } catch {}   // clouds are made further down
+    try { cloudMat.emissiveIntensity = 0.15 * day; cloudMat.color.copy(mix(WELT ? 0xb9c6f2 : 0x5a6488, 0xffffff, day)); } catch {}   // clouds are made further down
   }
   DAYNIGHT.apply = dayNight;
   if (!FILM) { dayNight(); setInterval(dayNight, 60e3); setTimeout(dayNight, 3000); }
@@ -3259,11 +3261,11 @@ if (WELT) {
   for (const g of [neuland.grund, neuland.wege, neuland2.grund, neuland2.wege, ...country]) if (g) weg.add(g);
   scene.remove(...weg); anim.sway = anim.sway.filter(s => !weg.has(s.o)); anim.foliage = () => {}; water.length = 0;
   const handy = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
-  welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: ZEND, plots, dok: WELTDOK, bauen: baukasten({ BERUFE, SHOPS, workKind, buildWorkplace, buildHouse }), stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
+  welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: ZEND, plots, dok: WELTDOK, bauen: baukasten({ BERUFE, SHOPS, workKind, buildWorkplace, buildHouse, neu: NEUE_HAEUSER, kit: () => kit({ THREE, mergeGeometries, gluehen: glow }) }), stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
     hoehe: (x, z) => ground[x * N + z], nass: (x, z, rx = x, rz = z) => { const w = waterAt(x, z); return w === 'sea' ? rx >= N - 3 + 2 + 1.7 * Math.sin(rz * 0.23 + 0.8) + 1.1 * Math.sin(rz * 0.57 + rx * 0.2) : !!w; },   // the shore winds instead of running along one tile column
     himmelIstNebel: !CINE, gluehen: glow, tabu: () => [mayor, manni, ...anim.clouds].flat().filter(Boolean),
-    farben: { gras0: 0x79b04a, gras1: 0x93c65a, gras2: 0xb3cf6a, hof: 0xa9d770, fuge: 0x7d6d5c, stein0: 0xb39c84, stein1: 0xd2bfa4, platz: 0xe6d3b2, erde: 0x9c7a52, sand: 0xe9d6a2, fels0: 0x8d867c, fels1: 0xb3aa9c, holz: 0x6e4e36, seicht: 0x6fcbd6, tief: 0x2c86b4,
-      laub: [0x6fb244, 0x86c04a, 0x5a9f3e, 0x9fcb55, 0x4f9444], herbst: [0xeaa24a, 0xdf7a45, 0xf0c05a, 0xeba3ba], nadel: [0x3f8a4c, 0x4f9a50, 0x357a45] },
+    farben: { gras0: 0x6cb544, gras1: 0x8ccc4e, gras2: 0xb9d957, hof: 0xa6d765, fuge: 0xc9a878, stein0: 0xe8d2a8, stein1: 0xf6e6c4, platz: 0xf7e3bd, erde: 0xb98d5c, sand: 0xf8e2a8, fels0: 0xa9a39c, fels1: 0xcfc9bf, holz: 0x7c5838, seicht: 0x62dbd8, tief: 0x1f8fcf,
+      laub: [0x6cba45, 0x86cb4c, 0x55a83f, 0xa3d653], herbst: [0xffa43c, 0xf3743c, 0xffcb45], bluete: [0xffa9c6, 0xffc9da, 0xfff1f4, 0xe59bd8], nadel: [0x3f9a5a, 0x4fae62, 0x34875a] },
     netz: [...ausKacheln(isRoad, T0, T0, TR, ZEND),   // the known streets, bends rounded; dirt lanes wind out into the mist
       { p: [[T0 + 0.5, 27.5], [10.5, 28.2], [8.6, 31], [9.4, 35], [11.2, 38.5], [T0 + 0.5, 41.5]], b: 0.7, art: 'weg' }, { p: [[27.5, T0 + 0.5], [27.9, 10.9], [31, 9.9], [36, 10.8], [40, 9.8], [45, 11.5]], b: 0.7, art: 'weg' },
       { p: [[T0 + 0.5, 20.5], [9.5, 19.6], [8.2, 15], [9.8, 11.4], [13.2, 11.2]], b: 0.7, art: 'weg' }, { p: [[41.5, 55.5], [44.2, 56.8], [46.4, 60.5], [50, 62], [56, 61]], b: 0.7, art: 'weg' }, { p: [[T0 + 0.5, 55.5], [9.8, 56.6], [6, 54.5], [0, 56], [-8, 54]], b: 0.7, art: 'weg' }],
@@ -3272,6 +3274,7 @@ if (WELT) {
     fluss: (x, z) => x > 6 && Math.abs(z - riverA(x)) < 1.8 ? [1, (riverA(x + 0.5) - riverA(x - 0.5))] : z > 9 && z < LAKE.z - 3 && Math.abs(x - riverB(z)) < 1.6 ? [riverB(z + 0.5) - riverB(z - 0.5), 1] : null,
     strassenArt: 'pflaster', lampen: true, baeume: [...puffs, ...nadeln.map(k => ({ x: k.position.x, z: k.position.z, s: k.scale.x, nadel: true }))],
     flaechen: [{ x0: mid + 1, z0: mid + 1, x1: mid + 7, z1: mid + 7 }] });
+  if (FILM) await welt.naviLaden(); else welt.naviLaden();   // navigation mesh; a film waits for it, so every recording walks the same ways
   // small things of the meadow settle on the new ground; what now stands on a road, in a yard or under water goes
   for (const m of [...scene.children]) if (m.isMesh && klein.has(m.geometry)) { const { x, z } = m.position, y = welt.hoehe(x, z), i = Math.floor(x) * N + Math.floor(z); if (y < -0.12) scene.remove(m); else m.position.y += y - ground[i]; }
   for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (!waterAt(x, z)) ground[x * N + z] = welt.hoehe(x + 0.5, z + 0.5);
@@ -3562,7 +3565,7 @@ function route(from, to) {
 }
 function nextGoal() {
   const from = { x: mayor.position.x, z: mayor.position.z };
-  if (welt?.dok.strassen) { const g = greet.shift(), z = g ? { x: g.x + 1, z: g.z + 2.4 } : welt.ziel(Math.random), w = z ? welt.weg(from, z) : []; return w.length ? w : [from]; }   // roads the owner drew
+  if (welt && (welt.dok.strassen || welt.navi)) { const g = greet.shift(), z = g ? { x: g.x + 1, z: g.z + 2.4 } : Math.random() < 0.3 ? { x: rr(mid + 1.3, mid + 6.7), z: rr(mid + 1.3, mid + 6.7) } : welt.ziel(Math.random), w = z ? welt.weg(from, z) : []; return w.length ? w : [from]; }   // roads the owner drew
   if (greet.length) {
     const p = greet.shift(), hx = p.x + 1, hz = p.z + 1, nx = nearestRoad(hx), nz = nearestRoad(hz);
     return route(from, Math.abs(nx - hx) < Math.abs(nz - hz) ? { x: nx, z: hz } : { x: hx, z: nz });
@@ -3636,13 +3639,26 @@ function animateMayor(t, now, dt) {
 }
 
 // Manni trails the mayor; when he talks he grabs his helmet and trembles, otherwise he hammers.
-const mv = { yaw: Math.PI / 4 };
+const mv = { yaw: Math.PI / 4 }, crumbs = [];
+function trailPoint(back) {   // the point `back` units behind the mayor along the way he walked
+  let px = mayor.position.x, pz = mayor.position.z, left = back;
+  for (let i = crumbs.length - 1; i >= 0; i--) {
+    const c = crumbs[i], d = Math.hypot(c.x - px, c.z - pz);
+    if (d >= left) return { x: px + (c.x - px) / d * left, z: pz + (c.z - pz) / d * left };
+    left -= d; px = c.x; pz = c.z;
+  }
+  return { x: px, z: pz };
+}
 let manniLift = 0;   // Tag 6: Manni stands on a roof during his line
 function animateManni(t, now, dt) {
   if (now > manniUntil) bubble2.classList.remove('on');
   const talking = now < manniUntil;
-  const back = mayor.rotation.y + Math.PI, tx = mayor.position.x + Math.sin(back) * 1.1 + Math.cos(back) * 0.6,
-        tz = mayor.position.z + Math.cos(back) * 1.1 - Math.sin(back) * 0.6;
+  const last = crumbs[crumbs.length - 1], md = last ? Math.hypot(mayor.position.x - last.x, mayor.position.z - last.z) : 1;
+  if (md > 2.5) crumbs.length = 0;                                  // the mayor was moved (film, reset): start a new trail
+  if (md > 0.15) { crumbs.push({ x: mayor.position.x, z: mayor.position.z }); if (crumbs.length > 80) crumbs.shift(); }
+  const back = mayor.rotation.y + Math.PI;
+  // film: his mark beside the mayor; live: in the mayor's footsteps, so he never cuts a corner through a house
+  const { x: tx, z: tz } = CINE ? { x: mayor.position.x + Math.sin(back) * 1.1 + Math.cos(back) * 0.6, z: mayor.position.z + Math.cos(back) * 1.1 - Math.sin(back) * 0.6 } : trailPoint(1.2);
   const dx = tx - manni.position.x, dz = tz - manni.position.z, dist = Math.hypot(dx, dz);
   const moving = dist > 0.35 && !(FILM && talking) && !manniLift;   // in the film he stops to talk to the camera
   if (moving) {
@@ -3760,7 +3776,7 @@ function truckStep(t, dt) {
     const a2 = a1 - 7 * Math.sign(fwd[along]) * (a1 === T0 + 0.5 || a1 === TR + 0.5 ? 1 : (Math.random() < 0.5 ? 1 : -1));
     const P = (av, ov) => { const v = new THREE.Vector3(0, ROAD_Y, 0); v[along] = av; v[other] = ov; return v; };
     const entry = P(a1, start[other]);
-    const frei = welt?.dok.strassen ? welt.weg(start, welt.ziel(Math.random) ?? start).map(q => new THREE.Vector3(q.x, ROAD_Y, q.z)) : null;   // roads the owner drew
+    const frei = welt?.dok.strassen ? welt.fahrweg(start, welt.ziel(Math.random) ?? start).map(q => new THREE.Vector3(q.x, ROAD_Y, q.z)) : null;   // roads the owner drew
     const path = frei ? [start.clone().setY(ROAD_Y), ...frei, ...frei.slice(0, -1).reverse(), start.clone().setY(ROAD_Y)] : [start.clone().setY(ROAD_Y), entry, P(a1, b1), P(a2, b1), P(a2, b0), P(a1, b0), entry, start.clone().setY(ROAD_Y)];
     scene.attach(truck);
     // vehicles carry their driver's name while they are out (like the pilot's plane)

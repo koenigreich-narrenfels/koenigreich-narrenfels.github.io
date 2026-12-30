@@ -12,6 +12,7 @@
 // Quality `stufe`: 'leicht' (phones), 'hoch' (desktop), 'film'. Reflection and the dense mist run in films only.
 import { graph, kurve, weg as wegSuchen } from './netz.mjs';
 import { istHaus } from './haeuser.mjs';
+import { belebe } from './leben.mjs';
 import { fraktalBaum, laubTextur, musterTextur, zufall } from './natur.mjs';
 
 export const LEER = () => ({ v: 1, haeuser: {}, strassen: null, objekte: {}, deko: [], gerodet: [], nebel: [] });
@@ -20,9 +21,9 @@ export const pruefeDok = d => { const l = LEER(); if (!d || typeof d !== 'object
 export function plaetzeSetzen(plots, dok) { for (const p of plots) { p.ur ??= { x: p.x, z: p.z }; const h = dok.haeuser[p.id]; p.x = h?.x ?? p.ur.x; p.z = h?.z ?? p.ur.z; p.r = h?.r ?? 0; } }
 
 const STUFEN = {
-  leicht: { raster: 0.5, splat: 14, schwaden: 3, karten: 3, partikel: 120, strahlen: 0, relief: false, spiegel: 0 },
-  hoch: { raster: 0.33, splat: 22, schwaden: 6, karten: 4, partikel: 320, strahlen: 9, relief: true, spiegel: 0 },
-  film: { raster: 0.2, splat: 32, schwaden: 14, karten: 6, partikel: 900, strahlen: 16, relief: true, spiegel: 1024 },
+  leicht: { raster: 0.5, splat: 14, schwaden: 3, karten: 3, partikel: 120, strahlen: 0, relief: false, spiegel: 0, blumen: 500, falter: 24, tiere: 5 },
+  hoch: { raster: 0.33, splat: 22, schwaden: 6, karten: 4, partikel: 320, strahlen: 9, relief: true, spiegel: 0, blumen: 1800, falter: 70, tiere: 9 },
+  film: { raster: 0.2, splat: 32, schwaden: 14, karten: 6, partikel: 900, strahlen: 16, relief: true, spiegel: 1024, blumen: 4500, falter: 140, tiere: 14 },
 };
 const c01 = v => Math.min(1, Math.max(0, v)), weich = (a, b, v) => { v = c01((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 
@@ -30,7 +31,7 @@ export function bauWelt(o) {
   const { THREE, mergeGeometries, scene, renderer, sun, N, ZE, plots, hoehe, nass, farben: F } = o;
   const Q = STUFEN[o.stufe] ?? STUFEN.hoch, E = o.ebene ?? 0.045, W = -0.15, M = 26, RES = 4;
   let dok = pruefeDok(o.dok);
-  const grp = new THREE.Group(); grp.name = 'welt'; scene.add(grp); const um = o.um ? new THREE.Vector3(o.um.x, o.um.y ?? 0, o.um.z) : new THREE.Vector3(); grp.position.copy(um);   // um = where this piece of world lies; its own coordinates always start at 0
+  const grp = new THREE.Group(); grp.name = 'welt'; scene.add(grp); const um = o.um ? new THREE.Vector3(o.um.x, o.um.y ?? 0, o.um.z) : new THREE.Vector3(); grp.position.copy(um); if (o.bauten) grp.add(o.bauten);   // um = where this piece of world lies; its own coordinates always start at 0
   const muster = musterTextur(THREE), zeit = { value: 0 }, nacht = { value: 0 }, L = a => new THREE.Color(a);
   const still = m => { m.raycast = () => {}; return m; };          // clicks go to houses, never to the ground's own meshes
   const ohneAO = m => { m.isLine = true; return m; };              // GTAOPass leaves lines out: mist and leaf cards must not cast square shade
@@ -91,15 +92,17 @@ export function bauWelt(o) {
     // level ground under roads, yards and building land
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.fillStyle = '#000'; fx.fillRect(0, 0, RB, RH); fx.setTransform(RES, 0, 0, RES, M * RES, M * RES); fx.fillStyle = fx.strokeStyle = '#fff'; fx.lineCap = fx.lineJoin = 'round';
     for (const [a, b, c, d] of o.bauland) fx.fillRect(a, b, c - a, d - b);
+    const steht = (o.gruppen?.() ?? []).filter(g => g.userData.weltAuf && !dok.objekte[g.name]?.weg).map(g => { const e = g.userData.weltObj, a = dok.objekte[g.name]; return [a?.x ?? e?.mx ?? g.position.x, a?.z ?? e?.mz ?? g.position.z, g.userData.weltRadius]; });
+    for (const [x, z, q] of steht) { fx.beginPath(); fx.arc(x, z, q, 0, 7); fx.fill(); }
     for (const p of mitHaus) hof(fx, p, 1.5); for (const { s, p } of fein) linie(fx, p, (s.b ?? 1) + 1.1);
     for (const e of dok.deko) if (!BAUM[e.typ] && !istHaus(e)) { fx.beginPath(); fx.arc(e.x, e.z, 0.9, 0, 7); fx.fill(); }
     const px = fx.getImageData(0, 0, RB, RH).data; for (let i = 0; i < flach.length; i++) flach[i] = px[i * 4] / 255;
     blur(flach, 2); for (let i = 0; i < H.length; i++) { const f = weich(0.12, 0.62, flach[i]); H[i] = roh[i] * (1 - f) + E * f; }
-    belegt = [...mitHaus.map(p => [p.x + 1, p.z + 1, 1.5]), ...fein.flatMap(({ s, p }) => p.filter((_, i) => i % 3 === 0).map(([x, z]) => [x, z, (s.b ?? 1) / 2 + 0.45]))];
+    belegt = [...steht, ...mitHaus.map(p => [p.x + 1, p.z + 1, 1.5]), ...fein.flatMap(({ s, p }) => p.filter((_, i) => i % 3 === 0).map(([x, z]) => [x, z, (s.b ?? 1) / 2 + 0.45]))];
   }
   function nebelMalen() {
-    const e = [...(o.klar ?? []), ...plots.filter(p => dok.haeuser[p.id]).map(p => ({ kreis: [p.x + 1, p.z + 1, 3] })), ...dok.deko.filter(d => d.offen || istHaus(d)).map(d => ({ kreis: [d.x, d.z, 3] }))];
-    for (const s of dok.strassen ?? []) for (const [x, z] of kurve(s.p, 2)) e.push({ kreis: [x, z, 2.5] });
+    const e = o.nurPinsel ? [...o.klar] : [...(o.klar ?? []), ...plots.filter(p => dok.haeuser[p.id]).map(p => ({ kreis: [p.x + 1, p.z + 1, 3] })), ...dok.deko.filter(d => d.offen || istHaus(d)).map(d => ({ kreis: [d.x, d.z, 3] }))];
+    if (!o.nurPinsel) for (const s of dok.strassen ?? []) for (const [x, z] of kurve(s.p, 2)) e.push({ kreis: [x, z, 2.5] });
     const ab = (f, x, z) => { if (f.kreis) return Math.hypot(x - f.kreis[0], z - f.kreis[1]) - f.kreis[2]; const [a, b, c, d] = f.box, u = Math.max(a - x, x - c), v = Math.max(b - z, z - d); return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(0, Math.max(u, v)); };
     for (let j = 0; j < KH; j++) for (let i = 0; i < KB; i++) { const x = i + 0.5 - M, z = j + 0.5 - M, k = [0, 0, 0];
       const bucht = 9 * c01(0.5 + 0.34 * Math.sin(x * 0.21 + z * 0.09 + 1) + 0.34 * Math.sin(z * 0.24 - x * 0.12 + 2.3) + 0.16 * Math.sin((x + z) * 0.47)) - 1;   // bays and tongues: the mist never follows the straight side of a town
@@ -217,22 +220,28 @@ export function bauWelt(o) {
   const dekoMat = mitNebel(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })), dekoGeo = {}, lichtMat = o.gluehen?.(0xffd27a) ?? new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.6 });
   const scheinMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { nacht }, vertexShader: 'varying vec2 u; void main() { u = uv - 0.5; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec2 u; uniform float nacht; void main() { float a = max(0.0, 1.0 - 2.0 * length(u)); gl_FragColor = vec4(vec3(1.0, 0.62, 0.24) * a * a * 0.85 * nacht, 1.0); }' });
+  // night: every house throws a warm light on the ground around it
+  const warmMat = scheinMat.clone(); warmMat.uniforms = { nacht }; warmMat.fragmentShader = scheinMat.fragmentShader.replace('0.85', '0.42'); let warm = null;
+  function warmesLicht() { if (warm) { grp.remove(warm); warm.dispose(); }
+    const l = [...plots.filter(p => p.house).map(p => ({ x: p.x + 1, z: p.z + 1, s: 1 })), ...[...objekte.values()].filter(e => e.g.visible && e.g.userData.weltAuf).map(e => ({ x: e.x, z: e.z, s: Math.min(2, 0.4 + Math.max(e.w, e.d) / 2) })), ...dok.deko.filter(istHaus).map(d => ({ x: d.x, z: d.z, s: 1 }))];
+    warm = viele(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), warmMat, l.map(e => ({ ...e, y: hoeheAn(e.x, e.z) + 0.03 })), { schatten: false, ao: false }); if (warm) { warm.renderOrder = 2; grp.add(warm); } }
   let wald = new THREE.Group(); const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
   const gebaut = new THREE.Group(), hausVorlage = new Map(); grp.add(gebaut);
   const viele = (geo, mat, liste, { farbe, schatten = true, ao = true } = {}) => { if (!liste.length) return null; const im = still(new THREE.InstancedMesh(geo, mat, liste.length)); liste.forEach((e, i) => { im.setMatrixAt(i, _m.compose(_p.set(e.x, e.y, e.z), _q.setFromAxisAngle(_y, e.r ?? 0), typeof e.s === 'object' ? _s.set(...e.s) : _s.setScalar(e.s ?? 1))); if (farbe) im.setColorAt(i, farbe(e)); }); im.castShadow = schatten; im.receiveShadow = true; im.frustumCulled = false; if (!ao) ohneAO(im); wald.add(im); return im; };
+  let besetzt = () => false;
   function pflanzen() {
     grp.remove(wald); wald.traverse(m => m.isInstancedMesh && m.dispose()); wald = new THREE.Group(); grp.add(wald);
     const feld = new Map(); for (const b of belegt) { const k = Math.floor(b[0] / 3) + '|' + Math.floor(b[1] / 3); if (!feld.has(k)) feld.set(k, []); feld.get(k).push(b); }
-    const besetzt = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b, r] of feld.get(Math.floor(x / 3) + i + '|' + (Math.floor(z / 3) + j)) ?? []) if (Math.hypot(a - x, b - z) < r) return true; return false; };
+    besetzt = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b, r] of feld.get(Math.floor(x / 3) + i + '|' + (Math.floor(z / 3) + j)) ?? []) if (Math.hypot(a - x, b - z) < r) return true; return false; };
     const baeume = (o.baeume ?? []).filter(b => offen(b.x, b.z) > 0.1 && !dok.gerodet.some(g => Math.hypot(g.x - b.x, g.z - b.z) < g.r) && !besetzt(b.x, b.z) && hoeheAn(b.x, b.z) > W + 0.06).map(b => ({ ...b, y: hoeheAn(b.x, b.z), art: b.nadel ? 3 + (hash(b.x, b.z) > 0.5) : Math.floor(hash(b.x, b.z) * 3) }));
     for (const d of dok.deko) if (BAUM[d.typ]) baeume.push({ x: d.x, z: d.z, y: hoeheAn(d.x, d.z), s: (d.s ?? 1) * 1.25, art: BAUM[d.typ][Math.floor(hash(d.x, d.z) * BAUM[d.typ].length)] });
     for (let x = -M + 2; x < N + M - 2; x++) for (let z = -M + 2; z < ZE + M - 2; z++) {   // the woods go on beyond the old map edge, as far as the mist lets one see
-      if (x >= 0 && z >= 0 && x < N && z < N || o.bauland.some(([a, b, c, d]) => x > a - 2 && x < c + 1 && z > b - 2 && z < d + 1) || hash(x, z) < 0.55 || offen(x, z) < 0.1 || nass(Math.min(N - 1, Math.max(0, x)), Math.min(N - 1, Math.max(0, z)), x, z)) continue;
+      if (x >= 0 && z >= 0 && x < N && z < (o.um ? ZE : N) || o.bauland.some(([a, b, c, d]) => x > a - 2 && x < c + 1 && z > b - 2 && z < d + 1) || hash(x, z) < 0.55 || offen(x, z) < 0.1 || nass(Math.min(N - 1, Math.max(0, x)), Math.min(N - 1, Math.max(0, z)), x, z)) continue;
       const px = x + hash(x + 9, z), pz = z + hash(x, z + 9); if (!besetzt(px, pz) && !dok.gerodet.some(g => Math.hypot(g.x - px, g.z - pz) < g.r)) baeume.push({ x: px, z: pz, y: hoeheAn(px, pz), s: 0.9 + hash(z, x) * 0.7, art: Math.floor(hash(x + 2, z + 2) * 5) });
     }
-    const farbe = new THREE.Color();
+    stehend = baeume; const farbe = new THREE.Color();
     arten.forEach((a, i) => { const l = baeume.filter(b => b.art === i).map(b => ({ ...b, r: hash(b.z, b.x) * 6.283 })); viele(a.holz, holzMat, l, { ao: false });
-      const m = viele(a.laub, laubMat, l, { ao: false, farbe: e => { const p = i > 2 ? F.nadel : hash(e.x + 3, e.z) < 0.1 ? F.herbst : F.laub, k = hash(e.x, e.z + 5); return farbe.set(p[Math.floor(k * p.length)]).offsetHSL((hash(e.x + 1, e.z) - 0.5) * 0.03, 0, (hash(e.x, e.z + 1) - 0.5) * 0.08); } }); if (m) m.customDepthMaterial = tiefeMat; });
+      const m = viele(a.laub, laubMat, l, { ao: false, farbe: e => { const p = i > 2 ? F.nadel : hash(e.x + 3, e.z) < 0.07 ? F.herbst : hash(e.x + 3, e.z) < 0.17 ? F.bluete ?? F.laub : F.laub, k = hash(e.x, e.z + 5); return farbe.set(p[Math.floor(k * p.length)]).offsetHSL((hash(e.x + 1, e.z) - 0.5) * 0.03, 0, (hash(e.x, e.z + 1) - 0.5) * 0.08); } }); if (m) m.customDepthMaterial = tiefeMat; });
     gebaut.clear();   // the owner's placed buildings: one model per kind, copies share its geometry
     for (const d of dok.deko) if (istHaus(d)) { if (!hausVorlage.has(d.typ)) hausVorlage.set(d.typ, o.bauen?.bau(d.typ) ?? null); const v = hausVorlage.get(d.typ); if (!v) continue;
       const g = v.clone(true); g.position.set(d.x, hoeheAn(d.x, d.z), d.z); g.rotation.y = d.r || 0; g.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); gebaut.add(g); }
@@ -250,7 +259,7 @@ export function bauWelt(o) {
       vertexShader: 'varying vec3 r; void main() { r = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: `varying vec3 r; uniform sampler2D nbMuster; uniform vec3 nbFarbe; uniform float nbZeit, nacht;
         void main() { if (isOrthographic) discard; vec3 v = normalize(r); float h = max(v.y, 0.0);
-          vec3 c = mix(mix(vec3(0.17, 0.42, 0.8), vec3(0.03, 0.15, 0.5), smoothstep(0.03, 0.5, h)), vec3(0.012, 0.022, 0.07), nacht);
+          vec3 c = mix(mix(vec3(0.17, 0.42, 0.8), vec3(0.03, 0.15, 0.5), smoothstep(0.03, 0.5, h)), vec3(0.03, 0.06, 0.2), nacht);
           vec2 q = v.xz / (h + 0.16) * 0.055 + nbZeit * vec2(0.0011, 0.0004); float n = texture2D(nbMuster, q).r * 0.62 + texture2D(nbMuster, q * 2.7 + 0.31).r * 0.27 + texture2D(nbMuster, q * 6.1 + 0.7).r * 0.11, m = texture2D(nbMuster, q + vec2(0.012, -0.009)).r;
           float w = smoothstep(0.54, 0.68, n) * smoothstep(0.02, 0.14, h); vec3 wo = mix(vec3(0.8, 0.86, 0.94), vec3(1.0), clamp(0.6 + (n - m) * 2.5, 0.0, 1.0)) * mix(1.0, 0.07, nacht);
           c = mix(c, wo, w * 0.92); c = mix(nbFarbe, c, smoothstep(0.0, 0.1, v.y));
@@ -274,7 +283,19 @@ export function bauWelt(o) {
 
   // ---- big single buildings: every group standing in the scene can be shifted; its key is where the page puts it ----
   const objekte = new Map(), _b = new THREE.Box3();
-  function objekteSetzen() { if (o.um) return;   // buildings belong to the town's own world
+  // A shifted world lists its own groups (o.gruppen); their parents may be turned, so places go through world coordinates.
+  const ortVon = g => o.um ? g.getWorldPosition(_p).sub(um) : g.position, setzeOrt = (g, x, z, y) => { if (!o.um) { g.position.x = x; g.position.z = z; return; } _p.set(x, 0, z).add(um); if (g.parent !== grp) g.parent.worldToLocal(_p); g.position.x = _p.x; g.position.z = _p.z; if (y != null) g.position.y = y; };
+  // buildings that wait in the mist show only on land opened on purpose, never in the thin edge around the beach
+  const landOffen = (x, z) => { let v = karteD[(Math.floor(z + M) * KB + Math.floor(x + M)) * 4 + 1] > 127; for (const f of dok.nebel) if (Math.hypot(x - f.x, z - f.z) < f.r) v = !f.zu; return v; };
+  function gruppenSetzen() {
+    for (const g of o.gruppen?.() ?? []) { g.updateWorldMatrix(true, false); const auf = g.userData.weltAuf;
+      if (!g.userData.weltObj) { const q = ortVon(g), e = { key: g.name, g, mx: q.x, mz: q.z, px: g.position.x, pz: g.position.z, w: 2, d: 2, h: 1, dx: 0, dz: 0, ry: g.rotation.y };
+        if (!auf) { _b.setFromObject(g); e.mx = (_b.min.x + _b.max.x) / 2 - um.x; e.mz = (_b.min.z + _b.max.z) / 2 - um.z; e.dx = q.x - e.mx; e.dz = q.z - e.mz; e.w = _b.max.x - _b.min.x; e.d = _b.max.z - _b.min.z; } g.userData.weltObj = e; objekte.set(e.key, e); }
+      const e = g.userData.weltObj, a = dok.objekte[e.key], r = a?.r ?? 0, x = a?.x ?? e.mx, z = a?.z ?? e.mz; e.x = x; e.z = z; g.userData.weltWeg = !!a?.weg;
+      if (auf) { g.visible = !a?.weg && landOffen(x, z); if (g.visible) { const neu = !g.children.length; auf(); setzeOrt(g, x, z, hoeheAn(x, z)); g.rotation.y = e.ry + r; if (neu) { g.updateWorldMatrix(true, true); _b.setFromObject(g); e.w = _b.max.x - _b.min.x; e.d = _b.max.z - _b.min.z; e.h = _b.max.y; } } continue; }
+      g.visible = !a?.weg; if (!a && !e.bewegt) continue; e.bewegt = true; const c = Math.cos(r), s = Math.sin(r); setzeOrt(g, x + e.dx * c + e.dz * s, z - e.dx * s + e.dz * c); g.rotation.y = e.ry + r; }
+  }
+  function objekteSetzen() { if (o.um) return gruppenSetzen();
     const haus = new Set(plots.map(p => p.house).filter(Boolean)), tabu = new Set(o.tabu?.() ?? []);
     for (const g of scene.children) {
       if (!g.isGroup || g === grp || haus.has(g) || tabu.has(g) || !g.visible && !g.userData.weltWeg) continue;
@@ -289,24 +310,65 @@ export function bauWelt(o) {
   }
   const drehen = () => { for (const p of plots) if (p.house && (p.house.userData.weltR ?? 0) !== (p.r || 0)) { p.house.rotation.y += (p.r || 0) - (p.house.userData.weltR ?? 0); p.house.userData.weltR = p.r || 0; } };
 
-  let naechste = 0, laufend = -1;
+  // ---- where one can walk: cells for Recast (navi.mjs, loaded on demand). Everything that stands blocks, roads always stay free ----
+  let navi = null, naviMod = null, naviAlt = true, naviStand = 0, naviLauf = null, naviHaus = '', stehend = [];
+  const NZ = 0.25, NX = KB / NZ, NH = KH / NZ, hausStand = () => plots.map(p => p.house ? p.house.uuid : '').join();
+  function naviFeld() {
+    const f = new Uint8Array(NX * NH), hoch = new Float32Array(NX * NH), ij = v => Math.floor((v + M) / NZ), v = new THREE.Vector3(), m = new THREE.Matrix4(), hin = new THREE.Matrix4().makeTranslation(-um.x, -um.y, -um.z);
+    const setze = (x, z, a) => { const i = ij(x), j = ij(z); if (i >= 0 && j >= 0 && i < NX && j < NH) f[j * NX + i] = a; };
+    const kreis = (x, z, r, a, nur) => { for (let j = ij(z - r); j <= ij(z + r); j++) for (let i = ij(x - r); i <= ij(x + r); i++) if (i >= 0 && j >= 0 && i < NX && j < NH && Math.hypot((i + 0.5) * NZ - M - x, (j + 0.5) * NZ - M - z) <= r && (!nur || f[j * NX + i] < a)) f[j * NX + i] = a; };
+    const platte = (x, z, r, g) => { const c = Math.cos(r), s = Math.sin(r); for (let a = -g; a <= g + 1e-6; a += 0.12) for (let b = -g; b <= g + 1e-6; b += 0.12) { setze(x + a * c + b * s, z - a * s + b * c, 0); kern[ij(z - a * s + b * c) * NX + ij(x + a * c + b * s)] = 1; } }, kern = api.naviHart = new Uint8Array(NX * NH);
+    for (let j = 0; j < NH; j++) for (let i = 0; i < NX; i++) hoch[j * NX + i] = hoeheAn((i + 0.5) * NZ - M, (j + 0.5) * NZ - M);
+    for (let j = 1; j < NH - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i; if (hoch[k] > W + 0.05 && Math.hypot(hoch[k + 1] - hoch[k - 1], hoch[k + NX] - hoch[k - NX]) < 0.35 && offen((i + 0.5) * NZ - M, (j + 0.5) * NZ - M) > 0.5) f[k] = 1; }
+    for (const a of o.flaechen ?? []) for (let x = a.x0 + NZ / 2; x < a.x1; x += NZ) for (let z = a.z0 + NZ / 2; z < a.z1; z += NZ) setze(x, z, 2);
+    // the walls of everything solid: each triangle between ankle and head leaves its footprint
+    const abdruck = g => g.traverseVisible(q => { if (!q.isMesh || q.isInstancedMesh || q.material?.transparent || q.userData.citizen) return; const p = q.geometry.attributes.position, id = q.geometry.index; if (!p) return; m.multiplyMatrices(hin, q.matrixWorld); const X = [0, 0, 0], Z = [0, 0, 0];
+      for (let i = 0, n = id?.count ?? p.count; i + 2 < n; i += 3) { let lo = 1e9, hi = -1e9; for (let c = 0; c < 3; c++) { v.fromBufferAttribute(p, id ? id.getX(i + c) : i + c).applyMatrix4(m); X[c] = v.x; Z[c] = v.z; lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
+        const y = hoeheAn(X[0], Z[0]); if (hi < y + 0.16 || lo > y + 0.75) continue; const k = Math.min(60, Math.ceil(Math.max(Math.hypot(X[1] - X[0], Z[1] - Z[0]), Math.hypot(X[2] - X[0], Z[2] - Z[0]), Math.hypot(X[2] - X[1], Z[2] - Z[1])) / 0.2)) || 1;
+        for (let a = 0; a <= k; a++) for (let b = 0; a + b <= k; b++) setze(X[0] + ((X[1] - X[0]) * a + (X[2] - X[0]) * b) / k, Z[0] + ((Z[1] - Z[0]) * a + (Z[2] - Z[0]) * b) / k, 0); } });
+    const tabu = new Set(o.tabu?.() ?? []), haus = new Set(plots.map(p => p.house).filter(Boolean));
+    for (const g of [...(o.um ? o.fest ?? [] : scene.children), ...gebaut.children]) { if (g === grp || g.isInstancedMesh || !g.isGroup && !g.isMesh || !g.visible || tabu.has(g) || g.userData.weltNein && g.scale.x < 0.99) continue;
+      const e = g.userData.weltObj; if (e && !dok.objekte[e.key] && Math.hypot(g.position.x - e.px, g.position.z - e.pz) > 0.02) continue; g.updateWorldMatrix(true, true); abdruck(g); }   // what drives around blocks nothing
+    for (const p of plots) if (p.house) platte(p.x + 1, p.z + 1, p.r || 0, 0.72);
+    for (const p of plots) if (p.house) { const r = p.house.rotation.y, c = Math.cos(r), s = Math.sin(r); for (let a = -0.36; a <= 0.37; a += 0.12) for (let b = 0.75; b < 1.5; b += 0.12) { const x = p.x + 1 + a * c + b * s, z = p.z + 1 - a * s + b * c, k = ij(z) * NX + ij(x); if (!f[k] && !kern[k]) setze(x, z, 1); } }   // the step before every front door stays free
+    for (const d of dok.deko) if (istHaus(d)) platte(d.x, d.z, d.r || 0, 0.72); else if (!BAUM[d.typ]) kreis(d.x, d.z, d.typ === 'laterne' ? 0.15 : 0.4, 0);
+    for (const b of stehend) kreis(b.x, b.z, 0.2, 0);
+    for (const s of strassen) for (const [x, z] of kurve(s.p, 0.12)) kreis(x, z, Math.max(0.36, (s.b ?? 1) / 2), s.art === 'weg' ? 2 : 3, true);
+    return f;
+  }
+  const naviHolen = () => { if (!naviMod) return null; if (naviAlt) { naviAlt = false; navi?.ende(); const a = performance.now(); api.naviFeld = naviFeld(); api.naviMs = [performance.now() - a]; navi = naviMod.baueNavi(api.naviFeld, NX, NH, -M, -M, api.naviHart); api.naviMs.push(performance.now() - a); } return navi; };
+  // over the ground round everything that stands; without the mesh (not loaded, no way) along the road graph
+  const gehen = (von, nach) => { const l = naviHolen()?.weg(von, nach) ?? []; return l.length ? l : wegSuchen(knoten, von, nach); };
+
+  // meadow: open, dry, level grass with nothing on it
+  const wieseFrei = (x, z, r) => { for (const [a, b] of r > 0.5 ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7]] : [[0, 0]]) { const u = x + a, v = z + b; if (offen(u, v) < 0.75 || besetzt(u, v) || lies(NAH, u, v) > 0.12 || hoeheAn(u, v) < 0.01) return false;
+      for (const f of o.flaechen ?? []) if (u > f.x0 - 0.3 && u < f.x1 + 0.3 && v > f.z0 - 0.3 && v < f.z1 + 0.3) return false;
+      for (const e of objekte.values()) if (e.g.visible && Math.abs(u - (e.x ?? e.mx)) < e.w / 2 + 0.3 && Math.abs(v - (e.z ?? e.mz)) < e.d / 2 + 0.3 && Math.max(e.w, e.d) < 14) return false;
+      if (r > 0.5) for (const b of stehend) if (Math.hypot(b.x - u, b.z - v) < 0.6) return false; } return true; };
+  const leben = belebe({ THREE, mergeGeometries, grp, N, ZE, Q, frei: wieseFrei, hoehe: hoeheAn, mitNebel, pr: renderer.getPixelRatio(), um });
+
+  let naechste = 0, laufend = -1, lebenAlt = '';
   const api = {
-    grp, farben: F, stufe: o.stufe, plots, objekte, karte: { offen }, hoehe: hoeheAn, HAEUSER: o.bauen?.liste ?? [], DEKO: [...Object.keys(BAUM), ...Object.keys(DEKO)],
-    get dok() { return dok; }, get strassen() { return strassen; },
+    grp, um, farben: F, stufe: o.stufe, plots, ort: g => { const q = ortVon(g); return { x: q.x, z: q.z }; }, versetze(g, dx, dz) { const q = ortVon(g); setzeOrt(g, q.x + dx, q.z + dz); }, objekte, karte: { offen }, hoehe: hoeheAn, HAEUSER: o.bauen?.liste ?? [], DEKO: [...Object.keys(BAUM), ...Object.keys(DEKO)],
+    landOffen,
+    naviBreite: NX, get navi() { return !!naviMod; }, get dok() { return dok; }, get strassen() { return strassen; },
     // was: which parts changed; the builder redraws only these
-    neu(d = dok, was = 'alles') { dok = pruefeDok(d); if (was !== 'objekte') { malen(); nebelMalen(); gelaende(); pflanzen(); } drehen(); objekteSetzen(); renderer.shadowMap.needsUpdate = true; },
+    neu(d = dok, was = 'alles') { dok = pruefeDok(d); if (was !== 'objekte') { malen(); nebelMalen(); gelaende(); pflanzen(); } drehen(); objekteSetzen(); naviAlt = true; naviStand++; lebenAlt = null; renderer.shadowMap.needsUpdate = true; },
+    // films: await naviLaden() before the first frame; live pages call it without waiting
+    naviLaden: () => naviLauf ??= import('./navi.mjs').then(async m => { await m.laden(); naviMod = m; naviAlt = true; naviStand++; return true; }).catch(e => { console.warn('navigation mesh not available:', e.message); return false; }),
     // walkers (lowpoly/routes.mjs) use strasse(x, z) and strasse.knoten()
-    strasse: Object.assign((x, z) => boden.has(x + '|' + z), { knoten: () => knoten }),
-    weg: (von, nach) => wegSuchen(knoten, von, nach), ziel: r => { const l = knoten.filter(k => k.links.length > 1); return l[Math.floor(r() * l.length)] ?? null; },
+    strasse: Object.assign((x, z) => boden.has(x + '|' + z), { knoten: () => knoten, navi: { get stand() { return naviStand; }, fertig: () => naviLauf ?? Promise.resolve(false), weg: (a, b) => naviHolen()?.weg(a, b) ?? [],
+      haeuser() { const h = hausStand(); if (h !== naviHaus) { naviHaus = h; naviAlt = true; } } } }),   // houses built or torn down since the last mesh
+    weg: gehen, fahrweg: (von, nach) => wegSuchen(knoten, von, nach), ziel: r => { const l = knoten.filter(k => k.links.length > 1); return l[Math.floor(r() * l.length)] ?? null; },
     land: (k1, k2) => nb.nbK.value.set(1, k1, k2), schnee: v => { uB.schnee.value = v; }, spiegeln,
     sparen() { schwaden.count = Math.min(schwaden.count, 2); if (strahlen) strahlen.visible = false; },   // weak graphics: fewer mist layers, no shafts
     update(t, n = 0) {
-      zeit.value = t; nacht.value = n; drehen(); if (t >= naechste || t < laufend) { naechste = t + (o.stufe === 'film' ? 0 : 1); objekteSetzen(); } laufend = t;
-      const f = nb.nbFarbe.value.copy(scene.fog?.color ?? nb.nbFarbe.value); f.lerp(_c.set(0xe3eef6).multiplyScalar(1 - 0.95 * n), 0.7).multiplyScalar(0.93);
+      zeit.value = t; nacht.value = n; drehen(); if (t >= naechste || t < laufend) { naechste = t + (o.stufe === 'film' ? 0 : 1); objekteSetzen(); const h = hausStand() + objekte.size; if (h !== lebenAlt) { lebenAlt = h; leben.neu(); warmesLicht(); } } laufend = t; leben.update(t, n);
+      const f = nb.nbFarbe.value.copy(scene.fog?.color ?? nb.nbFarbe.value); f.lerp(_c.set(0xeaf6ff).lerp(_d.set(0x3f5fc0), 0.85 * n).multiplyScalar(1 - 0.45 * n), 0.7).multiplyScalar(0.95);   // white by day, moonlit blue at night, never black
       uW.himmel.value.copy(f); uS.L.value.copy(sun.position).sub(sun.target.position).normalize(); uS.kraft.value = 0.16 * (1 - n) * weich(0.95, 0.45, uS.L.value.y);
       if (o.himmelIstNebel) scene.background = f;
     },
   };
-  const _c = new THREE.Color();
+  const _c = new THREE.Color(), _d = new THREE.Color();
   api.neu(dok); return api;
 }
