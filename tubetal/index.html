@@ -354,6 +354,7 @@ const C = {
 // The free world (owner 29.12.): smooth ground, curved roads, water, mist (welt/). Recordings of older films keep the old tile map; ?altewelt shows it.
 const WELT = !new URLSearchParams(location.search).has('altewelt') && (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 22);
 const WELTDOK = !WELT ? LEER() : pruefeDok(await fetch(window.WELT_DOK ?? 'stadtbau/tubetal-welt.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null));   // what the owner built
+if (WELT) for (let z = 18; z <= 40; z += 2) WELTDOK.gerodet.push({ x: 43.8, z, r: 2.1 });   // no trees in the villa street of Tag 22 (stadtbau/tubetal/tag22-*.mjs)
 let welt = null; const LANDK = [1, 1];
 const scene = new THREE.Scene();
 { // fairy-tale sky: gradient from soft blue to warm haze
@@ -779,7 +780,7 @@ for (let x = SOCKEL.x0; x < SOCKEL.x1; x++) for (let z = SOCKEL.z0; z < SOCKEL.z
 scene.add(sockel().group);
 // Town blocks (stadtbau/tubetal.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
 let BAUSTEINE = [];
-import('./stadtbau/laden.mjs').then(m => m.laden('tubetal', { THREE, scene, plots, makeArch, FILM, LIVE }, { tag: FILM ? +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') || 0 : null }))
+import('./stadtbau/laden.mjs').then(m => m.laden('tubetal', { THREE, scene, plots, makeArch, FILM, LIVE, nameLabel, glow, get mayor() { return mayor; }, namen: () => stadt.citizens.map(c => c.name) }, { tag: FILM ? +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') || 0 : null }))
   .then(l => { BAUSTEINE = l; }, e => console.warn('stadtbau: loader missing', e?.message));
 if (!FILM) scene.add(rakete());   // LIVE-28 (Tag 18): the rocket on the pedestal, fuse unlit; old film recordings keep the empty top
 if (!FILM) {   // LIVE-32: tap the landmark (rocket or pedestal) and the frozen list of the first 100 opens; names as text, never markup
