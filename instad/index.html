@@ -323,6 +323,9 @@ const T0 = 21, T1 = 42;       // town area (inclusive tile range), centered
 // so the four east gates open straight onto it. Foothill tiles inside it are levelled, trees/rocks/bushes on its tiles are dropped (the forest elsewhere keeps its draws).
 const VIERTEL = !FILM || TAG6 || TAG8;   // Tag-6 film: the new Ostviertel is in shot
 const VG = { x0: 44, z0: 21, bx: 1, bz: 3, name: 'Ostviertel' }, VG0 = new Map();   // VG0: ground height the district tiles had before (keeps the tree pass identical)
+// Tag 21 (owner 30.12.): new land north of the palisade for the new followers. 5 x 2 blocks of the same pattern; its x-roads line up with the town's, so the north gates open onto it.
+const NORD = !FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 22;
+const NG = { x0: 14, z0: 5, bx: 5, bz: 2 };
 const C = {
   // Nordic palette: cool moss grass, dark spruce, fjord blue, grey granite, lots of snow
   grass: [0x8fb86a, 0x86b062, 0x98c172], hill: [0x76a058, 0x6e9852], road: 0x9a8f80, plot: 0xa9c97a, plaza: 0xcfc4ae,
@@ -631,9 +634,11 @@ const fbm = (x, z) => vn(x, z) * 0.55 + vn(x * 2, z * 2) * 0.3 + vn(x * 4, z * 4
 
 const inTown = (x, z) => x >= T0 && x <= T1 && z >= T0 && z <= T1;
 const nearTown = (x, z) => x >= T0 - 3 && x <= T1 + 3 && z >= T0 - 3 && z <= T1 + 3;
-const inViertel = (x, z) => VIERTEL && x >= VG.x0 - 1 && x <= VG.x0 + 7 * VG.bx && z >= VG.z0 && z <= VG.z0 + 7 * VG.bz;   // x0 - 1: the gate tiles between palisade and district
-const nearViertel = (x, z, m) => VIERTEL && x >= VG.x0 - 1 - m && x <= VG.x0 + 7 * VG.bx + m && z >= VG.z0 - m && z <= VG.z0 + 7 * VG.bz + m;
-const viertelRoad = (x, z) => inViertel(x, z) && ((x - VG.x0) % 7 === 0 || (z - VG.z0) % 7 === 0);
+const inNord = (x, z) => NORD && x >= NG.x0 && x <= NG.x0 + 7 * NG.bx && z >= NG.z0 && z < T0;
+const inViertel = (x, z) => inNord(x, z) || VIERTEL && x >= VG.x0 - 1 && x <= VG.x0 + 7 * VG.bx && z >= VG.z0 && z <= VG.z0 + 7 * VG.bz;   // x0 - 1: the gate tiles between palisade and district
+const nearViertel = (x, z, m) => NORD && x >= NG.x0 - m && x <= NG.x0 + 7 * NG.bx + m && z >= NG.z0 - m && z <= T0 || VIERTEL && x >= VG.x0 - 1 - m && x <= VG.x0 + 7 * VG.bx + m && z >= VG.z0 - m && z <= VG.z0 + 7 * VG.bz + m;
+const nordRoad = (x, z) => (x - NG.x0) % 7 === 0 && (z <= NG.z0 + 7 * NG.bz || x >= T0 && x <= T1) || (z - NG.z0) % 7 === 0;   // the last tile row before the palisade is only road in front of a gate
+const viertelRoad = (x, z) => inNord(x, z) ? nordRoad(x, z) : inViertel(x, z) && ((x - VG.x0) % 7 === 0 || (z - VG.z0) % 7 === 0);
 const isRoad = (x, z) => inTown(x, z) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0) || viertelRoad(x, z);
 const mid = T0 + 7;           // center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
 const isPlaza = (x, z) => x > mid && x < mid + 7 && z > mid && z < mid + 7;
@@ -883,6 +888,12 @@ if (VIERTEL) for (let x = VG.x0; x < VG.x0 + 7 * VG.bx; x++) for (let z = VG.z0;
   p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
   plots.push({ id: plots.length + 1, x, z, owner: null, viertel: true });
 }
+if (NORD) for (let x = NG.x0; x < NG.x0 + 7 * NG.bx; x++) for (let z = NG.z0; z < NG.z0 + 7 * NG.bz; z++) {   // after the Ostviertel: every older plot keeps its id
+  if ((x - NG.x0) % 7 % 2 !== 1 || (z - NG.z0) % 7 % 2 !== 1) continue;
+  const p = new THREE.Mesh(box, mat(C.plot));
+  p.scale.set(1.84, 0.1, 1.84); p.position.set(x + 1, 0.0, z + 1); p.receiveShadow = true; scene.add(p);
+  plots.push({ id: plots.length + 1, x, z, owner: null, viertel: 'nord' });
+}
 const isFree = p => !p.owner && !p.site;
 // Tag 18 (LIVE-31): Felix lives on plot 101 without a net, plot 100 carries the next empty sign "DEIN NAME?". Nobody moves in there.
 // The objects come from stadtbau/instad/tag18-felix.mjs; old film recordings keep the town as it was.
@@ -1029,6 +1040,7 @@ for (let i = 0; i < 7; i++) {
   c.position.set(rand() * N, 9 + rand() * 3, i % 2 ? rand() * (T0 - 8) : T1 + 12 + rand() * 6); c.scale.setScalar(0.7); scene.add(c); anim.clouds.push(c);
 }
 
+if (NORD) for (let x = NG.x0; x <= NG.x0 + 7 * NG.bx; x++) for (let z = NG.z0; z < T0; z++) KIND[x * N + z] = 'land';   // the tarns there are filled; only now, so the forest above keeps its draws
 // ---- Instad extras: a longship in the fjord, a palisade round the village, rune stones ----
 {
   const wood = smat(0x6e4a2e), dark = smat(0x3a2a1e);
@@ -1098,7 +1110,7 @@ for (let i = 0; i < 7; i++) {
     if (rr() < 0.55) { const cx = x + 0.2 + rr() * 0.6, cz = z + 0.2 + rr() * 0.6; for (let k = 0; k < 4; k++) reeds.push([cx + (rr() - 0.5) * 0.14, y, cz + (rr() - 0.5) * 0.14, 0.7 + rr() * 0.7, (rr() - 0.5) * 0.3]); }   // reed tuft
   }
   if (VIERTEL) { const rv = mulberry32(778);   // district roads: own RNG, so the beach pebbles above keep their draws
-    for (let x = VG.x0 - 1; x <= VG.x0 + 7 * VG.bx; x++) for (let z = VG.z0; z <= VG.z0 + 7 * VG.bz; z++) if (viertelRoad(x, z))
+    for (const [x0, x1, z0, z1] of [[VG.x0 - 1, VG.x0 + 7 * VG.bx, VG.z0, VG.z0 + 7 * VG.bz], ...(NORD ? [[NG.x0, NG.x0 + 7 * NG.bx, NG.z0, T0 - 1]] : [])]) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (viertelRoad(x, z))
       for (let i = 0; i < 2; i++) pebs.push([x + 0.1 + rv() * 0.8, ground[x * N + z], z + 0.1 + rv() * 0.8, 0.025 + rv() * 0.03, rv(), 0]); }
   const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), ea = new THREE.Euler(), col = new THREE.Color();
   if (pebs.length) {
@@ -1232,6 +1244,7 @@ if (VIERTEL) {
   const sg = new THREE.Group(); sg.position.set(VG.x0 + 1.6, gy(VG.x0 + 1.6, lo), lo - 0.25); sg.rotation.y = Math.PI / 4; vg.add(sg);   // turned to the camera like the plaza sign
   for (const sx of [-0.7, 0.7]) { const o = new THREE.Mesh(box, wood); o.scale.set(0.1, 1.2, 0.1); o.position.set(sx, 0.6, 0); o.castShadow = true; sg.add(o); }
   const sb = signBoard(VG.name, '#4a3324', '#ffd98a', 1.6, 0.4, 64, false, 1024); sb.position.set(0, 1.02, 0.07); sg.add(sb);
+  if (NORD) for (let i = 0; i <= NG.bx; i++) for (let j = 0; j <= NG.bz; j++) lamp(NG.x0 + 7 * i + 1.05, NG.z0 + 7 * j + 1.05);
   mergeStatic(vg);
 }
 
@@ -2931,7 +2944,7 @@ if (WELT) {
     farben: { gras0: 0x66b048, gras1: 0x86c650, gras2: 0xb4d45a, hof: 0xa0d062, fuge: 0xb98d58, stein0: 0xdcb87c, stein1: 0xf0d6a0, platz: 0xefd9a8, erde: 0xb0844f, sand: 0xf7e0a6, fels0: 0xa3a3a8, fels1: 0xcbcac8, holz: 0x7c5838, seicht: 0x5cd6d8, tief: 0x1c86c4,
       laub: [0x68b545, 0x82c74b, 0x54a240, 0x9ed052], herbst: [0xffa03a, 0xef6f3a, 0xffc842], bluete: [0xffb0c8, 0xfff0f2, 0xe8a0dc, 0xffc6d6], nadel: [0x43995c, 0x55ad66, 0x378a57] },
     netz: [...ausKacheln(isRoad, T0, T0, N - 1, N - 1), ...[...Object.values(SITES), MINE].filter(s => s?.trail?.length > 2).map(s => ({ p: s.trail.filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map(q => [q.x, q.z]), b: 0.8, art: 'weg' }))],
-    bauland: [[T0 - 1, T0 - 1, T1 + 2, T1 + 2], ...(VIERTEL ? [[VG.x0 - 1, VG.z0, VG.x0 + 7 * VG.bx + 1, VG.z0 + 7 * VG.bz + 1]] : [])],
+    bauland: [[T0 - 1, T0 - 1, T1 + 2, T1 + 2], ...(VIERTEL ? [[VG.x0 - 1, VG.z0, VG.x0 + 7 * VG.bx + 1, VG.z0 + 7 * VG.bz + 1]] : []), ...(NORD ? [[NG.x0, NG.z0, NG.x0 + 7 * NG.bx + 1, T0]] : [])],
     klar: [{ box: [8, 8, N - 8, N - 8], saum: 17 }], aussparung: FILM ? null : INSELBOX, strassenArt: 'sand', lampen: false, baeume: [...puffs, ...pines.map(q => ({ x: q.x, z: q.z, s: q.sx, nadel: true }))],
     flaechen: [{ x0: mid + 1, z0: mid + 1, x1: mid + 7, z1: mid + 7 }] });
   if (FILM) await welt.naviLaden(); else welt.naviLaden();   // navigation mesh; a film waits for it, so every recording walks the same ways
@@ -3612,6 +3625,10 @@ function homePts(c) {   // from the resident's door to a road (never through a h
   const p = plots.find(q => q.id === c.plot); if (!p) return null;
   if (p.site) { const s = SITES[p.site]; return s?.trail ? [...s.trail, s.gateIn] : null; }
   const hx = p.x + 1, hz = p.z + 1;
+  if (p.viertel === 'nord') {   // new land: to its nearest crossing road, then south through a gate to the town's north road
+    const xr = nearestRoad(hx), zr = [NG.z0, NG.z0 + 7, NG.z0 + 14].map(z => z + 0.5).reduce((a, b) => Math.abs(b - hz) < Math.abs(a - hz) ? b : a);
+    return [{ x: hx, z: zr }, { x: xr, z: zr }, { x: xr, z: ROADS[0] }];
+  }
   if (p.viertel) {   // district: out to the nearest district road, along it to a z-road, west through the palisade gate to the town crossing behind it
     const xr = [VG.x0 + 0.5, VG.x0 + 7.5].reduce((a, b) => Math.abs(b - hx) < Math.abs(a - hx) ? b : a);   // the district's z-roads are the town's (VG.z0 = T0)
     const first = Math.abs(nearestRoad(hz) - hz) <= Math.abs(xr - hx) ? { x: hx, z: nearestRoad(hz) } : { x: xr, z: hz }, z2 = nearestRoad(first.z);

@@ -660,6 +660,7 @@
   // Videos: the daily runs append new entries here (newest first). stadt = tubetal | instad | tokmond, datum = ISO day of publication.
   const VIDEOS = [
     {"stadt":"tubetal","tag":23,"datum":"2026-12-30","titel":"Tag 22: 200 Abos und ich soll DANKE sagen?!","url":"https://youtube.com/shorts/QCs3HiLr3HM"},
+    {"stadt":"instad","tag":21,"datum":"2026-12-30","titel":"Tag 21: 171 Wikinger und 70 neue Häuser","url":"https://www.instagram.com/p/Dhlf1BKB2GV/"},
     {"stadt":"tubetal","tag":22,"datum":"2026-12-29","titel":"Tag 21: Mein Schloss ist aus Pappe!","url":"https://youtube.com/shorts/t5aphntUIMQ"},
     {"stadt":"instad","tag":20,"datum":"2026-12-29","titel":"Tag 20: 95 Wikinger und ein leerer Topf","url":"https://www.instagram.com/p/Dhii2wqPW5v/"},
     {"stadt":"tubetal","tag":21,"datum":"2026-12-28","titel":"Tag 20: Kuhwarnung! Ihr wolltet diese Wetterstation","url":"https://youtube.com/shorts/9KuUJxVh-Mo"},
@@ -748,7 +749,7 @@
 
   /* ---------- data: state.json + our own image indexes (each may be missing) ---------- */
   const data = {}, PIDX = {}, GEB = {}, WZ = {}, AIDX = {};
-  const einwohner = s => (Array.isArray(s.names) ? s.names.length : 0) + (Number.isFinite(s.anonym) ? s.anonym : 0);
+  const einwohner = s => Number.isFinite(s.follower) ? s.follower : (Array.isArray(s.names) ? s.names.length : 0) + (Number.isFinite(s.anonym) ? s.anonym : 0);
   const getJson = async u => { try { const r = await fetch(u); if (!r.ok) return null; return await r.json(); } catch (e) { return null; } };
   async function laden(id) {
     try {
