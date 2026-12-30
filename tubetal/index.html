@@ -2354,6 +2354,7 @@ const KANAL_NAMEN = ['königreich_narrenfels_tubetal', 'königreich narrenfels t
 function addCitizen(raw, animate = true) {
   const name = raw.trim().replace(/^@/, '');
   if (!name || KANAL_NAMEN.includes(name.toLowerCase()) || stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
+  if (!FEST && stadt.anon.length && plots.every(p => p.owner)) setAnonym(stadt.anon.length - 1);   // town full: a named viewer takes the place of one Pappnasen house (owner 2026-12-30)
   const plot = (FEST && plots.find(p => p.id === FEST.get(name)?.[1])) || plots.find(p => !p.owner);
   if (!plot) return false;
   if (FEST && plot.owner) { stadt.citizens.push({ name, plot: plot.id, annex: FEST.get(name)?.[2] || null, beruf: null, seit: heute() }); return true; }   // flatmate
