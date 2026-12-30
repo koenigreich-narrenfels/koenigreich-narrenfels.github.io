@@ -2,7 +2,7 @@
  {
   "name": "Rathaus",
   "datei": "rathaus.webp",
-  "text": "Das Rathaus mit goldener Kuppel, das Tubetal baut, sobald die Stadtkasse 10.000 Taler erreicht."
+  "text": "Das Rathaus mit goldener Kuppel am Marktplatz. Hier regiert Bürgermeister Kotzbrocken."
  },
  {
   "name": "Marktplatz mit Brunnen",
@@ -22,11 +22,21 @@
  {
   "name": "Karlitos Feld",
   "datei": "karlitos-feld.webp",
-  "text": "Karlitos Acker südlich der Stadt: gepflügte Reihen, auf denen der grüne Traktor seine Runden dreht."
+  "text": "Karlitos Acker am Fluss: gepflügte Reihen, auf denen der grüne Traktor seine Runden dreht."
  },
  {
-  "name": "Partybühne",
-  "datei": "partybuehne.webp",
-  "text": "Die DJ-Bühne mit Discokugel, Lichterkette und Luftballons, die nach dem Volksentscheid „Party“ auf dem Marktplatz steht."
+  "name": "Weihnachtsmarkt",
+  "datei": "weihnachtsmarkt.webp",
+  "text": "Der Weihnachtsmarkt mit Buden und großem Baum, von den Zuschauern mit MARKT gewählt."
+ },
+ {
+  "name": "Feuerwehr",
+  "datei": "feuerwehr.webp",
+  "text": "Die Feuerwache mit Schlauchturm, gleich neben den Wohnhäusern."
+ },
+ {
+  "name": "Rakete",
+  "datei": "rakete.webp",
+  "text": "Die rot-weiße Rakete auf ihrem runden Startplatz."
  }
 ]

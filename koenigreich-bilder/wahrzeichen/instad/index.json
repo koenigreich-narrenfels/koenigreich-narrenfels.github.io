@@ -2,7 +2,7 @@
  {
   "name": "Methalle",
   "datei": "methalle.webp",
-  "text": "Die große Methalle mit Rauchabzug, die Instad bekommt, sobald die Stadtkasse 10.000 Silberlinge erreicht."
+  "text": "Die große Methalle mit Rauchabzug, das Wahrzeichen von Instad."
  },
  {
   "name": "Übungsplatz",
@@ -17,7 +17,7 @@
  {
   "name": "Mine",
   "datei": "mine.webp",
-  "text": "Der verbarrikadierte Stolleneingang im Berg mit Erzkarren auf Schienen und Laterne."
+  "text": "Der Berg mit dem Stollen und den Schienen für die Erzkarren."
  },
  {
   "name": "Hafen mit Steg",
@@ -28,5 +28,15 @@
   "name": "Feuerstelle am Marktplatz",
   "datei": "feuerstelle.webp",
   "text": "Die zentrale Feuerstelle auf dem Marktplatz, um die sich das Dorf versammelt."
+ },
+ {
+  "name": "Werft",
+  "datei": "werft.webp",
+  "text": "Die Werft am Fjord, hier bauen die Wikinger ihre Schiffe."
+ },
+ {
+  "name": "Drachenplatz",
+  "datei": "drache.webp",
+  "text": "Der Platz von Drache Felix am Rand des Dorfs."
  }
 ]
