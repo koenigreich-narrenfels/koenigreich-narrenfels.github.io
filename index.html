@@ -895,7 +895,8 @@ const STORIES = [
     return out;
   }
   
-    return { stories };
+    const mehr = z => { for (const x of z) (x.includes('{m}') ? P_ZWEI : GENERIC).push(x); };
+    return { stories, mehr };
     })(),
     instad: (() => {
 let STORIES = [
@@ -932,13 +933,16 @@ let STORIES = [
       const pool = fit.length && rnd() < 0.75 ? fit : ppl, n = pool[Math.floor(rnd() * pool.length)]; if (used.has(n)) continue; used.add(n);   // mostly people whose job has its own stories
       const set = STORIES.find(([re]) => re.test(job.get(n) ?? ''))?.[1] ?? GENERIC;
       const tpl = set[Math.floor(rnd() * set.length)]; if (used.has(tpl)) continue; used.add(tpl);   // no story twice a day
-      out.push(tpl.replace('{n}', nm(n)));
+      const m = tpl.includes('{m}') ? ppl[(ppl.indexOf(n) + 1 + Math.floor(rnd() * (ppl.length - 1))) % ppl.length] : n;   // the second person of a two-person entry
+      if (tpl.includes('{m}') && m === n) continue;
+      out.push(tpl.replaceAll('{n}', nm(n)).replaceAll('{m}', nm(m)));
     }
     return out;
   }
   
     const setJson = g => { if (!g?.beruf) return; STORIES = g.beruf.map(b => [new RegExp(b.muster, 'i'), b.geschichten]); GENERIC = g.allgemein ?? GENERIC; };
-    return { stories, setJson };
+    const mehr = z => { GENERIC = [...GENERIC, ...z]; };
+    return { stories, setJson, mehr };
     })(),
     tokmond: (() => {
 let STORIES = [
@@ -1243,7 +1247,10 @@ let STORIES = [
   }
   burger.addEventListener('click', () => { const o = nav.classList.toggle('offen'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Menü schließen' : 'Menü öffnen'); });
   addEventListener('hashchange', render);
-  Promise.all([...IDS.map(laden), ...IDS.map(ladenBilder), ...['instad', 'tokmond'].map(async i => { const g = await getJson(`${i}/geschichten-${i}.json`); if (g) DIARY[i].setJson(g); })]).then(render);
+  Promise.all([...IDS.map(laden), ...IDS.map(ladenBilder), ...['instad', 'tokmond'].map(async i => { const g = await getJson(`${i}/geschichten-${i}.json`); if (g) DIARY[i].setJson(g); })])
+    // the extra diary entries come from each town's own folder, so this page always matches the published town
+    .then(() => Promise.all(['tubetal', 'instad'].map(i => import(`./${i}/lowpoly/texte-${i}.mjs`).then(m => DIARY[i].mehr(m.TAGEBUCH)).catch(() => {}))))
+    .then(render);
 </script>
 </body>
 </html>
