@@ -832,6 +832,9 @@
   const every = (fn, ms) => { fn(); timers.push(setInterval(fn, ms)); };
 
   /* ---------- shared pieces ---------- */
+  // 'wahl' = the film's two vote words: likes decide, people stand beside them; unknown likes (Instagram) are left out
+  const stimmenText = (a, o) => { const p = o.punkte ?? o.likes ?? 0, leute = o.stimmen === 1 ? '1 Stimme' : `${fmt(o.stimmen ?? 0)} Stimmen`;
+    return a.art === 'wahl' ? (o.likes == null ? leute : `${fmt(p)} ${p === 1 ? 'Like' : 'Likes'} · ${leute}`) : `${fmt(p)} ${a.art === 'janein' ? (p === 1 ? 'Stimme' : 'Stimmen') : (p === 1 ? 'Punkt' : 'Punkte')}`; };
   function abstimmungKarte(id) {
     const S = T[id], d = data[id], a = d?.s.abstimmung?.aktuell;
     const k = h('article', 'karte ' + id); k.append(h('div', 'tag', [glyph(S.glyph), S.name]));
@@ -839,8 +842,7 @@
     if (!a) { k.append(h('h3', null, 'Gerade keine Abstimmung'), h('p', 'klein', 'Mit dem nächsten Video geht es wieder los.')); return k; }
     k.append(h('h3', null, String(a.title || 'Ihr entscheidet').replace(/#\w+/g, '').trim()));
     const janein = a.art === 'janein';
-    for (const o of (a.top || []).slice(0, 4)) { const p = o.punkte ?? o.likes ?? 0;
-      k.append(h('div', 'opt', [h('span', null, janein ? o.name : o.text), h('span', null, `${fmt(p)} ${janein ? (p === 1 ? 'Stimme' : 'Stimmen') : (p === 1 ? 'Punkt' : 'Punkte')}`)])); }
+    for (const o of (a.top || []).slice(0, 4)) k.append(h('div', 'opt', [h('span', null, janein ? o.name : o.text), h('span', null, stimmenText(a, o))]));
     if (!(a.top || []).length) k.append(h('p', 'klein', a.wie || 'Noch keine Vorschläge. Sei die Erste oder der Erste.'));
     const e = num(a.ende);
     k.append(h('p', 'klein', !e ? 'Offen bis zum nächsten Video.' : e > Date.now() ? 'Endet am ' + new Date(e).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr.' : 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'));
@@ -1041,7 +1043,7 @@
     const vid = String(a?.videoId || '').trim(), video = vid && { url: id === 'tubetal' ? 'https://youtube.com/shorts/' + vid : id === 'instad' ? `https://www.instagram.com/p/${vid}/` : 'https://www.tiktok.com/@tokmond_narrenfels/video/' + vid };
     if (!a) k.append(h('h3', null, 'Gerade keine Abstimmung'), h('p', 'klein', 'Mit dem nächsten Video geht es wieder los.'));
     else {
-      const janein = a.art === 'janein', top = (a.top || []).slice(0, 5), pk = o => o.punkte ?? o.likes ?? 0, sum = top.reduce((n, o) => n + pk(o), 0);
+      const janein = a.art === 'janein', top = (a.top || []).slice(0, 5), pk = o => o.punkte ?? o.likes ?? (a.art === 'wahl' ? o.stimmen : 0), sum = top.reduce((n, o) => n + pk(o), 0);
       k.append(h('h3', null, String(a.title || 'Ihr entscheidet').replace(/#\w+/g, '').trim()));
       const uhr = h('p', 'abst-uhr', null, { 'aria-live': 'off' }), e = num(a.ende);
       const tick = () => { const r = e - Date.now(); if (!e) { uhr.textContent = 'Offen bis zum nächsten Video'; return false; } if (r <= 0) { uhr.textContent = 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'; return false; }
@@ -1050,7 +1052,7 @@
       k.append(uhr);
       if (!top.length && !a.wie) k.append(h('p', 'klein', 'Noch keine Vorschläge. Sei die Erste oder der Erste.'));
       for (const o of top) { const p = pk(o), pr = sum ? Math.round(p / sum * 100) : 0;
-        k.append(h('div', 'abst-opt', [h('div', 'zeile', [h('b', null, janein ? `${o.name} · ${o.text}` : o.text), h('span', null, `${fmt(p)} ${janein ? (p === 1 ? 'Stimme' : 'Stimmen') : (p === 1 ? 'Punkt' : 'Punkte')} · ${pr} %`)]), meter(pr, '', o.text)])); }
+        k.append(h('div', 'abst-opt', [h('div', 'zeile', [h('b', null, janein ? `${o.name} · ${o.text}` : o.text), h('span', null, sum ? `${stimmenText(a, o)} · ${pr} %` : stimmenText(a, o))]), meter(pr, '', o.text)])); }
       k.append(h('p', 'klein', a.wie ? `So stimmst du ab: ${a.wie}` : janein ? `So stimmst du ab: Like unter dem Video den Kommentar mit JA oder NEIN auf ${S.plattform}.` : `So stimmst du ab: Schreib deinen Vorschlag als Kommentar unter das Video auf ${S.plattform}. Likes auf Vorschläge zählen als Punkte.`));
     }
     k.append(h('div', 'knoepfe', [h('a', 'btn gross kn-' + id, [glyph(S.glyph), video ? 'Zum Abstimmungs-Video' : a ? 'Zum Kanal (Video folgt gleich)' : S.kanalText], { href: video ? video.url : S.kanal, rel: 'noopener' })]));
@@ -1373,7 +1375,7 @@ let STORIES = [
       R(3, 'Die Laune des Stadtchefs', [h('p', null, 'Die Laune liegt zwischen 0 und 100.'), h('ul', null, [h('li', null, 'Jeder Einzug: +1,5'), h('li', null, 'Jeder Auszug: −3'), h('li', null, 'Ein Tag ohne Einzug: −2,5'), h('li', null, 'Ein Tag mit Einzug: +0,2 für jeden Arbeiter'), h('li', null, 'Hat die Stadt Einwohner, aber niemand arbeitet: zusätzlich −1,5')]), h('p', null, 'Darum hilft es, wenn du einen Beruf wählst.')]),
       R(4, 'Likes, Follows und Kommentare füllen die Kasse', [h('p', null, 'Ein neuer Follower bringt der Stadt 100 Münzen, ein Kommentar 20 und ein Like 10. Steuern gibt es keine.'), h('p', null, 'Die Münzen heißen Taler (Tubetal), Silberlinge (Instad) und Sternis (Tokmond).')]),
       R(5, 'Bei 10.000 wächst ein Wahrzeichen', [h('p', null, 'Erreicht die Kasse 10.000 Münzen, baut die Stadt ihr Wahrzeichen: das Rathaus in Tubetal, die Methalle in Instad, das Mondrathaus in Tokmond.'), h('p', null, 'Das Geld wird dabei nicht ausgegeben. Die Kasse bleibt voll.')]),
-      R(6, 'Du entscheidest mit', [h('p', null, 'In Tubetal schlägst du in den Kommentaren ein Ereignis vor, zum Beispiel ein Fest oder einen Meteor. Jedes Like ist 1 Punkt. Der Vorschlag mit den meisten Likes passiert wirklich. Bei Gleichstand gewinnt der, der zuerst genannt wurde.'), h('p', null, 'In Instad und Tokmond nennt das Video die Wörter, zwischen denen du wählst. Schreib deins in die Kommentare.')]),
+      R(6, 'Du entscheidest mit', [h('p', null, 'Jedes Video nennt die Wörter, zwischen denen du wählst. Schreib deins in die Kommentare oder like einen Kommentar, der es nennt. Die meisten Likes entscheiden.')]),
       R(7, 'Auszug', [h('p', null, 'Nur wer wirklich entfolgt, zieht aus. Sein Haus wird dann frei und steht zur Miete bereit. Mitbewohner bleiben einfach wohnen.')]),
       R(8, 'Neu und noch nicht im Video?', [h('p', null, 'Die Videos werden vorher gedreht. Dein Haus steht trotzdem schon. Neue Einwohner und Kommentare erscheinen beim nächsten Update der Stadt.')]),
     ]), 'Regeln');
