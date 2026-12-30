@@ -1094,7 +1094,7 @@
       k.append(h('p', 'klein', a.wie ? `So stimmst du ab: ${a.wie}` : janein ? `So stimmst du ab: Like unter dem Video den Kommentar mit JA oder NEIN auf ${S.plattform}.` : `So stimmst du ab: Schreib deinen Vorschlag als Kommentar unter das Video auf ${S.plattform}. Likes auf Vorschläge zählen als Punkte.`));
     }
     k.append(h('div', 'knoepfe', [h('a', 'btn gross kn-' + id, [glyph(S.glyph), video ? 'Zum Abstimmungs-Video' : a ? 'Zum Kanal (Video folgt gleich)' : S.kanalText], { href: video ? video.url : S.kanal, rel: 'noopener' })]));
-    const alt = (A.chronik || []).slice(-5).reverse();
+    const alt = (A.chronik || []).slice(0, 5);
     if (alt.length) k.append(h('h4', null, 'Frühere Ergebnisse'), h('ul', 'abst-alt', alt.map(c => h('li', null, String(c.title || c.text || c.sieger || '').replace(/#\w+/g, '').trim() + (c.sieger && c.title ? ': ' + c.sieger : '')))));
     return k;
   }
@@ -1729,7 +1729,7 @@ let STORIES = [
     if (pos.length > 20) { const mx = m(0), my = m(1), weit = p => Math.hypot((p[0] - mx) * 16, (p[1] - my) * 9); pos.sort((a, b) => weit(a[1]) - weit(b[1])).slice(0, 10).forEach(p => mitte.add(p[0].k)); }
     return s._werte = { tage, erster, film: e => film.get(sauber(e.k)) || 0, fach, mitte, berufe: zaehl(l, e => e.j && norm(e.j)), haeuser: zaehl(l, e => e.haus),
       andrang: [...tage].filter(([t, n]) => t !== erster && n > 1).sort((a, b) => b[1] - a[1])[0]?.[0], hof: new Set((s.plaetze?.n || []).filter(p => Array.isArray(p[2]) && p[2].length).map(p => String(p[0]).toLowerCase())), spitz: alias(id),
-      siege: zaehl((s.abstimmung?.chronik || []).flatMap(c => String(c.name || '').toLowerCase().split(/,\s*/)), x => x) };
+      siege: zaehl((s.abstimmung?.chronik || []).flatMap(c => [...new Set((c.leute ?? String(c.name || '').split(/,\s*/)).map(n => n.toLowerCase()))]), x => x) };
   }
   const W = e => stadtWerte(e.id), beruf = re => e => !!e.j && re.test(e.j), seitTagen = n => e => !!e.seit && tageSeit(e.seit) >= n;
   // comments per resident: state.fleiss from every update (live/kommentar-zahl.mjs), until a town has it the counts of 2026-12-30
