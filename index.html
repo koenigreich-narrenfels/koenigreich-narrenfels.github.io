@@ -447,7 +447,7 @@
   .hero h1 { font-size: clamp(38px, 9.500vw, 68px); font-weight: 800; letter-spacing: -.02em; line-height: 1.03; text-wrap: balance; color: var(--hi); }
   .hero .kanaele { margin-top: 22px; }
   .hero-teilen { background: none; border: 0; color: inherit; font: 600 16px var(--sans); text-decoration: underline; text-underline-offset: 4px; padding: 12px; min-height: 44px; margin-top: 8px; cursor: pointer; border-radius: 8px; }
-  @media (max-width: 899px) { .wappen-hero .wappenkarte { width: min(74%, 300px); } .wappenhinweis { display: none; } .hero > .wrap { padding-bottom: 120px; } .hero .kanal { width: 100%; max-width: 320px; } }
+  @media (max-width: 899px) { .wappen-hero .wappenkarte { width: min(74%, 300px); } .hero > .wrap { padding-bottom: 120px; } .hero .kanal { width: 100%; max-width: 320px; } }
   @media (min-width: 900px) {
     .hero-raster { display: grid; grid-template-columns: 1fr 1.02fr; gap: 40px; align-items: center; text-align: left; }
     .hero-raster .wappen-hero { order: 2; width: 100%; } .hero-raster .pitch { margin-left: 0; } .hero-raster .kanaele { justify-content: flex-start; } .hero-teilen { padding-left: 0; }
@@ -543,6 +543,17 @@
     .szene *, .zug *, .laeuft .chef, .laeuft .fahne::after { animation: none !important; } .funke, .rauch, .schnuppe, .rakete, .ball, .wolke { display: none; } .schiff { transform: translateX(12vw); }
     .laeufer { transform: translateX(calc(4vw + var(--n) * 172px)); } .chef, .laden, .welt-bild img, .turm, .fahne, .quest li { transition: none; }
   }
+  /* crest: the three towns carry a sign, so everyone sees they are links */
+  .ortsschild rect { fill: #fff3d6; stroke: #a8741a; stroke-width: 5; } .ortsschild text { fill: #3b0c18; font: 800 41px system-ui, sans-serif; } .ortsschild path { fill: none; stroke: #a3231c; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  .ortsschild { filter: drop-shadow(0 6px 5px rgba(0,0,0,.5)); } .ortsschild > g { transition: transform 180ms var(--ease-out); } .ortsschild path { transition: transform 180ms var(--ease-out); }
+  .feld:focus-visible .ortsschild > g { transform: scale(1.09); } .feld:active .ortsschild > g { transform: scale(.96); }
+  @media (hover: hover) and (pointer: fine) { .feld:hover .ortsschild > g { transform: scale(1.09); } .feld:hover .ortsschild path { transform: translateX(6px); } }
+  .laeuft .feld:not(:hover):not(:focus-visible) .zone { animation: feldruf 9s ease-in-out calc(1.5s + var(--i) * 1s) infinite; }
+  @keyframes feldruf { 0%, 14%, 100% { fill: rgba(255,226,140,0); stroke: rgba(243,217,138,0); } 6% { fill: rgba(255,226,140,.26); stroke: #f3d98a; } }
+  @media (prefers-reduced-motion: reduce) { .laeuft .feld .zone { animation: none !important; } .ortsschild > g, .ortsschild path { transition: none; } }
+  /* crest stage: still picture first, the slapstick film replaces it once loaded; none with reduced motion */
+  .wappenkarte > .wfiguren { position: absolute; left: -17.361%; top: 36.458%; width: 134.722%; max-width: none; height: auto; pointer-events: none; border-radius: 0; }
+  .wappenkarte > .wband { position: absolute; left: 24.537%; top: 87.587%; width: 50.926%; height: auto; pointer-events: none; border-radius: 0; }
 </style>
 </head>
 <body>
@@ -778,12 +789,28 @@
     ['tokmond', '358,740 400,700 460,700 510,740 514,860 500,1030 372,1030 354,860', 432, 690, 'Zu Tokmond (Kommandant Kometzki)'],
     ['instad', '520,800 556,716 560,684 690,684 700,716 724,800 718,980 700,1022 560,1022 520,980', 620, 650, 'Zu Instad (Jarl Brüllbart)'],
   ];
+  const SCHILD_ORT = { tubetal: [300, 352], instad: [566, 352], tokmond: [432, 604] };   // centre of the always visible sign in each shield field
+  // The film holds colour (upper half, on black) and mask (lower half); WebGL joins them, because no transparent video format runs in every browser.
+  function wappenFilm(w) {
+    const v = document.createElement('video'), c = h('canvas', 'wfiguren', null, { width: 800, height: 440, 'aria-hidden': 'true' }), g = c.getContext('webgl', { premultipliedAlpha: true, alpha: true }); if (!g) return;
+    const teil = (art, q) => { const x = g.createShader(art); g.shaderSource(x, q); g.compileShader(x); g.attachShader(p, x); }, p = g.createProgram();
+    teil(g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}');
+    teil(g.FRAGMENT_SHADER, 'precision mediump float;uniform sampler2D s;varying vec2 u;void main(){float m=smoothstep(.02,.98,texture2D(s,vec2(u.x,.5+clamp(u.y,.003,.997)*.5)).r);gl_FragColor=vec4(min(texture2D(s,vec2(u.x,clamp(u.y,.003,.997)*.5)).rgb,vec3(m)),m);}');
+    g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) return; g.useProgram(p);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(p, 0, 'a'); g.vertexAttribPointer(g.getAttribLocation(p, 'a'), 2, g.FLOAT, false, 0, 0);
+    g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [k, x] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, x);
+    let zeit = -1; const mal = () => { if (!w.isConnected) { v.pause(); v.removeAttribute('src'); v.load(); return; } requestAnimationFrame(mal); const an = !!w.closest('.laeuft'); if (an && v.paused) v.play().catch(() => {}); if (!an && !v.paused) v.pause();
+      if (v.readyState < 2 || v.currentTime === zeit) return; zeit = v.currentTime; g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v); g.drawArrays(g.TRIANGLES, 0, 3); const still = w.querySelector('img.wfiguren'); if (still) still.replaceWith(c); };
+    v.muted = v.loop = v.playsInline = true; v.setAttribute('playsinline', ''); v.addEventListener('playing', () => requestAnimationFrame(mal), { once: true }); v.src = BILD + 'wappen-slapstick.mp4'; v.play().catch(() => {});   // no autoplay (battery saver): the still picture stays
+  }
   function wappenKarte() {
+    const schild = id => { const [x, y] = SCHILD_ORT[id]; return `<g class="ortsschild" transform="translate(${x} ${y})"><g><rect x="-126" y="-38" width="252" height="76" rx="38"/><text x="-20" y="14" text-anchor="middle">${T[id].name}</text><path d="m92-15 15 15-15 15"/></g></g>`; };
     const w = h('div', 'wappenkarte');
     const chip = (id, x, y) => `<g class="wchip" transform="translate(${x - 170} ${y - 28})"><rect width="340" height="56" rx="28"/><use href="#${T[id].glyph}" x="16" y="10" width="36" height="36"/><text x="62" y="38">${T[id].name} · ${T[id].plattform}</text></g>`;
-    w.innerHTML = `<img src="koenigreich-bilder/wappen-staedte.webp" alt="Wappen des Königreichs Narrenfels: ein goldener Schild mit Tubetal oben links, Instad oben rechts und Tokmond unten, darunter Bürgermeister Kotzbrocken, Kommandant Kometzki und Jarl Brüllbart" width="864" height="1152" fetchpriority="high">`
-      + `<svg viewBox="0 0 864 1152" role="group" aria-label="Städte im Wappen">` + WAPPEN_ZONEN.map(([id, pts, cx, cy, label]) => `<a href="#${id}" aria-label="${label}"><polygon class="zone" points="${pts}"/>${chip(id, cx, cy)}</a>`).join('') + '</svg>';
-    return h('div', 'wappen-hero', [w, h('p', 'wappenhinweis', 'Tipp auf eine Stadt im Wappen.')]);
+    w.innerHTML = `<img src="koenigreich-bilder/wappen-basis.webp" alt="Wappen des Königreichs Narrenfels: ein goldener Schild mit Tubetal oben links, Instad oben rechts und Tokmond unten, darunter Bürgermeister Kotzbrocken, Kommandant Kometzki und Jarl Brüllbart" width="864" height="1152" fetchpriority="high">`
+      + `<img class="wfiguren" src="koenigreich-bilder/wappen-figuren.webp" alt="" width="800" height="440"><img class="wband" src="koenigreich-bilder/wappen-band.webp" alt="" width="440" height="107"><svg viewBox="0 0 864 1152" role="group" aria-label="Städte im Wappen">` + WAPPEN_ZONEN.map(([id, pts, cx, cy, label], i) => `<a href="#${id}" aria-label="${label}"${i < 3 ? ` class="feld" style="--i:${i}"` : ''}><polygon class="zone" points="${pts}"/>${i < 3 ? schild(id) : chip(id, cx, cy)}</a>`).join('') + '</svg>';
+    if (!reduce) wappenFilm(w);
+    return h('div', 'wappen-hero', [w, h('p', 'wappenhinweis', 'Tipp auf eine Stadt, um sie zu besuchen.')]);
   }
 
   /* ---------- start ---------- */
