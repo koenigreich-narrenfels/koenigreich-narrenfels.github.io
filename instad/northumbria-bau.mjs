@@ -11,7 +11,7 @@ export function baueNorthumbria(THREE, ns) {
 
   // ---- LIVE-29: wooden wall round shipyard and monastery, land gate with two leaves, walkway behind the wall
   const MH = 1.3, TORX = 11, WZ = -6.2, LINIE = [[1.4, 2.4], [1.4, WZ], [TORX - 0.75, WZ], null, [TORX + 0.75, WZ], [22.4, WZ], [22.4, 6.6], [9.4, 6.6], [9.4, 12.2], [1.4, 12.2], [1.4, 9.9], null, [1.4, 6.5], [1.4, 3.0]];   // null = gate: land gate, then the slipway
-  const wand = new THREE.Group(); ns.add(wand);
+  const wand = new THREE.Group(); wand.name = 'palisade'; ns.add(wand);
   { const P = [], B = [];
     for (let i = 0; i < LINIE.length - 1; i++) { const a = LINIE[i], b = LINIE[i + 1]; if (!a || !b) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.215); for (let j = 0; j <= n; j++) P.push([lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)]); B.push([a, b, P.length]); }
     const holz = std(0xffffff), st = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.108, 0.118, 1, 7), holz, P.length), sp = new THREE.InstancedMesh(new THREE.ConeGeometry(0.112, 0.24, 7), holz, P.length), c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -27,7 +27,7 @@ export function baueNorthumbria(THREE, ns) {
   for (const [x, w] of [[14.0, 3.6], [8.3, 3.0]]) { for (let i = 0; i < Math.round(w / 0.24); i++) bx(0.22, 0.07, 0.78, [0xc08a52, 0xb07a44][i % 2], x - w / 2 + 0.12 + i * 0.24, DECK - 0.035, WZ + 0.56, wand); for (const s of [-1, 0, 1]) for (const z of [0.25, 0.88]) cyl(0.06, 0.07, DECK, 0x6e4526, x + s * (w / 2 - 0.12), DECK / 2, WZ + z, wand, 6); }
 
   // ---- LIVE-26: village feast in front of the monastery door (door at x 15.6, z 0, looking to the sea)
-  const MM = 0.00085, fest = new THREE.Group(); ns.add(fest);
+  const MM = 0.00085, fest = new THREE.Group(); fest.name = 'dorffest'; ns.add(fest);
   const K = {   // the film's mm helpers
     group: (p, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; },
     cyl: (p, c, x, y, z, r, h, b = r) => mesh(new THREE.CylinderGeometry(r, b, h, 14), std(c), x, y, z, p),

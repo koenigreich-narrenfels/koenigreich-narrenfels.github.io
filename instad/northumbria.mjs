@@ -25,18 +25,20 @@ export const platz = name => { const p = CREW[name.toLowerCase()]; return p && {
 export function northumbria({ THREE, scene, faceMat, nameLabel, scale, welt, ...o }) {
   const strand = buildStrand(scene, { x: ORT.x, y: 0, z: ORT.z }), { root } = strand;
   root.rotation.y = Math.PI;
-  const insel = welt && baueInsel({ THREE, scene, ...o, farben: welt.farben, stufe: welt.stufe, strand: root, x: ORT.x, z: ORT.z, richtung: -1 });   // ground, water, trees and mist in the look of the towns
-  if (insel) welt.insel = insel;   // a film camera here calls welt.insel.spiegeln(camera)
   const ns = new THREE.Group(); ns.position.set(ORT.x, 0, ORT.z); ns.rotation.y = Math.PI; scene.add(ns);   // same frame as the strand: local x inland, z along the shore
   const bau = baueNorthumbria(THREE, ns);
+  const ship = createLongship(scene, { scale: 0.5 }).group; ship.position.set(ORT.x + 1.6, -0.1, ORT.z + 7); ship.rotation.y = rad(255); ship.visible = true; ship.name = 'langschiff';
+  const gruppen = ['kloster', 'werft'].map(n => root.getObjectByName(n)).concat(['palisade', 'dorffest'].map(n => ns.getObjectByName(n)), ship);   // what the owner may move here
+  const insel = welt && baueInsel({ THREE, scene, ...o, farben: welt.farben, stufe: welt.stufe, strand: root, x: ORT.x, z: ORT.z, richtung: -1, gruppen: () => gruppen });   // ground, water, trees, mist and the small England in the look of the towns
+  if (insel) welt.insel = insel;   // a film camera here calls welt.insel.spiegeln(camera)
   // the page has its own sea and fog: the beach's own far land, haze and wisps stay off, and so does its lamp (a light costs every material)
   for (const m of [].concat(strand.fern, strand.nebel, root.getObjectByName('meer'))) m.visible = false;
   const lampen = []; root.traverse(o => { if (o.isLight) lampen.push(o); }); strand.tuerAuf(1); for (const l of lampen) l.removeFromParent();
-  const ship = createLongship(scene, { scale: 0.5 }).group; ship.position.set(ORT.x + 1.6, -0.1, ORT.z + 7); ship.rotation.y = rad(255); ship.visible = true;
   const stell = (f, x, z, grad, text, farbe, h) => { const g = new THREE.Group(); g.add(f.root); g.scale.setScalar(scale); g.position.set(ORT.x - x, 0, ORT.z - z); g.rotation.y = rad(grad + 180);
     const l = nameLabel(text, farbe); l.position.y = h; g.add(l); scene.add(g); return f; };
   const jarl = HERRSCHER_WEG && stell(ruler(THREE, 'jarl', faceMat), 12.3, 0.2, 270, 'Jarl Brüllbart', '#b3262a', 1.05);
   const olaf = HERRSCHER_WEG && stell(companion(THREE, 'olaf'), 11.4, -1.1, 300, 'Knecht Olaf', '#e07b1f', 0.85);
+  const orte = (insel?.ORTE ?? []).map(q => { const l = nameLabel(q.name, '#1f3f5c'); l.scale.multiplyScalar(1.6); l.position.set(insel.um.x + q.x, insel.hoehe(q.x, q.z) + 4.4, insel.um.z + q.z); l.visible = false; scene.add(l); return { ...q, l }; });   // names of the places in the small England, shown once the mist is gone
   const tafel = nameLabel('NORTHUMBRIA', '#1f3f5c'); tafel.scale.multiplyScalar(2.2); tafel.position.set(ORT.x - 16.5, 7.4, ORT.z); scene.add(tafel);
   // fires on the beach: flame and a soft additive glow instead of real lamps (each lamp would cost every material of the page)
   const c = document.createElement('canvas'); c.width = c.height = 64; const g2 = c.getContext('2d'), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -49,9 +51,9 @@ export function northumbria({ THREE, scene, faceMat, nameLabel, scale, welt, ...
     return { flamme, schein, i };
   });
   for (const { schein } of feuer) schein.isLine = true;   // GTAOPass leaves lines out: the glow must not cast square shade
-  return { jarl: jarl && jarl.root, olaf: olaf && olaf.root, update(t, nacht = 0, nah = true) {
+  return { insel, jarl: jarl && jarl.root, olaf: olaf && olaf.root, update(t, nacht = 0, nah = true) {
     for (const { flamme, schein, i } of feuer) { const k = 1 + 0.12 * Math.sin(t * 9 + i * 2); flamme.scale.set(1, k, 1); schein.material.opacity = (0.05 + 0.17 * nacht) * (0.92 + 0.08 * k); }
-    strand.update(t); bau.update(t); if (insel && (insel.grp.visible = nah)) insel.update(t, nacht);
+    strand.update(t); bau.update(t); if (insel && (insel.grp.visible = nah)) { insel.update(t, nacht); for (const q of orte) q.l.visible = insel.landOffen(q.x, q.z); }
     if (jarl) { jarl.pose?.(true); jarl.head.rotation.y = 0.35 * Math.sin(t * 0.5); olaf.head.rotation.y = 0.3 * Math.sin(t * 0.7 + 1); olaf.arms[1].rotation.x = -0.25 + 0.15 * Math.sin(t * 1.3); }
   } };
 }

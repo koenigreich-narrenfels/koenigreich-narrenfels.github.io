@@ -2,6 +2,7 @@
 // trail(plot): optional points from an outlying plot through the town gate, so nobody walks through forest or palisade.
 // Bind the old doorstep position to the resident, never to the order in a menu.
 export function paths(plots,road,N,trail){
+ // road.navi (free worlds only): the same goals as on the graph, but the way there leads over the navigation mesh round houses, water and walls
  const nodes=[],lookup=new Map()
  if(road.knoten)nodes.push(...road.knoten())   // free road network (welt/netz.mjs): curves instead of tiles
  else for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(road(x,z)){
@@ -51,6 +52,9 @@ export function paths(plots,road,N,trail){
      const len=distance(q,points.at(-1));if(len<.00001)return
      points.push(q);lengths.push(lengths.at(-1)+len)
     }
+    const frei=road.navi?.weg(home,goal)??[]
+    if(frei.length)frei.forEach(append)
+    else{
     // Reach the pavement along plot edges instead of crossing the next house.
     const dx=start.x-home.x,dz=start.z-home.z
     if(way.length)way.forEach(append)
@@ -60,6 +64,7 @@ export function paths(plots,road,N,trail){
      else{append({x,z:home.z});append({x,z:start.z})}
     }
     for(const n of path)append(n)
+    }
     const len=lengths.at(-1),walk=len/rate,pause=1.6+(seed%9)*.13,total=walk*2+pause
     const district=goal.x>N/2+5?'Ostviertel':goal.x<N/2-5?'Westviertel':goal.z<N/2-4?'Nordviertel':goal.z>N/2+4?'Südviertel':'Stadtmitte'
     trips.push({points,lengths,len,walk,pause,total,begin:period,district});period+=total
@@ -68,7 +73,7 @@ export function paths(plots,road,N,trail){
   }
   function refresh(){
    const o=p.house
-   const key=o?[o.position.x,o.position.z,o.rotation.y,o.scale.x,o.scale.z].join('/'):'empty'
+   const key=(road.navi?.stand??'')+(o?[o.position.x,o.position.z,o.rotation.y,o.scale.x,o.scale.z].join('/'):'empty')
    if(key!==stamp){build();stamp=key}
   }
   function sample(sec){

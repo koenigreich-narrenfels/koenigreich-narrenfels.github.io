@@ -1,6 +1,8 @@
 // What two residents said to each other when they met on the street (live page; atlas.mjs shows the last talk as a chat on the resident card).
 //   gespraech('tubetal', a, b, start)  ->  [{ von: 'a' | 'b', text }]; the same meeting always gives the same chat
 // One chat per line: 'a: …|b: …'. {a} and {b} are names only: no he/she, nobody's pronouns are known.
+import { GESPRAECHE as TUBETAL } from './texte-tubetal.mjs';
+import { GESPRAECHE as INSTAD } from './texte-instad.mjs';
 export const GESPRAECHE = {
   tubetal: [
     'a: Der Bürgermeister hat heute geflüstert!|b: Der? Geflüstert?|a: Ich schwöre!|b: Glaub ich dir kein Wort.',
@@ -69,6 +71,7 @@ export const GESPRAECHE = {
     'b: Endlich fertig! Alle Sterne sortiert!|a: Ha … ha … HATSCHI!|b: …|a: Entschuldigung.|b: Dann eben noch mal von vorn.',
   ],
 };
+GESPRAECHE.tubetal.push(...TUBETAL); GESPRAECHE.instad.push(...INSTAD);
 export function gespraech(town, a, b, start) {
   const liste = GESPRAECHE[town]; if (!liste) return [];
   let h = Math.round(start * 5);

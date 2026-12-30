@@ -90,11 +90,12 @@ export function leben(o){
  }
 
  function sync(){
-  const k=stadt.citizens.map(c=>c.name+'|'+c.beruf+'|'+c.plot+'|'+JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht])+'|'+(plots.find(p=>p.id===c.plot)?.house?.uuid??'')).join('\n')
+  const k=(isRoad.navi?.stand??'')+stadt.citizens.map(c=>c.name+'|'+c.beruf+'|'+c.plot+'|'+JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht])+'|'+(plots.find(p=>p.id===c.plot)?.house?.uuid??'')).join('\n')
   // old doorstep figures: rebuilt together with their house, so hide them on every pass
   for(const p of plots)for(const f of p.house?.children??[])if(f.userData.citizen||f===p.house.userData.res&&p.owner&&!p.house.userData.anon)f.visible=false
   if(k===key)return
   key=k
+  isRoad.navi?.haeuser()
   route=paths(plots,isRoad,N,o.trail)
   const seen=new Set()
   stadt.citizens.forEach((c,i)=>{
@@ -134,7 +135,10 @@ export function leben(o){
   walkers.delete(w.name)
  }
 
+ let warten=!!isRoad.navi   // free world: the first walk starts on the navigation mesh, so nobody jumps when it arrives
+ if(warten){isRoad.navi.fertig().finally(()=>{warten=false});setTimeout(()=>{warten=false},8000)}
  function step(){
+  if(warten)return
   const now=performance.now(), dt=Math.min(.25,Math.max(0,(now-then)/1000));then=now;clock+=dt
   if(now>nextSync){nextSync=now+1000;sync()}
   if(!route)return
