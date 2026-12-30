@@ -13,7 +13,7 @@
 import { graph, kurve, weg as wegSuchen } from './netz.mjs';
 import { istHaus } from './haeuser.mjs';
 import { belebe } from './leben.mjs';
-import { fraktalBaum, laubTextur, musterTextur, zufall } from './natur.mjs';
+import { glattBaum, musterTextur, zufall } from './natur.mjs';
 
 export const LEER = () => ({ v: 1, haeuser: {}, strassen: null, objekte: {}, deko: [], gerodet: [], nebel: [] });
 export const pruefeDok = d => { const l = LEER(); if (!d || typeof d !== 'object') return l; for (const k of Object.keys(l)) if (d[k] != null && Array.isArray(d[k]) === Array.isArray(l[k] ?? [])) l[k] = d[k]; if (typeof l.v !== 'number') l.v = 1; return l; };
@@ -21,9 +21,9 @@ export const pruefeDok = d => { const l = LEER(); if (!d || typeof d !== 'object
 export function plaetzeSetzen(plots, dok) { for (const p of plots) { p.ur ??= { x: p.x, z: p.z }; const h = dok.haeuser[p.id]; p.x = h?.x ?? p.ur.x; p.z = h?.z ?? p.ur.z; p.r = h?.r ?? 0; } }
 
 const STUFEN = {
-  leicht: { raster: 0.5, splat: 14, schwaden: 3, karten: 3, partikel: 120, strahlen: 0, relief: false, spiegel: 0, blumen: 500, falter: 24, tiere: 5 },
-  hoch: { raster: 0.33, splat: 22, schwaden: 6, karten: 4, partikel: 320, strahlen: 9, relief: true, spiegel: 0, blumen: 1800, falter: 70, tiere: 9 },
-  film: { raster: 0.2, splat: 32, schwaden: 14, karten: 6, partikel: 900, strahlen: 16, relief: true, spiegel: 1024, blumen: 4500, falter: 140, tiere: 14 },
+  leicht: { raster: 0.5, splat: 14, schwaden: 3, fein: 2, partikel: 120, strahlen: 0, relief: false, spiegel: 0, blumen: 500, falter: 24, tiere: 5 },
+  hoch: { raster: 0.33, splat: 22, schwaden: 6, fein: 3, partikel: 320, strahlen: 9, relief: true, spiegel: 0, blumen: 1800, falter: 70, tiere: 9 },
+  film: { raster: 0.2, splat: 32, schwaden: 14, fein: 5, partikel: 900, strahlen: 16, relief: true, spiegel: 1024, blumen: 4500, falter: 140, tiere: 14 },
 };
 const c01 = v => Math.min(1, Math.max(0, v)), weich = (a, b, v) => { v = c01((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 
@@ -137,7 +137,7 @@ export function bauWelt(o) {
     s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform sampler2D splat; uniform vec4 spF; uniform float schnee; uniform vec3 gras0, gras1, gras2, hof, fuge, stein0, stein1, platz, erde, sand, fels0, fels1;
       varying float vNah; varying vec3 vHang; float relief = 0.0;\nvoid main() {`)
       .replace('#include <map_fragment>', `{ vec2 w = vW.xz, su = (w - spF.xy) * spF.zw; vec3 sp = all(greaterThan(su, vec2(0.0))) && all(lessThan(su, vec2(1.0))) ? texture2D(splat, su).rgb : vec3(0.0);
-        vec4 g = texture2D(nbMuster, w * 0.043), k = texture2D(nbMuster, w * 0.31), t = texture2D(nbMuster, w * 0.52); float y = vW.y + (g.r - 0.5) * 0.5;
+        vec4 g = texture2D(nbMuster, w * 0.043), k = vec4(0.5), t = texture2D(nbMuster, w * 0.52); float y = vW.y + (g.r - 0.5) * 0.5;
         vec3 c = mix(gras0, gras1, smoothstep(0.32, 0.68, g.r)); c = mix(c, gras2, smoothstep(0.5, 0.78, texture2D(nbMuster, w * 0.017 + 0.4).r) * 0.75); c *= 0.8 + 0.4 * k.g; relief = k.g * 0.05;
         c = mix(c, erde, smoothstep(0.7, 0.86, k.r) * 0.28);
         float hof1 = smoothstep(0.3, 0.7, sp.g); c = mix(c, hof * (0.93 + 0.14 * step(0.5, fract((w.x + w.y) * 1.1))) * (0.88 + 0.24 * k.g), hof1 * 0.75);
@@ -200,11 +200,11 @@ export function bauWelt(o) {
   })();
 
   // ---- trees and the owner's own things ----
-  const laubTex = laubTextur(THREE), wind = (m, k) => { const alt = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { alt?.call(m, s, r); s.uniforms.nbZeit = zeit;
+  const wind = (m, k) => { const alt = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { alt?.call(m, s, r); s.uniforms.nbZeit = zeit;
     s.vertexShader = s.vertexShader.replace('void main() {', 'uniform float nbZeit;\nvoid main() {').replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n { float p = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z; transformed.xz += vec2(sin(nbZeit * 1.2 + p), cos(nbZeit * 0.9 + p)) * ${k} * position.y * position.y; transformed.y += sin(nbZeit * 2.6 + p + position.x * 9.0) * ${k} * 0.35; }\n#endif`); }; return m; };
-  const laubMat = wind(mitNebel(new THREE.MeshStandardMaterial({ map: laubTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 }), s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);'); }), '0.022');
-  const holzMat = mitNebel(new THREE.MeshStandardMaterial({ color: F.holz, roughness: 0.95 })), tiefeMat = wind(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: laubTex, alphaTest: 0.4, side: THREE.DoubleSide }), '0.022'); tiefeMat.customProgramCacheKey = () => 'weltTiefe';
-  const BAUM = { laub: [0, 1, 2], nadel: [3, 4] }, arten = [11, 23, 37, 5, 6].map((s, i) => fraktalBaum(THREE, s, { nadel: i > 2, karten: Q.karten }));
+  const laubMat = wind(mitNebel(new THREE.MeshStandardMaterial({ roughness: 0.8 }), () => 'laub'), '0.022');   // the extra only keeps its program apart from the wood
+  const holzMat = mitNebel(new THREE.MeshStandardMaterial({ color: F.holz, roughness: 0.95 })), tiefeMat = wind(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), '0.022'); tiefeMat.customProgramCacheKey = () => 'weltTiefe';
+  const BAUM = { laub: [0, 1, 2], nadel: [3, 4] }, arten = [11, 23, 37, 5, 6].map((s, i) => glattBaum(THREE, s, { nadel: i > 2, fein: Q.fein }));
   const form = teile => mergeGeometries(teile.map(([g, f, x = 0, y = 0, z = 0, a = 1, b = 1, c = 1, ry = 0]) => { g = (g.index ? g.toNonIndexed() : g.clone()).scale(a, b, c).rotateY(ry).translate(x, y, z); g.deleteAttribute('uv'); const n = g.attributes.position.count, q = L(f), v = new Float32Array(n * 3); for (let i = 0; i < n; i++) v.set([q.r, q.g, q.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(v, 3)); return g; }));
   const K = new THREE.BoxGeometry(1, 1, 1), ZY = new THREE.CylinderGeometry(1, 1, 1, 12), KU = new THREE.IcosahedronGeometry(1, 2), FE = new THREE.DodecahedronGeometry(1, 0), holz = 0x8a6040;
   const DEKO = {
