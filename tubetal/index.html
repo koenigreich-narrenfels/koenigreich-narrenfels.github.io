@@ -781,7 +781,7 @@ for (let x = SOCKEL.x0; x < SOCKEL.x1; x++) for (let z = SOCKEL.z0; z < SOCKEL.z
 scene.add(sockel().group);
 // Town blocks (stadtbau/tubetal.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
 let BAUSTEINE = [];
-import('./stadtbau/laden.mjs').then(m => m.laden('tubetal', { THREE, scene, plots, makeArch, FILM, LIVE, nameLabel, glow, get mayor() { return mayor; }, namen: () => stadt.citizens.map(c => c.name) }, { tag: FILM ? +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') || 0 : null }))
+import('./stadtbau/laden.mjs').then(m => m.laden('tubetal', { THREE, scene, plots, makeArch, FILM, LIVE, nameLabel, glow, get mayor() { return mayor; }, get manni() { return manni; }, namen: () => stadt.citizens.map(c => c.name) }, { tag: FILM ? +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') || 0 : null }))
   .then(l => { BAUSTEINE = l; }, e => console.warn('stadtbau: loader missing', e?.message));
 if (!FILM) scene.add(rakete());   // LIVE-28 (Tag 18): the rocket on the pedestal, fuse unlit; old film recordings keep the empty top
 if (!FILM) {   // LIVE-32: tap the landmark (rocket or pedestal) and the frozen list of the first 100 opens; names as text, never markup
@@ -4107,7 +4107,7 @@ function frame(skipRender) {
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   (updatePair ??= bindPair({ THREE, town: 'tubetal', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
-  if (!FILM && !DEMO) (town ??= leben({ THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad: welt ? welt.strasse : isRoad, N: ZEND, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
+  if (!FILM && !DEMO) (town ??= leben({ weiche: (s, name) => window.__bus ? window.__bus.weiche(s, name) : s, THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad: welt ? welt.strasse : isRoad, N: ZEND, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.enabled, height: (x, z) => TOWN_Y,
     project: v => v.project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);

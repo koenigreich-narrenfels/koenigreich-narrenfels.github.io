@@ -145,7 +145,8 @@ export function leben(o){
   social.advance(clock)
   active.length=0
   for(const w of walkers.values()){
-   const s=w.fern??(w.sample?social.sample(w,clock):{...w.door,angle:0,moving:false})
+   const echt=w.fern??(w.sample?social.sample(w,clock):{...w.door,angle:0,moving:false}), s=o.weiche?o.weiche(echt,w.name):echt   // Tubetal: people step aside for the bus; null = not on foot now
+   w.grp.visible=!!s;if(!s){w.state=echt;w.grp.position.set(echt.x,-9,echt.z);continue}
    w.state=s
    const y=s.y??o.height(s.x,s.z)
    w.grp.position.set(s.x,y,s.z);w.grp.rotation.set(0,s.angle,0)
