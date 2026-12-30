@@ -447,8 +447,8 @@
   .hero h1 { font-size: clamp(38px, 9.500vw, 68px); font-weight: 800; letter-spacing: -.02em; line-height: 1.03; text-wrap: balance; color: var(--hi); }
   .hero .kanaele { margin-top: 22px; }
   .hero-teilen { background: none; border: 0; color: inherit; font: 600 16px var(--sans); text-decoration: underline; text-underline-offset: 4px; padding: 12px; min-height: 44px; margin-top: 8px; cursor: pointer; border-radius: 8px; }
-  @media (max-width: 899px) { .wappen-hero .wappenkarte { width: min(74%, 300px); } .hero > .wrap { padding-bottom: 120px; } .hero .kanal { width: 100%; max-width: 320px; } }
-  @media (min-width: 900px) {
+  @media (max-width: 1199px) { .wappen-hero .wappenkarte { width: min(74%, 300px); } .hero > .wrap { padding-bottom: 120px; } .hero .kanal { width: 100%; max-width: 320px; } }
+  @media (min-width: 1200px) {
     .hero-raster { display: grid; grid-template-columns: 1fr 1.02fr; gap: 40px; align-items: center; text-align: left; }
     .hero-raster .wappen-hero { order: 2; width: 100%; } .hero-raster .pitch { margin-left: 0; } .hero-raster .kanaele { justify-content: flex-start; } .hero-teilen { padding-left: 0; }
     .wappen-hero .wappenkarte { width: min(100%, calc((100vh - 190px) * .75)); min-width: 340px; }
@@ -628,6 +628,44 @@
   @media (min-width: 900px) { .nav summary { font-size: 15px; } .nav details > div { position: absolute; right: 0; top: 100%; min-width: 180px; background: var(--d1); border: 1px solid var(--acc); border-radius: 12px; padding: 6px; box-shadow: 0 12px 28px rgba(0,0,0,.45); } }
   @media (min-width: 900px) and (max-width: 1100px) { .nav a, .nav summary { padding: 8px 8px; font-size: 14px; } .nav a svg { display: none; } }
   @media (prefers-reduced-motion: reduce) { .einzuege .frisch a, .live-stand .punkt { animation: none; } .insel .land { transition: none; } }
+  /* citizen cards with ranks */
+  .bkarte { position: relative; display: block; width: 190px; flex: none; padding: 5px; border-radius: 16px; text-decoration: none; color: var(--rt); background: linear-gradient(160deg, var(--ra), var(--r1) 45%, var(--ra)); transition: transform 180ms cubic-bezier(.23,1,.32,1); }
+  .bkarte:active { transform: scale(.97); } @media (hover: hover) { .bkarte:hover { transform: translateY(-4px); } }
+  .bk-innen { position: relative; display: flex; flex-direction: column; align-items: center; height: 244px; padding: 0 12px 12px; border-radius: 12px; overflow: hidden; background: linear-gradient(var(--r1), var(--r2)); text-align: center; }
+  .bk-luft { position: absolute; inset: 0 0 auto; height: 116px; background-size: 500% auto; -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); }
+  .bk-rang { position: relative; margin: 10px 0 8px; padding: 2px 12px; border-radius: 99px; background: var(--r2); color: var(--ra); border: 1px solid var(--ra); font-size: 13px; font-weight: 700; line-height: 1.5; }
+  .bkarte .rund { position: relative; width: 92px; height: 92px; flex: none; border: 3px solid var(--ra); border-radius: 50%; overflow: hidden; } .bkarte .rund img, .bkarte .rund svg { width: 100%; height: 100%; object-fit: cover; }
+  .bkarte b { margin-top: 8px; font: 700 18px/1.2 var(--serif); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; } .bk-beruf { font-size: 14px; line-height: 1.25; color: var(--ra); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } .bk-fuss { margin-top: auto; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; } .bk-fuss svg { width: 15px; height: 15px; }
+  /* light: rare shimmers, epic glows, legendary pulses, mythic has a turning rainbow frame. Only transform and opacity move. */
+  .r3 .bk-innen::after, .r4 .bk-innen::after, .r5 .bk-innen::after, .r6 .bk-innen::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 44%, rgba(255,255,255,.34) 50%, transparent 56%); transform: translateX(-60%); animation: glanz 6s ease-in-out infinite; pointer-events: none; }
+  @keyframes glanz { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+  .r4::before, .r5::before, .r6::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 18px 3px var(--ra); opacity: .7; pointer-events: none; }
+  .r5::before, .r6::before { box-shadow: 0 0 28px 7px var(--ra); animation: puls 2.8s ease-in-out infinite; } @keyframes puls { 50% { opacity: .3; } }
+  .bkarte.r6, .bk-bild.r6 { background: linear-gradient(135deg, #ff5f6d, #ffc371, #7ef29d, #5fc8ff, #b98bff, #ff5fb0); }
+  .r6 .bk-luft { filter: saturate(1.35); }
+  .kband { display: flex; gap: 20px; overflow-x: auto; padding: 30px max(20px, calc((100vw - 1240px) / 2)); margin: 0 calc(50% - 50vw); scrollbar-width: none; scroll-behavior: auto; } .kband::-webkit-scrollbar { display: none; }
+  .karten-sektion { overflow-x: clip; }
+  .kgitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px 18px; justify-items: center; margin: 18px 0 26px; }
+  @media (max-width: 460px) { .kgitter { grid-template-columns: 1fr 1fr; gap: 16px 12px; } .kgitter .bkarte { width: 100%; min-width: 0; } .kgitter .bk-innen { padding: 0 6px 10px; } .kgitter .bk-fuss { font-size: 12px; } }
+  .k-filter { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 18px 0 6px; } .k-filter label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; flex: 0 1 260px; min-width: 0; } .k-filter input, .k-filter select { font: 16px var(--sans); width: 100%; min-height: 46px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--hi); background: var(--paper); color: var(--ink); } .k-info { text-align: center; margin: 10px 0; }
+  .raenge { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .raenge li { position: relative; display: grid; gap: 2px; padding: 16px 12px; border-radius: 12px; text-align: center; color: var(--rt); background: linear-gradient(var(--r1), var(--r2)); border: 3px solid var(--ra); } .raenge b { font: 700 19px var(--serif); } .raenge span { font-size: 14px; }
+  .ehren-gruppe + .ehren-gruppe { margin-top: 36px; } .gruppe { font: 700 25px var(--serif); margin: 0 0 14px; color: var(--hi); } .ehren h4 { font: 700 19px var(--serif); margin: 0; }
+  .bk-bild { position: relative; } .bk-bild.r4, .bk-bild.r5, .bk-bild.r6 { overflow: visible; } .bk-bild canvas { position: relative; border-radius: 18px; }
+  .rang-stand { margin: 18px 0; } .rang-stand b { font: 700 22px var(--serif); color: var(--ra); } .rang-stand p { margin: 0 0 8px; } .offen-titel { margin: 14px 0; } .offen-titel summary { cursor: pointer; font-weight: 700; padding: 8px 0; } .offen-titel .orden { opacity: .4; }
+  @media (prefers-reduced-motion: reduce) { .bkarte { transition: none; } .bk-innen::after { animation: none !important; } .r5::before, .r6::before { animation: none; } }
+  /* top 10 cards beside the crest: left of it from 600 px, own column from 1200 px, below the text on phones */
+  .top-stapel { width: 190px; margin: 0 auto; text-align: center; } .stapel-kopf { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 10px; font: 700 22px/1.2 var(--serif); color: var(--hi); }
+  .stapel-halt { width: 44px; height: 44px; margin: -8px -14px -8px 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; } .stapel-halt::before { content: ""; width: 11px; height: 13px; border: solid currentColor; border-width: 0 4px; box-sizing: border-box; } .steht .stapel-halt::before { border: 0; width: 12px; height: 14px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .stoss { position: relative; height: 254px; } .blatt { position: absolute; inset: 0; transition: transform 620ms cubic-bezier(.23,1,.32,1), opacity 420ms ease-out, visibility 0s; } .blatt .bkarte { text-align: center; }
+  .blatt[data-p="0"] { z-index: 3; } .blatt[data-p="1"] { z-index: 2; transform: translate(9px, 7px) rotate(5deg) scale(.96); } .blatt[data-p="2"] { z-index: 1; transform: translate(-9px, 10px) rotate(-6deg) scale(.93); }
+  .blatt[data-p="tief"] { z-index: 0; transform: translateY(12px) scale(.86); opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 420ms; } .blatt[data-p="weg"] { z-index: 4; transform: translate(-46px, -26px) rotate(-16deg) scale(1.03); opacity: 0; visibility: hidden; pointer-events: none; transition-delay: 0s, 120ms, 620ms; }
+  .platz { position: absolute; left: -9px; top: -9px; z-index: 2; min-width: 36px; height: 36px; border-radius: 99px; display: grid; place-items: center; font: 700 19px/1 var(--serif); color: #2a0810; background: linear-gradient(#f3d98a, #d9a93f); border: 2px solid #3b0c18; pointer-events: none; }
+  @media (max-width: 599px) { .hero-raster { display: flex; flex-direction: column; } .hero-raster .top-stapel { order: 3; margin-top: 30px; } }
+  @media (min-width: 600px) and (max-width: 1199px) { .hero-raster { display: grid; grid-template-columns: 1fr 300px 1fr; } .hero-raster .wappen-hero .wappenkarte { width: 100%; } .hero-raster > :last-child { grid-column: 1 / -1; } .hero-raster .top-stapel { align-self: start; margin-top: 14px; } }
+  @media (min-width: 900px) and (max-width: 1199px) { .hero-raster { grid-template-columns: 1fr 380px 1fr; } .hero-raster .top-stapel { margin-top: 60px; } }
+  @media (min-width: 600px) and (max-width: 759px) { .top-stapel { zoom: .68; } }
+  @media (min-width: 1200px) { .hero > .wrap:has(.top-stapel) { max-width: 1290px; } .hero-raster:has(.top-stapel) { grid-template-columns: minmax(0, 1fr) 200px minmax(0, .92fr); gap: 34px; } .hero-raster .top-stapel { order: 1; } }
+  @media (prefers-reduced-motion: reduce) { .blatt { transition: none; } }
 </style>
 </head>
 <body>
@@ -935,12 +973,12 @@
   function startSeite() {
     const v = document.createDocumentFragment();
     const hero = h('section', 'sec dunkel hero', null, { 'aria-labelledby': 'h-start' });
-    hero.append(kante(), h('div', 'scherbe s2', null, { 'aria-hidden': 'true' }), h('div', 'wrap', h('div', 'hero-raster', [wappenKarte(), h('div', null, [
+    hero.append(kante(), h('div', 'scherbe s2', null, { 'aria-hidden': 'true' }), h('div', 'wrap', h('div', 'hero-raster', [topStapel(), wappenKarte(), h('div', null, [
       h('h1', null, 'Jeder Follower zieht ein.', { id: 'h-start' }),
       h('p', 'pitch', 'Narrenfels hat drei Städte, eine pro Plattform. Du bekommst ein Haus mit deinem Namen. Dein Kommentar bestimmt deinen Beruf.'),
       h('div', 'kanaele', IDS.map(i => h('a', 'kanal ' + ({ tubetal: 'yt', instad: 'ig', tokmond: 'tt' })[i], [glyph(T[i].glyph), T[i].name + ' auf ' + T[i].plattform], { href: T[i].kanal, rel: 'noopener' }))),
       h('button', 'hero-teilen', 'Königreich teilen', { type: 'button', id: 'teilen' })])])), einzugsZug());
-    v.append(hero, hausSuche(), wahlSektion(), einzugsAnzeige(), weltkarte(), ...IDS.map(weltBand), projekte(), vorherNachher());
+    v.append(hero, hausSuche(), wahlSektion(), kartenBand() || '', einzugsAnzeige(), weltkarte(), ...IDS.map(weltBand), projekte(), vorherNachher());
 
     v.append(sektion('hell', 'So spielst du mit', 'Vom Follower zum Bürger mit Beruf, in drei Schritten.', [h('ol', 'quest', [
       h('li', null, [h('b', null, 'Folgen'), 'Folge einer der drei Städte. Du bekommst ein Haus mit deinem Namen.']),
@@ -1618,7 +1656,7 @@ let STORIES = [
   function einzugsAnzeige() {
     const ul = h('ul', 'einzuege'), stand = h('p', 'live-stand'); let bekannt = new Set(alleBuerger().map(e => e.id + e.k)), frisch = new Set();
     const wann = e => { const t = tageSeit(e.seit); return t === 0 ? 'heute' : t === 1 ? 'gestern' : `vor ${t} Tagen`; };
-    const draw = () => { ul.replaceChildren(...neueste(8).map(e => h('li', e.id + (frisch.has(e.id + e.k) ? ' frisch' : ''), h('a', null, [portrait(e.id, e.n), h('b', null, e.an), h('span', null, `${T[e.id].name}, ${wann(e)}`)], { href: buergerLink(e) }))));
+    const draw = () => { const neu = e => frisch.has(e.id + e.k); ul.replaceChildren(...[...alleBuerger().filter(neu), ...neueste(8).filter(e => !neu(e))].slice(0, 8).map(e => h('li', e.id + (frisch.has(e.id + e.k) ? ' frisch' : ''), h('a', null, [portrait(e.id, e.n), h('b', null, e.an), h('span', null, `${T[e.id].name}, ${wann(e)}`)], { href: buergerLink(e) }))));
       const st = ok().map(i => data[i].stand).filter(Boolean).sort().pop(), min = st ? Math.max(0, Math.round((Date.now() - Date.parse(st)) / 6e4)) : null; stand.replaceChildren(h('i', 'punkt', null, { 'aria-hidden': 'true' }), min == null ? 'Gerade keine Verbindung' : min < 1 ? 'Gerade aktualisiert' : min < 90 ? `Zuletzt aktualisiert vor ${min} Min.` : 'Zuletzt aktualisiert ' + new Date(st).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr'); };
     draw(); timers.push(setInterval(async () => { if (document.hidden) return; const alt = { ...data }; await Promise.all(IDS.map(laden)); for (const i of IDS) data[i] ||= alt[i]; if (!ul.isConnected) return;
       const neu = alleBuerger().filter(e => !bekannt.has(e.id + e.k)); neu.forEach(e => { bekannt.add(e.id + e.k); frisch.add(e.id + e.k); }); draw(); if (neu.length) toast(neu.length === 1 ? `${neu[0].an} ist gerade in ${T[neu[0].id].name} eingezogen.` : `${neu.length} neue Bewohner sind eingezogen.`); }, 60000));
@@ -1677,23 +1715,119 @@ let STORIES = [
     zeig(start); const v = document.createDocumentFragment(); v.append(sektion('hell', 'Die Geschichte der Städte', 'Alles hier ist in den Videos wirklich passiert.', [stadtTabs(start, zeig), ol])); return v;
   }
 
-  // ---- 34: awards ----
-  const genannt = e => (KAPITEL[e.id] || []).filter(k => k.text.toLowerCase().split(/[^\p{L}\p{N}_.-]+/u).some(w => w.replace(/[.-]+$/, '') === e.k.replace(/[.-]+$/, '')));
-  const EHREN = [
-    ['Siegerstimme', 'Hat eine Abstimmung gewonnen', e => (data[e.id].s.abstimmung?.chronik || []).some(c => String(c.name || '').toLowerCase().split(/,\s*/).includes(e.k))],
-    ['Filmstar', 'Kommt in einem Video vor', e => genannt(e).length > 0],
-    ['Kassenwart', 'Hütet die Stadtkasse', e => e.id === 'instad' && e.k === KASSENWART],
-    ['Gründer', 'War am ersten Tag dabei', e => e.seit && e.seit === buergerListe(e.id).reduce((m, x) => x.seit && x.seit < m ? x.seit : m, '9')],
-    ['Erste Zehn', 'Gehört zu den ersten zehn Bewohnern', e => e.seit && e.nr <= 10],
-    ['Einzelstück', 'Hat als Einzige oder Einziger diesen Beruf in der Stadt', e => e.j && buergerListe(e.id).filter(x => x.j && norm(x.j) === norm(e.j)).length === 1],
-    ['Hausgemeinschaft', 'Teilt sich ein Haus mit anderen', e => e.haus != null && buergerListe(e.id).some(x => x !== e && x.haus === e.haus)],
-    ['Zwei Wochen treu', 'Wohnt seit mindestens 14 Tagen hier', e => e.seit && tageSeit(e.seit) >= 14],
-    ['Berufen', 'Hat einen Beruf bekommen', e => !!e.j]];
-  const ehrenVon = e => EHREN.filter(([, , f]) => f(e));
+  // ---- 34: titles, ranks and citizen cards (owner, 2026-12-30): everybody has a card, more titles = higher rank ----
+  // [name, titles needed, ground light, ground dark, accent, text]
+  const KOMM = {}, RAENGE = [['Standard', 0, '#5b4a3c', '#2e241c', '#d3c2a6', '#f6ecd6'], ['Gewöhnlich', 2, '#59636d', '#2b3036', '#d5dce3', '#f4f6f8'], ['Ungewöhnlich', 4, '#2a6e3e', '#10331d', '#8fe0a2', '#f1fbf2'], ['Selten', 7, '#2460ad', '#0c2347', '#8cc4ff', '#eff6ff'], ['Episch', 10, '#7333b3', '#2a0d4a', '#d9a6ff', '#f8efff'], ['Legendär', 13, '#96590a', '#4a2503', '#ffd76a', '#fff6dd'], ['Mythisch', 16, '#a81c4a', '#2a0620', '#ffb3e0', '#ffffff']];
+  // Everything the titles need, counted once per town and update.
+  function stadtWerte(id) {
+    const s = data[id].s; if (s._werte) return s._werte;
+    const l = buergerListe(id), zaehl = (xs, f) => xs.reduce((m, x) => { const k = f(x); return k == null || k === '' ? m : m.set(k, (m.get(k) || 0) + 1); }, new Map());
+    const tage = zaehl(l, e => e.seit), erster = [...tage.keys()].sort()[0], sauber = w => w.replace(/[.-]+$/, ''), film = new Map(), fach = new Map(), mitte = new Set();
+    for (const k of KAPITEL[id] || []) for (const w of new Set(k.text.toLowerCase().split(/[^\p{L}\p{N}_.-]+/u).map(sauber))) film.set(w, (film.get(w) || 0) + 1);
+    l.filter(e => e.j).sort((a, b) => a.nr - b.nr).forEach(e => { if (!fach.has(norm(e.j))) fach.set(norm(e.j), e.k); });
+    const pos = l.filter(e => POS[id]?.[e.haus]).map(e => [e, POS[id][e.haus]]), m = i => pos.reduce((a, p) => a + p[1][i], 0) / pos.length;
+    if (pos.length > 20) { const mx = m(0), my = m(1), weit = p => Math.hypot((p[0] - mx) * 16, (p[1] - my) * 9); pos.sort((a, b) => weit(a[1]) - weit(b[1])).slice(0, 10).forEach(p => mitte.add(p[0].k)); }
+    return s._werte = { tage, erster, film: e => film.get(sauber(e.k)) || 0, fach, mitte, berufe: zaehl(l, e => e.j && norm(e.j)), haeuser: zaehl(l, e => e.haus),
+      andrang: [...tage].filter(([t, n]) => t !== erster && n > 1).sort((a, b) => b[1] - a[1])[0]?.[0], hof: new Set((s.plaetze?.n || []).filter(p => Array.isArray(p[2]) && p[2].length).map(p => String(p[0]).toLowerCase())), spitz: alias(id),
+      siege: zaehl((s.abstimmung?.chronik || []).flatMap(c => String(c.name || '').toLowerCase().split(/,\s*/)), x => x) };
+  }
+  const W = e => stadtWerte(e.id), beruf = re => e => !!e.j && re.test(e.j), seitTagen = n => e => !!e.seit && tageSeit(e.seit) >= n;
+  // comments per resident: state.fleiss from every update (live/kommentar-zahl.mjs), until a town has it the counts of 2026-12-30
+  const fleiss = e => (data[e.id].s.fleiss || KOMM[e.id])?.[e.k] || [0, 0], schrieb = n => e => fleiss(e)[0] >= n, kamAn = n => e => fleiss(e)[1] >= n;
+  const FACH = { 'Retter in der Not': [/feuerwehr|sanit|polizi|arzt|ärzt|heiler|physio|pfleger/i, 'Hilft anderen im Beruf'], 'Fleißige Hände': [/bau|schmied|zimmer|maurer|maler|schloss|gerber|säge|steinmetz|holzf|mine|schleifer|hausmeister|spreng|drucker|friseur|nagel/i, 'Arbeitet im Handwerk'], 'Guter Gastgeber': [/koch|köch|bäck|döner|kfc|brauer|(?<!land)wirt(?!schaft)|milch|käs|imker/i, 'Sorgt für Essen, Trinken oder Gesellschaft'], 'Kämpfernatur': [/krieger|kommandant|berserk|huskarl|admiral|axt|boxer|jäger|wache|wachmann/i, 'Kämpft oder jagt im Beruf'], 'Bühnenreif': [/musik|rapper|youtub|tänzer|zeichner|gamer|sportler|stream|pyro/i, 'Steht gern im Rampenlicht'], 'Schlauer Kopf': [/lehrer|wissensch|forscher|anwält|anwalt|richter|schrift|atom|wetter|pilot/i, 'Braucht für den Beruf viel Köpfchen'], 'Naturtalent': [/tier|landwirt|fischer|reiter|wolf|drachen|gärtner|imker/i, 'Arbeitet mit Tieren oder auf dem Land'], 'Zauberhand': [/magier|seher|schaman|druide|hexe/i, 'Hat einen Beruf mit Magie'] };
+  const EHREN_GRUPPEN = [
+    ['Ruhm', [
+      ['Siegerstimme', 'Hat eine Abstimmung gewonnen', e => W(e).siege.has(e.k)],
+      ['Doppelsieg', 'Hat zwei Abstimmungen gewonnen', e => W(e).siege.get(e.k) >= 2],
+      ['Filmstar', 'Kommt in einem Video vor', e => W(e).film(e) >= 1],
+      ['Serienstar', 'Kommt in drei Videos vor', e => W(e).film(e) >= 3],
+      ['Publikumsliebling', 'Kommt in fünf Videos vor', e => W(e).film(e) >= 5],
+      ['Spitzname', 'Hat in der Stadt einen eigenen Rufnamen', e => W(e).spitz.has(e.k)],
+      ['Kassenwart', 'Hütet die Stadtkasse', e => e.id === 'instad' && e.k === KASSENWART]]],
+    ['Kommentare', [
+      ['Erste Worte', 'Hat einen Kommentar geschrieben', schrieb(1)],
+      ['Plaudertasche', 'Hat 3 verschiedene Kommentare geschrieben', schrieb(3)],
+      ['Stammgast', 'Hat 5 verschiedene Kommentare geschrieben', schrieb(5)],
+      ['Stimme des Volkes', 'Hat 10 verschiedene Kommentare geschrieben', schrieb(10)],
+      ['Dorfgespräch', 'Hat 25 verschiedene Kommentare geschrieben', schrieb(25)],
+      ['Kommentarlegende', 'Hat 50 verschiedene Kommentare geschrieben', schrieb(50)],
+      ['Wieder da', 'Hat an 3 verschiedenen Tagen kommentiert', kamAn(3)],
+      ['Immer dabei', 'Hat an 7 verschiedenen Tagen kommentiert', kamAn(7)],
+      ['Nicht wegzudenken', 'Hat an 30 verschiedenen Tagen kommentiert', kamAn(30)]]],
+    ['Einzug', [
+      ['Gründer', 'War am ersten Tag dabei', e => !!e.seit && e.seit === W(e).erster],
+      ['Erste Zehn', 'Gehört zu den ersten zehn Bewohnern', e => !!e.seit && e.nr <= 10],
+      ['Erste Fünfzig', 'Gehört zu den ersten 50 Bewohnern', e => !!e.seit && e.nr <= 50],
+      ['Runde Sache', 'Hat eine runde Bürgernummer, zum Beispiel 10, 50 oder 100', e => !!e.seit && e.nr % 10 === 0],
+      ['Schnapszahl', 'Hat eine Bürgernummer wie 11, 22 oder 33', e => !!e.seit && e.nr > 10 && /^(\d)\1+$/.test(e.nr)],
+      ['Sonntagskind', 'Ist an einem Sonntag eingezogen', e => !!e.seit && new Date(e.seit + 'T12:00Z').getUTCDay() === 0],
+      ['Weihnachtskind', 'Ist an Weihnachten eingezogen', e => /-12-2[456]$/.test(e.seit || '')],
+      ['Neujahrskind', 'Ist an Silvester oder Neujahr eingezogen', e => /-12-31$|-01-01$/.test(e.seit || '')],
+      ['Großer Andrang', 'Kam an dem Tag mit den meisten Einzügen nach der Gründung', e => !!e.seit && e.seit === W(e).andrang],
+      ['Solo-Auftritt', 'Zog als Einzige oder Einziger an dem Tag ein', e => W(e).tage.get(e.seit) === 1]]],
+    ['Treue', [
+      ['Eine Woche treu', 'Wohnt seit mindestens 7 Tagen hier', seitTagen(7)], ['Zwei Wochen treu', 'Wohnt seit mindestens 14 Tagen hier', seitTagen(14)], ['Ein Monat treu', 'Wohnt seit mindestens 30 Tagen hier', seitTagen(30)],
+      ['Hundert Tage treu', 'Wohnt seit mindestens 100 Tagen hier', seitTagen(100)], ['Ein Jahr treu', 'Wohnt seit mindestens einem Jahr hier', seitTagen(365)]]],
+    ['Beruf', [
+      ['Berufen', 'Hat einen Beruf bekommen', e => !!e.j],
+      ['Einzelstück', 'Hat als Einzige oder Einziger diesen Beruf in der Stadt', e => !!e.j && W(e).berufe.get(norm(e.j)) === 1],
+      ['Zunft', 'Teilt den Beruf mit anderen in der Stadt', e => W(e).berufe.get(norm(e.j)) >= 2],
+      ['Zunftmeister', 'Hatte einen Beruf zuerst, den heute mehrere haben', e => W(e).berufe.get(norm(e.j)) >= 2 && W(e).fach.get(norm(e.j)) === e.k],
+      ...Object.entries(FACH).map(([n, [re, t]]) => [n, t, beruf(re)]),
+      ['Paradiesvogel', 'Hat einen Beruf, der in keine Schublade passt', e => !!e.j && !Object.values(FACH).some(([re]) => re.test(e.j))]]],
+    ['Haus', [
+      ['Hausgemeinschaft', 'Teilt sich ein Haus mit anderen', e => W(e).haeuser.get(e.haus) >= 2],
+      ['Volle Hütte', 'Wohnt mit mindestens drei anderen in einem Haus', e => W(e).haeuser.get(e.haus) >= 4],
+      ['Großes Grundstück', 'Wohnt auf mehr als einem Bauplatz', e => W(e).hof.has(e.k)],
+      ['Im Herzen der Stadt', 'Gehört zu den zehn Bewohnern, die der Stadtmitte am nächsten wohnen', e => W(e).mitte.has(e.k)]]]];
+  const EHREN = EHREN_GRUPPEN.flatMap(g => g[1]), genannt = e => (KAPITEL[e.id] || []).filter(k => k.text.toLowerCase().split(/[^\p{L}\p{N}_.-]+/u).some(w => w.replace(/[.-]+$/, '') === e.k.replace(/[.-]+$/, '')));
+  const ehrenVon = e => e._ehren ||= EHREN.filter(([, , f]) => f(e)), rangNr = n => RAENGE.findLastIndex(r => n >= r[1]), rangVon = e => rangNr(ehrenVon(e).length);
+  const titelZahl = n => n === 1 ? '1 Titel' : `${n} Titel`, nachRang = (a, b) => ehrenVon(b).length - ehrenVon(a).length || (a.seit || '9').localeCompare(b.seit || '9') || a.nr - b.nr;
   const orden = ([name, text]) => h('li', null, [h('i', 'orden', null, { 'aria-hidden': 'true' }), h('b', null, name), h('span', null, text)]);
+  const rangFarben = r => `--r1:${RAENGE[r][2]};--r2:${RAENGE[r][3]};--ra:${RAENGE[r][4]};--rt:${RAENGE[r][5]}`;
+  // Small card. The picture shows the own house on the aerial view.
+  function kleineKarte(e) {
+    const r = rangVon(e), p = POS[e.id]?.[e.haus] || [50, 50], teil = (v, s) => Math.max(0, Math.min(100, (v / 100 * s - .5) / (s - 1) * 100)).toFixed(1) + '%';
+    return h('a', `bkarte r${r}`, h('span', 'bk-innen', [h('span', 'bk-luft', null, { style: `background-image:url(${luftbild(e.id, LUFT[e.id].at(-1))});background-position:${teil(p[0], 5)} ${teil(p[1], 5)}` }), h('span', 'bk-rang', RAENGE[r][0]), portrait(e.id, e.n), h('b', null, e.an), h('span', 'bk-beruf', e.j || 'Noch ohne Beruf'), h('span', 'bk-fuss', [glyph(T[e.id].glyph), `${T[e.id].name}, ${titelZahl(ehrenVon(e).length)}`])]), { href: buergerLink(e), style: rangFarben(r) });
+  }
+  // Start page: cards drift from left to right, can be swiped, stop on touch, hover and focus.
+  function kartenBand() {
+    const alle = alleBuerger().sort(nachRang); if (!alle.length) return null;
+    const je = RAENGE.map((_, r) => alle.filter(e => rangVon(e) === r).slice(0, 5)), wahl = []; for (let i = 0; i < 5; i++) for (let r = RAENGE.length - 1; r >= 0; r--) if (je[r][i]) wahl.push(je[r][i]);
+    const band = h('div', 'kband', null, { role: 'group', 'aria-label': 'Bürgerkarten' }), halt = h('button', 'btn zweit', 'Anhalten', { type: 'button' }); band.append(...wahl.map(kleineKarte));
+    if (!reduce) band.append(...wahl.map(e => { const k = kleineKarte(e); k.tabIndex = -1; k.setAttribute('aria-hidden', 'true'); return k; }));
+    let an = !reduce, ruhe = 0, sicht = false, x = null, alt = 0; const pause = ms => { ruhe = performance.now() + ms; };
+    const lauf = t => { if (!band.isConnected) { if (alt) return; } else if (sicht) { const halb = band.children[wahl.length].offsetLeft - band.children[0].offsetLeft, dt = Math.min(50, t - alt);
+        if (x == null) { x = halb; band.scrollLeft = x; } if (Math.abs(band.scrollLeft - x) > 2) { x = band.scrollLeft; }
+        if (an && t > ruhe && !band.matches(':hover') && !band.contains(document.activeElement)) { x -= dt * .035; if (x <= 0) x += halb; band.scrollLeft = x; } }
+      alt = t; if (sicht) requestAnimationFrame(lauf); };
+    if (!reduce) { new IntersectionObserver(([s]) => { const vorher = sicht; sicht = s.isIntersecting; if (sicht && !vorher) requestAnimationFrame(t => { alt = t; lauf(t); }); }).observe(band); for (const t of ['pointerdown', 'wheel', 'touchmove']) band.addEventListener(t, () => pause(4000), { passive: true }); }
+    halt.addEventListener('click', () => { an = !an; halt.textContent = an ? 'Anhalten' : 'Weiterlaufen'; });
+    const s = sektion('dunkel karten-sektion', 'Jeder Bewohner hat eine Karte', 'Schreib Kommentare und sammle Titel. Dann steigt dein Rang und deine Karte leuchtet.', h('div', 'kanaele', [h('a', 'btn acc', 'Alle Karten ansehen', { href: '#erfolge' }), reduce ? null : halt])); s.querySelector('.kanaele').before(band); return s;
+  }
+  // Start page: the ten highest cards next to the crest, one after the other from place 1 to 10. Stops on hover, focus and button.
+  function topStapel() {
+    const top = alleBuerger().sort(nachRang).slice(0, 10); if (top.length < 3) return null;
+    const blaetter = top.map((e, i) => h('div', 'blatt', [kleineKarte(e), h('span', 'platz', String(i + 1), { 'aria-label': `Platz ${i + 1}` })])), stoss = h('div', 'stoss', blaetter), halt = h('button', 'stapel-halt', null, { type: 'button', 'aria-label': 'Top 10 anhalten' }), box = h('div', 'top-stapel', [h('p', 'stapel-kopf', ['Top 10', reduce ? null : halt]), stoss], { role: 'group', 'aria-label': 'Die zehn Bewohner mit den meisten Titeln' });
+    let vorn = 0, an = !reduce; const n = top.length;
+    const leg = () => blaetter.forEach((b, i) => { const p = (i - vorn + n) % n; b.dataset.p = p < 3 ? p : p === n - 1 ? 'weg' : 'tief'; b.inert = p !== 0; }); leg();
+    if (!reduce) timers.push(setInterval(() => { if (!an || document.hidden || !box.closest('.laeuft') || stoss.matches(':hover') || stoss.contains(document.activeElement)) return; vorn = (vorn + 1) % n; leg(); }, 3000));
+    halt.addEventListener('click', () => { an = !an; box.classList.toggle('steht', !an); halt.setAttribute('aria-label', an ? 'Top 10 anhalten' : 'Top 10 weiterlaufen lassen'); }); return box;
+  }
+  function kartenListe() {
+    const alle = alleBuerger().sort(nachRang), q = h('input', null, null, { type: 'search', id: 'karten-q', placeholder: 'Dein Name', autocomplete: 'off', spellcheck: 'false' }), rang = h('select', null, [h('option', null, 'Alle Ränge', { value: '' }), ...RAENGE.map((r, i) => h('option', null, `${r[0]} (${alle.filter(e => rangVon(e) === i).length})`, { value: String(i) })).reverse()], { id: 'karten-r' });
+    const netz = h('div', 'kgitter'), info = h('p', 'k-info', null, { role: 'status' }), mehr = h('button', 'btn', 'Mehr Karten zeigen', { type: 'button' }); let stadt = 'alle', zahl = 24;
+    const draw = () => { const t = norm(q.value).replace(/^@/, ''), l = alle.filter(e => (stadt === 'alle' || e.id === stadt) && (rang.value === '' || rangVon(e) === +rang.value) && (!t || e.k.includes(t) || norm(e.an).includes(t)));
+      netz.replaceChildren(...l.slice(0, zahl).map(kleineKarte)); mehr.hidden = l.length <= zahl; info.textContent = !alle.length ? 'Die Einwohnerlisten sind gerade nicht erreichbar.' : l.length ? (l.length === 1 ? '1 Karte' : `${fmt(l.length)} Karten`) : 'Keine Karte gefunden. Neue Bewohner bekommen ihre Karte mit dem nächsten Update.'; };
+    const neu = () => { zahl = 24; draw(); }; q.addEventListener('input', neu); rang.addEventListener('change', neu); mehr.addEventListener('click', () => { const n = netz.children.length; zahl += 24; draw(); netz.children[n]?.focus({ preventScroll: true }); }); draw();
+    return [stadtTabs('alle', id => { stadt = id; neu(); }, true), h('div', 'k-filter', [h('label', null, ['Name', q]), h('label', null, ['Rang', rang])]), info, netz, h('div', 'kanaele', mehr)];
+  }
   function erfolgeSeite() {
     const v = document.createDocumentFragment(), alle = alleBuerger();
-    v.append(sektion('dunkel', 'Titel und Auszeichnungen', 'Jeder Bewohner sammelt sie von allein. Such deinen Namen, dann siehst du deine.', [h('div', 'ehren', EHREN.map(f => { const l = alle.filter(f[2]).sort((a, b) => (a.seit || '9').localeCompare(b.seit || '9')), ul = h('p', 'halter', l.slice(0, 8).flatMap((e, i) => [i ? ', ' : '', h('a', null, e.an, { href: buergerLink(e) })]).concat(l.length > 8 ? ` und ${fmt(l.length - 8)} weitere` : '')); return h('article', null, [h('i', 'orden', null, { 'aria-hidden': 'true' }), h('div', null, [h('h3', null, f[0]), h('p', null, f[1] + '.'), l.length ? ul : h('p', 'halter', 'Noch niemand. Das könntest du sein.')])]); })), h('div', 'kanaele', h('a', 'btn', 'Meinen Namen suchen', { href: '#bewohner' }))]));
+    v.append(sektion('dunkel karten-sektion', 'Die Karten der Bewohner', 'Jeder Bewohner hat eine. Tipp auf eine Karte, dann siehst du alle Titel.', kartenListe()));
+    v.append(sektion('hell', 'Die Ränge', 'Jeder fängt mit Standard an. Jeder Titel bringt dich weiter, auch jeder für deine Kommentare unter den Videos.', h('ol', 'raenge', RAENGE.map((r, i) => h('li', `r${i}`, [h('b', null, r[0]), h('span', null, r[1] ? `ab ${r[1]} Titeln` : 'zum Start')], { style: rangFarben(i) })))));
+    v.append(sektion('dunkel', `${EHREN.length} Titel zum Sammeln`, 'Du bekommst sie von allein, sobald du die Bedingung erfüllst.', EHREN_GRUPPEN.map(([gruppe, l]) => h('div', 'ehren-gruppe', [h('h3', 'gruppe', gruppe), h('div', 'ehren', l.map(f => { const hat = alle.filter(e => ehrenVon(e).includes(f)).sort((a, b) => (a.seit || '9').localeCompare(b.seit || '9'));
+      return h('article', null, [h('i', 'orden', null, { 'aria-hidden': 'true' }), h('div', null, [h('h4', null, f[0]), h('p', null, f[1] + '.'), hat.length ? h('p', 'halter', hat.slice(0, 5).flatMap((e, i) => [i ? ', ' : '', h('a', null, e.an, { href: buergerLink(e) })]).concat(hat.length > 5 ? ` und ${fmt(hat.length - 5)} weitere` : '')) : h('p', 'halter', 'Noch niemand. Das könntest du sein.')])]); }))]))));
     v.append(sektion('hell', 'Erfolge der Städte', null, h('div', 'staedte', IDS.filter(i => data[i]).map(id => { const d = data[id], pr = (d.s.protokoll || []).filter(p => Number.isFinite(p.einwohner)).slice().sort((a, b) => a.datum.localeCompare(b.datum)), naechst = ZIELE.find(z => z > d.ew);
       return h('article', 'karte ' + id, [h('p', 'tag', [glyph(T[id].glyph), T[id].name]), h('ul', 'ziele', ZIELE.filter(z => z <= d.ew).reverse().map(z => { const p = pr.find(x => x.einwohner + (x.anonym || 0) >= z); return h('li', null, [h('b', null, `${fmt(z)} Einwohner`), p ? ' am ' + dDE(p.datum) : '']); })), naechst ? [h('p', 'klein', `Nächstes Ziel: ${fmt(naechst)} Einwohner`), meter(d.ew / naechst * 100, '', `${fmt(d.ew)} von ${fmt(naechst)} Einwohnern`)] : null]); }))));
     return v;
@@ -1701,26 +1835,31 @@ let STORIES = [
 
   // ---- 32 + 33: citizen page, card as a picture, way into the designer ----
   async function buergerBild(e) {
-    const c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, x = c.getContext('2d'), F = { tubetal: ['#1f5a36', '#0e2c19', '#f2c14e', '#f3f6e3'], instad: ['#4a3a63', '#15110e', '#cfd8e0', '#eef2f5'], tokmond: ['#1c2556', '#060a20', '#8fe9ee', '#e6e8f0'] }[e.id];
+    const c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, x = c.getContext('2d'), r = rangVon(e), F = RAENGE[r].slice(2);
     const lade = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }), f = PIDX[e.id]?.get(e.k);
     const [luft, kopf, wappen] = await Promise.all([lade(luftbild(e.id, LUFT[e.id].at(-1))), lade(`${BILD}bewohner/${e.id}/${f || '_standard.webp'}`), lade(BILD + 'wappen-klein.webp')]);
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, F[0]); g.addColorStop(1, F[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
     if (luft) { const p = POS[e.id]?.[e.haus] || [50, 50], sw = 760, sh = 457, sx = Math.max(0, Math.min(1600 - sw, p[0] * 16 - sw / 2)), sy = Math.max(0, Math.min(900 - sh, p[1] * 9 - sh / 2)); x.drawImage(luft, sx, sy, sw, sh, 0, 0, W, 650); }
+    if (r >= 5) { x.save(); x.translate(W / 2, 590); x.globalAlpha = .22; x.fillStyle = F[2]; for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.beginPath(); x.moveTo(0, 0); x.lineTo(-50, -820); x.lineTo(50, -820); x.fill(); } x.restore(); }
     const v = x.createLinearGradient(0, 380, 0, 652); v.addColorStop(0, F[0] + '00'); v.addColorStop(1, F[0]); x.fillStyle = v; x.fillRect(0, 380, W, 272);
     x.save(); x.beginPath(); x.arc(W / 2, 590, 190, 0, 7); x.fillStyle = F[3]; x.fill(); x.clip(); if (kopf) x.drawImage(kopf, W / 2 - 190, 400, 380, 380); x.restore(); x.beginPath(); x.arc(W / 2, 590, 190, 0, 7); x.lineWidth = 12; x.strokeStyle = F[2]; x.stroke();
     x.textAlign = 'center'; const passt = (t, y, gr, art, farbe) => { x.fillStyle = farbe; do { x.font = `${art} ${gr}px "Palatino Linotype", Palatino, Georgia, serif`; gr -= 3; } while (x.measureText(t).width > W - 120 && gr > 24); x.fillText(t, W / 2, y); };
     passt(e.an, 880, 92, 'bold', F[3]); passt(e.j || 'Noch ohne Beruf', 950, 50, 'normal', F[2]); passt(`Bürger Nr. ${e.nr} in ${T[e.id].name}${e.seit ? ', seit ' + dDE(e.seit) : ''}`, 1018, 38, 'normal', F[3]);
-    const t = ehrenVon(e).slice(0, 3).map(a => a[0]).join('  ·  '); if (t) passt(t, 1092, 40, 'bold', F[2]);
-    if (wappen) x.drawImage(wappen, W / 2 - 42, 1130, 84, 84 * wappen.height / wappen.width); passt('koenigreich-narrenfels.github.io', 1306, 32, 'normal', F[3]); return c;
+    const t = ehrenVon(e).map(a => a[0]), zeile = xs => xs.join('  ·  '); if (t.length) passt(zeile(t.slice(0, 3)), 1080, 38, 'bold', F[2]); if (t.length > 3) passt(zeile(t.slice(3, 6)) + (t.length > 6 ? `  +${t.length - 6}` : ''), 1130, 38, 'bold', F[2]);
+    // rank: ribbon, frame, sparks
+    x.font = 'bold 46px "Palatino Linotype", Palatino, Georgia, serif'; const rb = x.measureText(RAENGE[r][0]).width + 90; x.beginPath(); x.roundRect((W - rb) / 2, 52, rb, 78, 39); x.fillStyle = F[1]; x.fill(); x.lineWidth = 4; x.strokeStyle = F[2]; x.stroke(); x.fillStyle = F[2]; x.fillText(RAENGE[r][0], W / 2, 106);
+    const rahmen = x.createLinearGradient(0, 0, W, H); (r === 6 ? ['#ff5f6d', '#ffc371', '#7ef29d', '#5fc8ff', '#b98bff', '#ff5fb0'] : [F[2], F[0], F[2]]).forEach((f, i, l) => rahmen.addColorStop(i / (l.length - 1), f)); x.lineWidth = 16 + r * 5; x.strokeStyle = rahmen; x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, W - x.lineWidth, H - x.lineWidth);
+    if (r >= 4) { x.fillStyle = '#fff'; for (const [px, py, g] of [[190, 470, 26], [880, 430, 34], [240, 740, 18], [850, 730, 22], [130, 260, 16], [960, 240, 20]].slice(0, r === 4 ? 3 : 6)) { x.beginPath(); for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4, l = i % 2 ? g * .22 : g; x.lineTo(px + Math.sin(w) * l, py - Math.cos(w) * l); } x.fill(); } }
+    if (wappen) x.drawImage(wappen, W / 2 - 40, 1158, 80, 80 * wappen.height / wappen.width); passt('koenigreich-narrenfels.github.io', 1284, 30, 'normal', F[3]); return c;
   }
   function buergerSeite(id, name) {
     const v = document.createDocumentFragment(), e = IDS.includes(id) ? findeBuerger(id, name) : null;
     if (!e) { v.append(hausSuche(), sektion('dunkel', 'Hier wohnt niemand mit diesem Namen', 'Vielleicht ist die Person ausgezogen oder das Update läuft noch. Such oben noch einmal.', null)); return v; }
-    const karte = stadtKarte(e.id), nachbarn = buergerListe(e.id).filter(x => x !== e && x.haus != null && x.haus === e.haus), knopf = h('button', 'btn acc', 'Bürgerkarte teilen', { type: 'button' }), sichern = h('button', 'btn zweit', 'Als Bild speichern', { type: 'button' }), vorschau = h('div', 'bk-bild', null, { role: 'img', 'aria-label': `Bürgerkarte von ${e.an}` });
+    const karte = stadtKarte(e.id), nachbarn = buergerListe(e.id).filter(x => x !== e && x.haus != null && x.haus === e.haus), knopf = h('button', 'btn acc', 'Bürgerkarte teilen', { type: 'button' }), sichern = h('button', 'btn zweit', 'Als Bild speichern', { type: 'button' }), hat = ehrenVon(e), r = rangVon(e), naechst = RAENGE[r + 1], fehlt = EHREN.filter(x => !hat.includes(x)), vorschau = h('div', `bk-bild r${r}`, null, { role: 'img', 'aria-label': `Bürgerkarte von ${e.an}, Rang ${RAENGE[r][0]}`, style: rangFarben(r) });
     let fertig; const bild = () => fertig ||= buergerBild(e), datei = async () => { const c = await bild(), b = await new Promise(r => c.toBlob(r, 'image/png')); return new File([b], `buergerkarte-${e.k.replace(/[^a-z0-9_-]+/g, '-')}.png`, { type: 'image/png' }); };
     const speichere = async () => { const f = await datei(), a = h('a', null, null, { href: URL.createObjectURL(f), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Bürgerkarte gespeichert.'); };
     knopf.addEventListener('click', async () => { const f = await datei(), d = { files: [f], title: 'Meine Bürgerkarte', text: `${e.an} wohnt in ${T[e.id].name}. Hol dir dein Haus: ${location.origin}${location.pathname}` }; if (navigator.canShare?.(d)) { try { await navigator.share(d); } catch (err) { if (err.name !== 'AbortError') speichere(); } } else speichere(); }); sichern.addEventListener('click', speichere);
-    v.append(sektion('dunkel buerger-kopf', e.an, `${e.j || 'Noch ohne Beruf'} in ${T[e.id].name}`, [h('div', 'buerger', [vorschau, h('div', null, [h('dl', 'welt-werte', [['Bürger', 'Nr. ' + e.nr], ['Eingezogen', e.seit ? dDE(e.seit) : 'unbekannt'], ['Im Haus mit', nachbarn.length ? nachbarn.map(x => x.an).join(', ') : 'niemandem']].map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w)]))), h('ul', 'orden-liste', ehrenVon(e).map(orden)), h('div', 'welt-knoepfe', [knopf, sichern, h('a', 'btn zweit', e.j ? 'Aussehen ändern' : 'Beruf wünschen', { href: tab('bewohner', e.id, e.n) })])])])]));
+    v.append(sektion('dunkel buerger-kopf', e.an, `${e.j || 'Noch ohne Beruf'} in ${T[e.id].name}`, [h('div', 'buerger', [vorschau, h('div', null, [h('dl', 'welt-werte', [['Bürger', 'Nr. ' + e.nr], ['Eingezogen', e.seit ? dDE(e.seit) : 'unbekannt'], ['Kommentare', fmt(fleiss(e)[0])], ['Im Haus mit', nachbarn.length ? nachbarn.map(x => x.an).join(', ') : 'niemandem']].map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w)]))), h('div', 'rang-stand', [h('p', null, [h('b', null, RAENGE[r][0]), `, ${titelZahl(hat.length)}`]), naechst ? meter((hat.length - RAENGE[r][1]) / (naechst[1] - RAENGE[r][1]) * 100, '', `Weg zum Rang ${naechst[0]}`) : null, h('p', 'klein', naechst ? `Noch ${titelZahl(naechst[1] - hat.length)} bis ${naechst[0]}.` : 'Höchster Rang erreicht.')], { style: rangFarben(r) }), h('ul', 'orden-liste', hat.map(orden)), h('details', 'offen-titel', [h('summary', null, `${titelZahl(fehlt.length)} noch offen`), h('ul', 'orden-liste', fehlt.map(orden))]), h('div', 'welt-knoepfe', [knopf, sichern, h('a', 'btn zweit', e.j ? 'Aussehen ändern' : 'Beruf wünschen', { href: tab('bewohner', e.id, e.n) })])])])]));
     v.append(sektion('hell', 'Hier steht das Haus', null, [karte, h('div', 'kanaele', h('a', 'btn acc', 'In 3D ansehen', { href: e.id + '/' }))])); const film = genannt(e);
     if (film.length) v.append(sektion('dunkel', 'Auftritte in den Videos', null, h('div', 'videos drei', film.slice(-6).reverse().map(k => { const w = VIDEOS.find(y => y.stadt === e.id && y.datum === k.datum); return w ? videoKarte(w) : h('a', 'video ' + e.id, [h('small', null, dDE(k.datum)), k.name], { href: tab('zeitreise', e.id, k.datum) }); }))));
     requestAnimationFrame(() => karte.zeige(e.n).then(da => { if (!da) karte.querySelector('.zettel').textContent = 'Das Haus wird mit dem nächsten Update eingezeichnet.'; return bild(); }).then(c => vorschau.replaceChildren(c))); return v;
@@ -1780,7 +1919,7 @@ let STORIES = [
   burger.addEventListener('click', () => { const o = nav.classList.toggle('offen'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Menü schließen' : 'Menü öffnen'); });
   addEventListener('hashchange', render);
   Promise.all([...IDS.map(laden), ...IDS.map(ladenBilder), ...['instad', 'tokmond'].map(async i => { const g = await getJson(`${i}/geschichten-${i}.json`); if (g) DIARY[i].setJson(g); }),
-    getJson(BILD + 'geschichte.json').then(g => Object.assign(KAPITEL, g || {})), ...IDS.map(async i => { POS[i] = await getJson(`${BILD}zeit/${i}/plaetze.json`); })])
+    getJson(BILD + 'geschichte.json').then(g => Object.assign(KAPITEL, g || {})), getJson(BILD + 'kommentare.json').then(g => Object.assign(KOMM, g || {})), ...IDS.map(async i => { POS[i] = await getJson(`${BILD}zeit/${i}/plaetze.json`); })])
     // the extra diary entries come from each town's own folder, so this page always matches the published town
     .then(() => Promise.all(['tubetal', 'instad'].map(i => import(`./${i}/lowpoly/texte-${i}.mjs`).then(m => DIARY[i].mehr(m.TAGEBUCH)).catch(() => {}))))
     .then(render);
