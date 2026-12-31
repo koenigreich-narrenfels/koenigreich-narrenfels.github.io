@@ -1526,7 +1526,7 @@ let STORIES = [
       () => [radio('schnitt', 'Kleidungsstück', SCHNITTE[o.stadt], 'schnitt'), radio('kleid', 'Farbe', KLEID, 'kleid'), radio('muster', 'Muster', MUSTER, 'muster'), radio('extra', 'Zubehör', EXTRAS[o.stadt], 'extra'), radio('zweit', 'Zweite Farbe (Muster, Jacke, Weste, Zubehör)', KLEID, 'zweit'), radio('hose', 'Hose', EIGEN, 'hose'), radio('schuhe', 'Schuhe', EIGEN, 'schuhe'),
         o.stadt === 'instad' ? h('fieldset', null, [h('legend', null, 'Umhang'), (() => { const box = h('div', 'opts'), c = h('input', null, null, { type: 'checkbox', id: 'o-fell' }); c.checked = o.fell; c.addEventListener('change', () => { o.fell = c.checked; update(); }); box.append(c, h('label', null, 'Fellumhang', { for: 'o-fell' })); return box; })()]) : null],
       () => [h('label', 'l', 'Wunschberuf', { for: 'beruf' }), beruf, vorschlag, gebBox, h('label', 'l', 'Dein Kommentar', { for: 'ausgabe', style: 'margin-top:14px' }), out, h('div', 'aktionen', [kop, zk]),
-        h('p', 'hinweis', 'Dein Wunschberuf zählt: Er entscheidet, welches Gebäude gebaut wird. Der Look ist ein Wunsch, den die Baumeister gern berücksichtigen. Eine Garantie gibt es dafür nicht. Du brauchst dafür kein Konto und gibst nichts außer deinem Kommentar ab.')]];
+        h('p', 'hinweis', 'Dein Wunschberuf zählt: Er entscheidet, welches Gebäude gebaut wird. Dein ganzes Aussehen steckt im Look-Code NF-…. Willst du nur dein Aussehen ändern, lass den Beruf leer: Dann reicht der Code allein. Du brauchst dafür kein Konto und gibst nichts außer deinem Kommentar ab.')]];
     const namen = ['Stadt', 'Gesicht', 'Haare', 'Hut', 'Kleidung', 'Beruf'].map((n, i) => `${i + 1} ${n}`);
     function build() {
       stepNav.replaceChildren(...namen.map((n, i) => { const b = h('button', null, n, { type: 'button' }); if (i === schritt) b.setAttribute('aria-current', 'step'); b.addEventListener('click', () => { schritt = i; build(); }); return h('li', null, b); }));
@@ -1538,11 +1538,10 @@ let STORIES = [
     function update() {
       const b = o.beruf.trim(), t = toolFor(b);
       ansicht.show().then(a => { if (!b) figInfo.textContent = 'Gib einen Beruf ein, dann bekommt dein Bewohner Werkzeug.'; else figInfo.textContent = a === 'stadt' ? 'Ausrüstung: wie bei den Bewohnern der Stadt (Kleidung, Hut, Werkzeug)' : 'Ausrüstung: ' + ({ hammer: 'Hammer', löffel: 'Kochlöffel', schwert: 'Schwert', spaten: 'Spaten', buch: 'Buch', stab: 'Zauberstab', beutel: 'Beutel' })[t]; });
-      // TikTok allows 150 characters: job and code always, then as many words as fit
-      const worte = [o.stil === 'glatze' ? 'Glatze' : `Haare ${o.haar} (${o.stil})`, `${o.schnitt} ${o.kleid}`, o.hut !== 'ohne' && o.hut, o.bart !== 'kein' && (/^[A-Z]/.test(o.bart) ? o.bart : 'Bart ' + o.bart), o.brille !== 'ohne' && (o.brille === 'Augenklappe' ? o.brille : 'Brille ' + o.brille), o.extra !== 'ohne' && o.extra, o.fell && 'Fellumhang', o.muster !== 'einfarbig' && 'Muster ' + o.muster, o.merkmal !== 'ohne' && o.merkmal].filter(Boolean);
-      let text = ''; if (b) { const kopf = `Ich will ${b} werden! 🎭 `, ende = ` ${lookCode(o)}`; let mitte = 'Look: ' + o.geschl; for (const w of worte) if ((kopf + mitte + ', ' + w + ende).length <= 150) mitte += ', ' + w; text = kopf + mitte + ende; }
+      // the look code holds the whole look; only the job is not in it and stays as words
+      const text = (b ? `Ich will ${b} werden! ` : '') + lookCode(o);
       out.value = text;
-      kop.disabled = !b; speichern.disabled = false; zk.replaceChildren(glyph(T[o.stadt].glyph), 'Zum Kanal: ' + T[o.stadt].name); zk.href = T[o.stadt].kanal;
+      speichern.disabled = false; zk.replaceChildren(glyph(T[o.stadt].glyph), 'Zum Kanal: ' + T[o.stadt].name); zk.href = T[o.stadt].kanal;
       // suggestions + building preview
       const all = berufe(), t2 = norm(b), sug = (t2 ? all.filter(x => norm(x).includes(t2)) : all).slice(0, 8);
       vorschlag.replaceChildren(...sug.map(x => { const bt = h('button', null, x, { type: 'button' }); bt.addEventListener('click', () => { beruf.value = x; o.beruf = x; update(); beruf.focus(); }); return bt; }));
