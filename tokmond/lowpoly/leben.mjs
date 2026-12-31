@@ -189,11 +189,21 @@ export function leben(o){
   if(now>nextTags){nextTags=now+150;tags()}
  }
 
+ // Away in the story (Northumbria): the sign always shows, in the size of the house signs; one that would cover another moves up.
+ function fernTag(w,used){
+  if(!w.tag){w.tag=nameLabel(w.display);w.grp.add(w.tag)}
+  const kx=camera.zoom*2/(camera.right-camera.left), ky=camera.zoom*2/(camera.top-camera.bottom), bx=w.tag.scale.x*SCALE*kx, by=w.tag.scale.y*SCALE*ky
+  let y=1.05;const ort=()=>o.project(v.set(w.grp.position.x,w.grp.position.y+y*SCALE,w.grp.position.z)), voll=u=>u.bx&&Math.abs(u.x-v.x)<(u.bx+bx)/2&&Math.abs(u.y-v.y)<(u.by+by)/2
+  for(ort();y<4&&used.some(voll);ort())y+=.12
+  used.push({x:v.x,y:v.y,bx,by});w.tag.position.y=y;w.tag.visible=true
+ }
+
  // Names over the walkers, only close up and never on top of each other.
  function tags(){
   const used=[]
   for(const w of walkers.values()){
    const chosen=w.name===step.selected;let show=camera.zoom>=TAG_ZOOM||chosen
+   if(w.fern){fernTag(w,used);continue}
    if(show){
     v.set(w.grp.position.x,w.grp.position.y+.75,w.grp.position.z);o.project(v)
     show=Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&(chosen||!used.some(u=>Math.abs(u.x-v.x)<.17&&Math.abs(u.y-v.y)<.05))
