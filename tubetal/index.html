@@ -271,6 +271,10 @@ import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
 import { baukasten } from './welt/haeuser.mjs';
 import { kit } from './welt/kit.mjs';
 import { STRASSE as VILLEN, villa } from './stadtbau/tubetal/tag22-villen.mjs';
+import { aufNetz, ergaenze, hausmasse, sperren } from './stadtbau/tubetal/strassennetz.mjs';
+import { VERKEHR } from './stadtbau/tubetal/verkehr.mjs';
+import { fahrt, plane as planeAusfahrt } from './stadtbau/tubetal/ausfahrt.mjs';
+import { flugplan } from './stadtbau/tubetal/flugplatz.mjs';
 import { GEBAEUDE as NEUE_HAEUSER } from './welt/gebaeude/tubetal.mjs';
 import { ausKacheln } from './welt/netz.mjs';
 import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
@@ -406,6 +410,8 @@ const C = {
 const WELT = !new URLSearchParams(location.search).has('altewelt') && (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 22);
 const WELTDOK = !WELT ? LEER() : pruefeDok(await fetch(window.WELT_DOK ?? 'stadtbau/tubetal-welt.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null));   // what the owner built
 if (WELT) for (let z = 18; z <= 40; z += 2) WELTDOK.gerodet.push({ x: 43.8, z, r: 2.1 });   // no trees in the villa street of Tag 22 (stadtbau/tubetal/tag22-*.mjs)
+if (WELT && (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 23)) ergaenze(WELTDOK);   // side streets, main roads, country road, runway (stadtbau/tubetal/strassennetz.mjs)
+const nebenZu = window.__nebenZu = new Set();   // side streets a bigger building stands on right now
 let welt = null; const LANDK = [1, 1];
 const scene = new THREE.Scene();
 { // fairy-tale sky: gradient from soft blue to warm haze
@@ -2283,6 +2289,9 @@ function applyWorkplace(c) {
     const a = plots.find(q => q.id === c.annex[0]), kino = wishOf(c.name)?.kino, st = kino ? buildCinema(kino) : buildStable(c.name); st.position.set(a.x - plot.x, 0, a.z - plot.z); plot.house.add(st);
     ox = plot.x + 1; oz = plot.z + 1; turn = 0;
   }
+  if (WELT && wk?.kind === 'feuer') {   // the gate of the fire station opens to the street, else the truck stands walled in by its neighbours
+    const strasse = r => isRoad(Math.floor(ox + Math.sin(r) * 1.6), Math.floor(oz + Math.cos(r) * 1.6)); if (!strasse(turn) && strasse(turn + Math.PI)) turn += Math.PI;
+  }
   plot.house.position.set(ox, 0.05, oz); plot.house.rotation.y = turn; scene.add(plot.house);
   const kino = wishOf(c.name)?.kino;
   if (kino && wk) {   // the job building stays as it is, the cinema takes a free plot right next to it
@@ -3321,7 +3330,7 @@ if (WELT) {
   const handy = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
   welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: ZEND, plots, dok: WELTDOK, bauen: baukasten({ BERUFE, SHOPS, workKind, buildWorkplace, buildHouse, neu: NEUE_HAEUSER, kit: () => kit({ THREE, mergeGeometries, gluehen: glow }) }), stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
     hoehe: (x, z) => ground[x * N + z], nass: (x, z, rx = x, rz = z) => { const w = waterAt(x, z); return w === 'sea' ? rx >= N - 3 + 2 + 1.7 * Math.sin(rz * 0.23 + 0.8) + 1.1 * Math.sin(rz * 0.57 + rx * 0.2) : !!w; },   // the shore winds instead of running along one tile column
-    himmelIstNebel: !CINE, gluehen: glow, tabu: () => [mayor, manni, ...anim.clouds].flat().filter(Boolean),
+    sperre: s => nebenZu.has(JSON.stringify(s.p)), himmelIstNebel: !CINE, gluehen: glow, tabu: () => [mayor, manni, ...anim.clouds].flat().filter(Boolean),
     farben: { gras0: 0x6cb544, gras1: 0x8ccc4e, gras2: 0xb9d957, hof: 0xa6d765, fuge: 0xc9a878, stein0: 0xe8d2a8, stein1: 0xf6e6c4, platz: 0xf7e3bd, erde: 0xb98d5c, sand: 0xf8e2a8, fels0: 0xa9a39c, fels1: 0xcfc9bf, holz: 0x7c5838, seicht: 0x62dbd8, tief: 0x1f8fcf,
       laub: [0x6cba45, 0x86cb4c, 0x55a83f, 0xa3d653], herbst: [0xffa43c, 0xf3743c, 0xffcb45], bluete: [0xffa9c6, 0xffc9da, 0xfff1f4, 0xe59bd8], nadel: [0x3f9a5a, 0x4fae62, 0x34875a] },
     netz: [...ausKacheln(isRoad, T0, T0, TR, ZEND),   // the known streets, bends rounded; dirt lanes wind out into the mist
@@ -3334,7 +3343,7 @@ if (WELT) {
     flaechen: [{ x0: mid + 1, z0: mid + 1, x1: mid + 7, z1: mid + 7 }] });
   if (FILM) await welt.naviLaden(); else welt.naviLaden();   // navigation mesh; a film waits for it, so every recording walks the same ways
   // small things of the meadow settle on the new ground; what now stands on a road, in a yard or under water goes
-  for (const m of [...scene.children]) if (m.isMesh && klein.has(m.geometry)) { const { x, z } = m.position, y = welt.hoehe(x, z), i = Math.floor(x) * N + Math.floor(z); if (y < -0.12) scene.remove(m); else m.position.y += y - ground[i]; }
+  for (const m of [...scene.children]) if (m.isMesh && klein.has(m.geometry)) { const { x, z } = m.position, y = welt.hoehe(x, z), i = Math.floor(x) * N + Math.floor(z); if (y < -0.12 || aufNetz(welt.strassen, x, z)) scene.remove(m); else m.position.y += y - ground[i]; }
   for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (!waterAt(x, z)) ground[x * N + z] = welt.hoehe(x + 0.5, z + 0.5);
 }
 { const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => !o.isMesh || keep.has(o) || o.userData.neuland);
@@ -3819,41 +3828,38 @@ addEventListener('resize', () => {
 const FLIGHT_S = CINE ? 16 : 38;                                  // one round trip in seconds
 // Fire truck patrol: now and then the station's truck leaves, drives once round the streets of its block and parks again.
 let patrol = null, nextPatrol = 20 + Math.random() * 30;
-const ROAD_Y = 0.04, TRUCK_SPEED = 1.6;
-const roadLine = v => T0 + 7 * Math.round((v - 0.5 - T0) / 7) + 0.5;   // nearest road centre line on that axis
+const truckAuto = VERKEHR.neu({ lang: 1.74, breit: 0.66, rang: 2 });
 function truckStep(t, dt) {
   if (!patrol) {
-    if (t < nextPatrol) return;
+    if (t < nextPatrol || !welt) return;
     nextPatrol = t + 45 + Math.random() * 60;
     const house = plots.filter(p => p.id <= PLOTS_NEUBAU).map(p => p.house).find(h => h?.userData.truck && h.parent);
     if (!house) return;
-    const truck = house.userData.truck, park = { pos: truck.position.clone(), rot: truck.rotation.y };
-    const start = truck.getWorldPosition(new THREE.Vector3());
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(house.quaternion);   // the station faces local +z
-    const along = Math.abs(fwd.x) > 0.5 ? 'x' : 'z', other = along === 'x' ? 'z' : 'x';
-    const pick7 = (v, dir) => { let r = roadLine(v); if ((r - v) * dir <= 0.2) r += 7 * dir; return Math.min(TR + 0.5, Math.max(T0 + 0.5, r)); };
-    const a1 = pick7(start[along], Math.sign(fwd[along])), b0 = pick7(start[other], -1), b1 = pick7(start[other], 1);
-    const a2 = a1 - 7 * Math.sign(fwd[along]) * (a1 === T0 + 0.5 || a1 === TR + 0.5 ? 1 : (Math.random() < 0.5 ? 1 : -1));
-    const P = (av, ov) => { const v = new THREE.Vector3(0, ROAD_Y, 0); v[along] = av; v[other] = ov; return v; };
-    const entry = P(a1, start[other]);
-    const frei = welt?.dok.strassen ? welt.fahrweg(start, welt.ziel(Math.random) ?? start).map(q => new THREE.Vector3(q.x, ROAD_Y, q.z)) : null;   // roads the owner drew
-    const path = frei ? [start.clone().setY(ROAD_Y), ...frei, ...frei.slice(0, -1).reverse(), start.clone().setY(ROAD_Y)] : [start.clone().setY(ROAD_Y), entry, P(a1, b1), P(a2, b1), P(a2, b0), P(a1, b0), entry, start.clone().setY(ROAD_Y)];
+    const truck = house.userData.truck, park = { pos: truck.position.clone(), rot: truck.rotation.y }, start = truck.getWorldPosition(new THREE.Vector3()), q = truck.getWorldQuaternion(new THREE.Quaternion()), vorn = new THREE.Vector3(1, 0, 0).applyQuaternion(q);   // the cab is the truck's local +x
+    const masse = plots.filter(p => p.house).map(p => hausmasse(THREE, p.house)), eng = new Map(), zuEng = n => { if (!eng.has(n)) eng.set(n, masse.some(([a, b, c, d]) => Math.hypot(Math.max(a - n.x, 0, n.x - b), Math.max(c - n.z, 0, n.z - d)) < 0.46)); return eng.get(n); };
+    const legs = planeAusfahrt({ start, vorn: [vorn.x, vorn.z], welt, eng: zuEng }); if (!legs) return;
     scene.attach(truck);
     // vehicles carry their driver's name while they are out (like the pilot's plane)
     const plot = plots.find(p => p.house === house), crew = plot ? residentsOf(plot.id) : [];
     const tag = nameLabel(crew.length ? crew.map(c => c.alias ?? c.name).join(', ') : 'Feuerwehr'); tag.position.y = 1.1; truck.add(tag);
-    patrol = { truck, house, park, path, i: 1, tag };
+    patrol = { truck, house, park, tag, weiter: fahrt(legs, truckAuto) };
   }
-  const { truck, house, path } = patrol;
-  if (!house.parent) { scene.remove(truck); patrol = null; return; }   // the station was rebuilt meanwhile (the tag goes with the truck)
-  const goal = path[patrol.i], d = goal.clone().sub(truck.position); d.y = 0;
-  const step = TRUCK_SPEED * dt;
-  if (d.length() > 0.001) truck.rotation.y = Math.atan2(-d.z, d.x) + (patrol.i === path.length - 1 ? Math.PI : 0);   // the cab is the truck's local +x; it backs into the garage
-  if (d.length() <= step) {
-    truck.position.copy(goal);
-    if (++patrol.i >= path.length) { truck.remove(patrol.tag); house.add(truck); truck.position.copy(patrol.park.pos); truck.rotation.set(0, patrol.park.rot, 0); patrol = null; }
-  } else truck.position.add(d.setLength(step));
+  const { truck, house, park, tag } = patrol;
+  if (!house.parent) { scene.remove(truck); truckAuto.an = false; patrol = null; return; }   // the station was rebuilt meanwhile (the tag goes with the truck)
+  if (patrol.weiter(dt)) { truck.remove(tag); house.add(truck); truck.position.copy(park.pos); truck.rotation.set(0, park.rot, 0); patrol = null; return; }
+  truck.position.set(truckAuto.x, 0.062, truckAuto.z); truck.rotation.set(0, Math.atan2(-truckAuto.dz, truckAuto.dx), 0);
 }
+// everybody on foot, as the vehicles see them; the mayor and Manni step aside like the residents
+VERKEHR.leute = () => [...(window.__leben ? [...window.__leben.walkers.values()].map(w => w.grp) : []), mayor, manni].filter(g => g?.visible && g.position.y > -1).map(g => g.position);
+function verkehrStep(t, dt) {
+  VERKEHR.zeit = t;
+  for (const g of [mayor, manni]) if (g?.visible) { const z = VERKEHR.weiche({ x: g.position.x, z: g.position.z }), k = Math.min(1, dt * 6); g.position.x += (z.x - g.position.x) * k; g.position.z += (z.z - g.position.z) * k; }
+  if (t < verkehrStep.naechste) return; verkehrStep.naechste = t + 2;   // did a building grow onto a side street, or make room again?
+  const h = plots.map(p => p.house?.uuid ?? '').join(); if (h === verkehrStep.stand || !welt?.dok.strassen) return; verkehrStep.stand = h;
+  const zu = sperren(welt.dok.strassen, plots.filter(p => p.house).map(p => hausmasse(THREE, p.house))).map(s => JSON.stringify(s.p));
+  if (zu.length !== nebenZu.size || zu.some(s => !nebenZu.has(s))) { nebenZu.clear(); zu.forEach(s => nebenZu.add(s)); welt.neu(); }
+}
+verkehrStep.naechste = 0;
 let flight = null, nextFlight = CINE ? Infinity : 25 + Math.random() * 40;
 function flightStep(t, dt) {
   if (!flight) {
@@ -3868,19 +3874,26 @@ function flightStep(t, dt) {
     const pts = [home.clone(), out, hoch];
     for (let i = 0; i <= 10; i++) { const a = a0 + (i / 10) * Math.PI * 2; pts.push(new THREE.Vector3(c.x + Math.cos(a) * R, 6 + Math.sin(i * 1.3) * 0.8, c.z + Math.sin(a) * R)); }
     pts.push(hoch.clone(), out.clone(), home.clone());
+    const bahn = CINE ? null : welt?.strassen.find(s => s.art === 'bahn'), rollbahn = welt?.strassen.find(s => s.art === 'rollbahn');   // the airfield has a runway: it uses it
+    const plan = bahn && rollbahn && Math.hypot(rollbahn.p[0][0] - home.x, rollbahn.p[0][1] - home.z) < 3 ? flugplan({ home: { x: home.x, z: home.z }, vorn: [vorn.x, vorn.z], bahn: bahn.p, taxi: rollbahn.p, y0: home.y }) : null;
     // the pilot's name rides along above the jet
     const pilot = stadt.citizens.find(c => plots.find(p => p.id === c.plot)?.house === house);
     const tag = nameLabel(pilot ? (pilot.alias ?? pilot.name) : 'Pilot'); tag.position.y = 1.05; plane.add(tag);
-    plane.userData.flame.visible = true;
-    flight = { house, plane, local, q, tag, tagScale: tag.scale.clone(), curve: new THREE.CatmullRomCurve3(pts), t0: CINE ? nextFlight : t }; flight.l = flight.curve.getLength();
+    plane.userData.flame.visible = !plan;
+    flight = { house, plane, local, q, tag, plan, tagScale: tag.scale.clone(), curve: new THREE.CatmullRomCurve3(pts), t0: CINE ? nextFlight : t }; flight.l = flight.curve.getLength();
     return;
   }
-  const { plane, curve, house, local } = flight, k = Math.min(1, Math.max(0, (t - flight.t0) / FLIGHT_S));
+  const { plane, curve, house, local, plan } = flight, k = Math.min(1, Math.max(0, (t - flight.t0) / (plan?.dauer ?? FLIGHT_S)));
+  if (plan) {
+    const f = plan.an(t - flight.t0); plane.position.set(f.x, f.y, f.z); plane.lookAt(f.x + f.dx, f.y + f.dy, f.z + f.dz); plane.rotateY(-Math.PI / 2); plane.rotateX(f.kurve);
+    plane.scale.setScalar(1 + Math.min(0.25, Math.max(0, f.y - 0.5) * 0.05)); plane.userData.flame.visible = f.v > 1.6;
+  } else {
   const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);   // ease out of and into the hangar
   plane.position.copy(curve.getPointAt(e));
   plane.lookAt(curve.getPointAt(Math.min(1, e + 0.01))); plane.rotateY(-Math.PI / 2);
   plane.quaternion.slerp(flight.q, Math.min(1, Math.max(0, (9 - Math.min(e, 1 - e) * flight.l) / 5)));   // near the hangar it keeps the parked heading: rolls out, backs in
   plane.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.25);      // a little bigger up in the air, so it reads at map zoom
+  }
   const sc = plane.scale.x; flight.tag.scale.set(flight.tagScale.x / sc, flight.tagScale.y / sc, 1);   // label keeps its size
   plane.userData.flame.scale.set(1, 0.8 + Math.random() * 0.5, 1);
   if (k >= 1) {
@@ -4142,7 +4155,7 @@ function frame(skipRender) {
     for (const P of STORM.tt) if (P.s > 0) { const dx = P.x - s.o.position.x, dz = P.z - s.o.position.z, d2 = dx * dx + dz * dz; if (d2 < 100) { const d = Math.sqrt(d2) || 1, f = P.s * (1 - d / 10) * 0.5; lz -= dx / d * f; lx += dz / d * f; } }
     s.o.rotation.z = lz; s.o.rotation.x = lx;
   }
-  if (!FILM) { flightStep(t, dt); truckStep(t, dt); }
+  if (!FILM) { flightStep(t, dt); truckStep(t, dt); verkehrStep(t, dt); }
   if (sfx.on && t - lastMix > 0.25) {   // birds always; the fountain louder the closer the camera is
     lastMix = t; sfx.loop('ambience', 0.6); sfx.loop('fountain', 0.12 + Math.min(1, Math.max(0, (camera.zoom - 1.5) / 5)) * 0.6);
   }
@@ -4166,7 +4179,7 @@ function frame(skipRender) {
   }
   if (!FILM) { window.__liveStep?.(); controls.update(); }
   (updatePair ??= bindPair({ THREE, town: 'tubetal', K, H, faceMat, steam, mayorLabel, manniLabel, hammer }))(t);
-  if (!FILM && !DEMO) (town ??= leben({ weiche: (s, name) => window.__bus ? window.__bus.weiche(s, name) : s, THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad: welt ? welt.strasse : isRoad, N: ZEND, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
+  if (!FILM && !DEMO) (town ??= leben({ weiche: (s, name) => VERKEHR.autos.some(a => a.an && a.name === name) ? null : VERKEHR.weiche(s, name), THREE, town: 'tubetal', scene, camera, plots, stadt, isRoad: welt ? welt.strasse : isRoad, N: ZEND, person, dressFor, mulberry32, hashName, pick, SHIRT, HAIR, nameLabel,
     K, H, faceMat, steam, mayorLabel, manniLabel, shadows: renderer.shadowMap.enabled, height: (x, z) => TOWN_Y,
     project: v => v.project(camera) }))();
   labelCam.copy(camera); labelCam.layers.set(1);

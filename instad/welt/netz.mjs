@@ -43,6 +43,8 @@ export function kurve(p, schritt = 0.25) {
   out.push(p.at(-1)); return out;
 }
 
+// kinds that are no part of the graph: dirt lanes, side streets between the houses (too narrow for bus and fire truck), runway and taxiway
+export const OHNE = new Set(['weg', 'neben', 'bahn', 'rollbahn']);
 // Walking graph: nodes about one tile apart; roads that meet or cross are linked. links.length >= 3 marks a crossing.
 export function graph(strassen) {
   const nodes = [], feld = new Map(), nah = (x, z, r) => {
@@ -50,7 +52,7 @@ export function graph(strassen) {
     return best; };
   const link = (a, b) => { if (a !== b && !a.links.includes(b)) { a.links.push(b); b.links.push(a); } };
   for (const s of strassen) {
-    if (s.art === 'weg') continue;
+    if (OHNE.has(s.art)) continue;
     const fein = kurve(s.p, 1); let v = null;
     for (const [x, z] of fein) {
       let n = nah(x, z, 0.55);
@@ -62,11 +64,12 @@ export function graph(strassen) {
 }
 
 // Shortest way over the graph (breadth first: the nodes are evenly spaced).
-export function weg(nodes, von, nach) {
+// zu(node) = true closes a node, so a round trip can come back on other streets
+export function weg(nodes, von, nach, zu = null) {
   const nahe = q => nodes.reduce((a, b) => Math.hypot(a.x - q.x, a.z - q.z) <= Math.hypot(b.x - q.x, b.z - q.z) ? a : b);
   if (!nodes.length) return [nach];
   const a = nahe(von), e = nahe(nach), vor = new Map([[a, null]]);
-  for (const [n] of vor) { if (n === e) break; for (const m of n.links) if (!vor.has(m)) vor.set(m, n); }
+  for (const [n] of vor) { if (n === e) break; for (const m of n.links) if (!vor.has(m) && (m === e || !zu?.(m))) vor.set(m, n); }
   if (!vor.has(e)) return [];
   const out = []; for (let n = e; n; n = vor.get(n)) out.unshift({ x: n.x, z: n.z });
   return out;
