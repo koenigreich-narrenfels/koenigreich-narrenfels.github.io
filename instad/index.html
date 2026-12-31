@@ -263,6 +263,7 @@ import { TAGEBUCH, HAUPTFIGUREN } from './lowpoly/texte-instad.mjs';   // more d
 import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
 import { findeBeruf, ortBeruf } from './lowpoly/beruf-erkennen.mjs';   // job wishes in comments
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
+import { codeAus } from './koenigreich-bilder/figur/look.mjs';   // designer looks (NF-… codes), drawn by lowpoly/leben.mjs
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { northumbria, platz as platzInNorthumbria, HERRSCHER_WEG, ORT, NEBELLOCH, INSELBOX } from './northumbria.mjs';   // who is away in the story stands there, not in town
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
@@ -2749,6 +2750,12 @@ function setJob(c, beruf, neu = false) {
   }
   rebuildPlot(plots.find(p => p.id === c.plot));
 }
+// Look from the resident designer: one code on the resident, nothing else changes. Broken codes and codes of another town change nothing.
+function setLook(name, code) {
+  const c = stadt.citizens.find(x => x.name.toLowerCase() === String(name).toLowerCase()), look = codeAus(code ?? '', 'instad');
+  if (!c || !look || c.look === look) return false;
+  c.look = look; return true;
+}
 function setAlias(c, alias) { if (alias && c.alias !== alias) { c.alias = alias; relabel(c); } }
 // Each line "Name: text". Instagram shows who follows: only a follower has a house, a comment from a follower sets the job.
 // A comment without a follow brings neither house nor job (owner rule 10.12.2026).
@@ -2803,6 +2810,7 @@ window.townReady = false;   // set true at the end of this module
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
   kommentare: (text, antworten) => kommentarAbgleich(text, antworten),
+  aussehen(liste) { const neu = liste.filter(([n, code]) => setLook(n, code)).map(([n]) => n); if (neu.length) refresh(); return neu; },   // [[name, look code]] from connectors/aussehen.mjs
   // the complete follower list: whoever is not on it moves out (Instagram lists every follower, unlike YouTube)
   nurFollower(names) {
     if (!names.length) return [];   // never empty the village by accident
@@ -2949,6 +2957,7 @@ function refresh() {
   const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, bauten: stadt.bauten, glueck: stadt.glueck, skala: 100, neuHeute: stadt.neuHeute,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
     appearance: appearanceRecords(stadt.citizens),
+    looks: stadt.citizens.filter(c => c.look).map(c => [c.name, c.look]),
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]),
     plaetze: STEHT ? { n: stadt.citizens.map(c => [c.name, c.plot, c.annex ?? 0, c.beruf ?? 0]), a: stadt.anon, r: plots.filter(p => p.owner === '#uebung' || p.owner === '#felix').map(p => [p.id, p.owner]) } : undefined,   // where everybody lives: houses never move
@@ -3037,6 +3046,7 @@ if (saved) {
     for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
   }
   restoreAppearance(stadt.citizens, saved.appearance, 'instad');
+  for (const [n, code] of saved.looks ?? []) setLook(n, code);
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   nachbarn();
   setAnonym(saved.anonym ?? 0);
@@ -5685,6 +5695,7 @@ if (LIVE) {
     for (const n of st.names ?? []) addCitizen(n);
     for (const [n, beruf] of st.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c && c.beruf !== beruf) setJob(c, beruf); }
     for (const [n, al] of st.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
+    for (const [n, code] of st.looks ?? []) setLook(n, code);
     nachbarn();
     setAnonym(st.anonym ?? 0);
     Object.assign(stadt, { tag: st.tag ?? stadt.tag, videoTag: st.videoTag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck == null ? stadt.glueck : launeVon(st) });

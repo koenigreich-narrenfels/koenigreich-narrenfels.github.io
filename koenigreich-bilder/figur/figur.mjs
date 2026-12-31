@@ -230,7 +230,7 @@ export function buildFigure(THREE, o) {
   // ---- dressFor(): hat, coat colour and a prop from the job word; copied rule lists of the three towns ----
   const noHat = !!hat && stadt !== 'tokmond';   // Tokmond: the glass helmet sits over a job hat
   const job = (o.job || '').toLowerCase().trim();
-  let matched = false, keepCloth = false;
+  let matched = false, keepCloth = false; const vorher = arms.map(a => a.children.length);
   if (job) {
     const cloth = c => { body.material = smat(c); arms.forEach(a => { a.children[0].material = mat(c); }); };
     const bald = () => { if (!noHat) baldHat(); };
@@ -301,6 +301,7 @@ export function buildFigure(THREE, o) {
     if (matched && !keepCloth) cloth(o.shirt ?? SH);   // the designer's clothing colour wins: the job adds hat, apron and tool
   }
 
+  const schild = arms[0].children.slice(vorher[0]), requisiten = R.children.slice(vorher[1]);   // what the job puts into the hands; sleeves follow below
   // ---- clothes: cut, pattern and extra, laid over the round body (local body coordinates, y = 0 is the middle) ----
   {
     const rad = y => { const d = Math.max(0, Math.abs(y) - 0.06); return Math.sqrt(Math.max(0, 0.115 ** 2 - d * d)); };
@@ -325,7 +326,6 @@ export function buildFigure(THREE, o) {
       if (cut === 'Lederrüstung') { an.push(mantel(-0.12, 0.13, 0x6b4426, 0, PI * 2, 0.006)); for (const y of [-0.03, 0.03, 0.08]) for (const f of [-0.6, -0.2, 0.2, 0.6]) { const [x, z] = wo(f), q = rad(y) + 0.006; an.push([U, 0xc9a14a, x * q, y, z * q, 0.008, 0.008, 0.008]); } arms.forEach(a => soft([[U, 0x5a3820, 0, -0.012, 0, 0.044, 0.036, 0.044]], a)); }
       if (cut === 'Kleid' || cut === 'Robe') {
         const lang = cut === 'Robe'; soft(lang ? [[new G.CylinderGeometry(0.119, 0.175, 0.25, 28), SH, 0, 0.158, 0], [new G.CylinderGeometry(0.1735, 0.1775, 0.02, 28), S2, 0, 0.043, 0], [new G.TorusGeometry(0.122, 0.009, 8, 28), S2, 0, 0.262, 0, 1, 1, 1, PI / 2]] : [[new G.CylinderGeometry(0.112, 0.172, 0.15, 28), SH, 0, 0.19, 0], [new G.CylinderGeometry(0.1685, 0.1735, 0.014, 28), shade(SH, 0.8), 0, 0.122, 0]]);
-        arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.26; });   // hands clear of the skirt
       }
     }
     if (an.length) soft(an, body);
@@ -391,6 +391,7 @@ export function buildFigure(THREE, o) {
     soft(p);
   }
 
+  const nachKleid = R.children.length;
   // ---- jobs the towns have no outfit for: a simple tool in the right hand (box style) ----
   let ausruestung = matched ? 'stadt' : '';
   if (!matched && o.tool && TOOL_KEYS.includes(o.tool)) {
@@ -405,7 +406,15 @@ export function buildFigure(THREE, o) {
     if (o.tool === 'beutel') { hand(new G.SphereGeometry(0.05, 8, 6), 0x8a5f1a, 0, -0.24, 0.05).scale.set(1, 1.1, 0.9); }
   }
 
+  // ---- arms hang a little away from belt, hem and skirt; what the hand holds stays upright, long shafts lean away from hat and hem ----
+  if (stadt !== 'tokmond') {
+    const w = cut === 'Kleid' || cut === 'Robe' ? 0.26 : cut === 'Fellweste' ? 0.3 : stadt === 'instad' ? 0.18 : 0.12; arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * w; });
+    requisiten.push(...R.children.slice(nachKleid)); const lang = requisiten.some(m => m.geometry?.parameters?.height >= 0.45);
+    for (const m of schild) m.position.x *= -1;   // on the outer side of the left arm
+    if (requisiten.length) { const griff = new G.Group(); griff.position.set(lang ? 0.02 : 0, -0.2, 0); griff.rotation.z = -w - (lang ? 0.22 : 0); for (const m of requisiten) { m.position.y += 0.2; griff.add(m); } R.add(griff); }
+  } else if (cut === 'Kleid' || cut === 'Robe') arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.26; });
+
   grp.traverse(m => { if (m.isMesh) m.castShadow = !(m.material && m.material.transparent); });
-  grp.userData = { ausruestung, dispose() { grp.traverse(m => { if (m.isMesh) { m.geometry && m.geometry.dispose(); [].concat(m.material).forEach(x => x && x.dispose && x.dispose()); } }); } };
+  grp.userData = { ausruestung, arms, legs, voll: [schild.length > 0, requisiten.length > 0], dispose() { grp.traverse(m => { if (m.isMesh) { m.geometry && m.geometry.dispose(); [].concat(m.material).forEach(x => x && x.dispose && x.dispose()); } }); } };
   return grp;
 }

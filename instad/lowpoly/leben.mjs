@@ -8,8 +8,13 @@ import {encounters,interact} from './social.mjs'
 import {gespraech} from './gespraeche.mjs'
 import {wardrobeParts,wardrobeLook} from './wardrobe.mjs'
 import {hairParts,hairStyleFor} from './hair.mjs'
+import {stadtFigur} from '../koenigreich-bilder/figur/stadtfigur.mjs'
+import {lookLesen} from '../koenigreich-bilder/figur/look.mjs'
 
 const SCALE=.85, NEAR_ZOOM=2.2, TAG_ZOOM=6
+// Residents with a look code wear the designer figure: coarse for everybody, the full one for up to FEIN_MAX people near the camera.
+// Measured 2026-12-31 with 104 of them: unbaked figures cost 40 % of the frame rate, these 10 %; building one takes 5 ms (coarse) or 25 ms.
+const FEIN_ZOOM=3, FEIN_MAX=16, BAU_PAUSE=120
 const HEAD_Y=.545, HAIR_TIP=.3
 
 export function bindPair(o){
@@ -66,7 +71,7 @@ export function leben(o){
  for(const b of population.root.children)b.castShadow=shadows
  scene.add(population.root)
  const walkers=new Map(), active=[], rows=[], v=new T.Vector3()
- let route, social, clock=180, then=performance.now(), nextSync=0, key='', nextTags=0
+ let route, social, clock=180, then=performance.now(), nextSync=0, key='', nextTags=0, nextBau=0
 
  // The job outfit: everything dressFor() adds to the old figure, baked into one mesh, plus the coat colour.
  function outfit(c){
@@ -90,7 +95,7 @@ export function leben(o){
  }
 
  function sync(){
-  const k=(isRoad.navi?.stand??'')+stadt.citizens.map(c=>c.name+'|'+c.beruf+'|'+c.plot+'|'+JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht])+'|'+(plots.find(p=>p.id===c.plot)?.house?.uuid??'')).join('\n')
+  const k=(isRoad.navi?.stand??'')+stadt.citizens.map(c=>c.name+'|'+c.beruf+'|'+c.plot+'|'+JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht,c.look])+'|'+(plots.find(p=>p.id===c.plot)?.house?.uuid??'')).join('\n')
   // old doorstep figures: rebuilt together with their house, so hide them on every pass
   for(const p of plots)for(const f of p.house?.children??[])if(f.userData.citizen||f===p.house.userData.res&&p.owner&&!p.house.userData.anon)f.visible=false
   if(k===key)return
@@ -102,14 +107,14 @@ export function leben(o){
    if(!plots.some(p=>p.id===c.plot&&p.house))return
    seen.add(c.name)
    let w=walkers.get(c.name)
-   const appearance=JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht]);
+   const appearance=JSON.stringify([c.outfitId,c.hairStyle,c.geschlecht,c.look]);
    if(w&&(w.beruf!==c.beruf||w.appearance!==appearance)){drop(w);w=null}
    if(!w){
-    const fit=outfit(c), grp=new T.Group()
+    const look=lookLesen(c.look)?.stadt===town?c.look:null, fit=look?{}:outfit(c), grp=new T.Group()
     grp.scale.setScalar(SCALE);scene.add(grp)
     if(fit.gear){fit.gear.castShadow=shadows;grp.add(fit.gear)}
     if(fit.keep)grp.add(fit.keep.grp)
-    w={name:c.name,beruf:c.beruf,appearance,grp,keep:fit.keep,gear:fit.gear,arms:[new T.Object3D(),new T.Object3D()],tint:fit.coat??TINTS[hashName(c.name)%4]}
+    w={name:c.name,beruf:c.beruf,appearance,look,grob:null,fein:null,grp,keep:fit.keep,gear:fit.gear,arms:[new T.Object3D(),new T.Object3D()],tint:fit.coat??TINTS[hashName(c.name)%4]}
     walkers.set(c.name,w)
    }
    w.display=c.alias||c.name
@@ -130,9 +135,31 @@ export function leben(o){
   p.talk={partner:q.display,ich:'a',chat};q.talk={partner:p.display,ich:'b',chat}
  }
  function drop(w){
-  scene.remove(w.grp);w.gear?.geometry.dispose();w.gear?.material.dispose()
+  scene.remove(w.grp);w.grob?.dispose();w.fein?.dispose();w.gear?.geometry.dispose();w.gear?.material.dispose()
   w.tag?.removeFromParent()   // the page forgets labels without a parent
   walkers.delete(w.name)
+ }
+
+ // Designer figures: one is built per pass, so a town full of them never stops the picture.
+ function bauen(w,art){
+  w[art]=stadtFigur(T,w.look,w.beruf,art==='fein');w[art].mesh.castShadow=shadows;w[art].mesh.visible=false;w.grp.add(w[art].mesh)
+ }
+ function figuren(now){
+  const nah=[]
+  for(const w of walkers.values())if(w.look&&w.grp.visible&&camera.zoom>=FEIN_ZOOM){
+   v.copy(w.grp.position);o.project(v);w.weg=Math.max(Math.abs(v.x),Math.abs(v.y))-(w.fein?1:0);if(w.weg<(w.fein?.5:1.1))nah.push(w)   // who has the full figure keeps it while in view
+  }
+  nah.sort((a,b)=>a.weg-b.weg).length=Math.min(nah.length,FEIN_MAX)
+  let frei=now>nextBau
+  for(const w of walkers.values()){
+   if(!w.look)continue
+   if(!w.grob&&frei){bauen(w,'grob');frei=false}
+   const soll=nah.includes(w)
+   if(w.fein&&!soll){w.fein.mesh.removeFromParent();w.fein.dispose();w.fein=null}
+   if(!w.fein&&soll&&w.grob&&frei){bauen(w,'fein');frei=false;nextBau=now+BAU_PAUSE}
+   if(w.grob)w.grob.mesh.visible=!w.fein
+   if(w.fein)w.fein.mesh.visible=true
+  }
  }
 
  let warten=!!isRoad.navi   // free world: the first walk starts on the navigation mesh, so nobody jumps when it arrives
@@ -154,8 +181,10 @@ export function leben(o){
    interact(T,w,s)
    const swing=s.moving?.54*Math.sin(s.step):0
    if(w.keep){w.keep.state=s.moving?o.walkState:o.idleState;continue}
+   if(w.look){const f=w.fein??w.grob;f?.pose(swing,s.meeting?w.arms:null);continue}
    active.push({x:s.x,y,z:s.z,scale:SCALE,yaw:s.angle,swing,lean:w.grp.rotation.x,arms:s.meeting?w.arms:null,tint:w.tint})
   }
+  figuren(now)
   population.update(active,camera.position,camera.zoom>=NEAR_ZOOM?Infinity:0)
   if(now>nextTags){nextTags=now+150;tags()}
  }

@@ -263,6 +263,8 @@ import { TAGEBUCH, HAUPTFIGUREN } from './lowpoly/texte-tubetal.mjs';   // more 
 import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
 import { findeBeruf, ortBeruf } from './lowpoly/beruf-erkennen.mjs';   // job wishes in comments
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
+import { stadtFigur } from './koenigreich-bilder/figur/stadtfigur.mjs';
+import { codeAus } from './koenigreich-bilder/figur/look.mjs';   // designer looks (NF-… codes), drawn by lowpoly/leben.mjs
 import { MARKT, inMarkt, weihnachtsmarkt } from './weihnachtsmarkt.mjs';   // Tag 15, vote MARKT
 import { SOCKEL, inSockel, sockel, rakete, ERSTE_100, ersteHundert } from './sockel.mjs';   // Tag 16, pedestal for the landmark of the first 100; Tag 18 rocket on top
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
@@ -2584,6 +2586,12 @@ function setJob(c, beruf, neu = false) {
   }
   rebuildPlot(plots.find(p => p.id === c.plot));
 }
+// Look from the resident designer: one code on the resident, nothing else changes. Broken codes and codes of another town change nothing.
+function setLook(name, code) {
+  const c = stadt.citizens.find(x => x.name.toLowerCase() === String(name).toLowerCase()), look = codeAus(code ?? '', 'tubetal');
+  if (!c || !look || c.look === look) return false;
+  c.look = look; return true;
+}
 function setAlias(c, alias) { if (alias && c.alias !== alias) { c.alias = alias; relabel(c); } }
 // Each line "Name: text". Every commenter moves in once (no subscription check); a clear job wish comes with the house.
 // A second comment from the same person never builds a second house; it can only change the job.
@@ -2653,6 +2661,7 @@ window.townReady = false;   // set true at the end of this module
 window.townApi = {
   einziehen(names) { let neu = 0, voll = 0; for (const n of names) { if (stadt.citizens.some(c => c.name.toLowerCase() === n.toLowerCase())) continue; addCitizen(n) ? neu++ : voll++; } refresh(); return { neu, voll, einwohner: stadt.citizens.length }; },
   kommentare: (text, antworten) => kommentarAbgleich(text, antworten),
+  aussehen(liste) { const neu = liste.filter(([n, code]) => setLook(n, code)).map(([n]) => n); if (neu.length) refresh(); return neu; },   // [[name, look code]] from connectors/aussehen.mjs
   stand: () => ({ einwohner: stadt.citizens.length, anonym: stadt.anon.length, kasse: stadt.kasse, glueck: stadt.glueck, einnahmen: JSON.stringify(stadt.einnahmen ?? null),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => `${c.name}=${c.beruf}`).join('|') }),   // sync waits until the file holds exactly these jobs
   // subscriber count from the platform: everyone not known by name lives anonymously in the edge quarter
@@ -3274,6 +3283,7 @@ function refresh() {
   const state = JSON.stringify({ tag: stadt.tag, tagDatum: stadt.tagDatum, kasse: stadt.kasse, glueck: stadt.glueck, skala: 100, neuHeute: stadt.neuHeute, bauten: stadt.bauten,
     names: stadt.citizens.map(c => c.name), register: stadt.register, kommentare: stadt.kommentare, anonym: stadt.anon.length,
     appearance: appearanceRecords(stadt.citizens),
+    looks: stadt.citizens.filter(c => c.look).map(c => [c.name, c.look]),
     alias: stadt.citizens.filter(c => c.alias).map(c => [c.name, c.alias]),
     jobs: stadt.citizens.filter(c => c.beruf).map(c => [c.name, c.beruf, c.berufSeit]),
     plaetze: STEHT ? { n: stadt.citizens.map(c => [c.name, c.plot, c.annex ?? 0, c.beruf ?? 0]), a: stadt.anon } : undefined,   // where everybody lives: houses never move
@@ -3405,7 +3415,9 @@ function tractorStep(t) {
 // Farmers after the first work the west strip by hand: walk a furrow, stop, hoe, walk on. Pure function of time.
 const fieldHands = [];   // { name, p, hoe }
 function buildFieldHand(c, i) {
-  const r = mulberry32(hashName(c.name)), p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf, c);
+  const r = mulberry32(hashName(c.name)); let p;
+  if (c.look) { const f = stadtFigur(THREE, c.look, c.beruf); p = { grp: new THREE.Group(), arms: f.arms, legs: f.legs }; p.grp.add(f.mesh); }   // the resident's own look
+  else { p = person(pick(r, SHIRT), pick(r, HAIR)); dressFor(p, c.beruf, c); }
   const hoe = new THREE.Group(); hoe.position.set(0, 0.36, 0.06); p.grp.add(hoe);   // swings with the arms
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), smat(0x8a6a44)); stick.position.set(0, -0.2, 0.12); stick.rotation.x = 0.5; hoe.add(stick);
   const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.07), smat(0x8f949a)); blade.position.set(0, -0.44, 0.27); hoe.add(blade);
@@ -3416,7 +3428,7 @@ function buildFieldHand(c, i) {
   p.grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
   p.grp.scale.setScalar(PERSON_SCALE); scene.add(p.grp);
   const l = nameLabel(c.alias ?? c.name); l.position.y = 0.95; p.grp.add(l);
-  return { name: c.alias ?? c.name, p, hoe, i };
+  return { name: (c.alias ?? c.name) + (c.look ?? ''), p, hoe, i };
 }
 function handStep(t) {
   const x0 = FIELD.x0 + 0.4, L = HAND_W - 0.8, rows = FIELD.z1 - FIELD.z0 + 1;
@@ -3434,7 +3446,7 @@ function handStep(t) {
 }
 function updateTractor() {   // the first farmer drives the tractor, up to three more work by hand
   const farmers = stadt.citizens.filter(x => /landwirt|^bauer|^bäuerin|farmer/i.test(x.beruf ?? ''));
-  const hands = farmers.slice(1, 4).map(c => c.alias ?? c.name);
+  const hands = farmers.slice(1, 4).map(c => (c.alias ?? c.name) + (c.look ?? ''));
   if (hands.join('|') !== fieldHands.map(h => h.name).join('|')) {
     for (const h of fieldHands.splice(0)) scene.remove(h.p.grp);
     farmers.slice(1, 4).forEach((c, i) => fieldHands.push(buildFieldHand(c, i)));
@@ -3459,6 +3471,7 @@ if (saved) {
     for (const [n, beruf, seit] of saved.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) { setJob(c, beruf); c.berufSeit = seit; } }
   }
   restoreAppearance(stadt.citizens, saved.appearance, 'tubetal');
+  for (const [n, code] of saved.looks ?? []) setLook(n, code);
   for (const [n, al] of saved.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
   setAnonym(saved.anonym ?? 0);
   if (saved.register) saved.register = saved.register.filter(e => !KANAL_NAMEN.includes(String(e.name).toLowerCase()));   // the channel moved in once by mistake
@@ -5178,6 +5191,7 @@ if (LIVE) {
     for (const n of st.names ?? []) addCitizen(n);
     for (const [n, beruf] of st.jobs ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c && c.beruf !== beruf) setJob(c, beruf); }
     for (const [n, al] of st.alias ?? []) { const c = stadt.citizens.find(x => x.name === n); if (c) setAlias(c, al); }
+    for (const [n, code] of st.looks ?? []) setLook(n, code);
     setAnonym(st.anonym ?? 0);
     Object.assign(stadt, { tag: st.tag ?? stadt.tag, videoTag: st.videoTag, kasse: st.kasse ?? stadt.kasse, glueck: st.glueck == null ? stadt.glueck : launeVon(st) });
     lage = st;
