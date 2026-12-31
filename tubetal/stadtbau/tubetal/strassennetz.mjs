@@ -17,7 +17,7 @@ export function ergaenze(dok) {
 }
 // Side streets that a building reaches into (measured on the real model, below 0.75): they are closed as long as it stands there
 export function sperren(strassen, haeuser) {
-  return strassen.filter(s => s.art === 'neben' && haeuser.some(([x0, x1, z0, z1]) => { const [[ax, az], [bx, bz]] = [s.p[0], s.p.at(-1)], h = s.b / 2 - 0.03; return x0 < Math.max(ax, bx) + (ax === bx ? h : -0.6) && x1 > Math.min(ax, bx) - (ax === bx ? h : -0.6) && z0 < Math.max(az, bz) + (az === bz ? h : -0.6) && z1 > Math.min(az, bz) - (az === bz ? h : -0.6); }));
+  return strassen.filter(s => s.netz && s.art === 'neben' && haeuser.some(([x0, x1, z0, z1]) => { const [[ax, az], [bx, bz]] = [s.p[0], s.p.at(-1)], h = s.b / 2 - 0.03; return x0 < Math.max(ax, bx) + (ax === bx ? h : -0.6) && x1 > Math.min(ax, bx) - (ax === bx ? h : -0.6) && z0 < Math.max(az, bz) + (az === bz ? h : -0.6) && z1 > Math.min(az, bz) - (az === bz ? h : -0.6); }));
 }
 const masse = new WeakMap();
 export function hausmasse(THREE, haus) {

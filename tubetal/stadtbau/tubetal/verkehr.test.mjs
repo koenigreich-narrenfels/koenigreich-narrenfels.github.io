@@ -1,7 +1,7 @@
 // node stadtbau/tubetal/verkehr.test.mjs : one hour of traffic without a touch between vehicles or with people; every vehicle stays on its road; the plane uses the runway
 import assert from 'node:assert'; import { readFileSync } from 'node:fs';
 import { graph, kurve, weg, OHNE } from '../../welt/netz.mjs'; import { ergaenze, LAND, NETZ, sperren } from './strassennetz.mjs'; import { ausweichen, beruehrt, kasten, setze, strecke, verkehr, VERKEHR } from './verkehr.mjs';
-import { linie } from './tag22-bus.mjs'; import { GROSS, RUNDE } from './streife.mjs'; import { fahrt, plane } from './ausfahrt.mjs'; import { flugplan } from './flugplatz.mjs';
+import { linie } from './tag22-bus.mjs'; import { STRASSEN } from '../../welt/bauen.mjs'; import { gemalt } from '../../welt/strassenbild.mjs'; import { GROSS, RUNDE } from './streife.mjs'; import { fahrt, plane } from './ausfahrt.mjs'; import { flugplan } from './flugplatz.mjs';
 let k = 5; const zufall = () => (k = k * 16807 % 2147483647) / 2147483647;
 const roh = JSON.parse(readFileSync(new URL('../tubetal-welt.json', import.meta.url))), dok = ergaenze(structuredClone(roh)), n0 = dok.strassen.length;
 // the owner's own things stay exactly as they are, and a second pass adds nothing
@@ -29,6 +29,8 @@ assert(nah > 0.02, `a person is inside a vehicle by ${-nah}`); assert(eng < 0.3,
 { const g = strecke(GROSS), a = { quer: 0.05, lang: 1.28, breit: 0.5 }; for (let s = 0; s < g.l; s += 0.1) for (const [x, z] of kasten(setze(a, g, s, 0.38))) assert(ab(x, z) < 0.3); }
 // a building on a side street closes it, one beside it does not
 const neben = NETZ.filter(s => s.art === 'neben'), z = 39.15; assert.equal(sperren(neben, [[15, 17, 38, 40]]).length, 1); assert.equal(sperren(neben, [[14.4, 15.6, 37.4, 38.6]]).length, 0);
+assert.equal(sperren([{ p: [[13.5, 39], [20.5, 46]], b: 0.6, art: 'neben' }], [[15, 17, 38, 40]]).length, 0);   // a side street the owner drew himself is never closed
+for (const [art, [name, b]] of Object.entries(STRASSEN)) { assert(name && b > 0, art); assert(gemalt({ art }) || art === 'strasse' || art === 'weg', `${art} has no surface`); }   // every road button builds a kind that can be drawn
 // plane
 const bahn = NETZ.find(s => s.art === 'bahn'), taxi = NETZ.find(s => s.art === 'rollbahn'), f = flugplan({ home: { x: 3.25, z: 27.72 }, vorn: [0, 1], bahn: bahn.p, taxi: taxi.p }); let alt = f.an(0), hoch = 0, ab0 = 0, auf0 = 0;
 for (let t = 0; t <= f.dauer; t += 0.05) { const p = f.an(t); assert(Math.hypot(p.x - alt.x, p.y - alt.y, p.z - alt.z) < 0.6, 'jump at ' + t); assert(p.dx * alt.dx + p.dz * alt.dz > 0.9 || p.luft, 'heading jumps at ' + t); hoch = Math.max(hoch, p.y);
