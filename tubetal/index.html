@@ -214,6 +214,7 @@ import * as THREE from 'three';
 import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // what the ruler says about today's events
 import { TAGEBUCH, HAUPTFIGUREN } from './lowpoly/texte-tubetal.mjs';   // more diary entries and lines for the ruler and the helper
 import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
+import { findeBeruf, ortBeruf } from './lowpoly/beruf-erkennen.mjs';   // job wishes in comments
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
 import { MARKT, inMarkt, weihnachtsmarkt } from './weihnachtsmarkt.mjs';   // Tag 15, vote MARKT
 import { SOCKEL, inSockel, sockel, rakete, ERSTE_100, ersteHundert } from './sockel.mjs';   // Tag 16, pedestal for the landmark of the first 100; Tag 18 rocket on top
@@ -1576,6 +1577,8 @@ function jobStep(t) { for (const a of JOBANIM) if (a.o.parent?.parent?.parent) a
 function workKind(beruf) {
   if (!beruf) return null;
   const st = BERUF_STIL.get(berufNorm(beruf));   // berufe.json first: the owner can map new words without code
+  if (st === 'code:wohnhaus') return null;   // no building for this job yet: normal house (owner, 2026-12-31), open list in Filme/<Stadt>/Handlungsstraenge.md
+  if (!st) { const ort = ortBeruf(beruf, WORKPLACE); if (ort) return workKind(ort); }   // "Hausmeister in der Schule" stands at the school
   if (st?.startsWith('code:laden:')) { const sh = SHOPS.find(x => x[1] === st.slice(11)); if (sh) return { kind: 'laden', sign: sh[1], color: sh[2] }; }
   else if (st?.startsWith('code:')) return { kind: st.slice(5) };
   else if (st && BERUFE.stile?.[st]) return { kind: 'stil', stil: BERUFE.stile[st], id: st };
@@ -2436,24 +2439,8 @@ function findAlias(text) {
   if (!m || /^(ich|auch|nicht|aber|jetzt|so|wie|das|es|der|die|den|doch|hier|immer|anders|würst.*|schoko.*|suppe.*|getränke?|milch|tee|quellen?|luft|ware)$/i.test(m[1])) return null;
   return m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
 }
-// Finds the wished job: a known job word (also female -in forms), a known workplace, else the noun after "ein/eine/als ... sein/werden".
-// Returns null when unsure: the sync then holds the comment for review instead of guessing.
-function findJob(text) {
-  text = text.replace(/([A-Za-zÄÖÜäöüß]+)\s+laden\b/gi, '$1laden');   // "Döner laden" = "Dönerladen"
-  // a workplace word alone ("Bundeswehr") or with a verb ("will einen Dönerladen haben", "bei denn Döner laden arbeiten")
-  const words = text.toLowerCase().split(/[^a-z0-9äöüß-]+/).filter(Boolean);
-  if (words.length <= 3 || /\b(arbeiten|jobben|sein|werden|haben|eröffnen|aufmachen|betreiben|gehen)\b/i.test(text)) {
-    const w = words.find(x => WORKPLACE[x]); if (w) return WORKPLACE[w];
-  }
-  const wp = text.match(/\b(?:in|im|bei)\s+(?:einem|einer|einen|der|dem|den)?\s*([A-Za-zÄÖÜäöüß-]{3,})\s+(?:arbeiten|jobben|sein)\b/i);
-  if (wp && WORKPLACE[wp[1].toLowerCase()]) return WORKPLACE[wp[1].toLowerCase()];
-  for (const tok of text.split(/[^\wäöüÄÖÜß-]+/)) {
-    const t = tok.toLowerCase();
-    if (JOBS.some(j => t === j.toLowerCase() || t === j.toLowerCase() + 'in')) return tok[0].toUpperCase() + tok.slice(1);
-  }
-  const m = text.match(/\b(?:ein|eine|einen|als)\s+([A-ZÄÖÜ][\wäöüß-]{2,})\b.*\b(?:sein|werden|arbeiten)\b/);
-  return m ? m[1] : null;
-}
+// Finds the wished job, null when unsure: the sync then holds the comment for review instead of guessing. Rules: lowpoly/beruf-erkennen.mjs
+const findJob = text => findeBeruf(text, JOBS, WORKPLACE);
 let jobChanges = [];      // {name, beruf} since the last refresh
 // ---- Shared houses: residents with the same job live together, up to MAX_WG per house ----
 const MAX_WG = 4;
