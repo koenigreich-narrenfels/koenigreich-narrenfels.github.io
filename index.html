@@ -333,12 +333,13 @@
   .figurkarte { text-align: center; position: sticky; top: 76px; }
   .figur { max-width: 300px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: var(--h2); }
   @media (max-width: 899px) { .figurkarte { position: static; } }
-  .figur { aspect-ratio: 5 / 6; } .figur canvas { display: block; width: 100%; height: 100%; }
+  .figur { aspect-ratio: 5 / 6; } .figur canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+  @media (max-width: 899px) { .designer .figurkarte { display: contents; } .designer .figur { position: sticky; top: 64px; z-index: 3; width: 100%; max-width: none; aspect-ratio: auto; height: 190px; box-shadow: 0 6px 14px rgb(0 0 0 / .18); } .designer .figur canvas, .designer .figur img { object-fit: contain; } .designer .figurkarte > p { text-align: center; margin: 0; } }
   .idle { animation: bob 3.4s ease-in-out infinite; transform-origin: 100px 270px; transform-box: view-box; }
   @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   @media (prefers-reduced-motion: reduce) { .idle, .scherbe { animation: none; } }
-  .schritte { display: flex; gap: 6px; margin-bottom: 14px; padding: 0; list-style: none; }
-  .schritte button { flex: 1; min-height: 46px; border: 2px solid color-mix(in srgb, var(--acc) 40%, transparent); background: #fff; color: var(--ink); border-radius: 12px; font: 700 14px var(--sans); cursor: pointer; padding: 4px 6px; }
+  .schritte { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 6px; margin-bottom: 14px; padding: 0; list-style: none; }
+  .schritte button { width: 100%; min-height: 46px; border: 2px solid color-mix(in srgb, var(--acc) 40%, transparent); background: #fff; color: var(--ink); border-radius: 12px; font: 700 14px var(--sans); cursor: pointer; padding: 4px 6px; }
   .schritte button[aria-current="step"] { background: var(--acc); color: #fff; border-color: var(--acc); }
   fieldset { border: 0; padding: 0; margin: 0 0 16px; } legend { font-weight: 800; margin-bottom: 8px; padding: 0; }
   .opts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1420,11 +1421,35 @@ let STORIES = [
   }
 
   /* ---------- low-poly character designer ---------- */
-  const HAUT = [['hell', '#f6d9bd'], ['mittel', '#e0ac7e'], ['gebräunt', '#b87a4b'], ['dunkel', '#7a4a2c']];
-  const HAAR = [['schwarz', '#242026'], ['braun', '#6b3f22'], ['blond', '#e3c15a'], ['rot', '#b4361f'], ['grau', '#9a9a9a'], ['lila', '#7a3fb0']];
-  const KLEID = [['rot', '#b3262a'], ['blau', '#2d5da8'], ['grün', '#3d8a45'], ['gelb', '#e3b82f'], ['lila', '#6c3fa0'], ['weiß', '#eee8da']];
-  const STILE = ['kurz', 'lang', 'zopf', 'irokese', 'glatze'], BAERTE = ['kein', 'kurz', 'voll'];
-  const HUETE = { tubetal: ['ohne', 'Kappe', 'Zylinder', 'Bauhelm'], instad: ['ohne', 'Wikingerhelm', 'Fellmütze'], tokmond: ['ohne', 'Raumhelm', 'Antennenhelm'] };
+  // Word lists of the designer. The look code stores the position in a list: only add at the end, never reorder or remove.
+  const HAUT = [['hell', '#f6d9bd'], ['mittel', '#e0ac7e'], ['gebräunt', '#b87a4b'], ['dunkel', '#7a4a2c'], ['porzellan', '#fbe9dc'], ['rosig', '#f2bfa6'], ['oliv', '#c79a63'], ['tiefbraun', '#4f2e1c']];
+  const HAAR = [['schwarz', '#242026'], ['braun', '#6b3f22'], ['blond', '#e3c15a'], ['rot', '#b4361f'], ['grau', '#9a9a9a'], ['lila', '#7a3fb0'], ['dunkelbraun', '#3f2616'], ['hellbraun', '#9a6a3f'], ['platinblond', '#f1e6bd'], ['kupfer', '#cf6a2c'], ['weiß', '#f2f0ec'], ['pink', '#e8569a'], ['blau', '#2f62c9'], ['türkis', '#26a6a0'], ['grün', '#3f9a48'], ['orange', '#ee8420']];
+  const KLEID = [['rot', '#b3262a'], ['blau', '#2d5da8'], ['grün', '#3d8a45'], ['gelb', '#e3b82f'], ['lila', '#6c3fa0'], ['weiß', '#eee8da'], ['schwarz', '#2a2a31'], ['grau', '#868c96'], ['braun', '#75502f'], ['beige', '#c9b083'], ['orange', '#de7424'], ['türkis', '#238f92'], ['rosa', '#e88aa8'], ['weinrot', '#6d1830'], ['dunkelblau', '#1d2d55'], ['hellblau', '#86bbe0']];
+  const EIGEN = [['wie üblich', null], ...KLEID];   // null = the figure's own colour
+  const AUGF = [['dunkel', null], ['braun', '#7a4a22'], ['blau', '#2f7fd0'], ['grün', '#3a9a4a'], ['grau', '#7d8a96'], ['bernstein', '#d08a1e'], ['violett', '#8a4fc0']];
+  const AUGEN = ['rund', 'groß', 'schmal', 'müde', 'grimmig', 'lachend', 'zwinkernd'], BRAUEN = ['normal', 'dünn', 'buschig', 'grimmig', 'erstaunt', 'durchgehend', 'keine'], NASEN = ['normal', 'klein', 'groß', 'breit', 'lang', 'spitz', 'rot'];
+  const MUENDER = ['lächelnd', 'grinsend', 'neutral', 'schief', 'staunend', 'traurig', 'zunge', 'rote Lippen'], MERKMALE = ['ohne', 'Sommersprossen', 'Rosenwangen', 'Lachfalten', 'Schönheitsfleck', 'Narbe', 'Kriegsbemalung'];
+  const BRILLEN = { tubetal: ['ohne', 'rund', 'eckig', 'Sonnenbrille', 'Monokel', 'Augenklappe'], instad: ['ohne', 'Augenklappe'], tokmond: ['ohne', 'rund', 'eckig', 'Sonnenbrille', 'Augenklappe'] };
+  const STILE = ['kurz', 'lang', 'zopf', 'irokese', 'glatze', 'seitenscheitel', 'tolle', 'undercut', 'stachel', 'locken', 'afro', 'topfschnitt', 'halbglatze', 'wellen', 'bob', 'seitenzopf', 'pferdeschwanz', 'dutt', 'flechtkranz', 'dreads'];
+  const BAERTE = ['kein', 'kurz', 'voll', 'Stoppeln', 'lang', 'Schnurrbart', 'Zwirbelbart', 'Kinnbart', 'Koteletten', 'Flechtbart'];
+  const SCHNITTE = { tubetal: ['Hemd', 'Jacke', 'Weste', 'Latzhose', 'Kapuzenpulli', 'Kleid', 'Robe'], instad: ['Tunika', 'Fellweste', 'Kettenhemd', 'Lederrüstung', 'Kleid', 'Robe'], tokmond: ['Raumanzug', 'Jacke', 'Weste', 'Latzhose', 'Kleid', 'Robe'] };
+  const MUSTER = ['einfarbig', 'streifen', 'längs', 'karo', 'punkte', 'zweifarbig', 'narrenkaro'];
+  const EXTRAS = { tubetal: ['ohne', 'Schal', 'Halskette', 'Fliege', 'Krawatte', 'Umhang', 'Rucksack'], instad: ['ohne', 'Schal', 'Halskette', 'Umhang'], tokmond: ['ohne', 'Schal', 'Halskette', 'Umhang'] };
+  const HUETE = { tubetal: ['ohne', 'Kappe', 'Zylinder', 'Bauhelm', 'Strohhut', 'Cowboyhut', 'Wollmütze', 'Kochmütze', 'Barett', 'Krone', 'Narrenkappe', 'Partyhut', 'Hexenhut', 'Piratenhut', 'Feuerwehrhelm', 'Ritterhelm', 'Fahrradhelm', 'Kopfhörer', 'Schleife', 'Blumenkranz', 'Stirnband'],
+    instad: ['ohne', 'Wikingerhelm', 'Fellmütze', 'Eisenhelm', 'Brillenhelm', 'Flügelhelm', 'Geweihhelm', 'Drachenhelm', 'Bärenmütze', 'Lederkappe', 'Kapuze', 'Krone', 'Blumenkranz', 'Stirnband'],
+    tokmond: ['ohne', 'Raumhelm', 'Antennenhelm', 'Goldvisier', 'Katzenhelm', 'Satellitenhelm', 'Pilotenhelm', 'Roboterhelm', 'Alienfühler', 'Kopfhörer', 'Wollmütze', 'Kappe', 'Krone', 'Narrenkappe'] };
+  const NAMEN = { zopf: 'Zwei Zöpfe', irokese: 'Irokese', stachel: 'Stachelfrisur', längs: 'Längsstreifen', streifen: 'Querstreifen', zunge: 'Zunge raus', narrenkaro: 'Halb und halb', grimmig: 'Grimmig' };
+  // ---- look code: town letter + one character per choice, e.g. NF-T0100000... ; goes into the comment and can be loaded again ----
+  const FELDER = [['geschl', () => ['männlich', 'weiblich']], ['haut', () => HAUT], ['augen', () => AUGEN], ['augfarbe', () => AUGF], ['brauen', () => BRAUEN], ['nase', () => NASEN], ['mund', () => MUENDER], ['merkmal', () => MERKMALE], ['brille', i => BRILLEN[i]], ['stil', () => STILE], ['haar', () => HAAR], ['bart', () => BAERTE],
+    ['schnitt', i => SCHNITTE[i]], ['kleid', () => KLEID], ['muster', () => MUSTER], ['zweit', () => KLEID], ['hose', () => EIGEN], ['schuhe', () => EIGEN], ['extra', i => EXTRAS[i]], ['hut', i => HUETE[i]], ['hutfarbe', () => EIGEN]];
+  const wort = x => Array.isArray(x) ? x[0] : x, BUCHST = { tubetal: 'T', instad: 'I', tokmond: 'M' };
+  const lookCode = o => 'NF-' + BUCHST[o.stadt] + FELDER.map(([k, l]) => Math.max(0, l(o.stadt).findIndex(x => wort(x) === o[k])).toString(36).toUpperCase()).join('') + (o.fell ? 1 : 0);
+  function lookLesen(t) {   // null when the text holds no valid code
+    const m = String(t).toUpperCase().match(new RegExp(`NF-([TIM])([0-9A-Z]{${FELDER.length}})([01])(?![0-9A-Z])`)); if (!m) return null;
+    const stadt = IDS.find(i => BUCHST[i] === m[1]), o = { stadt, fell: stadt === 'instad' && m[3] === '1' };
+    for (const [n, [k, l]] of FELDER.entries()) { const x = l(stadt)[parseInt(m[2][n], 36)]; if (x === undefined) return null; o[k] = wort(x); }
+    if (o.geschl === 'weiblich') o.bart = 'kein'; return o;
+  }
   const BG = { tubetal: ['#bfe3a0', '#6fae5a'], instad: ['#c9d6df', '#7d93a6'], tokmond: ['#2b2a63', '#7a6aa8'] };
   const TOOLS = [['hammer', /schmied|schlosser|zimmer|bau|schreiner|tischler|mechanik|handwerk|säge|holz|monteur|techniker|ingenieur|hausmeister|werk/], ['löffel', /koch|bäcker|metzger|brau|wirt|küche|konditor|döner|verkäufer|kellner|met/], ['schwert', /krieger|kommandant|wache|berserker|ritter|soldat|polizei|admiral|jäger|wikinger|kapitän|pirat|sprengmeister/],
     ['spaten', /bauer|landwirt|gärtner|förster|fischer|gerber|imker|mine|berg|holzfäller|schäfer|jagd/], ['buch', /arzt|ärzt|lehrer|forsch|wissen|schreiber|journal|anwalt|händler|kaufmann|bürgermeister|pilot|astronaut|youtuber|streamer/], ['stab', /magier|zauber|schamane|hexe|priester|druide|heiler|alchem/]];
@@ -1436,15 +1461,18 @@ let STORIES = [
     if (!THREE) throw new Error('three.js nicht ladbar'); const m = await import('./koenigreich-bilder/figur/figur.mjs'); return { THREE, buildFigure: m.buildFigure }; })();
   const BG3 = { tubetal: 0xcfe6c4, instad: 0xc9d6df, tokmond: 0x1d2340 }, FW = 600, FH = 720;
   const hex = s => parseInt(String(s).slice(1), 16);
-  function figurOpt(o) { return { stadt: o.stadt, gender: o.geschl, skin: hex(HAUT.find(x => x[0] === o.haut)[1]), hairStyle: o.stil, hairColor: hex(HAAR.find(x => x[0] === o.haar)[1]), beard: o.bart,
-    shirt: hex(KLEID.find(x => x[0] === o.kleid)[1]), headgear: o.hut, cloak: o.fell, job: o.beruf.trim(), tool: toolFor(o.beruf) }; }
-  function figurAnsicht(host, getO) {   // host: the preview box; returns { show(), bild() }
-    const V = { lib: null, fail: false, r: null, scene: null, cam: null, fg: null, disc: null, raf: 0, stadt: null }, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const farbe = (l, n) => { const c = l.find(x => x[0] === n)?.[1]; return c ? hex(c) : undefined; };
+  function figurOpt(o) { return { stadt: o.stadt, gender: o.geschl, skin: farbe(HAUT, o.haut), hairStyle: o.stil, hairColor: farbe(HAAR, o.haar), beard: o.bart, eyes: o.augen, eyeColor: farbe(AUGF, o.augfarbe), brows: o.brauen, nose: o.nase, mouth: o.mund, mark: o.merkmal, glasses: o.brille,
+    cut: o.schnitt, shirt: farbe(KLEID, o.kleid), pattern: o.muster, shirt2: farbe(KLEID, o.zweit), trousers: farbe(EIGEN, o.hose), shoes: farbe(EIGEN, o.schuhe), extra: o.extra, headgear: o.hut, hatColor: farbe(EIGEN, o.hutfarbe), cloak: o.fell, job: o.beruf.trim(), tool: toolFor(o.beruf) }; }
+  function figurAnsicht(host, getO, nah) {   // host: the preview box; nah(): true = close-up of the head; returns { show(), bild(), drehen() }
+    const V = { lib: null, fail: false, r: null, scene: null, cam: null, fg: null, disc: null, raf: 0, stadt: null, dreh: 0, zoom: null }, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fallback = () => { V.fail = true; stop(); const img = h('img', null, null, { src: `${BILD}bewohner/${getO().stadt}/_standard.webp`, alt: 'Beispiel-Bewohner', width: 320, height: 320 }); img.style.cssText = 'width:100%;height:auto;display:block'; V.img = img; host.replaceChildren(img); };
     function stop() { cancelAnimationFrame(V.raf); V.raf = 0; if (V.r) { V.fg?.userData.dispose?.(); V.r.dispose(); V.r.forceContextLoss?.(); V.r = null; } }
+    const kamera = z => { const k = Math.tan(24 * Math.PI / 360), ganz = Math.max(0.5 / k, 0.4 / (k * FW / FH)); V.cam.position.set(0, 0.5 + z * 0.12, ganz * (1 - z * 0.42)); V.cam.lookAt(0, 0.43 + z * 0.185, 0); };   // z: 0 whole figure, 1 head
     function loop(t) {
       if (!host.isConnected) { stop(); return; }
-      if (V.fg) { const s = t / 1000; V.fg.rotation.y = still ? 0.5 : 0.5 + Math.sin(s * 0.6) * 0.4; V.fg.scale.y = still ? 1 : 1 + Math.sin(s * 2.2) * 0.008; }
+      const ziel = nah() ? 1 : 0; V.zoom = V.zoom == null || still ? ziel : V.zoom + (ziel - V.zoom) * 0.12; kamera(V.zoom);
+      if (V.fg) { const s = t / 1000, mitte = 0.5 - V.zoom * 0.3; V.fg.rotation.y = V.dreh + (still ? mitte : mitte + Math.sin(s * 0.6) * 0.4); V.fg.scale.y = still ? 1 : 1 + Math.sin(s * 2.2) * 0.008; }
       V.r.render(V.scene, V.cam); V.raf = requestAnimationFrame(loop);
     }
     async function show() {
@@ -1457,9 +1485,10 @@ let STORIES = [
           const c = document.createElement('canvas'), r = new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
           r.setPixelRatio(1); r.setSize(FW, FH, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Vorschau deines Bewohners');
           V.r = r; V.scene = new T.Scene(); V.cam = new T.PerspectiveCamera(24, FW / FH, 0.05, 20);
-          const k = Math.tan(24 * Math.PI / 360), dist = Math.max(0.5 / k, 0.4 / (k * FW / FH)); V.cam.position.set(0, 0.5, dist); V.cam.lookAt(0, 0.43, 0);
           V.sun = new T.DirectionalLight(0xfff0e0, 2.4); V.sun.position.set(-1.2, 1.6, 2.2); V.hemi = new T.HemisphereLight(0xd6ecff, 0xb08a5a, 1.2); V.scene.add(V.hemi, V.sun);
           V.disc = new T.Mesh(new T.CircleGeometry(0.3, 28), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.12 })); V.disc.rotation.x = -Math.PI / 2; V.disc.position.y = 0.002; V.scene.add(V.disc);
+          let x0 = null; c.addEventListener('pointerdown', e => { x0 = e.clientX; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (x0 !== null) { V.dreh += (e.clientX - x0) * 0.012; x0 = e.clientX; } });
+          for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { x0 = null; });
           host.replaceChildren(c);
         }
         const tk = o.stadt === 'tokmond'; V.r.setClearColor(BG3[o.stadt], 1); V.hemi.color.setHex(tk ? 0xc8d0ff : 0xd6ecff); V.hemi.groundColor.setHex(tk ? 0x4a3a6a : 0xb08a5a);
@@ -1470,8 +1499,8 @@ let STORIES = [
       return V.ausr;
     }
     // the picture for "Als Bild speichern": the renderer canvas (or the fallback image)
-    const bild = () => { if (V.r) { V.r.render(V.scene, V.cam); return V.r.domElement; } return V.img && V.img.complete ? V.img : null; };
-    return { show, bild, get ausr() { return V.ausr; } };
+    const bild = () => { if (V.r) { kamera(0); V.r.render(V.scene, V.cam); return V.r.domElement; } return V.img && V.img.complete ? V.img : null; };
+    return { show, bild, drehen: () => { V.dreh += Math.PI / 2; }, get ausr() { return V.ausr; } };
   }
   function bewohnerSeite(ich) {
     const v = document.createDocumentFragment();
@@ -1489,38 +1518,47 @@ let STORIES = [
     v.append(sektion('hell', 'Finde deinen Bewohner', 'Wir suchen in allen drei Städten.', h('div', null, [h('label', 'l', 'Name oder Spitzname', { for: 'q' }), q, info, ul], { style: 'max-width:660px;margin:0 auto' }), 'Suche'));
 
     // designer
-    const o = { stadt: 'tubetal', geschl: 'männlich', haut: 'mittel', stil: 'kurz', haar: 'braun', bart: 'kein', kleid: 'blau', hut: 'ohne', fell: false, beruf: '' }; let schritt = ich ? 1 : 0; if (ich) Object.assign(o, lookVon(ich));
-    const fig = h('div', 'figur'), ansicht = figurAnsicht(fig, () => o), figInfo = h('p', 'klein'), speichern = h('button', 'btn zweit', 'Als Bild speichern', { type: 'button' }), zufall = h('button', 'btn zweit', '🎲 Zufällig', { type: 'button' });
+    const o = { stadt: 'tubetal', geschl: 'männlich', haut: 'mittel', augen: 'rund', augfarbe: 'dunkel', brauen: 'normal', nase: 'normal', mund: 'lächelnd', merkmal: 'ohne', brille: 'ohne', stil: 'kurz', haar: 'braun', bart: 'kein', schnitt: 'Hemd', kleid: 'blau', muster: 'einfarbig', zweit: 'weiß', hose: 'wie üblich', schuhe: 'wie üblich', extra: 'ohne', hut: 'ohne', hutfarbe: 'wie üblich', fell: false, beruf: '' }; let schritt = ich ? 1 : 0; if (ich) Object.assign(o, lookVon(ich)); o.schnitt = SCHNITTE[o.stadt][0];
+    const fig = h('div', 'figur'), ansicht = figurAnsicht(fig, () => o, () => schritt >= 1 && schritt <= 3), drehen = h('button', 'btn zweit', '↻ Drehen', { type: 'button' }), figInfo = h('p', 'klein'), speichern = h('button', 'btn zweit', 'Als Bild speichern', { type: 'button' }), zufall = h('button', 'btn zweit', '🎲 Zufällig', { type: 'button' });
     const beruf = h('input', 'suchfeld', null, { id: 'beruf', type: 'text', maxlength: 40, placeholder: 'z. B. Bäcker, Pilotin, Schmied', autocomplete: 'off' });
     const out = h('textarea', 'ausgabe', null, { id: 'ausgabe', readonly: true, 'aria-label': 'Dein fertiger Kommentar' }), kop = h('button', 'btn', 'Kommentar kopieren', { type: 'button' }), zk = h('a', 'btn acc', null, { rel: 'noopener' });
+    const codeFeld = h('input', 'suchfeld', null, { id: 'lookcode', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'NF-…', 'aria-describedby': 'codeinfo' }), codeInfo = h('p', 'klein', 'Er steht in deinem Kommentar. Füge ihn ein, dann machst du mit deiner Figur weiter.', { id: 'codeinfo', role: 'status' });
+    codeFeld.addEventListener('input', () => { const l = lookLesen(codeFeld.value); if (l) { Object.assign(o, l); codeFeld.value = ''; build(); toast('Look geladen.'); } else codeInfo.textContent = codeFeld.value.trim() ? 'Dieser Code ist noch nicht vollständig oder nicht gültig.' : 'Er steht in deinem Kommentar. Füge ihn ein, dann machst du mit deiner Figur weiter.'; });
     const vorschlag = h('div', 'vorschlag'), gebBox = h('div', 'vorschau-geb'), panel = h('div'), stepNav = h('ol', 'schritte'); beruf.value = o.beruf;
     const berufe = () => { const g = GEB[o.stadt]; if (g && g.length) return [...new Set(g.flatMap(namenVon))].sort((a, b) => a.localeCompare(b, 'de'));
       const j = [...new Set((data[o.stadt]?.s.jobs || []).map(x => String(x[1]).trim()))]; return j.length ? j.sort((a, b) => a.localeCompare(b, 'de')) : ['Bäcker', 'Schmied', 'Koch', 'Pilot', 'Arzt']; };
     const radio = (grp, legend, list, key, fn) => { const fs = h('fieldset', null, h('legend', null, legend)), box = h('div', 'opts');
       for (const it of list) { const val = Array.isArray(it) ? it[0] : it, sw = Array.isArray(it) ? it[1] : null, id = `o-${grp}-${val}`;
         const inp = h('input', null, null, { type: 'radio', name: grp, id, value: val }); if (o[key] === val) inp.checked = true; inp.addEventListener('change', () => { o[key] = val; fn && fn(); update(); });
-        box.append(inp, h('label', null, [sw ? h('i', null, null, { style: '--sw:' + sw }) : null, grp === 'stadt' ? [glyph(T[val].glyph), T[val].name] : (val === 'ohne' || val === 'kein' ? val.charAt(0).toUpperCase() + val.slice(1) : val.charAt(0).toUpperCase() + val.slice(1))], { for: id })); }
+        box.append(inp, h('label', null, [sw ? h('i', null, null, { style: '--sw:' + sw }) : null, grp === 'stadt' ? [glyph(T[val].glyph), T[val].name] : NAMEN[val] || val.charAt(0).toUpperCase() + val.slice(1)], { for: id })); }
       fs.append(box); return fs; };
     const panels = [
-      () => [radio('stadt', 'Stadt', IDS, 'stadt', () => { o.hut = o.stadt === 'tokmond' ? 'Raumhelm' : 'ohne'; if (o.stadt !== 'instad') o.fell = false; build(); })],
-      () => [radio('geschl', 'Körperbau', ['männlich', 'weiblich'], 'geschl', () => { if (o.geschl === 'weiblich') { o.bart = 'kein'; if (o.stil === 'kurz') o.stil = 'lang'; } else if (o.stil === 'lang') o.stil = 'kurz'; build(); }), radio('haut', 'Hautton', HAUT, 'haut'), radio('stil', 'Frisur', STILE, 'stil'), radio('haar', 'Haarfarbe', HAAR, 'haar'), o.geschl === 'männlich' ? radio('bart', 'Bart', BAERTE, 'bart') : null, radio('kleid', 'Kleidung', KLEID, 'kleid'), radio('hut', o.stadt === 'tokmond' ? 'Helm' : o.stadt === 'instad' ? 'Helm & Mütze' : 'Hut & Helm', HUETE[o.stadt], 'hut'),
+      () => [radio('stadt', 'Stadt', IDS, 'stadt', () => { o.hut = o.stadt === 'tokmond' ? 'Raumhelm' : 'ohne'; if (o.stadt !== 'instad') o.fell = false;
+          if (!SCHNITTE[o.stadt].includes(o.schnitt)) o.schnitt = SCHNITTE[o.stadt][0]; if (!EXTRAS[o.stadt].includes(o.extra)) o.extra = 'ohne'; if (!BRILLEN[o.stadt].includes(o.brille)) o.brille = 'ohne'; build(); }),
+        h('label', 'l', 'Du hast schon einen Look-Code?', { for: 'lookcode' }), codeFeld, codeInfo],
+      () => [radio('geschl', 'Körperbau', ['männlich', 'weiblich'], 'geschl', () => { if (o.geschl === 'weiblich') { o.bart = 'kein'; if (o.stil === 'kurz') o.stil = 'lang'; if (o.schnitt === SCHNITTE[o.stadt][0] && o.stadt === 'tubetal') o.schnitt = 'Kleid'; } else { if (o.stil === 'lang') o.stil = 'kurz'; if (o.schnitt === 'Kleid') o.schnitt = SCHNITTE[o.stadt][0]; } build(); }), radio('haut', 'Hautton', HAUT, 'haut'),
+        radio('augen', 'Augen', AUGEN, 'augen'), radio('augfarbe', 'Augenfarbe', AUGF, 'augfarbe'), radio('brauen', 'Augenbrauen', BRAUEN, 'brauen'), radio('nase', 'Nase', NASEN, 'nase'), radio('mund', 'Mund', MUENDER, 'mund'), radio('merkmal', 'Besonderheit', MERKMALE, 'merkmal'), radio('brille', o.stadt === 'instad' ? 'Augenklappe' : 'Brille', BRILLEN[o.stadt], 'brille')],
+      () => [radio('stil', 'Frisur', STILE, 'stil'), radio('haar', 'Haarfarbe', HAAR, 'haar'), o.geschl === 'männlich' ? radio('bart', 'Bart', BAERTE, 'bart') : null],
+      () => [radio('hut', o.stadt === 'tokmond' ? 'Helm & Hut' : o.stadt === 'instad' ? 'Helm & Mütze' : 'Hut & Helm', HUETE[o.stadt], 'hut'), radio('hutfarbe', 'Farbe von Hut oder Helm', EIGEN, 'hutfarbe')],
+      () => [radio('schnitt', 'Kleidungsstück', SCHNITTE[o.stadt], 'schnitt'), radio('kleid', 'Farbe', KLEID, 'kleid'), radio('muster', 'Muster', MUSTER, 'muster'), radio('extra', 'Zubehör', EXTRAS[o.stadt], 'extra'), radio('zweit', 'Zweite Farbe (Muster, Jacke, Weste, Zubehör)', KLEID, 'zweit'), radio('hose', 'Hose', EIGEN, 'hose'), radio('schuhe', 'Schuhe', EIGEN, 'schuhe'),
         o.stadt === 'instad' ? h('fieldset', null, [h('legend', null, 'Umhang'), (() => { const box = h('div', 'opts'), c = h('input', null, null, { type: 'checkbox', id: 'o-fell' }); c.checked = o.fell; c.addEventListener('change', () => { o.fell = c.checked; update(); }); box.append(c, h('label', null, 'Fellumhang', { for: 'o-fell' })); return box; })()]) : null],
       () => [h('label', 'l', 'Wunschberuf', { for: 'beruf' }), beruf, vorschlag, gebBox, h('label', 'l', 'Dein Kommentar', { for: 'ausgabe', style: 'margin-top:14px' }), out, h('div', 'aktionen', [kop, zk]),
         h('p', 'hinweis', 'Dein Wunschberuf zählt: Er entscheidet, welches Gebäude gebaut wird. Der Look ist ein Wunsch, den die Baumeister gern berücksichtigen. Eine Garantie gibt es dafür nicht. Du brauchst dafür kein Konto und gibst nichts außer deinem Kommentar ab.')]];
-    const namen = ['1 Stadt', '2 Aussehen', '3 Beruf'];
+    const namen = ['Stadt', 'Gesicht', 'Haare', 'Hut', 'Kleidung', 'Beruf'].map((n, i) => `${i + 1} ${n}`);
     function build() {
-      stepNav.replaceChildren(...namen.map((n, i) => { const b = h('button', null, n, { type: 'button' }); if (i === schritt) b.setAttribute('aria-current', 'step'); b.addEventListener('click', () => { schritt = i; build(); }); return h('li', null, b, { style: 'flex:1;display:flex' }); }));
-      stepNav.querySelectorAll('li').forEach(l => l.firstChild.style.width = '100%');
+      stepNav.replaceChildren(...namen.map((n, i) => { const b = h('button', null, n, { type: 'button' }); if (i === schritt) b.setAttribute('aria-current', 'step'); b.addEventListener('click', () => { schritt = i; build(); }); return h('li', null, b); }));
       panel.replaceChildren(); add(panel, panels[schritt]());
       const nav = h('div', 'aktionen'); if (schritt > 0) { const b = h('button', 'btn zweit', 'Zurück', { type: 'button' }); b.addEventListener('click', () => { schritt--; build(); }); nav.append(b); }
-      if (schritt < 2) { const b = h('button', 'btn acc', 'Weiter', { type: 'button' }); b.addEventListener('click', () => { schritt++; build(); }); nav.append(b); }
+      if (schritt < panels.length - 1) { const b = h('button', 'btn acc', 'Weiter', { type: 'button' }); b.addEventListener('click', () => { schritt++; build(); }); nav.append(b); }
       panel.append(nav); update();
     }
     function update() {
       const b = o.beruf.trim(), t = toolFor(b);
       ansicht.show().then(a => { if (!b) figInfo.textContent = 'Gib einen Beruf ein, dann bekommt dein Bewohner Werkzeug.'; else figInfo.textContent = a === 'stadt' ? 'Ausrüstung: wie bei den Bewohnern der Stadt (Kleidung, Hut, Werkzeug)' : 'Ausrüstung: ' + ({ hammer: 'Hammer', löffel: 'Kochlöffel', schwert: 'Schwert', spaten: 'Spaten', buch: 'Buch', stab: 'Zauberstab', beutel: 'Beutel' })[t]; });
-      const extra = [o.hut !== 'ohne' ? o.hut : '', o.bart !== 'kein' ? 'Bart ' + o.bart : '', o.fell ? 'Fellumhang' : ''].filter(Boolean).join(', ');
-      out.value = b ? `Ich will ${b} werden! 🎭 Look: ${o.geschl}, Haare ${o.haar} (${o.stil}), Kleidung ${o.kleid}${extra ? ', ' + extra : ''}` : '';
+      // TikTok allows 150 characters: job and code always, then as many words as fit
+      const worte = [o.stil === 'glatze' ? 'Glatze' : `Haare ${o.haar} (${o.stil})`, `${o.schnitt} ${o.kleid}`, o.hut !== 'ohne' && o.hut, o.bart !== 'kein' && (/^[A-Z]/.test(o.bart) ? o.bart : 'Bart ' + o.bart), o.brille !== 'ohne' && (o.brille === 'Augenklappe' ? o.brille : 'Brille ' + o.brille), o.extra !== 'ohne' && o.extra, o.fell && 'Fellumhang', o.muster !== 'einfarbig' && 'Muster ' + o.muster, o.merkmal !== 'ohne' && o.merkmal].filter(Boolean);
+      let text = ''; if (b) { const kopf = `Ich will ${b} werden! 🎭 `, ende = ` ${lookCode(o)}`; let mitte = 'Look: ' + o.geschl; for (const w of worte) if ((kopf + mitte + ', ' + w + ende).length <= 150) mitte += ', ' + w; text = kopf + mitte + ende; }
+      out.value = text;
       kop.disabled = !b; speichern.disabled = false; zk.replaceChildren(glyph(T[o.stadt].glyph), 'Zum Kanal: ' + T[o.stadt].name); zk.href = T[o.stadt].kanal;
       // suggestions + building preview
       const all = berufe(), t2 = norm(b), sug = (t2 ? all.filter(x => norm(x).includes(t2)) : all).slice(0, 8);
@@ -1531,13 +1569,17 @@ let STORIES = [
     }
     beruf.addEventListener('input', () => { o.beruf = beruf.value; update(); });
     zufall.addEventListener('click', () => { const r = a => a[Math.floor(Math.random() * a.length)], pk = a => Array.isArray(a[0]) ? r(a)[0] : r(a);
-      const g = r(['männlich', 'weiblich']); Object.assign(o, { geschl: g, haut: pk(HAUT), stil: g === 'weiblich' ? r(['lang', 'zopf', 'kurz']) : pk(STILE), haar: pk(HAAR), bart: g === 'weiblich' ? 'kein' : pk(BAERTE), kleid: pk(KLEID), hut: pk(HUETE[o.stadt]), fell: o.stadt === 'instad' && Math.random() > .5 }); build(); });
+      for (const [k, l] of FELDER) o[k] = pk(l(o.stadt)); const w = o.geschl === 'weiblich', selten = (k, v, p) => { if (Math.random() < p) o[k] = v; };
+      if (w) o.bart = 'kein'; if (w) o.stil = r(STILE.filter(x => !['halbglatze', 'glatze', 'irokese'].includes(x))); else if (['Kleid'].includes(o.schnitt)) o.schnitt = SCHNITTE[o.stadt][0];
+      selten('merkmal', 'ohne', .5); selten('brille', 'ohne', .5); selten('muster', 'einfarbig', .4); selten('extra', 'ohne', .4); selten('hut', o.stadt === 'tokmond' ? 'Raumhelm' : 'ohne', .3); selten('hutfarbe', 'wie üblich', .6); selten('augfarbe', 'dunkel', .3);
+      o.fell = o.stadt === 'instad' && Math.random() > .7; build(); });
+    drehen.addEventListener('click', () => ansicht.drehen());
     kop.addEventListener('click', async () => { if (await kopieren(out.value)) toast('Kommentar kopiert. Jetzt unter das neueste Video setzen.'); else { out.select(); toast('Markiert. Bitte mit Strg+C kopieren.'); } });
     speichern.addEventListener('click', () => { const src = ansicht.bild(); if (!src) { toast('Das Bild konnte nicht erstellt werden.'); return; }
       const c = document.createElement('canvas'); c.width = 600; c.height = 840; const x = c.getContext('2d'); x.fillStyle = '#f6ecd6'; x.fillRect(0, 0, 600, 840); x.drawImage(src, 0, 0, 600, 720);
       x.fillStyle = '#3b0c18'; x.textAlign = 'center'; x.font = 'bold 30px Georgia, serif'; x.fillText(o.beruf.trim() ? 'Ich will ' + o.beruf.trim() + ' werden!' : 'Mein Bewohner', 300, 768, 560); x.font = '19px system-ui, sans-serif'; x.fillText('Königreich Narrenfels · ' + T[o.stadt].name, 300, 806);
       c.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'mein-bewohner-' + o.stadt + '.png'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Bild gespeichert.'); }, 'image/png'); });
-    const links = h('div', 'figurkarte tafel', [fig, figInfo, h('div', 'aktionen', [zufall, speichern], { style: 'justify-content:center' })]);
+    const links = h('div', 'figurkarte tafel', [fig, figInfo, h('div', 'aktionen', [drehen, zufall, speichern], { style: 'justify-content:center' })]);
     v.append(sektion('dunkel', 'Gestalte deinen Bewohner', 'Bau dir eine Figur und nimm den fertigen Kommentar mit.', [ich ? h('div', 'designer-von', [portrait(ich.id, ich.n), h('p', null, [h('b', null, ich.an), ich.j ? `, ${ich.j} in ${T[ich.id].name}. Ändere, was dir nicht gefällt, und schreib den Kommentar unter das neueste Video.` : ` wohnt in ${T[ich.id].name} und hat noch keinen Beruf. Such dir einen aus und schreib den Kommentar unter das neueste Video.`])]) : null, h('div', 'tafel', h('div', 'designer', [links, h('div', null, [stepNav, panel])]))], 'Designer')); if (ich) v.prepend(v.lastChild);
     build();
     return v;

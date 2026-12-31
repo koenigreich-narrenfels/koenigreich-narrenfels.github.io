@@ -7,7 +7,7 @@ const mat = new WeakMap();
 const streu = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 
 export function kit({ THREE, mergeGeometries, gluehen }) {
-  const teile = [], licht = [], C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
+  const teile = [], licht = [], fertige = [], C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
   let platz = null;   // where k.stelle() puts the parts of a smaller thing
   const lege = (g, farbe, x, y, z, { rx = 0, ry = 0, rz = 0, glanz = false, ton = 0.06, verlauf = 0.16 } = {}) => {
     if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); g.deleteAttribute('normal');
@@ -47,10 +47,11 @@ export function kit({ THREE, mergeGeometries, gluehen }) {
     fahne: (f, x, y, z, hoch = 0.9, o = {}) => { k.rund('#6e4b2c', x, y, z, 0.018, hoch, { seg: 5 }); k.box(f, x + 0.16, y + hoch - 0.2, z, 0.3, 0.18, 0.02, o); return k.box(o.zwei ?? '#fff3dc', x + 0.16, y + hoch - 0.135, z, 0.3, 0.05, 0.024); },
     // everything drawn inside f(k) stands at x, y, z, turned by ry and scaled: a cottage inside a village, a cart in a yard
     stelle(x, z, ry, f, { y = 0, s = 1 } = {}) { const alt = platz, m = new THREE.Matrix4().makeRotationY(ry).scale(new THREE.Vector3(s, s, s)).setPosition(x, y, z); platz = alt ? alt.clone().multiply(m) : m; f(k); platz = alt; return k; },
+    THREE, modell(g) { fertige.push(g); return k; },   // a finished model stands in the building as it is
     get anzahl() { return teile.length + licht.length; },
     fertig(name = '') {
       let m = mat.get(THREE); if (!m) mat.set(THREE, m = { fest: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.86 }), glanz: gluehen?.(0xffd27a, true) ?? new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 0.9, flatShading: true }) });
-      const g = new THREE.Group(); g.name = name;
+      const g = new THREE.Group(); g.name = name; if (fertige.length) g.add(...fertige);
       for (const [l, stoff, schatten] of [[teile, m.fest, true], [licht, m.glanz, false]]) { if (!l.length) continue; const geo = mergeGeometries(l); geo.computeVertexNormals(); l.forEach(q => q.dispose()); const q = new THREE.Mesh(geo, stoff); q.castShadow = q.receiveShadow = schatten; g.add(q); }
       return g; },
   };

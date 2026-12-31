@@ -2,8 +2,10 @@
 // The figure code is copied from index.html / instad.html / tokmond.html (person(), dressFor(), hair, face, belt, shoes,
 // Viking details, space suit), made parametric: skin, hair style + colour, beard, shirt colour, headgear, cloak, job.
 // Nothing is cached between calls: every figure owns its geometries and materials (group.userData.dispose() frees them).
-//   buildFigure(THREE, { stadt, gender, skin, hairStyle, hairColor, beard, shirt, headgear, cloak, job, tool })
-//   colours are numbers (0xRRGGBB); gender 'männlich' | 'weiblich'; hairStyle kurz|lang|zopf|irokese|glatze; beard kein|kurz|voll.
+//   buildFigure(THREE, { stadt, gender, skin, hairStyle, hairColor, beard, shirt, headgear, cloak, job, tool,
+//     eyes, eyeColor, brows, nose, mouth, mark, glasses, cut, pattern, shirt2, trousers, shoes, extra, hatColor })
+//   the word lists live in koenigreich.html (designer); an unknown or missing word means the town's standard look.
+//   colours are numbers (0xRRGGBB); gender 'männlich' | 'weiblich'; undefined colour = the town's own.
 // Returns a THREE.Group standing on y = 0, facing +z. group.userData = { dispose, ausruestung: 'stadt' | tool key | '' }.
 
 export const TOOL_KEYS = ['hammer', 'löffel', 'schwert', 'spaten', 'buch', 'stab', 'beutel'];
@@ -12,11 +14,15 @@ export function buildFigure(THREE, o) {
   const G = THREE, stadt = o.stadt || 'tubetal', F = o.gender === 'weiblich';
   const SKIN = o.skin ?? 0xf1c9a5, HC = o.hairColor ?? 0x6b4a2f, SH = o.shirt ?? 0x2d5da8, style = o.hairStyle || (F ? 'lang' : 'kurz');
   const hat = o.headgear && o.headgear !== 'ohne' ? o.headgear : null, beard = F ? 'kein' : (o.beard || 'kein');
+  const S2 = o.shirt2 ?? 0xeee8da, cut = o.cut || (F && stadt === 'tubetal' ? 'Kleid' : ''), HF = o.hatColor;
+  const HO = o.trousers ?? (cut === 'Latzhose' ? 0x2d5da8 : stadt === 'instad' ? 0x8a7a62 : 0x2b2b33);
+  const GLAS = ['Raumhelm', 'Antennenhelm', 'Goldvisier', 'Katzenhelm', 'Satellitenhelm'], glas = stadt === 'tokmond' && o.headgear !== 'ohne' && (!hat || GLAS.includes(hat));   // hair must stay inside the glass
   const shade = (c, f) => new G.Color(c).multiplyScalar(f).getHex();
   const mc = new Map(), sc = new Map();
   const mat = c => { if (!mc.has(c)) mc.set(c, new G.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.85 })); return mc.get(c); };
   const smat = c => { if (!sc.has(c)) sc.set(c, new G.MeshStandardMaterial({ color: c, roughness: 0.8 })); return sc.get(c); };
   const glow = c => new G.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6, flatShading: true });
+  const SOFT = new G.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: G.DoubleSide });   // smooth: face, hair, new clothes and hats
   const BAKED = new G.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 });
 
   // ---- bake(): parts [geometry, hex, x, y, z, sx, sy, sz, rx, rz] -> one vertex-coloured mesh geometry (own merge, no addons) ----
@@ -35,15 +41,14 @@ export function buildFigure(THREE, o) {
 
   const grp = new G.Group(), legs = [], arms = [];
   let body, head;
-  const hairOn = style !== 'glatze';
 
   // ---------------------------------------------------------------- Tubetal ----
   if (stadt === 'tubetal') {
-    const SHOE = new G.BoxGeometry(0.084, 0.04, 0.115), NOSE = new G.SphereGeometry(0.02, 6, 5), BALL = new G.SphereGeometry(0.1, 8, 6);
-    const BROW = new G.BoxGeometry(0.05, 0.012, 0.014), MOUTH = new G.TorusGeometry(0.02, 0.004, 4, 8, Math.PI), BELT = new G.CylinderGeometry(0.118, 0.118, 0.022, 12), BUCKLE = new G.BoxGeometry(0.03, 0.026, 0.01);
-    const legGeo = bake([[new G.BoxGeometry(0.07, 0.16, 0.07), 0x2b2b33, 0, -0.08, 0], [SHOE, 0x4a3426, 0, -0.14, 0.014]]);
-    const parts = [[NOSE, shade(SKIN, 0.93), 0, 0.535, 0.124, 1, 0.85, 0.9], [MOUTH, 0x9a4a3c, 0, 0.512, 0.1185, 1, 1, 1, 0, Math.PI], [BELT, 0x3a2a1e, 0, 0.245, 0], [BUCKLE, 0xd9a930, 0, 0.245, 0.117]];
-    for (const s of [-1, 1]) { parts.push([NOSE, SKIN, s * 0.124, 0.545, -0.005, 0.6, 1.2, 0.9]); parts.push([BROW, HC, s * 0.047, 0.598, 0.108, 1, 1, 1, 0, s * -0.12]); }
+    const SHOE = new G.BoxGeometry(0.084, 0.04, 0.115), NOSE = new G.SphereGeometry(0.02, 6, 5);
+    const BELT = new G.CylinderGeometry(0.118, 0.118, 0.022, 12), BUCKLE = new G.BoxGeometry(0.03, 0.026, 0.01);
+    const legGeo = bake([[new G.BoxGeometry(0.07, 0.16, 0.07), HO, 0, -0.08, 0], [SHOE, o.shoes ?? 0x4a3426, 0, -0.14, 0.014]]);
+    const parts = [[BELT, 0x3a2a1e, 0, 0.245, 0], [BUCKLE, 0xd9a930, 0, 0.245, 0.117]];
+    for (const s of [-1, 1]) { parts.push([NOSE, SKIN, s * 0.124, 0.545, -0.005, 0.6, 1.2, 0.9]); }
     for (const s of [-1, 1]) {
       const hip = new G.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip);
       hip.add(new G.Mesh(legGeo, BAKED)); legs.push(hip);
@@ -51,42 +56,28 @@ export function buildFigure(THREE, o) {
       const arm = new G.Mesh(new G.BoxGeometry(0.05, 0.19, 0.05), mat(SH)); arm.position.y = -0.095;
       const hand = new G.Mesh(new G.SphereGeometry(0.032, 6, 5), mat(SKIN)); hand.position.y = -0.2; sh.add(arm, hand); arms.push(sh);
     }
-    body = new G.Mesh(new G.CapsuleGeometry(0.115, 0.12, 4, 10), smat(SH)); body.position.y = 0.3; grp.add(body);
-    head = new G.Mesh(new G.SphereGeometry(0.125, 16, 12), smat(SKIN)); head.position.y = 0.545; grp.add(head);
-    for (const s of [-1, 1]) {
-      const e = new G.Mesh(new G.SphereGeometry(0.022, 6, 5), mat(0x1b1b22)); e.scale.set(0.8, 1.15, 0.6); e.position.set(s * 0.045, 0.56, 0.113); grp.add(e);
-      const hl = new G.Mesh(new G.SphereGeometry(0.007, 4, 3), mat(0xffffff)); hl.position.set(s * 0.045 + 0.007, 0.57, 0.126); grp.add(hl);
-      const ch = new G.Mesh(new G.SphereGeometry(0.02, 6, 4), mat(0xf29a8e)); ch.scale.set(1, 0.6, 0.4); ch.position.set(s * 0.075, 0.52, 0.098); grp.add(ch);
-    }
-    if (hairOn) {
-      const cap = new G.Mesh(new G.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(HC)); cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; grp.add(cap);
-      const hx = style === 'lang' ? [[BALL, HC, 0, 0.5, -0.075, 1.35, 1.7, 0.85], [BALL, HC, -0.115, 0.5, -0.02, 0.35, 1.2, 0.8], [BALL, HC, 0.115, 0.5, -0.02, 0.35, 1.2, 0.8]]   // long hair down the back and sides
-        : style === 'irokese' ? [] : [[BALL, HC, 0, 0.5, -0.07, 1, 1.15, 0.8], [BALL, HC, 0, 0.665, -0.01, 0.55, 0.55, 0.55]];   // short back + top tuft
-      if (hx.length) { const m = new G.Mesh(bake(hx), BAKED); m.userData.hair = true; m.userData.tuft = style !== 'lang'; grp.add(m); }
-    }
+    body = new G.Mesh(new G.CapsuleGeometry(0.115, 0.12, 8, 24), smat(SH)); body.position.y = 0.3; grp.add(body);
+    head = new G.Mesh(new G.SphereGeometry(0.125, 32, 24), smat(SKIN)); head.position.y = 0.545; grp.add(head);
     grp.add(new G.Mesh(bake(parts), BAKED));
 
   // ---------------------------------------------------------------- Instad ----
   } else if (stadt === 'instad') {
-    const PG = { sph: new G.SphereGeometry(1, 6, 4), sphS: new G.SphereGeometry(1, 4, 3), cuff: new G.CylinderGeometry(0.03, 0.03, 0.016, 7), hand: new G.SphereGeometry(0.032, 6, 5),
+    const PG = { sph: new G.SphereGeometry(1, 6, 4), cuff: new G.CylinderGeometry(0.03, 0.03, 0.016, 7), hand: new G.SphereGeometry(0.032, 6, 5),
       hem: new G.CylinderGeometry(0.12, 0.14, 0.07, 12), trim: new G.CylinderGeometry(0.1405, 0.1405, 0.012, 12), belt: new G.TorusGeometry(0.118, 0.016, 4, 14), fur: new G.CylinderGeometry(0.13, 0.17, 0.07, 10), brooch: new G.CylinderGeometry(0.025, 0.025, 0.01, 8) };
     const B = BX, S = PG.sph;
-    const legGeo = bake([[B, 0x8a7a62, 0, -0.08, 0, 0.07, 0.16, 0.07], [B, 0x5e4a36, 0, -0.05, 0, 0.075, 0.014, 0.075], [B, 0x5e4a36, 0, -0.1, 0, 0.075, 0.014, 0.075],   // linen trousers, leg wraps
-      [B, 0x3a2a1e, 0, -0.15, 0.012, 0.08, 0.04, 0.1], [B, 0x2a1d14, 0, -0.158, 0.06, 0.075, 0.022, 0.03], [B, 0x5e4a36, 0, -0.124, 0.012, 0.085, 0.016, 0.085]]);   // shoe, toe cap, folded boot top
+    const legGeo = bake([[B, HO, 0, -0.08, 0, 0.07, 0.16, 0.07], [B, 0x5e4a36, 0, -0.05, 0, 0.075, 0.014, 0.075], [B, 0x5e4a36, 0, -0.1, 0, 0.075, 0.014, 0.075],   // linen trousers, leg wraps
+      [B, o.shoes ?? 0x3a2a1e, 0, -0.15, 0.012, 0.08, 0.04, 0.1], [B, shade(o.shoes ?? 0x3a2a1e, 0.6), 0, -0.158, 0.06, 0.075, 0.022, 0.03], [B, 0x5e4a36, 0, -0.124, 0.012, 0.085, 0.016, 0.085]]);   // shoe, toe cap, folded boot top
     const handGeo = bake([[PG.hand, SKIN, 0, -0.2, 0], [PG.cuff, 0x5e4a36, 0, -0.178, 0], [B, SKIN, 0, -0.205, 0.028, 0.014, 0.03, 0.014]]);
-    const parts = [[S, shade(SKIN, 0.94), 0, 0.535, 0.125, 0.018, 0.0162, 0.0198], [B, 0xa0523c, 0, 0.498, 0.121, 0.03, 0.006, 0.01],
-      [PG.belt, 0x4a3424, 0, 0.23, 0, 1, 1, 1, Math.PI / 2], [B, 0xc9a14a, 0, 0.23, 0.124, 0.035, 0.03, 0.012], [PG.hem, SH, 0, 0.19, 0], [PG.trim, 0xc9a14a, 0, 0.162, 0]];
-    for (const s of [-1, 1]) parts.push([S, 0x1b1b22, s * 0.045, 0.56, 0.113, 0.0176, 0.0253, 0.0132], [PG.sphS, 0xffffff, s * 0.045 + 0.007, 0.57, 0.126, 0.007, 0.007, 0.007], [S, 0xf29a8e, s * 0.075, 0.52, 0.098, 0.02, 0.012, 0.008],
-      [S, shade(SKIN, 0.97), s * 0.123, 0.54, 0, 0.012, 0.02, 0.02], [B, hairOn ? HC : 0x4a3424, s * 0.045, 0.59, 0.113, 0.04, 0.009, 0.012, 0, s * 0.12]);
+    const parts = [[PG.belt, 0x4a3424, 0, 0.23, 0, 1, 1, 1, Math.PI / 2], [B, 0xc9a14a, 0, 0.23, 0.124, 0.035, 0.03, 0.012], [PG.hem, SH, 0, 0.19, 0], [PG.trim, 0xc9a14a, 0, 0.162, 0]];
+    for (const s of [-1, 1]) parts.push([S, shade(SKIN, 0.97), s * 0.123, 0.54, 0, 0.012, 0.02, 0.02]);
     if (o.cloak) parts.push([PG.fur, 0x8a7a66, 0, 0.43, 0], [PG.brooch, 0xc9a14a, 0.06, 0.42, 0.14, 1, 1, 1, Math.PI / 2]);   // fur mantle + brooch
     for (const s of [-1, 1]) {
       const hip = new G.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip); hip.add(new G.Mesh(legGeo, BAKED)); legs.push(hip);
       const sh = new G.Group(); sh.position.set(s * 0.15, 0.39, 0); grp.add(sh);
       const arm = new G.Mesh(new G.BoxGeometry(0.05, 0.19, 0.05), mat(SH)); arm.position.y = -0.095; sh.add(arm, new G.Mesh(handGeo, BAKED)); arms.push(sh);
     }
-    body = new G.Mesh(new G.CapsuleGeometry(0.115, 0.12, 4, 10), smat(SH)); body.position.y = 0.3; grp.add(body);
-    head = new G.Mesh(new G.SphereGeometry(0.125, 16, 12), smat(SKIN)); head.position.y = 0.545; grp.add(head);
-    if (hairOn) { const cap = new G.Mesh(new G.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(HC)); cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; grp.add(cap); }
+    body = new G.Mesh(new G.CapsuleGeometry(0.115, 0.12, 8, 24), smat(SH)); body.position.y = 0.3; grp.add(body);
+    head = new G.Mesh(new G.SphereGeometry(0.125, 32, 24), smat(SKIN)); head.position.y = 0.545; grp.add(head);
     grp.add(new G.Mesh(bake(parts), BAKED));
 
   // ---------------------------------------------------------------- Tokmond ----
@@ -95,28 +86,22 @@ export function buildFigure(THREE, o) {
     const legG = new G.BoxGeometry(0.07, 0.16, 0.07), armG = new G.BoxGeometry(0.05, 0.19, 0.05), handG = new G.SphereGeometry(0.032, 6, 5);
     const white = mat(0xe8e8f0), grey = mat(0x9aa0b0), warm = mat(0xf29a8e), X = Math.PI / 2;
     for (const s of [-1, 1]) {
-      const hip = new G.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip); add(hip, legG, mat(0x2b2b33), 0, -0.08, 0); legs.push(hip);
+      const hip = new G.Group(); hip.position.set(s * 0.05, 0.16, 0); grp.add(hip); add(hip, legG, mat(HO), 0, -0.08, 0); legs.push(hip);
       const sh = new G.Group(); sh.position.set(s * 0.15, 0.39, 0); grp.add(sh); add(sh, armG, mat(SH), 0, -0.095, 0); add(sh, handG, mat(SKIN), 0, -0.2, 0); arms.push(sh);
     }
-    body = new G.Mesh(new G.CapsuleGeometry(0.115, 0.12, 4, 10), smat(SH)); body.position.y = 0.3; grp.add(body);
-    head = new G.Mesh(new G.SphereGeometry(0.125, 16, 12), smat(SKIN)); head.position.y = 0.545; grp.add(head);
-    for (const s of [-1, 1]) {
-      add(grp, new G.SphereGeometry(0.022, 6, 5), mat(0x1b1b22), s * 0.045, 0.56, 0.113).scale.set(0.8, 1.15, 0.6);
-      add(grp, new G.SphereGeometry(0.007, 4, 3), mat(0xffffff), s * 0.045 + 0.007, 0.57, 0.126);
-      add(grp, new G.SphereGeometry(0.02, 6, 4), mat(0xf29a8e), s * 0.075, 0.52, 0.098).scale.set(1, 0.6, 0.4);
-    }
-    if (hairOn) { const cap = add(grp, new G.SphereGeometry(0.133, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(HC), 0, 0.55, -0.012); cap.rotation.x = -0.35; }
+    body = new G.Mesh(new G.CapsuleGeometry(0.115, 0.12, 8, 24), smat(SH)); body.position.y = 0.3; grp.add(body);
+    head = new G.Mesh(new G.SphereGeometry(0.125, 32, 24), smat(SKIN)); head.position.y = 0.545; grp.add(head);
     // space suit: boots, knee pads + soles, gloves, cuffs + shoulder pads, collar ring, chest box, pack, glass helmet
     const knee = new G.BoxGeometry(0.075, 0.04, 0.02), sole = new G.BoxGeometry(0.092, 0.02, 0.112), cuff = new G.CylinderGeometry(0.036, 0.036, 0.022, 5), pad = new G.SphereGeometry(0.046, 5, 3);
-    legs.forEach(h => { add(h, new G.BoxGeometry(0.085, 0.045, 0.105), white, 0, -0.1175, 0.012); add(h, knee, grey, 0, -0.07, 0.04); add(h, sole, grey, 0, -0.15, 0.012); });
+    legs.forEach(h => { add(h, new G.BoxGeometry(0.085, 0.045, 0.105), o.shoes == null ? white : mat(o.shoes), 0, -0.1175, 0.012); add(h, knee, grey, 0, -0.07, 0.04); add(h, sole, grey, 0, -0.15, 0.012); });
     arms.forEach(a => { a.children[1].material = white; add(a, cuff, grey, 0, -0.172, 0); add(a, pad, grey, 0, -0.005, 0); });
     add(grp, new G.TorusGeometry(0.12, 0.018, 3, 12), grey, 0, 0.42, 0).rotation.x = X;
     add(grp, new G.BoxGeometry(0.1, 0.055, 0.02), grey, 0, 0.345, 0.114); add(grp, new G.BoxGeometry(0.1, 0.02, 0.075), grey, 0, 0.415, -0.14);
     for (const x of [-0.025, 0.025]) add(grp, new G.SphereGeometry(0.009, 4, 2), warm, x, 0.345, 0.126);
     add(grp, new G.BoxGeometry(0.15, 0.17, 0.07), white, 0, 0.32, -0.14);
     {
-      if (o.headgear !== 'ohne') {
-        const hel = add(grp, new G.SphereGeometry(0.19, 16, 12), new G.MeshStandardMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false }), 0, 0.56, 0); hel.renderOrder = 1;
+      if (glas) {
+        const hel = add(grp, new G.SphereGeometry(0.19, 16, 12), new G.MeshStandardMaterial({ color: HF ?? (hat === 'Goldvisier' ? 0xf0b030 : 0xbfe8ff), transparent: true, opacity: hat === 'Goldvisier' ? 0.38 : HF == null ? 0.2 : 0.3, roughness: 0.1, depthWrite: false }), 0, 0.56, 0); hel.renderOrder = 1;
         if (hat === 'Antennenhelm') {   // Kometzki's big antenna with the red tip
           add(grp, new G.CylinderGeometry(0.008, 0.008, 0.16, 5), grey, 0.08, 0.8, 0); add(grp, new G.SphereGeometry(0.025, 8, 6), glow(0xff4a4a), 0.08, 0.88, 0);
         } else { add(grp, new G.CylinderGeometry(0.006, 0.006, 0.09, 4), grey, 0.1, 0.735, -0.01); add(grp, new G.SphereGeometry(0.014, 4, 2), warm, 0.1, 0.785, -0.01); }
@@ -126,48 +111,116 @@ export function buildFigure(THREE, o) {
 
   // ---- shared helpers (same signatures as the towns' dressFor) ----
   const M = (geo, c, x, y, z, par = grp) => { const m = new G.Mesh(geo, mat(c)); m.position.set(x, y, z); par.add(m); return m; };
-  const isCap = m => m.geometry && m.geometry.parameters && m.geometry.parameters.radius === 0.133;
-  const baldHat = () => grp.children.forEach(m => { if (isCap(m) || (m.userData.hair && m.userData.tuft)) m.visible = false; });
+  const soft = (parts, par = grp) => { const m = new G.Mesh(bake(parts), SOFT); par.add(m); return m; };
+  const U = new G.SphereGeometry(1, 20, 14), PI = Math.PI;   // U: unit ball, scaled per part
+  // a hat hides the hair on top and shows a short rim of hair below it; light headgear (crown, wreath) keeps the cap, a hood hides everything
+  const baldHat = (art = '') => grp.children.forEach(m => { const h = m.userData.hair; if (!h) return;
+    if (art === 'alles' || h === 'oben' || (h === 'kappe' && art !== 'leicht')) m.visible = false; if (h === 'unter') m.visible = art === ''; });
   const R = arms[1];
 
-  // ---- hair styles that the towns do not generate by themselves, and the beard ----
-  if (hairOn) {
-    if (style === 'irokese') {
-      grp.children.forEach(m => { if (isCap(m)) m.visible = false; });
-      const sp = []; [-0.07, -0.035, 0, 0.035, 0.07].forEach((z, i) => sp.push([new G.ConeGeometry(0.028, 0.1 + (i % 2) * 0.035, 5), HC, 0, 0.655 + (i % 2) * 0.018, z * 1.1]));
-      sp.push([BX, HC, 0, 0.64, 0, 0.05, 0.03, 0.2]); grp.add(new G.Mesh(bake(sp), BAKED)).userData.hair = true;
-    }
-    if (style === 'zopf') for (const s of [-1, 1]) { const bg = [0, 1, 2].map(i => [BX, i % 2 ? shade(HC, 1.12) : HC, 0, 0.5 - i * 0.055, 0, 0.034, 0.06, 0.034]); bg.push([BX, 0xd9a930, 0, 0.5 - 3 * 0.055, 0, 0.04, 0.014, 0.04]); const m = new G.Mesh(bake(bg), BAKED); m.position.set(s * 0.125, 0, -0.03); m.userData.braid = true; grp.add(m); }
-  }
-  if (hairOn && style === 'lang' && stadt !== 'tubetal') {   // long hair in the same ball style as Tubetal's
-    const B8 = new G.SphereGeometry(0.1, 8, 6); grp.add(new G.Mesh(bake([[B8, HC, 0, 0.5, -0.075, 1.35, 1.7, 0.85], [B8, HC, -0.115, 0.5, -0.02, 0.35, 1.2, 0.8], [B8, HC, 0.115, 0.5, -0.02, 0.35, 1.2, 0.8]]), BAKED));
+
+  // ---- hair: every style = cap (colour or none) + parts on top (hidden by hats) + parts below (stay under hats) ----
+  const mix = (a, b, f) => new G.Color(a).lerp(new G.Color(b), f).getHex();
+  const inGlas = m => { if (!glas) return m; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) - 0.56, z = p.getZ(i), d = Math.hypot(x, y, z); if (d > 0.178) p.setXYZ(i, x / d * 0.178, y / d * 0.178 + 0.56, z / d * 0.178); } return m; };
+  const strahl = (geo, c, dx, dy, dz, r) => { const n = Math.hypot(dx, dy, dz); return [geo, c, dx / n * r, 0.555 + dy / n * r, dz / n * r - 0.01, 1, 1, 1, Math.atan2(dz, dy), -Math.asin(dx / n)]; };   // part pointing away from the head
+  if (style !== 'glatze') {
+    const H2 = shade(HC, 1.14), H3 = shade(HC, 0.86), b = (x, y, z, sx, sy, sz, c = HC, rz = 0) => [U, c, x, y, z, sx, sy, sz, 0, rz];
+    const back = b(0, 0.5, -0.07, 0.1, 0.115, 0.08), flach = b(0, 0.525, -0.06, 0.112, 0.095, 0.078), tuft = b(0, 0.665, -0.01, 0.055, 0.055, 0.055);
+    const lang = [b(0, 0.5, -0.075, 0.135, 0.17, 0.085), b(-0.115, 0.5, -0.02, 0.035, 0.12, 0.08), b(0.115, 0.5, -0.02, 0.035, 0.12, 0.08)];
+    const zopf = (x, z, y = 0.5, n = 4) => [...Array(n)].map((_, i) => b(x, y - i * 0.042, z, 0.024 - i * 0.002, 0.029, 0.024 - i * 0.002, i % 2 ? H2 : HC)).concat([[new G.CylinderGeometry(0.017, 0.017, 0.012, 12), 0xd9a930, x, y - n * 0.042 + 0.012, z], b(x, y - n * 0.042 - 0.008, z, 0.015, 0.02, 0.015)]);
+    const kugeln = (n, yMin, yMax, r, g) => [...Array(n)].map((_, i) => { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996, q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q]; }).filter(([, y, z]) => y >= yMin && y < yMax && (y > 0.5 || z < 0.25 - (0.5 - y) * 0.5)).map(([x, y, z], i) => b(x * r, 0.555 + y * r, z * r - 0.012, g, g, g, [HC, H2, H3][i % 3]));
+    let kappe = HC, oben = [], unten = [back];
+    if (style === 'kurz') oben = [tuft];
+    else if (style === 'lang') unten = lang;
+    else if (style === 'wellen') unten = [...lang, ...[-1, 1].flatMap(s => [0, 1, 2, 3].map(i => b(s * (0.125 + (i % 2) * 0.012), 0.55 - i * 0.05, -0.02 - (i % 2) * 0.015, 0.03, 0.034, 0.045, i % 2 ? H2 : HC))), ...[-2, -1, 0, 1, 2].map(i => b(i * 0.045, 0.345 + Math.abs(i) * 0.012, -0.1 + Math.abs(i) * 0.012, 0.032, 0.036, 0.034, i % 2 ? H2 : HC))];
+    else if (style === 'zopf') { oben = [tuft]; unten = [back, ...zopf(-0.128, -0.03), ...zopf(0.128, -0.03)]; }
+    else if (style === 'seitenzopf') { oben = [b(-0.035, 0.655, 0.045, 0.085, 0.032, 0.065, HC, 0.3)]; unten = [flach, ...zopf(0.118, 0.055, 0.49, 5)]; }
+    else if (style === 'irokese') { kappe = null; unten = []; oben = [[BX, HC, 0, 0.655, -0.005, 0.045, 0.04, 0.17]]; for (let i = 0; i < 7; i++) { const w = -0.95 + i * 0.3; oben.push(strahl(new G.ConeGeometry(0.028, 0.115, 10), i % 2 ? H2 : HC, 0.0001, Math.cos(w), Math.sin(w), 0.155)); } }
+    else if (style === 'bob') { oben = [b(0, 0.632, 0.062, 0.09, 0.034, 0.05)]; unten = [b(0, 0.525, -0.055, 0.137, 0.115, 0.09), b(-0.118, 0.52, 0, 0.032, 0.092, 0.08), b(0.118, 0.52, 0, 0.032, 0.092, 0.08)]; }
+    else if (style === 'locken') { oben = kugeln(90, 0.12, 1.1, 0.135, 0.031); unten = kugeln(90, -0.5, 0.12, 0.128, 0.03); }
+    else if (style === 'afro') { oben = [glas ? b(0, 0.6, -0.02, 0.135, 0.13, 0.13) : b(0, 0.638, -0.055, 0.17, 0.158, 0.155)]; unten = [b(0, 0.55, -0.062, 0.15, 0.1, 0.095)]; }
+    else if (style === 'dreads') { oben = [b(0, 0.652, -0.012, 0.106, 0.036, 0.106)]; unten = [flach, ...[...Array(13)].map((_, i) => { const w = PI * (0.47 + i * 0.088), l = 0.18 + (i % 3) * 0.025; return [new G.CapsuleGeometry(0.0135, l, 4, 8), [HC, H2, H3][i % 3], Math.sin(w) * 0.134, 0.575 - l / 2, Math.cos(w) * 0.13 - 0.012]; })]; }
+    else if (style === 'dutt') { unten = [flach]; oben = [b(0, 0.7, -0.045, 0.047, 0.044, 0.047, H2), [new G.TorusGeometry(0.03, 0.007, 8, 16), 0xd9a930, 0, 0.672, -0.038, 1, 1, 1, PI / 2]]; }
+    else if (style === 'pferdeschwanz') unten = [flach, [new G.TorusGeometry(0.018, 0.008, 8, 14), 0xd9a930, 0, 0.6, -0.138], b(0, 0.575, -0.168, 0.032, 0.048, 0.034), b(0, 0.5, -0.18, 0.036, 0.07, 0.034, H2), b(0, 0.425, -0.175, 0.022, 0.05, 0.022)];
+    else if (style === 'flechtkranz') { unten = [flach]; oben = [...Array(18)].map((_, i) => { const w = i / 18 * 2 * PI; return b(Math.sin(w) * 0.108, 0.645 + Math.cos(w) * 0.012, Math.cos(w) * 0.108 - 0.012, 0.024, 0.02, 0.024, i % 2 ? H2 : HC); }); }
+    else if (style === 'stachel') { oben = []; for (const [w, n] of [[0, 1], [0.5, 6], [0.95, 9]]) for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, z = Math.cos(a) * Math.sin(w); if (z < 0.6) oben.push(strahl(new G.ConeGeometry(0.03, 0.09, 10), i % 2 ? H2 : HC, Math.sin(a) * Math.sin(w) + 0.0001, Math.cos(w), z, 0.155)); } }
+    else if (style === 'tolle') oben = [b(0, 0.668, 0.062, 0.082, 0.044, 0.05, H2), b(0, 0.658, -0.01, 0.092, 0.036, 0.095)];
+    else if (style === 'seitenscheitel') oben = [b(0.03, 0.655, 0.045, 0.092, 0.032, 0.068, HC, -0.28), b(-0.07, 0.648, 0.02, 0.045, 0.026, 0.07, H3, 0.5)];
+    else if (style === 'undercut') { kappe = mix(HC, SKIN, 0.55); unten = []; oben = [b(0, 0.655, -0.005, 0.098, 0.044, 0.115), b(0.02, 0.672, 0.058, 0.076, 0.036, 0.055, H2, -0.2)]; }
+    else if (style === 'topfschnitt') { oben = [[new G.SphereGeometry(0.148, 28, 12, 0, PI * 2, 0, PI / 2), HC, 0, 0.606, -0.004, 1, 0.75, 1]]; unten = [b(0, 0.555, -0.045, 0.14, 0.075, 0.098)]; }
+    else if (style === 'halbglatze') { kappe = null; unten = [b(0, 0.535, -0.052, 0.128, 0.058, 0.086), b(-0.116, 0.55, -0.01, 0.02, 0.04, 0.04), b(0.116, 0.55, -0.01, 0.02, 0.04, 0.04)]; }
+    else oben = [tuft];
+    if (kappe != null) { const cap = new G.Mesh(new G.SphereGeometry(style === 'undercut' ? 0.128 : 0.133, 28, 16, 0, PI * 2, 0, PI * 0.55), smat(kappe)); cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; cap.userData.hair = 'kappe'; grp.add(cap); }
+    if (oben.length) inGlas(soft(oben)).userData.hair = 'oben';
+    if (unten.length) inGlas(soft(unten)).userData.hair = 'unten';
+    if (kappe != null && style !== 'undercut') { const u = soft([b(0, 0.55, -0.045, 0.13, 0.06, 0.088), b(-0.115, 0.56, 0.01, 0.018, 0.045, 0.04), b(0.115, 0.56, 0.01, 0.018, 0.045, 0.04)]); u.userData.hair = 'unter'; u.visible = false; }
   }
   if (beard !== 'kein') {
-    const bp = beard === 'voll' ? [[BX, HC, 0, 0.45, 0.1, 0.15, 0.1, 0.05], [BX, HC, 0, 0.512, 0.118, 0.13, 0.025, 0.025]] : [[BX, HC, 0, 0.478, 0.108, 0.11, 0.045, 0.04], [BX, HC, 0, 0.512, 0.118, 0.085, 0.016, 0.02]];
-    grp.add(new G.Mesh(bake(bp), BAKED));
+    const b = (x, y, z, sx, sy, sz, c = HC, rz = 0) => [U, c, x, y, z, sx, sy, sz, 0, rz], H2 = shade(HC, 1.14);
+    const kinn = (r, c = HC) => [[new G.SphereGeometry(r, 28, 10, 0, PI, PI * 0.625, PI * 0.3), c, 0, 0.545, 0], ...[0, PI * 0.8].map(f => [new G.SphereGeometry(r, 8, 8, f, PI * 0.2, PI * 0.48, PI * 0.2), c, 0, 0.545, 0])];   // jaw line up to the ears
+    const schnurr = [-1, 1].map(s => b(s * 0.024, 0.5215, 0.124, 0.03, 0.0095, 0.011, HC, s * -0.22));
+    const bp = { Stoppeln: () => kinn(0.1265, mix(SKIN, HC, 0.45)), kurz: () => [...kinn(0.13), ...schnurr], voll: () => [...kinn(0.136), b(0, 0.452, 0.075, 0.09, 0.052, 0.058), ...schnurr],
+      lang: () => [...kinn(0.136), b(0, 0.45, 0.085, 0.088, 0.055, 0.056), b(0, 0.375, 0.118, 0.062, 0.1, 0.034), ...schnurr], Schnurrbart: () => schnurr,
+      Zwirbelbart: () => [...schnurr, ...[-1, 1].map(s => [new G.TorusGeometry(0.014, 0.0045, 8, 14, PI * 1.25), HC, s * 0.06, 0.5285, 0.112, s, 1, 1, 0, s * (PI * 1.05)])], Kinnbart: () => [b(0, 0.463, 0.1, 0.026, 0.038, 0.024)],
+      Koteletten: () => [-1, 1].map(s => b(s * 0.107, 0.525, 0.052, 0.017, 0.05, 0.03)), Flechtbart: () => [...kinn(0.134), ...schnurr, ...[0, 1, 2, 3].map(i => b(0, 0.445 - i * 0.034, 0.122, 0.025 - i * 0.003, 0.023, 0.022, i % 2 ? H2 : HC)), [new G.CylinderGeometry(0.017, 0.017, 0.012, 12), 0xd9a930, 0, 0.318, 0.122], b(0, 0.302, 0.122, 0.013, 0.018, 0.013)] }[beard];
+    if (bp) inGlas(soft(bp()));
   }
 
-  // ---- female variant (the towns have one body plan): narrower shoulders, lashes, a skirt in Tubetal; long hair is the default ----
+  // ---- female variant (the towns have one body plan): narrower shoulders, lashes ----
   if (F) {
     body.scale.set(0.88, 1, 0.94); arms.forEach((a, i) => a.position.x = (i ? 1 : -1) * 0.136);
-    const lash = []; for (const s of [-1, 1]) lash.push([BX, 0x1b1b22, s * 0.056, 0.582, 0.114, 0.034, 0.007, 0.01, 0, s * 0.35]);
-    grp.add(new G.Mesh(bake(lash), BAKED));
-    if (stadt === 'tubetal') M(new G.CylinderGeometry(0.1, 0.17, 0.15, 12), SH, 0, 0.19, 0).material = smat(SH);
-    if (stadt === 'instad') body.scale.set(0.88, 1, 0.94);
   }
 
-  // ---- headgear chosen in the designer ----
+  // ---- headgear chosen in the designer (hatColor recolours the main part) ----
   if (hat) {
-    if (hat !== 'Raumhelm' && hat !== 'Antennenhelm') baldHat();
-    if (hat === 'Kappe') { M(new G.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xb3262a, 0, 0.59, 0); M(new G.BoxGeometry(0.15, 0.014, 0.07), 0xb3262a, 0, 0.6, 0.14); }
-    if (hat === 'Zylinder') { M(new G.CylinderGeometry(0.16, 0.16, 0.018, 12), 0x1a1a1a, 0, 0.655, 0); M(new G.CylinderGeometry(0.095, 0.095, 0.19, 12), 0x1a1a1a, 0, 0.75, 0); M(new G.CylinderGeometry(0.097, 0.097, 0.03, 12), 0xb3262a, 0, 0.68, 0); }
-    if (hat === 'Bauhelm') { M(new G.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xf2c01e, 0, 0.59, 0); M(new G.CylinderGeometry(0.16, 0.16, 0.014, 12), 0xf2c01e, 0, 0.595, 0.02); }
-    if (hat === 'Wikingerhelm') {   // Jarl Brüllbart's iron helmet: gold rim, nose guard, horns
-      M(new G.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x8a8a8a, 0, 0.585, 0); M(new G.TorusGeometry(0.14, 0.015, 4, 16), 0xd9a930, 0, 0.59, 0).rotation.x = Math.PI / 2;
-      for (const s of [-1, 1]) M(new G.ConeGeometry(0.035, 0.2, 8), 0xf2ead8, s * 0.17, 0.7, 0).rotation.z = -s * 0.7;
-      M(new G.BoxGeometry(0.022, 0.09, 0.022), 0x8a8a8a, 0, 0.545, 0.134);
-    }
-    if (hat === 'Fellmütze') { M(new G.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x7a5232, 0, 0.59, 0); M(new G.CylinderGeometry(0.142, 0.146, 0.05, 10), 0xcfc2a8, 0, 0.585, 0); }
+    const c = (std, f = 1) => HF == null ? std : shade(HF, f), dom = (r, col, y, x = 1, z = 1) => [new G.SphereGeometry(r, 28, 12, 0, PI * 2, 0, PI / 2), col, 0, y, 0, x, 1, z];
+    const zyl = (a, b, h, col, y, z = 0) => [new G.CylinderGeometry(a, b, h, 28), col, 0, y, z], ring = (r, t, col, y) => [new G.TorusGeometry(r, t, 10, 32), col, 0, y, 0, 1, 1, 1, PI / 2], k = (col, x, y, z, sx, sy = sx, sz = sx, rz = 0) => [U, col, x, y, z, sx, sy, sz, 0, rz];
+    const kegel = (r, h, col, x, y, z, rz = 0, rx = 0) => [new G.ConeGeometry(r, h, 16), col, x, y, z, 1, 1, 1, rx, rz], bx = (col, x, y, z, a, b, d, rz = 0, rx = 0) => [BX, col, x, y, z, a, b, d, rx, rz], two = f => [-1, 1].flatMap(f);
+    const GOLD = 0xd9a930, EISEN = 0x8f959c, HORN = 0xf2ead8, bluete = (n, cs) => [...Array(n)].map((_, i) => { const w = i / n * 2 * PI; return k(cs[i % cs.length], Math.sin(w) * 0.133, 0.622 + (i % 2) * 0.008, Math.cos(w) * 0.133, 0.021); });
+    const HALB = new G.SphereGeometry(1, 28, 10, 0, PI * 2, 0, PI / 2), grat = (col, x, y, z, sx, sy, sz) => [HALB, col, x, y, z, sx, sy, sz];   // ridge over a helmet, upper half only
+    const LEICHT = ['Stirnband', 'Blumenkranz', 'Alienfühler', 'Kopfhörer', 'Krone', 'Schleife'];
+    if (!GLAS.includes(hat)) baldHat(LEICHT.includes(hat) ? 'leicht' : hat === 'Kapuze' ? 'alles' : '');
+    const teile = {
+      Kappe: () => [dom(0.138, c(0xb3262a), 0.588), [new G.CylinderGeometry(0.09, 0.09, 0.012, 24), c(0xb3262a, 0.8), 0, 0.596, 0.125, 1, 1, 0.9], k(c(0xb3262a, 0.8), 0, 0.726, 0, 0.012)],
+      Zylinder: () => [zyl(0.17, 0.17, 0.016, c(0x1a1a1a), 0.65), zyl(0.108, 0.1, 0.18, c(0x1a1a1a), 0.745), zyl(0.103, 0.102, 0.03, HF == null ? 0xb3262a : shade(HF, 0.55), 0.678), dom(0.137, c(0x1a1a1a), 0.59)],
+      Bauhelm: () => [dom(0.142, c(0xf2c01e), 0.59), zyl(0.165, 0.165, 0.013, c(0xf2c01e), 0.594, 0.018), grat(c(0xf2c01e, 0.85), 0, 0.59, 0, 0.02, 0.152, 0.15)],
+      Strohhut: () => [zyl(0.215, 0.22, 0.012, c(0xe3c77a), 0.622), dom(0.137, c(0xe3c77a), 0.6), zyl(0.139, 0.139, 0.026, HF == null ? 0xb3262a : shade(HF, 0.55), 0.632)],
+      Cowboyhut: () => [zyl(0.2, 0.2, 0.012, c(0x8a5a33), 0.622), zyl(0.095, 0.13, 0.12, c(0x8a5a33), 0.685), k(c(0x8a5a33), 0, 0.745, 0, 0.096, 0.028, 0.096), zyl(0.128, 0.131, 0.022, c(0x3a2415, 0.5), 0.64), ...two(s => [[new G.CapsuleGeometry(0.02, 0.2, 6, 12), c(0x8a5a33), s * 0.19, 0.638, 0, 1, 1, 1, PI / 2]])],
+      Wollmütze: () => [dom(0.142, c(0x2f7f8f), 0.6, 1, 1), ring(0.135, 0.022, c(0x2f7f8f, 0.75), 0.603), k(0xf4f0e6, 0, 0.755, 0, 0.033)],
+      Kochmütze: () => [zyl(0.122, 0.126, 0.075, c(0xffffff), 0.63), ...[0, 1, 2, 3, 4].map(i => k(c(0xffffff), Math.sin(i * 1.257) * 0.06, 0.71, Math.cos(i * 1.257) * 0.06, 0.075, 0.062, 0.075)), k(c(0xffffff), 0, 0.735, 0, 0.07)],
+      Barett: () => [dom(0.137, c(0x7a1f2e, 0.9), 0.592), k(c(0x7a1f2e), 0.03, 0.66, 0, 0.165, 0.045, 0.16, -0.2), k(c(0x7a1f2e, 0.8), 0.04, 0.712, 0, 0.01)],
+      Krone: () => [[new G.CylinderGeometry(0.108, 0.1, 0.045, 28, 1, true), c(GOLD), 0, 0.672, 0], ...[...Array(8)].flatMap((_, i) => { const w = i / 8 * 2 * PI, x = Math.sin(w) * 0.105, z = Math.cos(w) * 0.105; return [kegel(0.024, 0.055, c(GOLD), x, 0.715, z), k([0xb3262a, 0x2d5da8][i % 2], x * 1.02, 0.672, z * 1.02, 0.011), k(HORN, x, 0.744, z, 0.008)]; })],
+      Narrenkappe: () => [dom(0.139, c(0xb3262a), 0.59), ring(0.137, 0.013, GOLD, 0.592), ...[[-1, c(0x2d8a4a, 0.6)], [1, c(0xe3b82f, 1.3)]].flatMap(([s, col]) => [k(col, s * 0.1, 0.71, 0, 0.055, 0.045, 0.05, s * 0.5), k(col, s * 0.16, 0.725, 0, 0.042, 0.03, 0.036, s * -0.3), k(col, s * 0.2, 0.7, 0, 0.026, 0.026, 0.026), k(GOLD, s * 0.222, 0.675, 0, 0.018)]), kegel(0.05, 0.12, c(0xb3262a), 0, 0.77, 0), k(GOLD, 0, 0.835, 0, 0.018)],
+      Partyhut: () => [kegel(0.088, 0.2, c(0x7a3fb0), 0, 0.76, 0), ...[0, 1, 2, 3, 4, 5].map(i => k([0xf2c01e, 0x3fc0c0, 0xf08fb8][i % 3], Math.sin(i * 1.05) * (0.066 - (i % 2) * 0.026), 0.71 + (i % 2) * 0.06, Math.cos(i * 1.05) * (0.066 - (i % 2) * 0.026), 0.012)), k(0xf2c01e, 0, 0.862, 0, 0.022), dom(0.136, HC, 0.585)],
+      Feuerwehrhelm: () => [dom(0.142, c(0xc22020), 0.595), [new G.CylinderGeometry(0.165, 0.17, 0.014, 28), c(0xc22020, 0.85), 0, 0.598, -0.02, 1, 1, 1.12], grat(GOLD, 0, 0.595, 0, 0.012, 0.158, 0.15), k(0xf2c01e, 0, 0.645, 0.135, 0.034, 0.038, 0.014), bx(0xfff2a0, 0, 0.605, 0, 0.288, 0.012, 0.02)],
+      Ritterhelm: () => [dom(0.144, c(EISEN), 0.585), ring(0.143, 0.01, c(0x6d737a, 0.7), 0.588), ...two(s => [[U, c(EISEN), s * 0.122, 0.525, 0.005, 0.024, 0.075, 0.08]]), k(c(EISEN), 0, 0.53, -0.07, 0.125, 0.085, 0.07), [new G.CylinderGeometry(0.15, 0.15, 0.05, 28, 1, true, -1.1, 2.2), c(0x6d737a, 0.7), 0, 0.64, 0.002], ...[0, 1, 2, 3, 4].map(i => k(0xb3262a, 0, 0.755 + Math.sin(i * 0.7) * 0.025, 0.045 - i * 0.042, 0.022, 0.034, 0.034))],
+      Fahrradhelm: () => [[new G.SphereGeometry(0.145, 28, 12, 0, PI * 2, 0, PI / 2), c(0x2d8ad0), 0, 0.6, -0.005, 0.98, 0.95, 1.14], ...[-0.06, 0, 0.06].map(x => grat(0x1f2329, x, 0.6, -0.005, 0.009, x ? 0.131 : 0.142, x ? 0.152 : 0.168)), ...two(s => [bx(0x1f2329, s * 0.118, 0.54, 0.03, 0.01, 0.11, 0.014, s * -0.12)])],
+      Hexenhut: () => [zyl(0.215, 0.22, 0.012, c(0x2a2036), 0.622), kegel(0.132, 0.2, c(0x2a2036), 0, 0.72, 0), kegel(0.045, 0.13, c(0x2a2036), 0.028, 0.84, -0.01, -0.45), zyl(0.122, 0.13, 0.026, 0x7a3fb0, 0.641), bx(GOLD, 0, 0.641, 0.13, 0.036, 0.034, 0.01)],
+      Piratenhut: () => [dom(0.138, c(0x1c1a20), 0.592), [new G.CylinderGeometry(0.19, 0.19, 0.02, 32, 1, false, PI / 2, PI), c(0x1c1a20), 0, 0.605, 0.125, 1, 1, 0.75, -PI / 2 + PI], k(HORN, 0, 0.665, 0.142, 0.023, 0.023, 0.01), ...two(s => [bx(HORN, 0, 0.632, 0.14, 0.07, 0.01, 0.01, s * 0.45)])],
+      Kopfhörer: () => [[new G.TorusGeometry(0.142, 0.011, 10, 28, PI), c(0x23262d), 0, 0.555, 0], ...two(s => [k(c(0x23262d), s * 0.14, 0.545, 0, 0.024, 0.044, 0.04), k(c(0xc0392b, 1.4), s * 0.158, 0.545, 0, 0.012, 0.026, 0.024)])],
+      Schleife: () => [...two(s => [[U, c(0xe0457b), s * 0.036, 0.7, 0.035, 0.036, 0.026, 0.018, 0, s * 0.35]]), k(c(0xe0457b, 0.75), 0, 0.698, 0.042, 0.014)],
+      Blumenkranz: () => [ring(0.13, 0.012, 0x4f8a3f, 0.62), ...bluete(12, HF == null ? [0xf4f0e6, 0xe0457b, 0xf2c01e] : [HF, shade(HF, 1.35)])],
+      Stirnband: () => [ring(0.127, 0.012, c(0xb3262a), 0.617), ...two(s => [bx(c(0xb3262a), s * 0.018, 0.575, -0.145, 0.018, 0.085, 0.008, s * 0.25)])],
+      // Instad
+      Wikingerhelm: () => [dom(0.143, c(EISEN), 0.585), ring(0.142, 0.013, GOLD, 0.59), ...two(s => [kegel(0.035, 0.1, HORN, s * 0.165, 0.655, 0, s * -1.05), k(HORN, s * 0.2, 0.685, 0, 0.022), kegel(0.021, 0.1, HORN, s * 0.21, 0.735, 0, s * -0.15)]), bx(c(EISEN), 0, 0.553, 0.139, 0.022, 0.075, 0.016)],
+      Fellmütze: () => [dom(0.14, c(0x7a5232), 0.592), ...[...Array(16)].map((_, i) => k(i % 2 ? 0xcfc2a8 : 0xbfb196, Math.sin(i * 0.3927) * 0.132, 0.602, Math.cos(i * 0.3927) * 0.132, 0.031))],
+      Eisenhelm: () => [[new G.SphereGeometry(0.143, 28, 12, 0, PI * 2, 0, PI / 2), c(EISEN), 0, 0.585, 0, 1, 1.12, 1], ring(0.142, 0.011, c(0x5f656c, 0.7), 0.59), grat(c(0x5f656c, 0.7), 0, 0.585, 0, 0.011, 0.171, 0.15), bx(c(EISEN), 0, 0.548, 0.139, 0.022, 0.085, 0.016), kegel(0.014, 0.05, c(0x5f656c, 0.7), 0, 0.765, 0)],
+      Brillenhelm: () => [dom(0.143, c(EISEN), 0.59), ring(0.142, 0.011, GOLD, 0.6), ...two(s => [[new G.TorusGeometry(0.034, 0.0085, 8, 22), c(0x6d737a, 0.7), s * 0.043, 0.565, 0.127]]), bx(c(0x6d737a, 0.7), 0, 0.55, 0.138, 0.016, 0.06, 0.014)],
+      Flügelhelm: () => [dom(0.143, c(EISEN), 0.585), ring(0.142, 0.013, GOLD, 0.59), ...two(s => [0, 1, 2].map(i => k([0xffffff, 0xf0ede4, 0xdedad0][i], s * (0.15 + i * 0.012), 0.69 - i * 0.03, -0.02 - i * 0.022, 0.014, 0.085 - i * 0.018, 0.028, s * -0.25)))],
+      Geweihhelm: () => [dom(0.142, c(0x6b4a2f), 0.588), ring(0.14, 0.013, c(0x3a2a1e, 0.6), 0.592), ...two(s => [[[0.085, 0.75, 0.13, -0.5], [0.145, 0.845, 0.11, -0.65], [0.105, 0.835, 0.08, 0.15], [0.17, 0.79, 0.07, -1.2]]].flatMap(a => a.map(([x, y, l, rz]) => [new G.CapsuleGeometry(0.0095, l, 4, 10), 0xd8c6a2, s * x, y, 0, 1, 1, 1, 0, s * rz])))],
+      Drachenhelm: () => [dom(0.143, c(0x3d7a4a), 0.588), ...[-0.5, -0.1, 0.3, 0.7, 1.1].map(w => kegel(0.02, 0.06, 0xe3b82f, 0, 0.588 + Math.cos(w) * 0.162, -Math.sin(w) * 0.162, 0, -w)), ...two(s => [k(0xf2c01e, s * 0.06, 0.675, 0.115, 0.02), k(0x1b1b22, s * 0.062, 0.677, 0.132, 0.007, 0.014, 0.006), kegel(0.022, 0.09, HORN, s * 0.1, 0.725, -0.03, s * -0.5)]), k(c(0x3d7a4a, 1.15), 0, 0.628, 0.148, 0.062, 0.03, 0.05), ...two(s => [k(0x1b1b22, s * 0.02, 0.64, 0.193, 0.006)])],
+      Bärenmütze: () => [dom(0.143, c(0x5e4028), 0.59), ring(0.136, 0.019, c(0x4a3120, 0.8), 0.594), ...two(s => [k(c(0x5e4028), s * 0.095, 0.71, 0, 0.038, 0.038, 0.022), k(c(0xb98a62, 1.4), s * 0.095, 0.71, 0.013, 0.022, 0.022, 0.014)]), k(c(0xb98a62, 1.4), 0, 0.65, 0.132, 0.036, 0.027, 0.028), k(0x1b1b22, 0, 0.662, 0.158, 0.011, 0.008, 0.008), ...two(s => [k(0x1b1b22, s * 0.05, 0.69, 0.092, 0.009)])],
+      Lederkappe: () => [dom(0.14, c(0x7a5233), 0.588), ring(0.138, 0.009, c(0x3a2a1e, 0.6), 0.592), ...two(s => [k(c(0x7a5233), s * 0.125, 0.545, 0, 0.018, 0.06, 0.045)]), grat(c(0x3a2a1e, 0.6), 0, 0.588, 0, 0.009, 0.1465, 0.1465)],
+      Kapuze: () => [[new G.SphereGeometry(0.153, 30, 18, PI * 0.93, PI * 1.14, 0, PI * 0.86), c(0x5a4a3a), 0, 0.555, -0.005], [new G.SphereGeometry(0.153, 30, 8, 0, PI * 2, 0, PI * 0.34), c(0x5a4a3a), 0, 0.555, -0.005], [new G.CylinderGeometry(0.1, 0.165, 0.075, 28, 1, true), c(0x5a4a3a, 0.88), 0, 0.42, -0.005], kegel(0.06, 0.1, c(0x5a4a3a), 0, 0.68, -0.09, 0, -0.9)],
+      // Tokmond: on top of the glass helmet, or instead of it
+      Goldvisier: () => [ring(0.192, 0.007, GOLD, 0.56)],
+      Katzenhelm: () => two(s => [kegel(0.05, 0.085, HF ?? 0xf4f0e6, s * 0.105, 0.755, 0, s * -0.45), kegel(0.028, 0.055, 0xf08fb8, s * 0.103, 0.75, 0.027, s * -0.45)]),
+      Satellitenhelm: () => [zyl(0.008, 0.008, 0.07, 0x9aa0b0, 0.775), [new G.SphereGeometry(0.075, 24, 8, 0, PI * 2, PI * 0.6, PI * 0.4), HF ?? 0xe8e8f0, 0, 0.88, 0.02, 1, 1, 1, 0.7], k(0xff4a4a, 0, 0.872, 0.055, 0.013)],
+      Pilotenhelm: () => [[new G.SphereGeometry(0.146, 28, 16, 0, PI * 2, 0, PI * 0.5), c(0xe8e8f0), 0, 0.59, -0.004], k(c(0xe8e8f0), 0, 0.54, -0.055, 0.137, 0.1, 0.09), ...two(s => [k(0x3a3f4a, s * 0.137, 0.545, 0, 0.018, 0.04, 0.04)]), [new G.CylinderGeometry(0.152, 0.152, 0.05, 28, 1, true, -1.15, 2.3), 0x24407a, 0, 0.635, 0], grat(c(0xd07a3a, 0.6), 0, 0.59, -0.004, 0.022, 0.154, 0.153)],
+      Roboterhelm: () => [zyl(0.146, 0.146, 0.12, c(0x9aa6b8), 0.66), [new G.SphereGeometry(0.146, 28, 10, 0, PI * 2, 0, PI / 2), c(0x9aa6b8), 0, 0.72, 0, 1, 0.35, 1], zyl(0.149, 0.149, 0.012, 0x4a5260, 0.606), zyl(0.006, 0.006, 0.07, 0x4a5260, 0.79), k(0x3fe0d0, 0, 0.83, 0, 0.017), ...two(s => [k(0x3fe0d0, s * 0.05, 0.665, 0.135, 0.02, 0.02, 0.014), [new G.CylinderGeometry(0.022, 0.022, 0.024, 16), 0x4a5260, s * 0.15, 0.665, 0, 1, 1, 1, 0, PI / 2]])],
+      Alienfühler: () => [ring(0.134, 0.008, c(0x3fbf5a, 0.7), 0.6), ...two(s => [[new G.CapsuleGeometry(0.006, 0.12, 4, 8), c(0x3fbf5a, 0.7), s * 0.085, 0.745, 0, 1, 1, 1, 0, s * -0.3], k(c(0x5fe07a), s * 0.108, 0.82, 0, 0.026)])],
+    }[hat];
+    if (teile) soft(teile());
   }
   if (o.cloak && stadt === 'instad') {   // Jarl-style cloak on the back, fur collar already baked into the tunic
     M(new G.BoxGeometry(0.3, 0.32, 0.03), 0x7a5233, 0, 0.26, -0.13); M(new G.BoxGeometry(0.31, 0.022, 0.034), 0xcfc2a8, 0, 0.115, -0.13);
@@ -184,7 +237,7 @@ export function buildFigure(THREE, o) {
     const cap = (c, brim = true) => { if (noHat) return; bald(); M(new G.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), c, 0, 0.59, 0); if (brim) M(new G.BoxGeometry(0.15, 0.014, 0.07), c, 0, 0.6, 0.14); };
     const chef = () => { if (noHat) return; bald(); M(new G.CylinderGeometry(0.1, 0.095, 0.05, 10), 0xffffff, 0, 0.62, 0); M(new G.SphereGeometry(0.11, 8, 6), 0xffffff, 0, 0.72, 0); };
     const straw = () => { if (noHat) return; bald(); M(new G.CylinderGeometry(0.2, 0.2, 0.012, 12), 0xe3c77a, 0, 0.62, 0); M(new G.CylinderGeometry(0.1, 0.12, 0.09, 10), 0xe3c77a, 0, 0.67, 0); };
-    const apron = c => M(new G.BoxGeometry(0.17, 0.2, 0.03), c, 0, 0.27, 0.118);
+    const apron = c => { const rock = cut === 'Kleid' || cut === 'Robe', m = M(new G.BoxGeometry(0.17, 0.2, 0.03), c, 0, 0.27, rock ? 0.146 : 0.118); if (rock) m.rotation.x = -0.24; };
     const vest = c => M(new G.BoxGeometry(0.25, 0.17, 0.26), c, 0, 0.32, 0);
     const scope = () => { M(new G.TorusGeometry(0.07, 0.008, 4, 10), 0x333344, 0, 0.38, 0.1).rotation.x = Math.PI / 2.4; M(new G.SphereGeometry(0.018, 6, 4), 0xcccccc, 0, 0.3, 0.125); };
     const wrench = () => { M(new G.BoxGeometry(0.02, 0.02, 0.16), 0x999999, 0, -0.2, 0.08, R); M(new G.BoxGeometry(0.06, 0.03, 0.03), 0x999999, 0, -0.2, 0.17, R); };
@@ -246,6 +299,96 @@ export function buildFigure(THREE, o) {
     const rules = [...(stadt === 'instad' ? instadOnly : stadt === 'tokmond' ? tokOnly : []), ...common];
     for (const [re, fn] of rules) if (re.test(job)) { fn(); matched = true; break; }
     if (matched && !keepCloth) cloth(o.shirt ?? SH);   // the designer's clothing colour wins: the job adds hat, apron and tool
+  }
+
+  // ---- clothes: cut, pattern and extra, laid over the round body (local body coordinates, y = 0 is the middle) ----
+  {
+    const rad = y => { const d = Math.max(0, Math.abs(y) - 0.06); return Math.sqrt(Math.max(0, 0.115 ** 2 - d * d)); };
+    const mantel = (y0, y1, c, f0 = 0, fl = PI * 2, dick = 0.002) => { const pts = [...Array(9)].map((_, i) => { const y = y0 + (y1 - y0) * i / 8; return new G.Vector2(rad(y) + dick, y); }); return [new G.LatheGeometry(pts, Math.max(3, Math.round(28 * fl / (PI * 2))), f0, fl), c, 0, 0, 0]; };   // f = 0 is the front
+    const vorn = (f, w, ...r) => mantel(r[0], r[1], r[2], f - w / 2, w, r[3]);
+    const an = [], arm = c => arms.forEach(a => { a.children[0].material = mat(c); }), aermel = (y, h, c, d = 0.054) => arms.forEach(a => soft([[BX, c, 0, y, 0, d, h, d]], a));
+    const wo = f => [Math.sin(f), Math.cos(f)];
+    if (!keepCloth) {
+      if (o.pattern === 'streifen' || o.pattern === 'karo') { for (const y of [-0.075, -0.03, 0.015, 0.06]) an.push(mantel(y, y + 0.018, S2)); for (const y of [-0.045, -0.09, -0.135]) aermel(y, 0.018, S2); }
+      if (o.pattern === 'längs' || o.pattern === 'karo') for (let i = 0; i < 10; i++) an.push(vorn(i * PI / 5, 0.16, -0.12, 0.125, o.pattern === 'karo' ? shade(S2, 0.85) : S2, 0.003));
+      if (o.pattern === 'punkte') for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const y = -0.08 + r * 0.05, [x, z] = wo((i + (r % 2) / 2) * 2 * PI / 9), q = rad(y) - 0.006; an.push([U, S2, x * q, y, z * q, 0.0125, 0.0125, 0.0125]); }
+      if (o.pattern === 'zweifarbig') { an.push(mantel(-0.165, 0, S2)); aermel(-0.15, 0.082, S2); }
+      if (o.pattern === 'narrenkaro') { an.push(mantel(-0.165, 0.165, S2, 0, PI)); arms[1].children[0].material = mat(S2); aermel(-0.17, 0.02, 0xd9a930, 0.058); }
+      if (cut === 'Jacke' || cut === 'Weste' || cut === 'Fellweste') {
+        an.push(mantel(-0.1, 0.135, S2, 0.34, PI * 2 - 0.68, 0.007)); for (const s of [-1, 1]) an.push(vorn(s * 0.37, 0.09, -0.1, 0.13, shade(S2, 0.72), 0.009));
+        if (cut === 'Jacke') { arm(S2); aermel(-0.17, 0.02, shade(S2, 0.72), 0.057); }
+        if (cut === 'Fellweste') for (const y of [-0.095, 0.115]) for (let i = 1; i < 14; i++) { const [x, z] = wo(0.34 + i * (PI * 2 - 0.68) / 14), q = rad(y) + 0.008; an.push([U, i % 2 ? 0xcfc2a8 : 0xbfb196, x * q, y, z * q, 0.022, 0.02, 0.022]); }
+      }
+      if (cut === 'Latzhose') { an.push(mantel(-0.165, -0.035, HO, 0, PI * 2, 0.007), vorn(0, 1.35, -0.036, 0.055, HO, 0.007), vorn(0, 0.6, -0.01, 0.035, shade(HO, 0.8), 0.009)); for (const s of [-1, 1]) { an.push(vorn(s * 0.52, 0.17, 0.05, 0.155, HO, 0.007), vorn(PI + s * 0.45, 0.17, -0.036, 0.155, HO, 0.007)); const [x, z] = wo(s * 0.52); an.push([U, 0xd9a930, x * 0.122, 0.047, z * 0.122, 0.009, 0.009, 0.009]); } }
+      if (cut === 'Kapuzenpulli') { an.push(vorn(0, 1.1, -0.075, -0.015, shade(SH, 0.82), 0.006), [U, shade(SH, 0.88), 0, 0.115, -0.09, 0.1, 0.05, 0.05]); for (const s of [-1, 1]) an.push([new G.CapsuleGeometry(0.0045, 0.06, 4, 8), 0xf4f0e6, s * 0.028, 0.065, 0.116]); }
+      if (cut === 'Kettenhemd') { for (let i = 0; i < 9; i++) an.push(mantel(-0.125 + i * 0.028, -0.125 + i * 0.028 + 0.028, i % 2 ? 0xa7adb5 : 0x868d96, 0, PI * 2, 0.006)); aermel(-0.045, 0.11, 0x979ea7, 0.06); }
+      if (cut === 'Lederrüstung') { an.push(mantel(-0.12, 0.13, 0x6b4426, 0, PI * 2, 0.006)); for (const y of [-0.03, 0.03, 0.08]) for (const f of [-0.6, -0.2, 0.2, 0.6]) { const [x, z] = wo(f), q = rad(y) + 0.006; an.push([U, 0xc9a14a, x * q, y, z * q, 0.008, 0.008, 0.008]); } arms.forEach(a => soft([[U, 0x5a3820, 0, -0.012, 0, 0.044, 0.036, 0.044]], a)); }
+      if (cut === 'Kleid' || cut === 'Robe') {
+        const lang = cut === 'Robe'; soft(lang ? [[new G.CylinderGeometry(0.119, 0.175, 0.25, 28), SH, 0, 0.158, 0], [new G.CylinderGeometry(0.1735, 0.1775, 0.02, 28), S2, 0, 0.043, 0], [new G.TorusGeometry(0.122, 0.009, 8, 28), S2, 0, 0.262, 0, 1, 1, 1, PI / 2]] : [[new G.CylinderGeometry(0.112, 0.172, 0.15, 28), SH, 0, 0.19, 0], [new G.CylinderGeometry(0.1685, 0.1735, 0.014, 28), shade(SH, 0.8), 0, 0.122, 0]]);
+        arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.26; });   // hands clear of the skirt
+      }
+    }
+    if (an.length) soft(an, body);
+    const mond = stadt === 'tokmond', ex = o.extra;
+    if (ex === 'Schal') { const q = mond ? 0.13 : 0.098, y = mond ? 0.432 : 0.428; soft([[new G.TorusGeometry(q, 0.022, 12, 28), S2, 0, y, 0, 1, 1, 1, PI / 2], [BX, S2, 0.045, y - 0.075, q + 0.022, 0.042, 0.13, 0.014], [BX, shade(S2, 0.75), 0.045, y - 0.128, q + 0.022, 0.044, 0.016, 0.016]]); }
+    if (ex === 'Halskette') soft([...Array(9)].map((_, i) => { const f = -0.95 + i * 0.2375, [x, z] = wo(f), y = 0.385 - Math.cos(f * 1.4) * 0.035, q = rad(y - 0.3) + 0.008 + (mond ? 0.012 : 0); return [U, i === 4 ? S2 : 0xd9a930, x * q, y - (i === 4 ? 0.008 : 0), z * q, i === 4 ? 0.018 : 0.011, i === 4 ? 0.018 : 0.011, 0.01]; }));
+    if (ex === 'Fliege') soft([...[-1, 1].map(s => [U, S2, s * 0.028, 0.408, 0.122, 0.028, 0.019, 0.011, 0, s * 0.3]), [U, shade(S2, 0.75), 0, 0.408, 0.127, 0.011, 0.012, 0.01]]);
+    if (ex === 'Krawatte') soft([[U, shade(S2, 0.8), 0, 0.405, 0.118, 0.014, 0.012, 0.012], [new G.CylinderGeometry(0.01, 0.021, 0.1, 4), S2, 0, 0.345, 0.125, 1, 1, 0.35], [new G.ConeGeometry(0.021, 0.025, 4), S2, 0, 0.283, 0.125, 1, 1, 0.35, 0, PI]]);
+    if (ex === 'Umhang' && !(o.cloak && stadt === 'instad')) { const z = mond ? -0.075 : -0.012; soft([[new G.CylinderGeometry(0.122, 0.185, 0.33, 24, 1, true, PI * 0.68, PI * 0.64), S2, 0, 0.255, z], ...(mond ? [] : [[new G.TorusGeometry(0.1, 0.012, 10, 28), shade(S2, 0.75), 0, 0.42, 0, 1, 1, 1, PI / 2]]), [U, 0xd9a930, 0, mond ? 0.415 : 0.413, mond ? 0.14 : 0.108, 0.017, 0.017, 0.009]]); }
+    if (ex === 'Rucksack') { soft([[BX, S2, 0, 0.31, -0.16, 0.17, 0.19, 0.075], [BX, shade(S2, 0.8), 0, 0.275, -0.205, 0.12, 0.08, 0.025], [new G.CapsuleGeometry(0.03, 0.12, 6, 14), shade(S2, 0.65), 0, 0.42, -0.16, 1, 1, 1, 0, PI / 2]]); soft([-1, 1].map(s => vorn(s * 0.72, 0.16, -0.05, 0.15, shade(S2, 0.65), 0.01)), body); }
+  }
+
+  // ---- face, the same for all towns: eyes, brows, nose, mouth, marks, glasses ----
+  {
+    const auf = (x, y, d = 0) => Math.sqrt(Math.max(0, 0.125 ** 2 - x * x - (y - 0.545) ** 2)) + d, p = [], DUNKEL = 0x1b1b22, k = (c, x, y, z, sx, sy, sz, rz = 0) => p.push([U, c, x, y, z, sx, sy, sz, 0, rz]);
+    const HB = shade(HC, 0.82), auge = o.eyes || 'rund', iris = o.eyeColor, dunkel = iris == null, gross = auge === 'groß' ? 1.32 : 1, hoch = auge === 'schmal' ? 0.55 : 1, bogen = (x, y, r, rz) => p.push([new G.TorusGeometry(r, 0.0042, 8, 16, PI), DUNKEL, x, y, auf(x, y, 0.002), 1, 1, 1, 0, rz]);
+    const lid = (s, y0, rz) => p.push([new G.SphereGeometry(1, 20, 10, 0, PI * 2, 0, PI / 2), shade(SKIN, 0.9), s * 0.045, y0, 0.111, 0.028 * gross, 0.034, 0.0215, 0, rz]);
+    for (const s of [-1, 1]) {
+      const x = s * 0.045, zu = auge === 'lachend' || (auge === 'zwinkernd' && s === 1);
+      if (zu) bogen(x, 0.555, 0.019, 0);
+      else {
+        if (dunkel) k(DUNKEL, x, 0.56, 0.113, 0.0176 * gross, 0.0253 * gross * hoch, 0.0132);
+        else { k(0xffffff, x, 0.56, 0.11, 0.024 * gross, 0.0285 * gross * hoch, 0.0145); k(iris, x, 0.56, 0.117, 0.0155 * gross, 0.0175 * gross * hoch, 0.0105); k(DUNKEL, x, 0.56, 0.1205, 0.0078 * gross, 0.0092 * gross * hoch, 0.0088); }
+        k(0xffffff, x + 0.007, 0.56 + 0.009 * hoch, dunkel ? 0.1235 : 0.127, 0.0055, 0.0055 * (hoch + 1) / 2, 0.004);
+        if (auge === 'müde') lid(s, 0.562, 0); if (auge === 'grimmig') lid(s, 0.566, s * 0.42);
+      }
+      if (F && !keepCloth) p.push([BX, DUNKEL, s * 0.066, zu ? 0.566 : 0.56 + 0.022 * hoch * gross, auf(0.066, 0.58, 0.003), 0.026, 0.006, 0.008, 0, s * 0.45]);
+      if (keepCloth) continue;   // the penguin keeps its beak
+      k(0xf29a8e, s * 0.075, 0.52, 0.098, 0.02, 0.012, 0.008);
+      const by = 0.6 + (gross - 1) * 0.045, br = { dünn: [0.024, 0.0035, -0.12, 0], buschig: [0.029, 0.0115, -0.08, 0.002], grimmig: [0.027, 0.0075, 0.42, -0.004], erstaunt: [0.023, 0.0055, -0.3, 0.017] }[o.brows] || [0.025, 0.006, -0.12, 0];
+      if (o.brows !== 'keine' && o.brows !== 'durchgehend') k(HB, s * 0.047, by + br[3], auf(0.047, by + br[3], 0.004), br[0], br[1], 0.0075, s * br[2]);
+      if (o.mark === 'Sommersprossen') for (const [a, b] of [[0.058, 0.533], [0.072, 0.54], [0.086, 0.532], [0.066, 0.522]]) k(shade(SKIN, 0.62), s * a, b, auf(a, b), 0.0045, 0.0045, 0.003);
+      if (o.mark === 'Kriegsbemalung') for (const i of [0, 1]) p.push([BX, [0x2d5da8, 0xb3262a][i], s * 0.077, 0.533 - i * 0.017, auf(0.077, 0.533 - i * 0.017, 0.001), 0.045, 0.009, 0.014, 0, s * 0.15]);
+      if (o.mark === 'Rosenwangen') k(0xe85a6a, s * 0.076, 0.522, 0.096, 0.025, 0.019, 0.0125);
+      if (o.mark === 'Lachfalten') for (const i of [0, 1]) p.push([BX, shade(SKIN, 0.7), s * 0.08, 0.562 - i * 0.012, auf(0.08, 0.556), 0.016, 0.003, 0.006, 0, s * (0.35 - i * 0.6)]);
+    }
+    if (!keepCloth) {
+      if (o.brows === 'durchgehend') k(HB, 0, 0.602, auf(0, 0.602, 0.002), 0.072, 0.0085, 0.012);
+      if (o.mark === 'Narbe') { p.push([BX, shade(SKIN, 0.62), -0.066, 0.525, auf(0.066, 0.525, 0.001), 0.006, 0.055, 0.008, 0, 0.35]); for (const d of [-0.014, 0, 0.014]) p.push([BX, shade(SKIN, 0.62), -0.066 - d * 0.35, 0.525 + d, auf(0.066, 0.525, 0.001), 0.018, 0.004, 0.008, 0, 0.35]); }
+      if (o.mark === 'Schönheitsfleck') k(0x3a2018, 0.045, 0.503, auf(0.045, 0.503), 0.0055, 0.0055, 0.004);
+      const N = shade(SKIN, 0.93), nase = { klein: [0.012, 0.0105, 0.011], groß: [0.028, 0.026, 0.03], breit: [0.032, 0.015, 0.017], lang: [0.015, 0.016, 0.04], rot: [0.026, 0.025, 0.024] }[o.nose] || [0.02, 0.017, 0.018];
+      if (o.nose === 'spitz') p.push([new G.ConeGeometry(0.017, 0.055, 16), N, 0, 0.537, 0.142, 1, 1, 1, PI / 2]); else k(o.nose === 'rot' ? 0xd8362a : N, 0, 0.535, 0.124 + (nase[2] - 0.018) * 0.4, ...nase);
+      const LIPPE = 0x9a4a3c, linie = (y, r, rz) => p.push([new G.TorusGeometry(r, 0.0042, 8, 18, PI), LIPPE, 0, y, auf(0.01, y, 0.0005), 1, 1, 1, 0, rz]), m = o.mouth || 'lächelnd';
+      if (m === 'lächelnd' || m === 'zunge') linie(0.509, 0.02, PI);
+      if (m === 'zunge') k(0xe0566a, 0.004, 0.486, auf(0.004, 0.486, 0.002), 0.011, 0.015, 0.006);
+      if (m === 'traurig') linie(0.488, 0.019, 0);
+      if (m === 'schief') linie(0.507, 0.019, PI + 0.45);
+      if (m === 'neutral') k(LIPPE, 0, 0.5, auf(0, 0.5), 0.02, 0.0035, 0.004);
+      if (m === 'staunend') k(0x5a1f1c, 0, 0.495, auf(0, 0.495, -0.002), 0.012, 0.015, 0.006);
+      if (m === 'grinsend') p.push([new G.SphereGeometry(1, 22, 10, 0, PI * 2, PI / 2, PI / 2), 0x5a1f1c, 0, 0.51, 0.113, 0.034, 0.029, 0.0125], [BX, 0xffffff, 0, 0.5065, 0.119, 0.05, 0.008, 0.012]);
+      if (m === 'rote Lippen') { k(0xc0283c, -0.0085, 0.505, auf(0, 0.505), 0.0125, 0.006, 0.006, 0.2); k(0xc0283c, 0.0085, 0.505, auf(0, 0.505), 0.0125, 0.006, 0.006, -0.2); k(0xc0283c, 0, 0.498, auf(0, 0.498), 0.0155, 0.0065, 0.006); }
+      const g = o.glasses, RAND = g === 'rund' || g === 'Monokel' ? 0xc9a14a : 0x1f2329, by2 = 0.56;
+      if (g === 'rund' || g === 'eckig' || g === 'Sonnenbrille') for (const s of [-1, 1]) {
+        if (g === 'rund') p.push([new G.TorusGeometry(0.033, 0.0042, 8, 26), RAND, s * 0.046, by2, 0.131]);
+        if (g === 'eckig') for (const [x, y, a, b] of [[0, 0.028, 0.074, 0.007], [0, -0.028, 0.074, 0.007], [-0.0345, 0, 0.007, 0.056], [0.0345, 0, 0.007, 0.056]]) p.push([BX, RAND, s * 0.047 + x, by2 + y, 0.131, a, b, 0.008]);
+        if (g === 'Sonnenbrille') p.push([U, 0x14161b, s * 0.046, by2, 0.124, 0.037, 0.03, 0.015]);
+        p.push([BX, RAND, s * 0.103, by2 + 0.006, 0.117, 0.05, 0.006, 0.006, 0, 0], [BX, RAND, s * 0.127, by2 + 0.006, 0.06, 0.006, 0.006, 0.12]);
+      }
+      if (g === 'rund' || g === 'eckig' || g === 'Sonnenbrille') p.push([BX, RAND, 0, by2 + 0.008, 0.133, 0.03, 0.006, 0.006]);
+      if (g === 'Monokel') p.push([new G.TorusGeometry(0.033, 0.0048, 8, 26), RAND, 0.046, by2, 0.131], [new G.CapsuleGeometry(0.0022, 0.12, 4, 6), RAND, 0.082, 0.495, 0.118, 1, 1, 1, 0.12, 0.05]);
+      if (g === 'Augenklappe') p.push([U, 0x17171c, 0.046, by2, 0.115, 0.034, 0.034, 0.018], [new G.TorusGeometry(0.1275, 0.0045, 8, 36), 0x17171c, 0, 0.572, 0, 1, 1, 1, PI / 2, 0.22]);
+    }
+    soft(p);
   }
 
   // ---- jobs the towns have no outfit for: a simple tool in the right hand (box style) ----
