@@ -221,6 +221,7 @@ import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily w
 import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
 import { baukasten } from './welt/haeuser.mjs';
 import { kit } from './welt/kit.mjs';
+import { STRASSE as VILLEN, villa } from './stadtbau/tubetal/tag22-villen.mjs';
 import { GEBAEUDE as NEUE_HAEUSER } from './welt/gebaeude/tubetal.mjs';
 import { ausKacheln } from './welt/netz.mjs';
 import { zielBox } from './lowpoly/ziel.mjs';   // follower goal for the next landmark
@@ -745,14 +746,14 @@ const PLOTS_LAND1 = plots.length;
 const neuland2 = window.neuland2 = (wiese = 1, plaetze = 1, haeuser = Infinity) => {
   if (!NEULAND2) return;
   const c01 = k => Math.min(1, Math.max(0, k)), pop = k => { k = c01(k); return k && Math.max(0.001, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2); };
-  const { grund, wege, slabs } = neuland2, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_LAND1);
+  const { grund, wege, slabs } = neuland2, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_LAND1 && p.villa == null);
   LANDK[1] = Math.min(1, Math.max(0, wiese)); welt?.land(...LANDK);   // the mist gives the new land free
   grund.visible = wiese > 0; grund.rotation.x = (1 - pop(wiese)) * Math.PI / 2;
   wege.visible = da > 0; wege.position.y = -0.1 * (1 - c01(da * 4));
   neu.forEach((p, i) => { const k = pop(da * (neu.length + 6) / 6 - i / 6), m = slabs.get(p.id); m.visible = k > 0; m.scale.set(1.84 * k, 0.1, 1.84 * k); });
   neuland2.haeuser().forEach((p, i) => { const k = da >= 1 ? pop(haeuser - i) : 0; p.house.visible = k > 0; p.house.scale.setScalar(k || 0.001); });
 };
-neuland2.haeuser = () => plots.filter(p => p.id > PLOTS_LAND1 && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
+neuland2.haeuser = () => plots.filter(p => p.id > PLOTS_LAND1 && p.villa == null && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
 if (NEULAND2) {
   const r = mulberry32(20), grund = neuland2.grund = new THREE.Group(), wege = neuland2.wege = new THREE.Group(); neuland2.slabs = new Map();
   const W = LAND.x1 - LAND.x0, D = LAND2.z1 - LAND2.z0;
@@ -769,6 +770,9 @@ if (NEULAND2) {
   }
   scene.add(grund, wege);
 }
+
+// The villa street (Tag 22): plots like all others, only the house on them is a villa. Film recordings up to Tag 22 bring their own.
+if (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') > 22) for (let i = 0; i < VILLEN.n; i++) { const x = VILLEN.x - 1, z = VILLEN.z0 + i * VILLEN.schritt - 1; plots.push({ id: plots.length + 1, x, z, r: VILLEN.r, ur: { x, z, r: VILLEN.r }, owner: null, villa: i }); }
 
 // Lot of the Große Schule (stadt.bauten 'grosse-schule'): open land south of the Neubaugebiet's ring road (z 41), out of the camera's way
 // (the default view looks from +x/+z, the school stands in front of nothing but the ring road). Flat grass always, whether built or not.
@@ -1492,6 +1496,20 @@ function buildHouse(name, vacant = false) {
   return mergeHouse(grp);
 }
 
+// The house of a plot: a villa on the villa street, else the normal one. A job changes only the villa's name tag, not the villa.
+const hausAuf = (plot, name, vacant = false) => plot.villa == null ? buildHouse(name, vacant) : buildVilla(name, plot.villa, vacant);
+let villaLicht;
+function buildVilla(name, i, vacant) {
+  const grp = new THREE.Group(), r = mulberry32(hashName(name)), k = kit({ THREE, mergeGeometries, gluehen: glow }), roofG = new THREE.Group(), top = 1.5; villa(k, i); const bau = k.fertig('villa'); bau.children[1].material = villaLicht ??= glow(0xffd27a); grp.add(bau, roofG);   // own lamp material: the shared one of kit.mjs is not brighter at night
+  if (!vacant) {
+    for (let j = 0; j < 3; j++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.8, flatShading: true })); o.position.set(0.4, 1.8, -0.3); grp.add(o); anim.smoke.push({ o, x: 0.4, y: 1.8, z: -0.3, p: j / 3 }); }
+    var res = person(pick(r, SHIRT), pick(r, HAIR)).grp; res.scale.setScalar(PERSON_SCALE); res.position.set(0, 0, 0.95); grp.add(res);
+  }
+  const label = vacant ? nameLabel('Zu vermieten', '#8a8f86') : nameLabel(name); label.position.y = top + 0.9; grp.add(label);
+  grp.userData = { label, h: top - 0.05, res, roofG };
+  return mergeHouse(grp);
+}
+
 // Private subscribers: YouTube hides their names, so they get a modest house without a name in the edge quarter.
 function buildAnonHouse() {
   const grp = new THREE.Group(), r = mulberry32(stadt.anon.length * 7919 + 1);
@@ -2187,8 +2205,8 @@ function placeWorkplace(host, n, mine) {
   return null;
 }
 function applyWorkplace(c) {
-  let plot = plots.find(p => p.id === c.plot); const wk = workKind(c.beruf), rs = residentsOf(plot.id);
-  const stable = !wk && !!(wishOf(c.name)?.stable || wishOf(c.name)?.kino);   // a house plus a horse stable or a cinema on the next plot
+  let plot = plots.find(p => p.id === c.plot); const wk = plot.villa == null ? workKind(c.beruf) : null, rs = residentsOf(plot.id);
+  const stable = !wk && plot.villa == null && !!(wishOf(c.name)?.stable || wishOf(c.name)?.kino);   // a house plus a horse stable or a cinema on the next plot
   const mine = new Set([plot.id, ...annexIds(c)]); releaseAnnex(c);
   let ox = plot.x + 1, oz = plot.z + 1, turn = 0, n = 1;
   if (wk || stable) {
@@ -2207,7 +2225,7 @@ function applyWorkplace(c) {
     }
   }
   scene.remove(plot.house);
-  plot.house = wk ? buildWorkplace(wk, c.name, n) : buildHouse(c.name);
+  plot.house = wk ? buildWorkplace(wk, c.name, n) : hausAuf(plot, c.name);
   if (stable && n === 2) {   // the house stays on its own plot, the stable sits on the reserved one next to it
     const a = plots.find(q => q.id === c.annex[0]), kino = wishOf(c.name)?.kino, st = kino ? buildCinema(kino) : buildStable(c.name); st.position.set(a.x - plot.x, 0, a.z - plot.z); plot.house.add(st);
     ox = plot.x + 1; oz = plot.z + 1; turn = 0;
@@ -2314,11 +2332,13 @@ function placeGasse() {
   gasse.position.set(rx, 0.05, plot.z + 0.2); gasseTint.position.set(rx, 0.045, T0 + 11);   // tint: the 20 road tiles z 14..34 along the edge quarter, up to the Neubaugebiet corner
 }
 const ANON = '#anon';
+const NUR_NAMEN = new Set([188, 190, 191, 193, 199]);   // old plots of the villa owners: free for a named viewer, never for a Pappnase (owner 2026-12-31)
+const platzFrei = p => !p.owner && p.villa == null;     // a villa is only for the viewer who asked for it, never for the next newcomer
 function setAnonym(n) {
   n = Math.max(0, Math.round(n) || 0);
   while (stadt.anon.length < n) {               // edge quarter: farthest free plot from the plaza
     // the old quarter first (these plots decide where the anonymous houses stood before the Neubaugebiet), then the new district's far edge
-    const id = festAnon.shift(), far = [...plots].reverse(), plot = plots.find(p => p.id === id && !p.owner) ?? far.find(p => !p.owner && p.id <= PLOTS_OLD) ?? far.find(p => !p.owner); if (!plot) break;
+    const id = festAnon.shift(), far = plots.filter(p => p.villa == null && !NUR_NAMEN.has(p.id)).reverse(), plot = plots.find(p => p.id === id && !p.owner) ?? far.find(p => !p.owner && p.id <= PLOTS_OLD) ?? far.find(p => !p.owner); if (!plot) break;
     plot.owner = ANON; if (plot.house) scene.remove(plot.house);
     const house = plot.house = buildAnonHouse(); house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(house);
     stadt.anon.push(plot.id);
@@ -2351,13 +2371,13 @@ function addCitizen(raw, animate = true, kommentar = false) {
   if (!name || KANAL_NAMEN.includes(name.toLowerCase()) || stadt.citizens.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
   // town full: a named viewer takes the place of one Pappnasen house. A commenter always does; without Pappnasen left a comment gives no house and no new plot (owner 2026-12-30)
   if (kommentar && !stadt.anon.length) return false;
-  if (kommentar || !FEST && stadt.anon.length && plots.every(p => p.owner)) setAnonym(stadt.anon.length - 1);
-  const plot = (FEST && plots.find(p => p.id === FEST.get(name)?.[1])) || plots.find(p => !p.owner);
+  if (kommentar || !FEST && stadt.anon.length && !plots.some(platzFrei)) setAnonym(stadt.anon.length - 1);
+  const plot = (FEST && plots.find(p => p.id === FEST.get(name)?.[1])) || plots.find(platzFrei);
   if (!plot) return false;
   if (FEST && plot.owner) { stadt.citizens.push({ name, plot: plot.id, annex: FEST.get(name)?.[2] || null, beruf: null, seit: heute() }); return true; }   // flatmate
   plot.owner = name;
   if (plot.house) scene.remove(plot.house);              // an empty house is replaced by the newcomer's
-  const house = plot.house = buildHouse(name);
+  const house = plot.house = hausAuf(plot, name);
   house.position.set(plot.x + 1, 0.05, plot.z + 1);
   if (animate) { house.scale.setScalar(0.001); pops.push({ obj: house, t0: performance.now() }); arrivals.push(name); greet.push(plot); }
   scene.add(house);
@@ -2380,7 +2400,7 @@ function moveOut(name) {
     stadt.citizens.splice(i, 1);
     releaseAnnex(c);
     scene.remove(plot.house);
-    plot.house = buildHouse(c.name, true); plot.house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(plot.house);
+    plot.house = hausAuf(plot, c.name, true); plot.house.position.set(plot.x + 1, 0.05, plot.z + 1); scene.add(plot.house);
     plot.owner = null;
   }
   const reg = stadt.register.find(e => e.name.toLowerCase() === c.name.toLowerCase());
@@ -2441,7 +2461,7 @@ const residentsOf = id => stadt.citizens.filter(c => c.plot === id);
 // ---- Places stay: every house keeps its plot (saved as `plaetze`), a house that gets more workers grows where it stands ----
 // Owner, 2026-12-24: "Das Haus nicht versetzen, lieber die ganze Karte anpassen." Rules and test: lowpoly/plaetze.mjs
 let STEHT = false, FEST = null; const festAnon = [];   // STEHT: town is loaded, nothing moves any more; FEST: name -> saved place, only while loading
-const platzWert = p => { if (p.site) return Infinity; if (!p.owner) return 0; if (p.owner === ANON) return 1;
+const platzWert = p => { if (p.site || p.villa != null) return Infinity; if (!p.owner) return 0; if (p.owner === ANON) return 1;
   const rs = residentsOf(p.id); return rs.length !== 1 || annexIds(rs[0]).length || wishOf(rs[0].name) ? Infinity : workKind(rs[0].beruf) ? 3 : 2; };
 const frei = p => !p.owner && platzWert(p) === 0;
 function umziehen(p, cells) {   // the neighbour makes room: to the nearest free plot
@@ -2505,7 +2525,7 @@ function setJob(c, beruf, neu = false) {
   c.beruf = beruf; c.berufSeit = heute();
   const key = jobKey(beruf);
   // owner 29.12.: whoever already has an own house keeps it on a job change and gets the job building there; only newcomers share
-  const host = (neu || residentsOf(c.plot).length > 1) && key && stadt.citizens.find(o => o !== c && o.plot !== c.plot && jobKey(o.beruf) === key && residentsOf(o.plot).length < MAX_WG);
+  const host = (neu || residentsOf(c.plot).length > 1) && key && stadt.citizens.find(o => o !== c && o.plot !== c.plot && jobKey(o.beruf) === key && plots.find(p => p.id === o.plot).villa == null && residentsOf(o.plot).length < MAX_WG);
   if (host) {
     const old = leavePlot(c), gi = greet.indexOf(old); c.plot = host.plot;
     const plot = plots.find(p => p.id === host.plot); if (gi >= 0) greet[gi] = plot;   // the mayor greets at the shared house
@@ -2513,7 +2533,7 @@ function setJob(c, beruf, neu = false) {
   }
   // flatmates with another job: take an own house if one is free
   if (residentsOf(c.plot).some(o => o !== c && jobKey(o.beruf) !== key)) {
-    const free = plots.find(p => !p.owner);
+    const free = plots.find(platzFrei);
     if (free) { leavePlot(c); free.owner = c.name; if (free.house) scene.remove(free.house); free.house = null; c.plot = free.id; }
   }
   rebuildPlot(plots.find(p => p.id === c.plot));
