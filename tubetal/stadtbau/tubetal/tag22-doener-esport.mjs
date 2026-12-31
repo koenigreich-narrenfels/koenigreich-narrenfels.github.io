@@ -1,8 +1,8 @@
 // Tubetal Tag 22 (30.12., QCs3HiLr3HM): Döner shop with Muhammad and the E-Sport house of THE TUBLERS.
 // Copied from the film folder (Videohub-Workspace/films/tubetal-tag22/neu22.mjs), same places as in the film.
-// The film ends without power (vote WINDRAD or KUHSTROM): neon and spit stay off until a film brings the power back, then set STROM to true.
+// Tag 22 ended without power; KUHSTROM (Tag 23, tag23-kuhstrom.mjs) brought it back: neon and spit are on.
 import { hilfe, STREET, WEST, Y } from './tag22-hilfe.mjs';
-const STROM = false;
+const STROM = true;
 export function add({ THREE: T, gruppe, glow, nameLabel }) {
   const { grp, M, add, B, C, S, tex, sign, house, put } = hilfe(T, gruppe, glow), N = {};
   N.doener = house(k => { k.box('#c9b99a', 0, 0, 0, 2.0, 0.08, 1.6); k.box('#f4e3c1', 0, 0.08, -0.35, 1.7, 0.95, 0.8); k.box('#b7402f', 0, 1.03, -0.35, 1.82, 0.14, 0.92);

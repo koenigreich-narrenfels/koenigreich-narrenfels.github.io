@@ -412,6 +412,7 @@ const C = {
 const WELT = !new URLSearchParams(location.search).has('altewelt') && (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 22);
 const WELTDOK = !WELT ? LEER() : pruefeDok(await fetch(window.WELT_DOK ?? 'stadtbau/tubetal-welt.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null));   // what the owner built
 if (WELT) for (let z = 18; z <= 40; z += 2) WELTDOK.gerodet.push({ x: 43.8, z, r: 2.1 });   // no trees in the villa street of Tag 22 (stadtbau/tubetal/tag22-*.mjs)
+if (WELT) WELTDOK.gerodet.push({ x: 40.3, z: 43.6, r: 1.8 }, { x: 44.3, z: 42.9, r: 1.6 }, { x: 42.3, z: 46.9, r: 2.3 });   // cow wheel, crater, NASA building site of Tag 23 (stadtbau/tubetal/tag23-*.mjs)
 if (WELT && (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 23)) ergaenze(WELTDOK);   // side streets, main roads, country road, runway (stadtbau/tubetal/strassennetz.mjs)
 const nebenZu = window.__nebenZu = new Set();   // side streets a bigger building stands on right now
 let welt = null; const LANDK = [1, 1];

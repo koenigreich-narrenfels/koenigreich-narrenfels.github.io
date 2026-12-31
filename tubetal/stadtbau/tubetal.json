@@ -27,7 +27,8 @@
   {
     "datei": "tag22-nasa.mjs",
     "ab": 22,
-    "film": "Tubetal Tag 22 (QCs3HiLr3HM): Feld NASA?, bis ein Film die Frage beantwortet"
+    "film": "Tubetal Tag 22 (QCs3HiLr3HM): Feld NASA?, beantwortet an Tag 23 (Bauplatz)",
+    "aus": true
   },
   {
     "datei": "tag22-bus.mjs",
@@ -38,5 +39,20 @@
     "datei": "streife.mjs",
     "ab": 23,
     "film": "Streife von Charlie-o1o9l durch die Nebenstraßen (Owner 31.12.)"
+  },
+  {
+    "datei": "tag23-kuhstrom.mjs",
+    "ab": 23,
+    "film": "Tubetal Tag 23 (0c73knXf-XE): Laufrad mit Kühen, LIVE-71"
+  },
+  {
+    "datei": "tag23-krater.mjs",
+    "ab": 23,
+    "film": "Tubetal Tag 23 (0c73knXf-XE): Krater mit Wasser, LIVE-72"
+  },
+  {
+    "datei": "tag23-nasa-bau.mjs",
+    "ab": 23,
+    "film": "Tubetal Tag 23 (0c73knXf-XE): Bauplatz der NASA, LIVE-73"
   }
 ]
