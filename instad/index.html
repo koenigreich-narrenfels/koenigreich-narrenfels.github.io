@@ -265,6 +265,7 @@ import { findeBeruf, ortBeruf } from './lowpoly/beruf-erkennen.mjs';   // job wi
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
 import { codeAus } from './koenigreich-bilder/figur/look.mjs';   // designer looks (NF-… codes), drawn by lowpoly/leben.mjs
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
+import { tippListe } from './lowpoly/erste100.mjs';   // landmark: tap opens the list of the first 100
 import { northumbria, platz as platzInNorthumbria, HERRSCHER_WEG, ORT, NEBELLOCH, INSELBOX } from './northumbria.mjs';   // who is away in the story stands there, not in town
 import { leben, bindPair } from './lowpoly/leben.mjs';   // new figures, daily walks and encounters on the live page
 import { bauWelt, LEER, plaetzeSetzen, pruefeDok } from './welt/welt.mjs';
@@ -4118,6 +4119,8 @@ function catchFelix() {
   // Tag 17 (LIVE-31): Felix thrashes in his net on the village square beside the fire, where the fourth herb tub stood; the reserved plot stays as it is
   felixNetz = felixImNetz(THREE); felixNetz.root.position.set(mid + 4.7, TOWN_Y, mid + 6.8); scene.add(felixNetz.root);
 }
+if (!FILM) import('./stadtbau/instad/tag21-denkmal.mjs').then(({ ERSTE_100 }) => tippListe({ THREE, renderer, camera, scene, ziele: () => [scene.getObjectByName('denkmal')].filter(Boolean),
+  titel: 'Die ersten 100 Wikinger', zeile: 'Stand 31.12.26 · nach Einzug in Instad', namen: ERSTE_100 }), e => console.warn('landmark list missing', e?.message));
 // Town blocks (stadtbau/instad.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
 let BAUSTEINE = [];
 import('./stadtbau/laden.mjs').then(m => m.laden('instad', { THREE, scene, plots, TOWN_Y, FILM, LIVE, HARBOUR }, { tag: FILM ? +String(FILM).replace(/\D/g, '') || 0 : null }))

@@ -1,8 +1,25 @@
 // Instad Tag 21 (Dhlf1BKB2GV): the monument for the first hundred Vikings on the plaza, same shape as the film
 // (films/instad-tag21, teile/3-szenen.js DENKMAL), 0.4 further from the road so nobody walks through it.
 export const ORT = [32.8, 34.5];
+// The first 100, frozen on 2026-12-31 from the town's register (date of moving in, then the order in the town). The last 7 names moved in together
+// with 71 others on 2026-12-30; Instagram gives no follow times, so among those it is the order in which the list was read.
+export const ERSTE_100 = Object.freeze([
+  'lucas_privat_1900', 'jeremy_zach_langer', 'fbx_742', 'joshhtz999', 'aston.cle', 'm.thormann36', 'noahderaffe32', 'lechboby',
+  '061_ette.k', 'punkischockt', 'mr_shotgun84', 'brose.marlon', 'ps_9_44', 'leon_w3r', 'koopmannpaul', 'dry_pirat63',
+  'goth_hunter_hb', 'heyyk_hdfsk', 'jan_12.03', 'noe_meyer_123', 'pirminchaos111', 'justus_dmb', 'bmg_flx', 'jerome.klst05',
+  'sv.en9920', 'dulo2613', 'jajii1933', 'schubertoliver1', 'itx_emij', 'silli.gschossmann', 'philipbierstedt', 'der_wuschel',
+  'lulu.a.110', 'mr_dieckmann', 'domi_weixi', 'j_schneider23', 'maxi._.pau', 'fabio_1900_', 'dustin_hh_prv', 'nicopieringer',
+  'andrezirnstein', 'andre160400', 'dr.dk159', '_thomas352', 'fox_the_friendly_gremlin', 'deite1911', 'champ19_17', 'tb1192',
+  'thronderviat4817', 'c0nn0r2323', 'prv.r2bx', 'pa5cal3005', 'erik._.bretti', 'kennyheymig96', 'nick_borch_', 'alx_638',
+  'niklas_eckold', 'forman.kevin', 'marcbrnk', 'william_c_sc', 'dais.erwieder', 'coopandstella1417', 'sebastian_buhs', 'stevo_v70',
+  'anton_chm', 'tanjuro.42', 'mai_tim.prv', 'willgaan', 'markramsperger', 'nix.62719', 'josen_tula_37', 'dah0nk',
+  'cardsbasti', 'kimfri6', 'deryatuerk14', '420chrisha', 'zelt210901', 'mika__ohl', 'mag_nus_99', 'ratte7777777',
+  'erik_b_wa', 'rempe_95', 'harti_hartmann', 'finnleonpretzl', 'em_wldf', 'ritsc_hard', 'messer_schmitt22', 'mystical_armoured_paint_',
+  'dominiknaraj', 'ronniefrick', 'jannik.bckr', 'rescue_allround', 'casioo476', 'jan_andre_ffw', 'leopaluten2001_15', 'ronny_kragh',
+  'jannis_kab_', 'fipsiphilipp', 'schober707187', '_erik_ber_',
+]);
 export function add({ THREE, gruppe, TOWN_Y }) {
-  const g = new THREE.Group(); g.position.set(ORT[0], TOWN_Y ?? 0.064, ORT[1]); gruppe.add(g);
+  const g = new THREE.Group(); g.name = 'denkmal'; g.position.set(ORT[0], TOWN_Y ?? 0.064, ORT[1]); gruppe.add(g);
   const std = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }), gold = std(0xe6b450);
   const m = (geo, mat, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const bx = (sx, sy, sz, mat, x, y, z, rz) => m(new THREE.BoxGeometry(sx, sy, sz), mat, x, y, z, rz);
