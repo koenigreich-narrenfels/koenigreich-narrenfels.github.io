@@ -177,8 +177,9 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #welcome .note { background: #fff1c9; border-left: 4px solid #d4a83a; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
   #welcome button { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 0; border-radius: 999px; background: #b3262a; color: #fff; font: 700 15px system-ui; cursor: pointer; }
 </style>
+<link rel="stylesheet" href="./lowpoly/bedienung.css">
 </head>
-<body>
+<body data-stadt="tubetal">
 <div id="hud"><p id="realm">Königreich Narrenfels</p><h1><i class="yt"></i>Tubetal</h1><p id="stats"></p><p id="money"></p></div>
 <div id="bubble"></div>
 <div id="bubble2"></div>
@@ -5032,11 +5033,11 @@ if (LIVE) {
     const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const w = mk('div'); w.id = 'welcome'; const box = mk('div'), ok = mk('button', null, 'Los geht’s!');
     box.append(mk('h2', null, 'Willkommen in Tubetal! 🏘️'),
-      mk('p', null, 'Tubetal ist die YouTube-Stadt im Königreich Narrenfels. Jeder, der dem Kanal folgt, bekommt hier sein eigenes Haus mit Namensschild.'),
-      mk('p', null, 'Schreib deinen Traumjob in die Kommentare, dann baut Handwerker Manni dir das passende Gebäude. Wer privat folgt, landet ohne Namen in der Pappnasen-Gasse.'),
-      mk('p', null, 'Ohne Follow findet die Stadtverwaltung dich leider nicht im Einwohnerregister, ihre Ordner sind eh schon chaotisch. Kommentieren kannst du trotzdem immer: Stimm ab, welches der zwei Wörter aus dem neuesten Film gewinnt. Die meisten Likes entscheiden.'),
-      mk('p', 'note', 'Neu eingezogen, aber nicht im neuesten Video? Keine Sorge: Die Videos werden vorher gedreht. Dein Haus steht trotzdem schon hier.'),
-      mk('p', null, 'Bürgermeister Kotzbrocken freut sich auf dich. Sagt er zumindest.'),
+      mk('p', null, 'Die Kleinstadt der YouTube-Abonnenten im Königreich Narrenfels.'),
+      ...[['🏠 Haus: ', 'Abonniere den Kanal. Dein Name fehlt? Kommentiere „hab abonniert“, solange noch anonyme Häuser da sind.'],
+        ['🔨 Beruf: ', 'Schreib deinen Wunschberuf in die Kommentare.'],
+        ['🗳️ Abstimmen: ', 'Schreib eins der zwei Wörter unter das neueste Video. Die meisten Likes gewinnen.']]
+        .map(([t, s]) => { const p = mk('p'); p.append(mk('b', null, t), s); return p; }),
       ok);
     w.append(box); document.body.append(w);
     const close = () => w.remove();
