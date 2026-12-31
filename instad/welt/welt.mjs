@@ -18,7 +18,7 @@ import { glattBaum, musterTextur, zufall } from './natur.mjs';
 export const LEER = () => ({ v: 1, haeuser: {}, strassen: null, objekte: {}, deko: [], gerodet: [], nebel: [] });
 export const pruefeDok = d => { const l = LEER(); if (!d || typeof d !== 'object') return l; for (const k of Object.keys(l)) if (d[k] != null && Array.isArray(d[k]) === Array.isArray(l[k] ?? [])) l[k] = d[k]; if (typeof l.v !== 'number') l.v = 1; return l; };
 // Moves the plots before the page puts houses on them; the page then builds every house at its new place.
-export function plaetzeSetzen(plots, dok) { for (const p of plots) { p.ur ??= { x: p.x, z: p.z }; const h = dok.haeuser[p.id]; p.x = h?.x ?? p.ur.x; p.z = h?.z ?? p.ur.z; p.r = h?.r ?? 0; } }
+export function plaetzeSetzen(plots, dok) { for (const p of plots) { p.ur ??= { x: p.x, z: p.z }; const h = dok.haeuser[p.id]; p.x = h?.x ?? p.ur.x; p.z = h?.z ?? p.ur.z; p.r = h?.r ?? p.ur.r ?? 0; } }
 
 const STUFEN = {
   leicht: { raster: 0.5, splat: 14, schwaden: 3, fein: 2, partikel: 120, strahlen: 0, relief: false, spiegel: 0, blumen: 500, falter: 24, tiere: 5 },

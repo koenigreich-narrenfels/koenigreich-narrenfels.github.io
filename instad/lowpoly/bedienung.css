@@ -1,0 +1,93 @@
+/* Look of the live controls per town (owner 2026-12-30): Tubetal = comic small town, Instad = Viking village.
+   Linked by index.html and instad.html only; Tokmond keeps its own look. Positions and functions stay in the pages. */
+body[data-stadt="tubetal"] {
+  --tafel: #fffdf4; --tinte: #1d1d1b; --leise: #4f574f; --rahmen: #1d1d1b; --rand: 3px solid var(--rahmen); --ecke: 12px; --knopfecke: 10px;
+  --schatten: 4px 4px 0 #1d1d1b; --knopfschatten: 2px 2px 0 #1d1d1b; --knopfrand: 2px solid #1d1d1b;
+  --kopf: #bfe6f7; --kopftinte: #1d1d1b; --schild: #ffd21f; --schildtinte: #1d1d1b;
+  --knopf: #fff; --knopftinte: #1d1d1b; --an: #1d1d1b; --antinte: #ffd21f; --ruf: #c8141a; --ruftinte: #fff; --ton: #1f7a3c;
+  --zeile: #eef6f9; --zeilean: #ffe88a; --hinweis: #ffe88a; --alarm: #b81218; --fokus: #0b57d0; --schrift: system-ui; }
+body[data-stadt="instad"] {
+  --holz: repeating-linear-gradient(0deg, #0000 0 13px, #0004 13px 14px), linear-gradient(90deg, #4d3019, #5c3b20 45%, #472b16);
+  --tafel: #f3e6c8; --tinte: #2e1d10; --leise: #604529; --rahmen: #4a2d17; --rand: 4px solid var(--rahmen); --ecke: 5px; --knopfecke: 4px;
+  --schatten: 0 0 0 1px #c2954a, 0 5px 12px #0006; --knopfschatten: inset 0 1px 0 #fff3, 0 1px 2px #0006; --knopfrand: 1px solid #c2954a;
+  --kopf: var(--holz); --kopftinte: #ffe9bd; --schild: var(--holz); --schildtinte: #ffe9bd;
+  --knopf: #3a2312; --knopftinte: #ffe9bd; --an: #8e1f1b; --antinte: #fff3d6; --ruf: #8e1f1b; --ruftinte: #fff3d6; --ton: #2c5b2f;
+  --zeile: #e7d4a9; --zeilean: #f0c869; --hinweis: #e7d4a9; --alarm: #8e1f1b; --fokus: #0b57d0; --schrift: Georgia, 'Times New Roman', serif; }
+
+/* panels */
+body.live :is(#brand, #dir, #volk, #atlas, #card, #welcome > div) { background: var(--tafel); color: var(--tinte); border: var(--rand); border-radius: var(--ecke); box-shadow: var(--schatten); box-sizing: border-box; }
+body.live #hud { background: var(--schild); color: var(--schildtinte); border: var(--rand); border-radius: var(--ecke); box-shadow: var(--schatten); }
+body.live #hud :is(h1, p, #realm) { color: var(--schildtinte); }
+body.live :is(#hud h1, #welcome h2, #volk h4, #card > b, #dir header) { font-family: var(--schrift); font-weight: 800; }
+body.live :is(#dir, #volk) header { background: var(--kopf); color: var(--kopftinte); border-bottom: var(--knopfrand); }
+body.live #volk .body { padding-top: 6px; }
+body.live #volk header { gap: 5px; padding-inline: 8px; }
+body.live :is(#brand .tabs, #volk header) button { padding-inline: 8px; }
+body.live #brand { max-width: 292px; }
+body.live :is(#brand small, #dir li span, #dir .empty, #card small, #volk .hint, #volk .who, #volk .empty, #volk .tag li.story) { color: var(--leise); }
+body.live #volk :is(.likes, .done) { color: var(--tinte); }
+body.live #volk .cd { color: var(--alarm); }
+body.live :is(#volk li, #volk .done) { background: var(--zeile); border-radius: var(--knopfecke); }
+body.live :is(#dir li:hover, #dir li.sel, #volk li.top, #dir li.wh) { background: var(--zeilean); color: var(--tinte); border-radius: var(--knopfecke); }
+
+/* buttons */
+body.live :is(#brand .tabs button, #volk header button, #atlas button, #card button, #hud button.karte, #hud a.portal, #ton, #frei) {
+  background: var(--knopf); color: var(--knopftinte); border: var(--knopfrand); border-radius: var(--knopfecke); box-shadow: var(--knopfschatten); }
+body.live :is(#brand .tabs button.on, #volk header button.on, #card button.on) { background: var(--an); color: var(--antinte); }
+body.live #ton.on { background: var(--ton); color: #fff; }
+body.live :is(#brand a.sub, #volk a.mit, #welcome button) { background: var(--ruf); color: var(--ruftinte); border: var(--knopfrand); border-radius: var(--knopfecke); box-shadow: var(--knopfschatten); }
+body.live :is(#dir, #volk) header .tog, body.live #dir header button { background: none; color: inherit; border: 0; box-shadow: none; min-width: 44px; }
+body.live #dir input { background: #fff; color: var(--tinte); border: 2px solid var(--leise); border-radius: var(--knopfecke); margin-top: 8px; }
+body.live #dir input::placeholder { color: var(--leise); opacity: 1; }
+body.live :is(button, a):active { translate: 1px 1px; }
+body.live :is(button, a, input):focus-visible { outline: 3px solid var(--fokus); outline-offset: 1px; box-shadow: 0 0 0 5px #fff; }
+
+/* 44 px to tap without a bigger button: an invisible edge above and below */
+body.live :is(#brand .tabs button, #brand a.sub, #volk header button, #dir header button, #hud button.karte, #hud a.portal) { position: relative; }
+body.live :is(#brand .tabs button, #brand a.sub, #volk header button, #dir header button, #hud button.karte, #hud a.portal, #ton, #frei)::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+
+/* welcome */
+body.live #welcome > div { max-width: 340px; }
+body.live #welcome .note { background: var(--hinweis); border-left-color: var(--ruf); }
+body.live #welcome button { min-height: 48px; }
+
+body.live #card button { min-width: 44px; }
+
+@media (min-width: 701px) {   /* all three tabs and the fold button in one row */
+  body.live #volk { width: 316px; }
+  body.live #volk header button { font-size: 12px; padding-inline: 7px; }
+  body.live #volk header .tog { min-width: 28px; font-size: 18px; padding: 0; }
+}
+@media (max-width: 700px), (pointer: coarse) {   /* everything touched with a finger */
+  body.live #dir input { min-height: 44px; font-size: 16px; }   /* below 16 px iOS zooms into the field */
+  body.live #dir li:not(.wh) { min-height: 44px; box-sizing: border-box; align-items: center; }
+  body.live :is(#volk a.mit, #atlas button, #card button) { min-height: 44px; box-sizing: border-box; }
+  body.live #volk a.mit { display: flex; align-items: center; justify-content: center; }
+}
+@media (min-width: 701px) and (pointer: coarse) {   /* tablet */
+  body.live #volk { width: 336px; }
+  body.live #volk header .tog { min-width: 44px; }
+  body.live :is(#volk, #dir) header button { height: 44px; }
+  body.live #brand > a:not(.sub) { display: block; line-height: 44px; }
+  body.live #brand .tabs button { min-height: 44px; }
+}
+@media (max-width: 700px) {   /* the 44 px rows are paid for with thinner frames and paddings: the stack covers no more than before */
+  body[data-stadt].live { --rand: 2px solid var(--rahmen); }
+  body.live #hud { top: 4px; padding: 2px 8px 3px; }
+  body.live #hud :is(button.karte, a.portal) { margin-top: 4px; padding-block: 4px; }
+  body[data-stadt="instad"].live #hud :is(button.karte, a.portal) { margin-right: 2px; padding-inline: 7px; }   /* three signs in one row */
+  body[data-stadt="instad"].live #hud a.portal { font-size: 0; }
+  body[data-stadt="instad"].live #hud a.portal::before { content: '🏰 Start'; font-size: 12px; }
+  body.live #brand { max-width: none; padding: 0 6px 4px; gap: 0 8px; }
+  body.live #brand > a:not(.sub) { display: none; }   /* same target as the link in the town sign */
+  body.live #brand .tabs { padding: 6px 0; scrollbar-width: none; }
+  body.live #brand :is(.tabs button, a.sub) { height: 32px; box-sizing: border-box; }
+  body.live #brand a.sub::after { top: -2px; transform: none; }   /* reaches down only, the tabs sit right above */
+  body.live #volk { max-height: calc(34vh + 12px); }
+  body.live #volk header { padding: 5px 6px; }
+  body.live #dir header { padding: 5px 6px 5px 12px; }
+  body.live :is(#volk, #dir) header button { height: 34px; }
+  body.live :is(#volk, #dir).closed header { border-bottom: 0; }
+  body.live #dir { bottom: 4px; }
+}

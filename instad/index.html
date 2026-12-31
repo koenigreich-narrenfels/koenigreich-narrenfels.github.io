@@ -177,8 +177,56 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
   #welcome .note { background: #fff1c9; border-left: 4px solid #d4a83a; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
   #welcome button { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 0; border-radius: 999px; background: #b3262a; color: #fff; font: 700 15px system-ui; cursor: pointer; }
 </style>
+<link rel="stylesheet" href="./lowpoly/bedienung.css">
 </head>
-<body>
+<body data-stadt="instad">
+<!-- Loading symbol of the public town pages: live/build.mjs puts it right after <body>, so it shows before the town code arrives. Never in film mode. -->
+<style>
+  #ladebild { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    padding: 24px; background: #bfe3f2; color: #2d3a2e; font-family: system-ui, sans-serif; text-align: center; transition: opacity .5s; }
+  #ladebild.weg { opacity: 0; pointer-events: none; }
+  #ladebild .haeuser { display: flex; align-items: flex-end; gap: 6px; padding: 0 10px; border-bottom: 6px solid #7fb069; border-radius: 3px; }
+  /* transform only: it keeps moving while the main thread builds the town */
+  #ladebild svg { display: block; transform-origin: 50% 100%; will-change: transform; animation: ladebild-bau 2.4s infinite both; }
+  #ladebild svg:nth-child(2) { animation-delay: .3s; } #ladebild svg:nth-child(3) { animation-delay: .6s; }
+  @keyframes ladebild-bau { 0% { transform: scaleY(0); } 18% { transform: scaleY(1.12); } 26%, 80% { transform: scaleY(1); } 92%, 100% { transform: scaleY(0); } }
+  @media (prefers-reduced-motion: reduce) { #ladebild svg { animation: none; } }
+  #ladebild b { font-size: 22px; } #ladebild p { margin: 0; font-size: 15px; }
+  #ladebild button { display: none; font: 600 16px system-ui, sans-serif; color: #fff; background: #2f6b3a; border: 0; border-radius: 12px; padding: 12px 22px; cursor: pointer; }
+  /* loading failed: only a small card stays, the page behind it is free */
+  #ladebild.fehler { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(320px, calc(100vw - 32px)); box-sizing: border-box; background: #fff;
+    border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  #ladebild.fehler .haeuser { display: none; } #ladebild.fehler button { display: block; }
+</style>
+<div id="ladebild" role="status">
+  <div class="haeuser" aria-hidden="true">
+    <svg width="40" height="50" viewBox="0 0 40 50"><path fill="#f3e3c3" d="M5 22h30v28H5z"/><path fill="#d9c49c" d="M24 22h11v28H24z"/><path fill="#c8553d" d="M0 24 20 4l20 20z"/><path fill="#7a4a2b" d="M10 34h9v16h-9z"/></svg>
+    <svg width="46" height="70" viewBox="0 0 46 70"><path fill="#fff4dc" d="M6 26h34v44H6z"/><path fill="#e2cfa8" d="M28 26h12v44H28z"/><path fill="#3f7d8c" d="M0 28 23 2l23 26z"/><path fill="#f2b84b" d="M12 36h9v10h-9zM12 52h9v10h-9z"/></svg>
+    <svg width="40" height="44" viewBox="0 0 40 44"><path fill="#e9d5b0" d="M5 20h30v24H5z"/><path fill="#cdb489" d="M24 20h11v24H24z"/><path fill="#8a5a83" d="M0 22 20 4l20 18z"/><path fill="#f2b84b" d="M11 27h9v9h-9z"/></svg>
+  </div>
+  <b></b><p>Einen Moment, die Häuser kommen gleich.</p>
+  <button type="button" onclick="location.reload()">Neu laden</button>
+</div>
+<script>
+(() => {
+  const box = document.getElementById('ladebild'), titel = box.querySelector('b'), text = box.querySelector('p');
+  if (window.VH_FILM || new URLSearchParams(location.search).get('film')) { box.remove(); return; }
+  const stadt = document.body.dataset.stadt === 'instad' ? 'Instad' : 'Tubetal';
+  titel.textContent = `${stadt} wird aufgebaut`;
+  const fehler = () => { box.className = 'fehler'; titel.textContent = `${stadt} lädt gerade nicht`; text.textContent = 'Bitte prüfe deine Verbindung und lade die Seite neu.'; };
+  let warten;   // an error may be harmless: only a town that is still missing 4 s later has failed. A late town still clears the message.
+  const verdacht = e => { if (!window.townReady && (e.type !== 'error' || e instanceof ErrorEvent || e.target.tagName === 'SCRIPT')) warten ??= setTimeout(fehler, 4000); };
+  addEventListener('error', verdacht, true); addEventListener('unhandledrejection', verdacht);
+  const spaet = setTimeout(fehler, 120000);
+  const uhr = setInterval(() => {
+    if (!window.townReady) return;
+    clearInterval(uhr); clearTimeout(warten); clearTimeout(spaet); removeEventListener('error', verdacht, true); removeEventListener('unhandledrejection', verdacht);
+    if (window.townLeer) return fehler();   // the page runs, but the town data did not arrive
+    requestAnimationFrame(() => requestAnimationFrame(() => { box.classList.add('weg'); setTimeout(() => box.remove(), 600); }));   // after the first drawn frame
+  }, 100);
+})();
+</script>
+
 <div id="hud"><p id="realm">Königreich Narrenfels</p><h1><i class="ig"></i>Instad</h1><p id="stats"></p><p id="money"></p></div>
 <div id="bubble"></div>
 <div id="bubble2"></div>
@@ -213,6 +261,7 @@ import * as THREE from 'three';
 import { herrscherSatz, lageVon } from './lowpoly/herrscher-texte.mjs';   // what the ruler says about today's events
 import { TAGEBUCH, HAUPTFIGUREN } from './lowpoly/texte-instad.mjs';   // more diary entries and lines for the ruler and the helper
 import { hairStyleFor, dressHair } from './lowpoly/hair.mjs';
+import { findeBeruf, ortBeruf } from './lowpoly/beruf-erkennen.mjs';   // job wishes in comments
 import { installAppearance, appearanceRecords, restoreAppearance } from './engine/places/appearance.mjs';
 import { wardrobeLook, dressWardrobe } from './lowpoly/wardrobe.mjs';
 import { northumbria, platz as platzInNorthumbria, HERRSCHER_WEG, ORT, NEBELLOCH, INSELBOX } from './northumbria.mjs';   // who is away in the story stands there, not in town
@@ -1659,6 +1708,8 @@ const BERUF_STIL = new Map(Object.entries(BERUFE.berufe ?? {}).map(([k, v]) => [
 function workKind(beruf) {
   if (!beruf) return null;
   const st = BERUF_STIL.get(berufNorm(beruf));   // data first: the owner maps new words without code
+  if (st === 'code:wohnhaus') return null;   // no building for this job yet: normal house (owner, 2026-12-31), open list in Filme/<Stadt>/Handlungsstraenge.md
+  if (!st) { const ort = ortBeruf(beruf, WORKPLACE); if (ort) return workKind(ort); }   // "Hausmeister in der Schule" stands at the school
   if (st?.startsWith('code:')) return { kind: st.slice(5) };
   if (st && BERUFE.stile?.[st]) return { kind: 'stil', stil: BERUFE.stile[st], id: st };
   const vk = VIKING_JOBS.find(([re]) => re.test(beruf)); if (vk) return { kind: vk[1] };
@@ -1806,8 +1857,9 @@ function buildWorkplace(wk, name, n = 1, turn, id) {   // n = plots the building
     front = [wide ? -0.6 : -0.55, d / 2 + 0.35];
   } else if (wk.kind === 'flug') {     // Flugschule: open timber shed, wooden glider with fabric wings, windsock
     const sg = shed(-0.25, -0.35, 0.95, 0.9); top = sg.ridge; board = bd('Flugschule'); bp = [-0.25, -0.35];
-    const plane = new THREE.Group(); plane.position.set(0.1, 0, 0.62); plane.rotation.y = 0.3; grp.add(plane);   // glider, nose along +x
-    const pp = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); m.scale.set(sx, sy, sz); m.position.set(x, y, z); plane.add(m); return m; };
+    const plane = new THREE.Group(), glider = new THREE.Group(); plane.position.set(0.1, 0, 0.62); plane.rotation.y = 0.3; grp.add(plane);   // glider, nose along +x
+    glider.scale.setScalar(1.6); plane.add(glider);   // to scale with the residents (0.5 units = 1.75 m)
+    const pp = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? smat(c) : c); m.scale.set(sx, sy, sz); m.position.set(x, y, z); glider.add(m); return m; };
     pp(box, 0xa8794a, 0, 0.2, 0, 0.62, 0.05, 0.06);                                           // body beam
     pp(new THREE.ConeGeometry(0.045, 0.14, 6), 0xa8794a, 0.37, 0.2, 0).rotation.z = -Math.PI / 2;
     pp(SNOUT, WP_RED, 0.42, 0.27, 0).rotation.z = -0.5;                                       // little dragon prow
@@ -1989,10 +2041,10 @@ function buildWorkplace(wk, name, n = 1, turn, id) {   // n = plots the building
     });
     if (wk.id === 'fischer') {           // 15.12. (willgaan's wish): a small rowboat moored on a pond at the fish stand, bobbing
       const px = -0.1, pz = 0.66;
-      piece(rbox, 0xd9c48a, px, 0.085, pz, 0.62, 0.012, 0.5); piece(box, 0x3d86c0, px, 0.097, pz, 0.52, 0.014, 0.4); piece(box, 0x6fb3e0, px, 0.106, pz, 0.46, 0.004, 0.34);   // sandy shore, water
-      piece(cyl(0.012, 0.014, 0.14, 5), 0x5e3f28, px + 0.27, 0.16, pz - 0.1);                                  // mooring post
-      piece(box, 0xd9c7a0, px + 0.2, 0.112, pz - 0.075, 0.15, 0.006, 0.006).rotation.y = 0.4;                  // rope
-      const bt = sub(px - 0.02, 0.1, pz + 0.02, 0.28);
+      piece(rbox, 0xd9c48a, px, 0.085, pz, 1.2, 0.012, 0.58); piece(box, 0x3d86c0, px, 0.097, pz, 1.1, 0.014, 0.5); piece(box, 0x6fb3e0, px, 0.106, pz, 1.02, 0.004, 0.43);   // sandy shore, water
+      piece(cyl(0.012, 0.014, 0.14, 5), 0x5e3f28, px + 0.54, 0.16, pz - 0.12);                                  // mooring post
+      piece(box, 0xd9c7a0, px + 0.46, 0.125, pz - 0.08, 0.17, 0.006, 0.006).rotation.y = 0.4;                  // rope
+      const bt = sub(px - 0.02, 0.1, pz + 0.02, 0.1); bt.scale.setScalar(1.75);   // 3 m long
       bt.p(rbox, 0x8a6240, 0, 0.03, 0, 0.26, 0.055, 0.12);                                                     // hull
       for (const k of [-1, 1]) { bt.p(new THREE.ConeGeometry(0.06, 0.085, 4), 0x8a6240, k * 0.165, 0.035, 0, 1, 1, 0.75).rotation.z = -k * Math.PI / 2;   // bow and stern
         bt.p(box, 0x6e4a2e, 0, 0.062, k * 0.062, 0.27, 0.012, 0.012); }                                        // gunwales
@@ -2568,24 +2620,8 @@ function findAlias(text) {
   if (!m || /^(ich|auch|nicht|aber|jetzt|so|wie|das|es|der|die|den|doch|hier|immer|anders|würst.*|schoko.*|suppe.*|getränke?|milch|tee|quellen?|luft|ware)$/i.test(m[1])) return null;
   return m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
 }
-// Finds the wished job: a known job word (also female -in forms), a known workplace, else the noun after "ein/eine/als ... sein/werden".
-// Returns null when unsure: the sync then holds the comment for review instead of guessing.
-function findJob(text) {
-  text = text.replace(/([A-Za-zÄÖÜäöüß]+)\s+laden\b/gi, '$1laden');   // "Döner laden" = "Dönerladen"
-  // a workplace word alone ("Bundeswehr") or with a verb ("will einen Dönerladen haben", "bei denn Döner laden arbeiten")
-  const words = text.toLowerCase().split(/[^a-z0-9äöüß-]+/).filter(Boolean);
-  if (words.length <= 3 || /\b(arbeiten|jobben|sein|werden|haben|eröffnen|aufmachen|betreiben|gehen)\b/i.test(text)) {
-    const w = words.find(x => WORKPLACE[x]); if (w) return WORKPLACE[w];
-  }
-  const wp = text.match(/\b(?:in|im|bei)\s+(?:einem|einer|einen|der|dem|den)?\s*([A-Za-zÄÖÜäöüß-]{3,})\s+(?:arbeiten|jobben|sein)\b/i);
-  if (wp && WORKPLACE[wp[1].toLowerCase()]) return WORKPLACE[wp[1].toLowerCase()];
-  for (const tok of text.split(/[^\wäöüÄÖÜß-]+/)) {
-    const t = tok.toLowerCase();
-    if (JOBS.some(j => t === j.toLowerCase() || t === j.toLowerCase() + 'in')) return tok[0].toUpperCase() + tok.slice(1);
-  }
-  const m = text.match(/\b(?:ein|eine|einen|als)\s+([A-ZÄÖÜ][\wäöüß-]{2,})\b.*\b(?:sein|werden|arbeiten)\b/);
-  return m ? m[1] : null;
-}
+// Finds the wished job, null when unsure: the sync then holds the comment for review instead of guessing. Rules: lowpoly/beruf-erkennen.mjs
+const findJob = text => findeBeruf(text, JOBS, WORKPLACE);
 let jobChanges = [];      // {name, beruf} since the last refresh
 // ---- Shared houses: residents with the same job live together, up to MAX_WG per house ----
 const MAX_WG = 4;
@@ -3394,7 +3430,7 @@ function flightStep(t, dt) {
   const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);   // ease out of and into the hangar
   plane.position.copy(curve.getPointAt(e));
   plane.lookAt(curve.getPointAt(Math.min(1, e + 0.01))); plane.rotateY(-Math.PI / 2);
-  plane.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.8);       // bigger up in the air, so it reads at map zoom
+  plane.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.25);      // a little bigger up in the air, so it reads at map zoom
   const sc = plane.scale.x; flight.tag.scale.set(flight.tagScale.x / sc, flight.tagScale.y / sc, 1);   // label keeps its size
   plane.userData.flame.scale.set(1, 0.8 + Math.random() * 0.5, 1);
   if (k >= 1) {
@@ -4081,7 +4117,7 @@ window.__dragonFx = dragonFx && { launch: launchDragon, visitTamer, get landed()
 // ---- Viking longship: sails a loop through the open sea around the island (not in films; ?noship switches it off) ----
 // the longship lies on the beach of Northumbria until the crew is back
 const shipFx = (FILM || HERRSCHER_WEG || new URLSearchParams(location.search).has('noship')) ? null
-  : (await import('./models/instad/schiff.mjs')).createLongship(scene, { scale: 0.5, hidden: true });
+  : (await import('./models/instad/schiff.mjs')).createLongship(scene, { scale: 0.63, hidden: true });
 if (shipFx) {
   const isSea = (x, z) => { if (x < 0 || z < 0 || x >= N || z >= N) return true; const k = KIND[Math.floor(x) * N + Math.floor(z)]; return k === 'sea' || k === 'deep'; };
   const ringPts = (d, K = 6) => {              // square ring d tiles inside the map edge, K points per side
@@ -5685,10 +5721,12 @@ if (LIVE) {
     const w = el('div'); w.id = 'welcome'; const box = el('div');
     const ok = el('button', null, 'Los geht’s!');
     box.append(el('h2', null, 'Willkommen in Instad! ⚔️'),
-      el('p', null, 'Instad ist das Wikingerdorf im Königreich Narrenfels. Jeder Follower bekommt hier sein eigenes Langhaus, mit Namensschild und Drachenkopf auf dem Dach.'),
-      el('p', null, 'Schreib deinen Wunschberuf in die Kommentare, dann baut Knecht Olaf dir die passende Werkstatt. Fürs eigene Haus braucht Olaf deinen Follow, sonst findet die Dorfverwaltung dich nicht in ihren Listen (die sind eh schon chaotisch). Kommentieren kannst du trotzdem immer: Stimm ab, welches der zwei Wörter aus dem neuesten Film gewinnt. Die meisten Likes entscheiden. Tipp auf ein Haus, um zu sehen, wer dort wohnt.'),
-      el('p', 'note', 'Neu eingezogen, aber nicht im neuesten Reel? Keine Sorge: Die Reels werden vorher gedreht. Dein Haus steht trotzdem schon hier.'),
-      el('p', 'note', 'Hinweis: Aus technischen Gründen wird Instad zurzeit nur einmal am Tag aktualisiert. Neue Follower und Kommentare tauchen also erst beim nächsten Update auf.'),
+      el('p', null, 'Das Wikingerdorf der Instagram-Follower im Königreich Narrenfels.'),
+      ...[['🏠 Haus: ', 'Folge dem Kanal, dann bekommst du ein Langhaus. Nur kommentieren reicht nicht.'],
+        ['🔨 Beruf: ', 'Schreib als Follower deinen Wunschberuf in die Kommentare.'],
+        ['🗳️ Abstimmen: ', 'Schreib eins der zwei Wörter unter das neueste Reel. Die meisten Likes gewinnen.']]
+        .map(([t, s]) => { const p = el('p'); p.append(el('b', null, t), s); return p; }),
+      el('p', 'note', 'Instad wird einmal am Tag aktualisiert.'),
       ok);
     w.append(box); document.body.append(w);
     const close = () => w.remove();
@@ -5869,6 +5907,7 @@ if (window.BAUEN === 'northumbria' && welt) {   // the owner's builder over ther
   (await import('./welt/bauen.mjs')).bauen({ THREE, welt: w, scene, camera, renderer, controls, plots: [], name: () => '', teile: p => [p] });
 } else if (window.BAUEN && welt) (await import('./welt/bauen.mjs')).bauen({ THREE, welt, scene, camera, renderer, controls, plots, name: p => p.owner === ANON ? 'Anonym' : residentsOf(p.id).map(c => c.alias ?? c.name).join(', ') || p.owner || 'niemandem',   // the owner's builder, local only
   teile: p => [p, ...residentsOf(p.id).flatMap(annexIds).map(id => plots.find(q => q.id === id)).filter(Boolean)] });
+window.townLeer = LIVE && !saved;   // loading symbol (live/ladebild.html): no town data arrived
 window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble below it
 
 if (!FILM && !DEMO && !LIVE && !CINE && !STUDIO) installAppearance({city:'instad',citizens:()=>stadt.citizens,refresh});

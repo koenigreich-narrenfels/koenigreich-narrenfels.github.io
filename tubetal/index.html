@@ -180,6 +180,53 @@ if (window.VH_FILM || new URLSearchParams(location.search).get('film')) {
 <link rel="stylesheet" href="./lowpoly/bedienung.css">
 </head>
 <body data-stadt="tubetal">
+<!-- Loading symbol of the public town pages: live/build.mjs puts it right after <body>, so it shows before the town code arrives. Never in film mode. -->
+<style>
+  #ladebild { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    padding: 24px; background: #bfe3f2; color: #2d3a2e; font-family: system-ui, sans-serif; text-align: center; transition: opacity .5s; }
+  #ladebild.weg { opacity: 0; pointer-events: none; }
+  #ladebild .haeuser { display: flex; align-items: flex-end; gap: 6px; padding: 0 10px; border-bottom: 6px solid #7fb069; border-radius: 3px; }
+  /* transform only: it keeps moving while the main thread builds the town */
+  #ladebild svg { display: block; transform-origin: 50% 100%; will-change: transform; animation: ladebild-bau 2.4s infinite both; }
+  #ladebild svg:nth-child(2) { animation-delay: .3s; } #ladebild svg:nth-child(3) { animation-delay: .6s; }
+  @keyframes ladebild-bau { 0% { transform: scaleY(0); } 18% { transform: scaleY(1.12); } 26%, 80% { transform: scaleY(1); } 92%, 100% { transform: scaleY(0); } }
+  @media (prefers-reduced-motion: reduce) { #ladebild svg { animation: none; } }
+  #ladebild b { font-size: 22px; } #ladebild p { margin: 0; font-size: 15px; }
+  #ladebild button { display: none; font: 600 16px system-ui, sans-serif; color: #fff; background: #2f6b3a; border: 0; border-radius: 12px; padding: 12px 22px; cursor: pointer; }
+  /* loading failed: only a small card stays, the page behind it is free */
+  #ladebild.fehler { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(320px, calc(100vw - 32px)); box-sizing: border-box; background: #fff;
+    border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  #ladebild.fehler .haeuser { display: none; } #ladebild.fehler button { display: block; }
+</style>
+<div id="ladebild" role="status">
+  <div class="haeuser" aria-hidden="true">
+    <svg width="40" height="50" viewBox="0 0 40 50"><path fill="#f3e3c3" d="M5 22h30v28H5z"/><path fill="#d9c49c" d="M24 22h11v28H24z"/><path fill="#c8553d" d="M0 24 20 4l20 20z"/><path fill="#7a4a2b" d="M10 34h9v16h-9z"/></svg>
+    <svg width="46" height="70" viewBox="0 0 46 70"><path fill="#fff4dc" d="M6 26h34v44H6z"/><path fill="#e2cfa8" d="M28 26h12v44H28z"/><path fill="#3f7d8c" d="M0 28 23 2l23 26z"/><path fill="#f2b84b" d="M12 36h9v10h-9zM12 52h9v10h-9z"/></svg>
+    <svg width="40" height="44" viewBox="0 0 40 44"><path fill="#e9d5b0" d="M5 20h30v24H5z"/><path fill="#cdb489" d="M24 20h11v24H24z"/><path fill="#8a5a83" d="M0 22 20 4l20 18z"/><path fill="#f2b84b" d="M11 27h9v9h-9z"/></svg>
+  </div>
+  <b></b><p>Einen Moment, die Häuser kommen gleich.</p>
+  <button type="button" onclick="location.reload()">Neu laden</button>
+</div>
+<script>
+(() => {
+  const box = document.getElementById('ladebild'), titel = box.querySelector('b'), text = box.querySelector('p');
+  if (window.VH_FILM || new URLSearchParams(location.search).get('film')) { box.remove(); return; }
+  const stadt = document.body.dataset.stadt === 'instad' ? 'Instad' : 'Tubetal';
+  titel.textContent = `${stadt} wird aufgebaut`;
+  const fehler = () => { box.className = 'fehler'; titel.textContent = `${stadt} lädt gerade nicht`; text.textContent = 'Bitte prüfe deine Verbindung und lade die Seite neu.'; };
+  let warten;   // an error may be harmless: only a town that is still missing 4 s later has failed. A late town still clears the message.
+  const verdacht = e => { if (!window.townReady && (e.type !== 'error' || e instanceof ErrorEvent || e.target.tagName === 'SCRIPT')) warten ??= setTimeout(fehler, 4000); };
+  addEventListener('error', verdacht, true); addEventListener('unhandledrejection', verdacht);
+  const spaet = setTimeout(fehler, 120000);
+  const uhr = setInterval(() => {
+    if (!window.townReady) return;
+    clearInterval(uhr); clearTimeout(warten); clearTimeout(spaet); removeEventListener('error', verdacht, true); removeEventListener('unhandledrejection', verdacht);
+    if (window.townLeer) return fehler();   // the page runs, but the town data did not arrive
+    requestAnimationFrame(() => requestAnimationFrame(() => { box.classList.add('weg'); setTimeout(() => box.remove(), 600); }));   // after the first drawn frame
+  }, 100);
+})();
+</script>
+
 <div id="hud"><p id="realm">Königreich Narrenfels</p><h1><i class="yt"></i>Tubetal</h1><p id="stats"></p><p id="money"></p></div>
 <div id="bubble"></div>
 <div id="bubble2"></div>
@@ -5311,6 +5358,7 @@ if (!FILM && !DEMO) {   // sound switch, bottom right
 if (!FILM && !DEMO && saved) { STEHT = true; haeuserWachsen(); refresh(); }
 if (window.BAUEN && welt) (await import('./welt/bauen.mjs')).bauen({ THREE, welt, scene, camera, renderer, controls, plots, name: p => p.owner === ANON ? 'Anonym' : residentsOf(p.id).map(c => c.alias ?? c.name).join(', ') || p.owner || 'niemandem',   // the owner's builder, local only
   teile: p => [p, ...residentsOf(p.id).flatMap(annexIds).map(id => plots.find(q => q.id === id)).filter(Boolean)] });
+window.townLeer = LIVE && !saved;   // loading symbol (live/ladebild.html): no town data arrived
 window.townReady = true;   // the sync waits for this: townApi exists before the town has loaded (top-level awaits), say() needs the bubble further down
 
 if (!FILM && !DEMO && !LIVE && !CINE && !STUDIO) installAppearance({city:'tubetal',citizens:()=>stadt.citizens,refresh});

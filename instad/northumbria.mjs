@@ -27,7 +27,7 @@ export function northumbria({ THREE, scene, faceMat, nameLabel, scale, welt, ...
   root.rotation.y = Math.PI;
   const ns = new THREE.Group(); ns.position.set(ORT.x, 0, ORT.z); ns.rotation.y = Math.PI; scene.add(ns);   // same frame as the strand: local x inland, z along the shore
   const bau = baueNorthumbria(THREE, ns);
-  const ship = createLongship(scene, { scale: 0.5 }).group; ship.position.set(ORT.x + 1.6, -0.1, ORT.z + 7); ship.rotation.y = rad(255); ship.visible = true; ship.name = 'langschiff';
+  const ship = createLongship(scene, { scale: 0.63 }).group; ship.position.set(ORT.x + 2.15, -0.1, ORT.z + 7.15); ship.rotation.y = rad(255); ship.visible = true; ship.name = 'langschiff';
   const gruppen = ['kloster', 'werft'].map(n => root.getObjectByName(n)).concat(['palisade', 'dorffest'].map(n => ns.getObjectByName(n)), ship);   // what the owner may move here
   const insel = welt && baueInsel({ THREE, scene, ...o, farben: welt.farben, stufe: welt.stufe, strand: root, x: ORT.x, z: ORT.z, richtung: -1, gruppen: () => gruppen });   // ground, water, trees, mist and the small England in the look of the towns
   if (insel) welt.insel = insel;   // a film camera here calls welt.insel.spiegeln(camera)
