@@ -125,35 +125,42 @@ export function buildFigure(THREE, o) {
   const strahl = (geo, c, dx, dy, dz, r) => { const n = Math.hypot(dx, dy, dz); return [geo, c, dx / n * r, 0.555 + dy / n * r, dz / n * r - 0.01, 1, 1, 1, Math.atan2(dz, dy), -Math.asin(dx / n)]; };   // part pointing away from the head
   if (style !== 'glatze') {
     const H2 = shade(HC, 1.14), H3 = shade(HC, 0.86), b = (x, y, z, sx, sy, sz, c = HC, rz = 0) => [U, c, x, y, z, sx, sy, sz, 0, rz];
-    const back = b(0, 0.5, -0.07, 0.1, 0.115, 0.08), flach = b(0, 0.525, -0.06, 0.112, 0.095, 0.078), tuft = b(0, 0.665, -0.01, 0.055, 0.055, 0.055);
-    const lang = [b(0, 0.5, -0.075, 0.135, 0.17, 0.085), b(-0.115, 0.5, -0.02, 0.035, 0.12, 0.08), b(0.115, 0.5, -0.02, 0.035, 0.12, 0.08)];
+    const flach = b(0, 0.525, -0.06, 0.112, 0.095, 0.078);
     const zopf = (x, z, y = 0.5, n = 4) => [...Array(n)].map((_, i) => b(x, y - i * 0.042, z, 0.024 - i * 0.002, 0.029, 0.024 - i * 0.002, i % 2 ? H2 : HC)).concat([[new G.CylinderGeometry(0.017, 0.017, 0.012, 12), 0xd9a930, x, y - n * 0.042 + 0.012, z], b(x, y - n * 0.042 - 0.008, z, 0.015, 0.02, 0.015)]);
     const kugeln = (n, yMin, yMax, r, g) => [...Array(n)].map((_, i) => { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996, q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q]; }).filter(([, y, z]) => y >= yMin && y < yMax && (y > 0.5 || z < 0.25 - (0.5 - y) * 0.5)).map(([x, y, z], i) => b(x * r, 0.555 + y * r, z * r - 0.012, g, g, g, [HC, H2, H3][i % 3]));
-    let kappe = HC, oben = [], unten = [back];
-    if (style === 'kurz') oben = [tuft];
-    else if (style === 'lang') unten = lang;
-    else if (style === 'wellen') unten = [...lang, ...[-1, 1].flatMap(s => [0, 1, 2, 3].map(i => b(s * (0.125 + (i % 2) * 0.012), 0.55 - i * 0.05, -0.02 - (i % 2) * 0.015, 0.03, 0.034, 0.045, i % 2 ? H2 : HC))), ...[-2, -1, 0, 1, 2].map(i => b(i * 0.045, 0.345 + Math.abs(i) * 0.012, -0.1 + Math.abs(i) * 0.012, 0.032, 0.036, 0.034, i % 2 ? H2 : HC))];
-    else if (style === 'zopf') { oben = [tuft]; unten = [back, ...zopf(-0.128, -0.03), ...zopf(0.128, -0.03)]; }
-    else if (style === 'seitenzopf') { oben = [b(-0.035, 0.655, 0.045, 0.085, 0.032, 0.065, HC, 0.3)]; unten = [flach, ...zopf(0.118, 0.055, 0.49, 5)]; }
+    // cap: a sphere pulled down to a hairline (front, ear, neck as angles from the crown), fine strands, optional fringe
+    const haube = ({ vorn = 1.02, ohr = 1.62, nacken = 2.05, r = 0.134, pony = null, riefe = 0.022 } = {}) => { const g = new G.SphereGeometry(1, 48, 18), p = g.attributes.position, fein = g.parameters.widthSegments >= 32;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), w = Math.abs(a) / PI, v = Math.acos(Math.max(-1, Math.min(1, y))) / PI, e = (w < 0.5 ? vorn + (ohr - vorn) * (w * 2) ** 2.2 : ohr + (nacken - ohr) * (w * 2 - 1)) + (pony && w < 0.42 ? pony(a) : 0), t = v * e, q = r * (1 + (fein ? riefe * Math.sin(a * 13 + v * 2.5) * Math.min(1, v * 1.6) : 0) + 0.02 * v);
+        p.setXYZ(i, Math.sin(a) * Math.sin(t) * q, Math.cos(t) * q, Math.cos(a) * Math.sin(t) * q); } g.computeVertexNormals(); return [g, HC, 0, 0.555, -0.008]; };
+    // curtain: hair hanging from the back of the head down to `bis`, open at the face; `welle` waves it, `rein` curls the tips in
+    const vorhang = ({ bis = 0.35, weit = 2.05, r = 0.139, welle = 0, rein = 0.25, ab = 0.63 } = {}) => { const g = new G.PlaneGeometry(2, 1, 40, 14), p = g.attributes.position, fein = g.parameters.widthSegments >= 32;
+      for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = 0.5 - p.getY(i), a = u * weit, tief = bis + 0.05 * u ** 4, y = ab + (tief - ab) * v, h = y - 0.555, kopf = h > 0 ? Math.sqrt(Math.max(0, 1 - (h / r) ** 2)) : 1, q = r * kopf * (1 - 0.1 * Math.max(0, Math.min(1, (y - 0.515) / 0.06))) * (1 - rein * Math.max(0, v - 0.7) ** 2 * 6) * (1 + (fein ? 0.028 * Math.sin(a * 11) : 0)) + welle * Math.sin(v * 15 + (fein ? Math.sin(a * 3) : 0)) * v;
+        p.setXYZ(i, Math.sin(a) * q, y, -Math.cos(a) * q - 0.008); } g.computeVertexNormals(); return [g, HC, 0, 0, 0]; };
+    const zack = (n, t) => a => t * Math.abs(Math.sin(a * n)), seite = (a0, t) => a => t * Math.max(0, Math.sin(a * 1.3 + a0));
+    let form = {}, kappe = HC, oben = [], unten = [vorhang({ bis: 0.475, weit: 1.6 })];
+    if (style === 'kurz') form = { vorn: 0.95, pony: zack(5, 0.13) };
+    else if (style === 'lang') { form = { vorn: 0.88, pony: seite(0.5, 0.2) }; unten = [vorhang({ bis: 0.335 })]; }
+    else if (style === 'wellen') { form = { vorn: 0.9, pony: seite(0.3, 0.22) }; unten = [vorhang({ bis: 0.33, r: 0.146, welle: 0.009, rein: 0.1 })]; }
+    else if (style === 'zopf') { form = { vorn: 0.95, pony: a => 0.12 * Math.min(1, Math.abs(a) * 1.5) }; unten.push(...zopf(-0.128, -0.03), ...zopf(0.128, -0.03)); }
+    else if (style === 'seitenzopf') { form = { vorn: 0.88, pony: seite(0.6, 0.26) }; unten.push(...zopf(0.118, 0.055, 0.49, 5)); }
     else if (style === 'irokese') { kappe = null; unten = []; oben = [[BX, HC, 0, 0.655, -0.005, 0.045, 0.04, 0.17]]; for (let i = 0; i < 7; i++) { const w = -0.95 + i * 0.3; oben.push(strahl(new G.ConeGeometry(0.028, 0.115, 10), i % 2 ? H2 : HC, 0.0001, Math.cos(w), Math.sin(w), 0.155)); } }
-    else if (style === 'bob') { oben = [b(0, 0.632, 0.062, 0.09, 0.034, 0.05)]; unten = [b(0, 0.525, -0.055, 0.137, 0.115, 0.09), b(-0.118, 0.52, 0, 0.032, 0.092, 0.08), b(0.118, 0.52, 0, 0.032, 0.092, 0.08)]; }
+    else if (style === 'bob') { form = { vorn: 1.14, r: 0.137 }; unten = [vorhang({ bis: 0.435, weit: 2.1, r: 0.14, rein: 0.5 })]; }
     else if (style === 'locken') { oben = kugeln(90, 0.12, 1.1, 0.135, 0.031); unten = kugeln(90, -0.5, 0.12, 0.128, 0.03); }
-    else if (style === 'afro') { oben = [glas ? b(0, 0.6, -0.02, 0.135, 0.13, 0.13) : b(0, 0.638, -0.055, 0.17, 0.158, 0.155)]; unten = [b(0, 0.55, -0.062, 0.15, 0.1, 0.095)]; }
+    else if (style === 'afro') { form = { vorn: 0.95 }; oben = kugeln(110, 0.2, 1.1, glas ? 0.13 : 0.15, 0.048); unten = kugeln(110, -0.4, 0.2, 0.142, 0.042); }
     else if (style === 'dreads') { oben = [b(0, 0.652, -0.012, 0.106, 0.036, 0.106)]; unten = [flach, ...[...Array(13)].map((_, i) => { const w = PI * (0.47 + i * 0.088), l = 0.18 + (i % 3) * 0.025; return [new G.CapsuleGeometry(0.0135, l, 4, 8), [HC, H2, H3][i % 3], Math.sin(w) * 0.134, 0.575 - l / 2, Math.cos(w) * 0.13 - 0.012]; })]; }
-    else if (style === 'dutt') { unten = [flach]; oben = [b(0, 0.7, -0.045, 0.047, 0.044, 0.047, H2), [new G.TorusGeometry(0.03, 0.007, 8, 16), 0xd9a930, 0, 0.672, -0.038, 1, 1, 1, PI / 2]]; }
-    else if (style === 'pferdeschwanz') unten = [flach, [new G.TorusGeometry(0.018, 0.008, 8, 14), 0xd9a930, 0, 0.6, -0.138], b(0, 0.575, -0.168, 0.032, 0.048, 0.034), b(0, 0.5, -0.18, 0.036, 0.07, 0.034, H2), b(0, 0.425, -0.175, 0.022, 0.05, 0.022)];
-    else if (style === 'flechtkranz') { unten = [flach]; oben = [...Array(18)].map((_, i) => { const w = i / 18 * 2 * PI; return b(Math.sin(w) * 0.108, 0.645 + Math.cos(w) * 0.012, Math.cos(w) * 0.108 - 0.012, 0.024, 0.02, 0.024, i % 2 ? H2 : HC); }); }
+    else if (style === 'dutt') { form = { vorn: 0.86 }; oben = [b(0, 0.7, -0.045, 0.047, 0.044, 0.047, H2), [new G.TorusGeometry(0.03, 0.007, 8, 16), 0xd9a930, 0, 0.672, -0.038, 1, 1, 1, PI / 2]]; }
+    else if (style === 'pferdeschwanz') { form = { vorn: 0.88, pony: seite(0.4, 0.14) }; unten.push([new G.TorusGeometry(0.018, 0.008, 8, 14), 0xd9a930, 0, 0.6, -0.138], b(0, 0.575, -0.168, 0.032, 0.048, 0.034), b(0, 0.5, -0.18, 0.036, 0.07, 0.034, H2), b(0, 0.425, -0.175, 0.022, 0.05, 0.022)); }
+    else if (style === 'flechtkranz') { form = { vorn: 0.9 }; oben = [...Array(18)].map((_, i) => { const w = i / 18 * 2 * PI; return b(Math.sin(w) * 0.108, 0.645 + Math.cos(w) * 0.012, Math.cos(w) * 0.108 - 0.012, 0.024, 0.02, 0.024, i % 2 ? H2 : HC); }); }
     else if (style === 'stachel') { oben = []; for (const [w, n] of [[0, 1], [0.5, 6], [0.95, 9]]) for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, z = Math.cos(a) * Math.sin(w); if (z < 0.6) oben.push(strahl(new G.ConeGeometry(0.03, 0.09, 10), i % 2 ? H2 : HC, Math.sin(a) * Math.sin(w) + 0.0001, Math.cos(w), z, 0.155)); } }
-    else if (style === 'tolle') oben = [b(0, 0.668, 0.062, 0.082, 0.044, 0.05, H2), b(0, 0.658, -0.01, 0.092, 0.036, 0.095)];
-    else if (style === 'seitenscheitel') oben = [b(0.03, 0.655, 0.045, 0.092, 0.032, 0.068, HC, -0.28), b(-0.07, 0.648, 0.02, 0.045, 0.026, 0.07, H3, 0.5)];
+    else if (style === 'tolle') { form = { vorn: 0.85 }; oben = [0, 1, 2, 3, 4].map(i => b((i - 2) * 0.03, 0.672 - Math.abs(i - 2) * 0.008, 0.058, 0.024, 0.04, 0.052, i % 2 ? H2 : HC, (2 - i) * 0.12)); }
+    else if (style === 'seitenscheitel') { form = { vorn: 0.82, pony: a => 0.3 * Math.max(0, Math.min(1, (a + 0.45) * 1.4)) }; oben = [0, 1, 2, 3].map(i => b(0.045 - i * 0.012, 0.66 - i * 0.004, 0.05 - i * 0.034, 0.078, 0.022, 0.024, i % 2 ? H2 : HC, -0.3)); }
     else if (style === 'undercut') { kappe = mix(HC, SKIN, 0.55); unten = []; oben = [b(0, 0.655, -0.005, 0.098, 0.044, 0.115), b(0.02, 0.672, 0.058, 0.076, 0.036, 0.055, H2, -0.2)]; }
-    else if (style === 'topfschnitt') { oben = [[new G.SphereGeometry(0.148, 28, 12, 0, PI * 2, 0, PI / 2), HC, 0, 0.606, -0.004, 1, 0.75, 1]]; unten = [b(0, 0.555, -0.045, 0.14, 0.075, 0.098)]; }
-    else if (style === 'halbglatze') { kappe = null; unten = [b(0, 0.535, -0.052, 0.128, 0.058, 0.086), b(-0.116, 0.55, -0.01, 0.02, 0.04, 0.04), b(0.116, 0.55, -0.01, 0.02, 0.04, 0.04)]; }
-    else oben = [tuft];
-    if (kappe != null) { const cap = new G.Mesh(new G.SphereGeometry(style === 'undercut' ? 0.128 : 0.133, 28, 16, 0, PI * 2, 0, PI * 0.55), smat(kappe)); cap.position.set(0, 0.55, -0.012); cap.rotation.x = -0.35; cap.userData.hair = 'kappe'; grp.add(cap); }
+    else if (style === 'topfschnitt') form = { vorn: 1.2, ohr: 1.5, nacken: 1.62, r: 0.146, riefe: 0.03 };
+    else if (style === 'halbglatze') { kappe = null; unten = [vorhang({ ab: 0.59, bis: 0.485, weit: 1.75, r: 0.134 })]; }
+    if (kappe != null) { const h = haube(style === 'undercut' ? { r: 0.128, riefe: 0 } : form); h[1] = kappe; inGlas(soft([h])).userData.hair = 'kappe'; }
     if (oben.length) inGlas(soft(oben)).userData.hair = 'oben';
     if (unten.length) inGlas(soft(unten)).userData.hair = 'unten';
-    if (kappe != null && style !== 'undercut') { const u = soft([b(0, 0.55, -0.045, 0.13, 0.06, 0.088), b(-0.115, 0.56, 0.01, 0.018, 0.045, 0.04), b(0.115, 0.56, 0.01, 0.018, 0.045, 0.04)]); u.userData.hair = 'unter'; u.visible = false; }
+    if (kappe != null && style !== 'undercut') { const u = soft([b(0, 0.55, -0.045, 0.13, 0.06, 0.088), b(-0.115, 0.56, 0.01, 0.0125, 0.045, 0.04), b(0.115, 0.56, 0.01, 0.0125, 0.045, 0.04)]); u.userData.hair = 'unter'; u.visible = false; }
   }
   if (beard !== 'kein') {
     const b = (x, y, z, sx, sy, sz, c = HC, rz = 0) => [U, c, x, y, z, sx, sy, sz, 0, rz], H2 = shade(HC, 1.14);
@@ -193,7 +200,7 @@ export function buildFigure(THREE, o) {
       Narrenkappe: () => [dom(0.139, c(0xb3262a), 0.59), ring(0.137, 0.013, GOLD, 0.592), ...[[-1, c(0x2d8a4a, 0.6)], [1, c(0xe3b82f, 1.3)]].flatMap(([s, col]) => [k(col, s * 0.1, 0.71, 0, 0.055, 0.045, 0.05, s * 0.5), k(col, s * 0.16, 0.725, 0, 0.042, 0.03, 0.036, s * -0.3), k(col, s * 0.2, 0.7, 0, 0.026, 0.026, 0.026), k(GOLD, s * 0.222, 0.675, 0, 0.018)]), kegel(0.05, 0.12, c(0xb3262a), 0, 0.77, 0), k(GOLD, 0, 0.835, 0, 0.018)],
       Partyhut: () => [kegel(0.088, 0.2, c(0x7a3fb0), 0, 0.76, 0), ...[0, 1, 2, 3, 4, 5].map(i => k([0xf2c01e, 0x3fc0c0, 0xf08fb8][i % 3], Math.sin(i * 1.05) * (0.066 - (i % 2) * 0.026), 0.71 + (i % 2) * 0.06, Math.cos(i * 1.05) * (0.066 - (i % 2) * 0.026), 0.012)), k(0xf2c01e, 0, 0.862, 0, 0.022), dom(0.136, HC, 0.585)],
       Feuerwehrhelm: () => [dom(0.142, c(0xc22020), 0.595), [new G.CylinderGeometry(0.165, 0.17, 0.014, 28), c(0xc22020, 0.85), 0, 0.598, -0.02, 1, 1, 1.12], grat(GOLD, 0, 0.595, 0, 0.012, 0.158, 0.15), k(0xf2c01e, 0, 0.645, 0.135, 0.034, 0.038, 0.014), bx(0xfff2a0, 0, 0.605, 0, 0.288, 0.012, 0.02)],
-      Ritterhelm: () => [dom(0.144, c(EISEN), 0.585), ring(0.143, 0.01, c(0x6d737a, 0.7), 0.588), ...two(s => [[U, c(EISEN), s * 0.122, 0.525, 0.005, 0.024, 0.075, 0.08]]), k(c(EISEN), 0, 0.53, -0.07, 0.125, 0.085, 0.07), [new G.CylinderGeometry(0.15, 0.15, 0.05, 28, 1, true, -1.1, 2.2), c(0x6d737a, 0.7), 0, 0.64, 0.002], ...[0, 1, 2, 3, 4].map(i => k(0xb3262a, 0, 0.755 + Math.sin(i * 0.7) * 0.025, 0.045 - i * 0.042, 0.022, 0.034, 0.034))],
+      Ritterhelm: () => [dom(0.144, c(EISEN), 0.585), ring(0.143, 0.01, c(0x6d737a, 0.7), 0.588), ...two(s => [[U, c(EISEN), s * 0.122, 0.525, 0.005, 0.024, 0.075, 0.08]]), k(c(EISEN), 0, 0.53, -0.055, 0.15, 0.1, 0.112), [new G.CylinderGeometry(0.15, 0.15, 0.05, 28, 1, true, -1.1, 2.2), c(0x6d737a, 0.7), 0, 0.64, 0.002], ...[0, 1, 2, 3, 4].map(i => k(0xb3262a, 0, 0.755 + Math.sin(i * 0.7) * 0.025, 0.045 - i * 0.042, 0.022, 0.034, 0.034))],
       Fahrradhelm: () => [[new G.SphereGeometry(0.145, 28, 12, 0, PI * 2, 0, PI / 2), c(0x2d8ad0), 0, 0.6, -0.005, 0.98, 0.95, 1.14], ...[-0.06, 0, 0.06].map(x => grat(0x1f2329, x, 0.6, -0.005, 0.009, x ? 0.131 : 0.142, x ? 0.152 : 0.168)), ...two(s => [bx(0x1f2329, s * 0.118, 0.54, 0.03, 0.01, 0.11, 0.014, s * -0.12)])],
       Hexenhut: () => [zyl(0.215, 0.22, 0.012, c(0x2a2036), 0.622), kegel(0.132, 0.2, c(0x2a2036), 0, 0.72, 0), kegel(0.045, 0.13, c(0x2a2036), 0.028, 0.84, -0.01, -0.45), zyl(0.122, 0.13, 0.026, 0x7a3fb0, 0.641), bx(GOLD, 0, 0.641, 0.13, 0.036, 0.034, 0.01)],
       Piratenhut: () => [dom(0.138, c(0x1c1a20), 0.592), [new G.CylinderGeometry(0.19, 0.19, 0.02, 32, 1, false, PI / 2, PI), c(0x1c1a20), 0, 0.605, 0.125, 1, 1, 0.75, -PI / 2 + PI], k(HORN, 0, 0.665, 0.142, 0.023, 0.023, 0.01), ...two(s => [bx(HORN, 0, 0.632, 0.14, 0.07, 0.01, 0.01, s * 0.45)])],
@@ -354,12 +361,11 @@ export function buildFigure(THREE, o) {
       }
       if (F && !keepCloth) p.push([BX, DUNKEL, s * 0.066, zu ? 0.566 : 0.56 + 0.022 * hoch * gross, auf(0.066, 0.58, 0.003), 0.026, 0.006, 0.008, 0, s * 0.45]);
       if (keepCloth) continue;   // the penguin keeps its beak
-      k(0xf29a8e, s * 0.075, 0.52, 0.098, 0.02, 0.012, 0.008);
       const by = 0.6 + (gross - 1) * 0.045, br = { dünn: [0.024, 0.0035, -0.12, 0], buschig: [0.029, 0.0115, -0.08, 0.002], grimmig: [0.027, 0.0075, 0.42, -0.004], erstaunt: [0.023, 0.0055, -0.3, 0.017] }[o.brows] || [0.025, 0.006, -0.12, 0];
       if (o.brows !== 'keine' && o.brows !== 'durchgehend') k(HB, s * 0.047, by + br[3], auf(0.047, by + br[3], 0.004), br[0], br[1], 0.0075, s * br[2]);
       if (o.mark === 'Sommersprossen') for (const [a, b] of [[0.058, 0.533], [0.072, 0.54], [0.086, 0.532], [0.066, 0.522]]) k(shade(SKIN, 0.62), s * a, b, auf(a, b), 0.0045, 0.0045, 0.003);
       if (o.mark === 'Kriegsbemalung') for (const i of [0, 1]) p.push([BX, [0x2d5da8, 0xb3262a][i], s * 0.077, 0.533 - i * 0.017, auf(0.077, 0.533 - i * 0.017, 0.001), 0.045, 0.009, 0.014, 0, s * 0.15]);
-      if (o.mark === 'Rosenwangen') k(0xe85a6a, s * 0.076, 0.522, 0.096, 0.025, 0.019, 0.0125);
+      if (o.mark === 'Rosenwangen') for (let i = 0; i < 6; i++) { const g = new G.RingGeometry(Math.max(0.0001, i / 6), (i + 1) / 6, 28, 1), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const x = s * 0.07 + q.getX(j) * 0.027, y = 0.518 + q.getY(j) * 0.019; q.setXYZ(j, x, y, auf(x, y, 0.0012)); } g.computeVertexNormals(); p.push([g, new G.Color(SKIN).lerp(new G.Color(0xe8506a), 0.5 * (1 - (i / 6) ** 1.6)).getHex(), 0, 0, 0]); }
       if (o.mark === 'Lachfalten') for (const i of [0, 1]) p.push([BX, shade(SKIN, 0.7), s * 0.08, 0.562 - i * 0.012, auf(0.08, 0.556), 0.016, 0.003, 0.006, 0, s * (0.35 - i * 0.6)]);
     }
     if (!keepCloth) {
@@ -368,15 +374,20 @@ export function buildFigure(THREE, o) {
       if (o.mark === 'Schönheitsfleck') k(0x3a2018, 0.045, 0.503, auf(0.045, 0.503), 0.0055, 0.0055, 0.004);
       const N = shade(SKIN, 0.93), nase = { klein: [0.012, 0.0105, 0.011], groß: [0.028, 0.026, 0.03], breit: [0.032, 0.015, 0.017], lang: [0.015, 0.016, 0.04], rot: [0.026, 0.025, 0.024] }[o.nose] || [0.02, 0.017, 0.018];
       if (o.nose === 'spitz') p.push([new G.ConeGeometry(0.017, 0.055, 16), N, 0, 0.537, 0.142, 1, 1, 1, PI / 2]); else k(o.nose === 'rot' ? 0xd8362a : N, 0, 0.535, 0.124 + (nase[2] - 0.018) * 0.4, ...nase);
-      const LIPPE = 0x9a4a3c, linie = (y, r, rz) => p.push([new G.TorusGeometry(r, 0.0042, 8, 18, PI), LIPPE, 0, y, auf(0.01, y, 0.0005), 1, 1, 1, 0, rz]), m = o.mouth || 'lächelnd';
-      if (m === 'lächelnd' || m === 'zunge') linie(0.509, 0.02, PI);
-      if (m === 'zunge') k(0xe0566a, 0.004, 0.486, auf(0.004, 0.486, 0.002), 0.011, 0.015, 0.006);
-      if (m === 'traurig') linie(0.488, 0.019, 0);
-      if (m === 'schief') linie(0.507, 0.019, PI + 0.45);
-      if (m === 'neutral') k(LIPPE, 0, 0.5, auf(0, 0.5), 0.02, 0.0035, 0.004);
-      if (m === 'staunend') k(0x5a1f1c, 0, 0.495, auf(0, 0.495, -0.002), 0.012, 0.015, 0.006);
-      if (m === 'grinsend') p.push([new G.SphereGeometry(1, 22, 10, 0, PI * 2, PI / 2, PI / 2), 0x5a1f1c, 0, 0.51, 0.113, 0.034, 0.029, 0.0125], [BX, 0xffffff, 0, 0.5065, 0.119, 0.05, 0.008, 0.012]);
-      if (m === 'rote Lippen') { k(0xc0283c, -0.0085, 0.505, auf(0, 0.505), 0.0125, 0.006, 0.006, 0.2); k(0xc0283c, 0.0085, 0.505, auf(0, 0.505), 0.0125, 0.006, 0.006, -0.2); k(0xc0283c, 0, 0.498, auf(0, 0.498), 0.0155, 0.0065, 0.006); }
+      // band on the face between two curves (t from -1 to 1), h = how far it bulges
+      const LIPPE = mix(SKIN, 0x7a2622, 0.72), INNEN = 0x5a1a1c, m = o.mouth || 'lächelnd', rund = t => Math.sqrt(Math.max(0, 1 - t * t));
+      const band = (c, w, oben, unten, d = 0.001, h = 0) => { const g = new G.PlaneGeometry(2, 1, 28, 6), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const t = q.getX(i), v = 0.5 - q.getY(i), x = t * w, y = oben(t) + (unten(t) - oben(t)) * v; q.setXYZ(i, x, y, auf(x, y, d + h * Math.sin(PI * v) * rund(t))); } g.computeVertexNormals(); p.push([g, c, 0, 0, 0]); };
+      const strich = (w, y, dick = 0.0042) => band(LIPPE, w, t => y(t) + dick * (0.35 + 0.65 * rund(t)), t => y(t) - dick * (0.35 + 0.65 * rund(t)), 0.0012, 0.003), winkel = (x, y) => k(LIPPE, x, y, auf(x, y, 0.001), 0.0042, 0.0042, 0.003);
+      const smile = t => 0.49 + 0.014 * t * t;
+      if (m === 'lächelnd' || m === 'zunge') { strich(0.031, smile); for (const s of [-1, 1]) winkel(s * 0.031, 0.5045); }
+      if (m === 'zunge') { band(0xe0566a, 0.0115, () => 0.489, t => 0.485 - 0.019 * rund(t), 0.003, 0.004); band(0xb93d52, 0.0011, () => 0.487, () => 0.474, 0.0075); }
+      if (m === 'traurig') strich(0.026, t => 0.501 - 0.013 * t * t);
+      if (m === 'schief') { strich(0.028, t => 0.495 + 0.007 * t + 0.006 * t * t); winkel(0.028, 0.508); }
+      if (m === 'neutral') strich(0.022, () => 0.497);
+      if (m === 'staunend') { band(LIPPE, 0.0165, t => 0.494 + 0.02 * rund(t), t => 0.494 - 0.02 * rund(t), 0.001, 0.002); band(INNEN, 0.0115, t => 0.494 + 0.0145 * rund(t), t => 0.494 - 0.0145 * rund(t), 0.0042); }
+      if (m === 'grinsend') { const o1 = t => 0.507 + 0.006 * t * t, u1 = t => o1(t) - 0.03 * rund(t); band(LIPPE, 0.0385, t => o1(t) + 0.0035, t => u1(t) - 0.0035, 0.001); band(INNEN, 0.035, o1, u1, 0.002);
+        band(0xe0566a, 0.02, t => 0.4865 + 0.004 * rund(t), t => 0.4865 - 0.0065 * rund(t), 0.003); band(0xffffff, 0.031, o1, t => o1(t) - 0.0095 * rund(t) ** 0.5, 0.003, 0.001); }
+      if (m === 'rote Lippen') { const mitte = t => 0.4985 + 0.004 * t * t; band(0xc0283c, 0.025, t => mitte(t) + (0.0075 + 0.0035 * Math.sin(Math.min(1, Math.abs(t) * 2.6) * PI / 2)) * (1 - t * t), mitte, 0.001, 0.0035); band(0xd0364a, 0.025, mitte, t => mitte(t) - 0.0115 * rund(t), 0.001, 0.005); band(0x6e1220, 0.025, t => mitte(t) + 0.001 * rund(t), t => mitte(t) - 0.001 * rund(t), 0.0022); }
       const g = o.glasses, RAND = g === 'rund' || g === 'Monokel' ? 0xc9a14a : 0x1f2329, by2 = 0.56;
       if (g === 'rund' || g === 'eckig' || g === 'Sonnenbrille') for (const s of [-1, 1]) {
         if (g === 'rund') p.push([new G.TorusGeometry(0.033, 0.0042, 8, 26), RAND, s * 0.046, by2, 0.131]);
