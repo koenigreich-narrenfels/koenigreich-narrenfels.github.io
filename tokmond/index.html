@@ -102,7 +102,7 @@ async function ort(n) {
   if (n === 'dreizehn') return rein(baueDreizehn(), 'Zimmer 13 · hier wohnt angeblich niemand');
   if (n === 'lobby' || n === 'empfang' || n === 'zottel') { const c = await import('./lowpoly/crew.mjs').catch(() => null); return rein(baueEmpfang({ companion: c?.companion, handy, gaeste: gaeste.length }), 'Empfang'); }
   if (['aufzug', 'flur', 'speisesaal'].includes(n)) { const [k, c] = await Promise.all([import('./modergrund/kulissen.mjs'), n === 'aufzug' ? import('./lowpoly/crew.mjs').catch(() => null) : null]); return rein({ aufzug: k.baueAufzug, flur: k.baueFlur, speisesaal: k.baueSpeisesaal }[n]({ gaeste, companion: c?.companion, handy }), { aufzug: 'Aufzug', flur: 'Flur mit Zimmer 13', speisesaal: 'Speisesaal und Küche' }[n]); }
-  blick(n === 'mond' ? 'haus' : n); if (n === 'vulkan') ruelpse();
+  const nah = ansicht === n; blick(n === 'mond' ? 'haus' : n); if (n === 'vulkan') ruelpse(nah ? 1 : 2);
 }
 for (const b of $('blicke').children) b.onclick = () => ort(b.dataset.b);
 { const strahl = new THREE.Raycaster(), p = new THREE.Vector2(); let x0 = 0, y0 = 0, wx = 0; const c = r.domElement;
@@ -165,7 +165,7 @@ document.addEventListener('visibilitychange', () => { if (musikAn) document.hidd
 
 // ---- Vulkan Rülps: the sound of his burp, only while he is in view; a tap on him or his button makes him burp
 const rulps = new Audio(); rulps.preload = 'none'; rulps.volume = .8;
-function ruelpse() { if (!rulps.src) { rulps.src = 'sfx/ruelps.mp3'; rulps.load(); } if (ruhig) return void rulps.play().catch(() => {}); welt.ruelps.beiRuelps = () => { if (ansicht !== 'vulkan' || innen || document.hidden) return; rulps.currentTime = 0; rulps.play().catch(() => {}); }; welt.ruelps.jetzt(2); }
+function ruelpse(verzug) { if (!rulps.src) { rulps.src = 'sfx/ruelps.mp3'; rulps.load(); } if (ruhig) return void rulps.play().catch(() => {}); welt.ruelps.beiRuelps = () => { if (ansicht !== 'vulkan' || innen || document.hidden) return; rulps.currentTime = 0; rulps.play().catch(() => {}); }; welt.ruelps.jetzt(verzug); }
 
 // ---- start
 const lade = async () => q.has('probe') ? probeStand(+q.get('probe') || 18) : await hole('state.json?t=' + Date.now(), null) ?? probeStand(0);

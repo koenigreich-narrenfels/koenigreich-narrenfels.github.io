@@ -33,7 +33,7 @@ void main(){vec3 p=o+vec3(20.,t*.55+20.,20.);float a=N(p*1.5)*.65+N(p*3.4)*.35;a
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
-  const [fels, rinnen] = berg(handy); netz(fels, matt); still(netz(rinnen, fluss, koerper, false)); still(netz(new THREE.CircleGeometry(2.95, 26).rotateX(-Math.PI / 2).translate(0, 11, 0), fluss, koerper, false));
+  const [fels, rinnen] = berg(handy); netz(fels, matt); netz(rinnen, fluss, koerper, false); still(netz(new THREE.CircleGeometry(2.95, 26).rotateX(-Math.PI / 2).translate(0, 11, 0), fluss, koerper, false));
   // foot: lava puddle with a rim of stones, boulders, steaming vents, glowing cracks
   const see = V(Math.sin(1.02) * 11.1, .12, Math.cos(1.02) * 11.1); still(netz(new THREE.CircleGeometry(1.75, 18).rotateX(-Math.PI / 2).translate(see.x, see.y, see.z), fluss, gruppe, false));
   { const q = bau(), stein = (x, y, z, r, c, i) => q(new THREE.DodecahedronGeometry(r, 0), c, x, y, z, i, i * 2.1, i * .7, V(1, .75, 1.1)); for (let i = 0; i < 13; i++) { const w = i / 13 * 6.283; stein(see.x + Math.sin(w) * 1.9, .1, see.z + Math.cos(w) * 1.9, .32 + hash(i, 1, 2) * .25, ['#3b2c44', '#54425a', '#6d5068'][i % 3], i); }
