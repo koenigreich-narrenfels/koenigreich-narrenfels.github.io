@@ -3,6 +3,7 @@
 //   const o = baueOrte({ welt, wiese, weg, handy }); each frame: o.takt(t)
 import * as THREE from 'three';
 import { bau, box, zyl, kug, glimmer, tafel } from './hotelwelt.mjs';
+import { baueRuelps } from './vulkan.mjs';
 
 export const SUMPF = { x: 29, z: 28 }, VULKAN = { x: -31, z: 31, r: 11.5 }, WALD = [{ x: -22, z: 58, a: 17, b: 11 }, { x: 21, z: 59, a: 9, b: 9 }];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), glatt = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
@@ -96,13 +97,8 @@ export function baueOrte({ welt, wiese, weg, handy = false }) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#f5f3ee'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#2a2438'; for (let i = 0; i < 6; i++) for (const y of [44, 212]) { x.beginPath(); for (let j = 0; j < 5; j++) x.lineTo(43 + i * 85 + Math.sin(j * 1.257) * 20, y - Math.cos(j * 1.257) * 20); x.fill(); } x.textAlign = 'center'; x.font = '800 27px Georgia, serif'; for (const u of [128, 384]) { x.fillText('EIGENTUM', u, 122); x.fillText('TOKMOND', u, 152); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = netz(new THREE.SphereGeometry(.5, 18, 12), new THREE.MeshStandardMaterial({ map: t, roughness: .6 }), ball); m.rotation.y = -1.2; }
 
-  // ---- Vulkan Rülps: burps, never erupts
-  const vulkan = ort('vulkan', VULKAN.x, VULKAN.z, wiese(VULKAN.x, VULKAN.z)), berg = new THREE.Group(); vulkan.add(berg);
-  { const N = 16, R = [[11.8, -.6], [9, 2.3], [6.9, 5.2], [5.2, 8.4], [3.9, 11.4], [3.4, 11.9], [2.5, 10.3]], farben = ['#54425a', '#614a62', '#6d5068', '#7a566a', '#8a5f68', '#4a2c3a'], ecke = (i, j) => { const w = (j % N + (i % 2) * .5) / N * 6.283, v = 1 + Math.sin((j % N) * 2.7 + i * 1.9) * .07; return V(Math.sin(w) * R[i][0] * v, R[i][1] + (i > 2 && i < 6 ? Math.sin((j % N) * 1.9) * .45 : 0), Math.cos(w) * R[i][0] * v); }, p = [], f = [], rinne = [3, 4, 10, 14];
-    for (let i = 0; i < 6; i++) for (let j = 0; j < N; j++) { const a = ecke(i, j), b = ecke(i, j + 1), c = ecke(i + 1, j), d = ecke(i + 1, j + 1), lava = rinne.includes(j) && i > 5 - 1 - (j % 3) && i < 5; for (const e of i % 2 ? [[a, b, d], [a, d, c]] : [[a, b, c], [b, d, c]]) { const k = new THREE.Color(lava ? '#ff7a2c' : farben[i]); if (!lava) k.offsetHSL(0, 0, Math.sin(j * 3.3 + i) * .018); for (const u of e) { p.push(u.x, u.y, u.z); f.push(k.r, k.g, k.b); } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(f, 3)); g.computeVertexNormals(); netz(g, matt, berg); const glut = bau(); glut(zyl(2.9, 2.9, .1, 14), '#ff8a30', 0, 10.9, 0)(zyl(1.6, 1.6, .1, 9), '#ffd05a', .2, 10.97, .1); netz(glut.fertig(), hell, berg, false); berg.add(still(glimmer(V(0, 12.2, 0), '#ff7a30', 13, .5))); }
-  { const q = bau(), g = new THREE.Group(); g.rotation.y = .95; berg.add(g); for (const s of [-1, 1]) q(kug(.95, 12), '#fff3d6', s * 1.45, 7.6, 5.15)(kug(.42, 9), '#2a1838', s * 1.35, 7.35, 5.95)(new THREE.SphereGeometry(1.03, 12, 6, 0, 6.3, 0, 1.5), '#5d4560', s * 1.45, 7.62, 5.15, .25, 0, 0)(kug(.6, 9), '#d0647a', s * 2.7, 5.95, 6.05, 0, 0, 0, V(1, .7, .5)); q(new THREE.TorusGeometry(1.15, .17, 6, 14, Math.PI), '#2a1838', 0, 5.9, 6.45, -.4, 0, Math.PI); netz(q.fertig(), matt, g); schild('Vulkan Rülps\nspuckt nicht, rülpst nur', 9.5, 10.5, .45, vulkan, 3.3); }
-  const ring = netz(new THREE.TorusGeometry(1.5, .42, 7, 18).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d9c4ea', transparent: true, opacity: 0 }), vulkan, false), rauch = viele(kug(1, 8), new THREE.MeshBasicMaterial({ color: '#bfa6d8', transparent: true, opacity: .55 }), Array.from({ length: 6 }, () => [V(), [0, 0, 0], 0]), vulkan, false); still(rauch); still(ring); rauch.frustumCulled = false;
+  // ---- Vulkan Rülps (vulkan.mjs): burps, never erupts
+  const vulkan = ort('vulkan', VULKAN.x, VULKAN.z, wiese(VULKAN.x, VULKAN.z)), ruelps = baueRuelps({ handy }); ruelps.gruppe.rotation.y = .95; vulkan.add(ruelps.gruppe); schild('Vulkan Rülps\nspuckt nicht, rülpst nur', 9.5, 10.5, .45, vulkan, 3.3);
 
   // ---- Pilzwald: mushrooms as tall as houses, left and right of the way
   const wald = ort('pilzwald', 0, 0);
@@ -117,6 +113,7 @@ export function baueOrte({ welt, wiese, weg, handy = false }) {
 
   const o = new THREE.Object3D();
   return {
+    ruelps,
     takt(t) {
       brueheZeit.value = t;
       blasenOrte.forEach(([x, z, s], i) => { const q = (t * .3 + s) % 1, dick = .7 + (i * 7 % 5) * .2, platz = q > .82; o.position.set(x, -.42 + Math.min(1, q / .7) * .34, z); o.scale.setScalar(platz ? .0001 : dick * (.25 + .75 * glatt(q / .7)) * (1 + .12 * glatt((q - .72) / .1))); o.updateMatrix(); blasen.setMatrixAt(i, o.matrix);   // swells up, bursts at .82
@@ -124,9 +121,7 @@ export function baueOrte({ welt, wiese, weg, handy = false }) {
       // every 12 seconds the arm fetches the ball back; later it pops up again
       const a = t % 12, griff = glatt((a - 5) / 1.1) * (1 - glatt((a - 7.2) / 1.2)), weg2 = glatt((a - 7.2) / 1.2) * (1 - glatt((a - 10.6) / .5)); arm.position.y = -2.3 + griff * 1.75; arm.visible = griff > .01; ball.position.y = .02 + Math.sin(t * 1.6) * .06 - weg2 * 1.4; ball.rotation.z = Math.sin(t * .9) * .15;
       tier.position.y = -.12 + Math.sin(t * .8) * .07; tier.rotation.y = .35 + Math.sin(t * .4) * .25; const zu = Math.max(0, 1 - Math.abs(t % 4.3 - .15) / .15); for (const l of lider) l.rotation.x = -.75 + zu * 1.5;
-      // a burp every 14 seconds, quiet smoke in between
-      const b = t % 14, r = Math.min(1, b / 4.5); ring.position.y = 12.5 + r * 11; ring.scale.setScalar(1 + r * 1.9); ring.material.opacity = b < 4.5 ? .8 * (1 - r) : 0; ring.visible = b < 4.5; const druck = b > 13 ? glatt(b - 13) * .05 : b < .5 ? .05 - b * .2 : b < 1.2 ? -.05 * (1 - (b - .5) / .7) : 0; berg.scale.set(1 + druck, 1 - druck, 1 + druck);
-      for (let i = 0; i < 6; i++) { const q = (t * .07 + i / 6) % 1; o.position.set(Math.sin(i * 2.2 + q * 2) * 1.2 + q * 3, 12 + q * 9, Math.cos(i * 1.7) * .9); o.scale.setScalar((.5 + q * 1.5) * Math.min(1, q * 6, (1 - q) * 3)); o.updateMatrix(); rauch.setMatrixAt(i, o.matrix); } rauch.instanceMatrix.needsUpdate = true;
+      ruelps.takt(t);
     },
   };
 }

@@ -13,7 +13,7 @@
 #welt{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button,input,a{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
 .k{position:fixed;background:var(--p);border:2px solid var(--rand);border-radius:14px;box-shadow:0 6px 24px #0006;z-index:3}
-.b{border:2px solid var(--rand);border-radius:10px;background:#fff;color:var(--t);padding:7px 12px;min-height:40px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}.b:hover{background:#ffe9b0}.b.h{background:var(--l);color:#fff}.b.h:hover{background:#57289c}
+.b{border:2px solid var(--rand);border-radius:10px;background:#fff;color:var(--t);padding:7px 12px;min-height:40px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}.b.h{background:var(--l);color:#fff}@media(hover:hover){.b:hover{background:#ffe9b0}.b.h:hover{background:#57289c}}
 #kopf{left:14px;top:14px;width:330px;padding:12px 14px}#kopf h1{margin:0;font:800 1.45rem/1.1 Georgia,serif;color:var(--r)}#kopf .u{margin:2px 0 8px;font-size:.92rem}
 #werte{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}#werte div{background:#f1e4c8;border-radius:8px;padding:5px 4px;text-align:center}#werte dt{font-size:.74rem}#werte dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
 .z{display:flex;flex-wrap:wrap;gap:6px}#kopf .z .b{flex:1 1 auto}
@@ -89,7 +89,7 @@ function blick(n, sofort) {
   ansicht = n; const handy = hoch(); for (const b of $('blicke').children) b.setAttribute('aria-current', b.dataset.b === n);
   const w = welt.weit - 62, h = welt.hoch, liegend = innerHeight < 501, m = handy ? 1.75 : 1, quer = welt.haeuser > 1 ? (welt.breite / 2 + 3) / (.344 * innerWidth / innerHeight * (handy ? .95 : .5)) : 0, weg = Math.max((27 + h * .8) * m, (h / 2 + 5) * 3.4 * m, quer), seite = handy || liegend || welt.haeuser < 2 ? 0 : -weg * .06;   // seite: room for the guest book on the left
   const B = { haus: [V(seite + (handy ? 1 : 3.5), Math.min(h * .62 + 1, 30), weg), V(seite, h * .5 + (handy ? 2.8 : 1.4), 0)], garten: [V(-1, 5.5, 24 * (handy ? 1.3 : 1)), V(0, 1.2, 9)], ballsaal: handy ? [V(-6, 7, 31), V(-14.6, 2.6, 9.5)] : [V(-9.5, 5.2, 21), V(-15, 2.4, 9.5)], rakete: [V(7, 5, 23 + (handy ? 16 : 9)), V(12.8, 3.4, 12.2)],
-    welt: handy ? [V(5, 50 + w * .25, 138 + w * .5), V(0, 13 + w * .24, 10), 64] : [V(-5, 38 + w * .25, 98 + w * .5), V(-8, 11 + w * .22, 18), 56], sumpf: handy ? [V(33, 4.6, 51), V(27, 5.2, 28), 52] : [V(37, 4.4, 47), V(27.5, 4, 27)], vulkan: handy ? [V(7, 7, 47), V(-29, 8, 31)] : [V(-4, 5.5, 46), V(-29, 7.5, 31.5)], pilzwald: handy ? [V(4, 2.6, 80), V(-9, 5.5, 52)] : [V(4, 2.6, 76), V(-9, 5, 50)] }[n]; if (B) fliege(B[0], B[1], sofort, B[2]);
+    welt: handy ? [V(-1, 60 + w * .25, 170 + w * .5), V(-1, 14 + w * .24, 12), 64] : [V(-5, 38 + w * .25, 98 + w * .5), V(-8, 11 + w * .22, 18), 56], sumpf: handy ? [V(33, 4.6, 51), V(27, 5.2, 28), 52] : [V(37, 4.4, 47), V(27.5, 4, 27)], vulkan: handy ? [V(11, 7, 51), V(-30, 10.5, 31)] : [V(4, 6, 52), V(-29, 10.5, 31.5)], pilzwald: handy ? [V(4, 2.6, 80), V(-9, 5.5, 52)] : [V(4, 2.6, 76), V(-9, 5, 50)] }[n]; if (B) fliege(B[0], B[1], sofort, B[2]);
 }
 function masse() { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); } let warHoch = hoch(); addEventListener('resize', () => { masse(); if (handy && warHoch !== hoch()) { warHoch = hoch(); if (welt && !innen && !$('karte').open) blick(ansicht, true); } }); masse();
 function baue() { szene = new THREE.Scene(); welt = baueWelt(szene, gaeste, { kasse: stand.kasse, handy }); licht(szene, r, { handy, weit: welt.weit }); st.maxDistance = welt.weit * 2.2 + 20; }
@@ -102,7 +102,7 @@ async function ort(n) {
   if (n === 'dreizehn') return rein(baueDreizehn(), 'Zimmer 13 · hier wohnt angeblich niemand');
   if (n === 'lobby' || n === 'empfang' || n === 'zottel') { const c = await import('./lowpoly/crew.mjs').catch(() => null); return rein(baueEmpfang({ companion: c?.companion, handy, gaeste: gaeste.length }), 'Empfang'); }
   if (['aufzug', 'flur', 'speisesaal'].includes(n)) { const [k, c] = await Promise.all([import('./modergrund/kulissen.mjs'), n === 'aufzug' ? import('./lowpoly/crew.mjs').catch(() => null) : null]); return rein({ aufzug: k.baueAufzug, flur: k.baueFlur, speisesaal: k.baueSpeisesaal }[n]({ gaeste, companion: c?.companion, handy }), { aufzug: 'Aufzug', flur: 'Flur mit Zimmer 13', speisesaal: 'Speisesaal und Küche' }[n]); }
-  blick(n === 'mond' ? 'haus' : n);
+  blick(n === 'mond' ? 'haus' : n); if (n === 'vulkan') ruelpse();
 }
 for (const b of $('blicke').children) b.onclick = () => ort(b.dataset.b);
 { const strahl = new THREE.Raycaster(), p = new THREE.Vector2(); let x0 = 0, y0 = 0, wx = 0; const c = r.domElement;
@@ -162,6 +162,10 @@ const spiele = async () => { try { await musik.play(); } catch { if (musik.pause
 musik.onended = () => { lied = (lied + 1) % LIEDER.length; musik.src = LIEDER[lied]; if (musikAn) spiele(); };
 $('ton').onclick = () => { musikAn = !musikAn; if (!musik.src) musik.src = LIEDER[lied]; if (musikAn) spiele(); else { musik.pause(); tonKnopf(); } };
 document.addEventListener('visibilitychange', () => { if (musikAn) document.hidden ? musik.pause() : spiele(); });
+
+// ---- Vulkan Rülps: the sound of his burp, only while he is in view; a tap on him or his button makes him burp
+const rulps = new Audio(); rulps.preload = 'none'; rulps.volume = .8;
+function ruelpse() { if (!rulps.src) { rulps.src = 'sfx/ruelps.mp3'; rulps.load(); } if (ruhig) return void rulps.play().catch(() => {}); welt.ruelps.beiRuelps = () => { if (ansicht !== 'vulkan' || innen || document.hidden) return; rulps.currentTime = 0; rulps.play().catch(() => {}); }; welt.ruelps.jetzt(2); }
 
 // ---- start
 const lade = async () => q.has('probe') ? probeStand(+q.get('probe') || 18) : await hole('state.json?t=' + Date.now(), null) ?? probeStand(0);

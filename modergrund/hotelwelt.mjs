@@ -172,6 +172,7 @@ export function baueWelt(szene, gaeste, { kasse = 0, handy = false } = {}) {
   return {
     gruppe: welt, hoch, breite, haeuser, weit: rand, spazierer, zottel,
     zeige(platz) { if (platz == null) { zeiger.visible = false; return null; } const m = zimmerMatrix(platz); zeiger.position.copy(V(0, .9, .22).applyMatrix4(m)); zeiger.visible = true; return zeiger.position.clone(); },
+    ruelps: orte.ruelps,
     takt(t, kamera, dt = .016) {
       if (takte++ % 45 === 0) waehlen(kamera); for (let n = 0; n < 2 && naechste <= soll.length; n++) { const i = soll.find(x => !figuren.has(x)); if (i === undefined) break; figurAn(i); if (rest) { rest.setMatrixAt(i, new M4().makeScale(0, 0, 0)); rest.instanceMatrix.needsUpdate = true; } }
       for (const [i, q] of figuren) { belebe(q.userData.m, t, { seed: i }); q.userData.m.position.x = Math.sin(t * .5 + i * 2.4) * .12; q.userData.m.rotation.y = Math.sin(t * .6 + i) * .3; }
