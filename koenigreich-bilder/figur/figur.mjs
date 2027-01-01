@@ -8,7 +8,7 @@
 //   colours are numbers (0xRRGGBB); gender 'männlich' | 'weiblich'; undefined colour = the town's own.
 // Returns a THREE.Group standing on y = 0, facing +z. group.userData = { dispose, ausruestung: 'stadt' | tool key | '' }.
 
-export const TOOL_KEYS = ['hammer', 'löffel', 'schwert', 'spaten', 'buch', 'stab', 'beutel'];
+export const TOOL_KEYS = ['hammer', 'löffel', 'schwert', 'spaten', 'buch', 'stab', 'beutel', 'äxte'];
 
 export function buildFigure(THREE, o) {
   const G = THREE, stadt = o.stadt || 'tubetal', F = o.gender === 'weiblich';
@@ -256,7 +256,7 @@ export function buildFigure(THREE, o) {
     const axeR = () => { M(new G.BoxGeometry(0.02, 0.02, 0.22), 0x8a6240, 0, -0.2, 0.08, R); M(new G.BoxGeometry(0.012, 0.07, 0.06), 0xb8bcc4, 0, -0.17, 0.18, R); };
     const spearR = () => { M(new G.CylinderGeometry(0.01, 0.01, 0.7, 5), 0x8a6240, 0, -0.05, 0.03, R); M(new G.ConeGeometry(0.022, 0.08, 4), 0xc0c4c8, 0, 0.34, 0.03, R); };
     const cloakB = c => M(new G.BoxGeometry(0.27, 0.3, 0.025), c, 0, 0.27, -0.13);
-    const hood = c => { if (noHat) return; bald(); M(new G.ConeGeometry(0.15, 0.24, 10), c, 0, 0.66, -0.01); M(new G.CylinderGeometry(0.15, 0.17, 0.06, 10), c, 0, 0.44, 0); };
+    const hood = c => { if (noHat) return; bald(); M(new G.SphereGeometry(0.168, 16, 10, Math.PI / 2 + 0.8, Math.PI * 2 - 1.6, 0, Math.PI * 0.75), c, 0, 0.55, -0.012); M(new G.ConeGeometry(0.152, 0.24, 14), c, 0, 0.745, -0.02).rotation.x = -0.12; M(new G.CylinderGeometry(0.15, 0.17, 0.06, 10), c, 0, 0.44, 0); };
     const staff = top => { M(new G.CylinderGeometry(0.012, 0.014, 0.6, 5), 0x6b4a2f, 0, -0.03, 0.05, R); if (top) top(); };
     const horn = () => { M(new G.ConeGeometry(0.03, 0.14, 8), 0xf2ead8, 0, -0.2, 0.08, R).rotation.x = -1.2; };
     const common = [
@@ -414,6 +414,10 @@ export function buildFigure(THREE, o) {
     if (o.tool === 'spaten') { hand(new G.CylinderGeometry(0.01, 0.01, 0.5, 5), 0x7a5233, 0, -0.1, 0.05); hand(new G.BoxGeometry(0.07, 0.02, 0.09), 0x9aa0a8, 0, -0.33, 0.07); }
     if (o.tool === 'buch') { hand(new G.BoxGeometry(0.1, 0.03, 0.13), 0x7b1e1a, 0, -0.2, 0.08); }
     if (o.tool === 'stab') { hand(new G.CylinderGeometry(0.012, 0.014, 0.6, 5), 0x5a3a22, 0, -0.03, 0.05); const s = hand(new G.SphereGeometry(0.04, 8, 6), 0x8a3ab9, 0, 0.3, 0.05); s.material = glow(0x8a3ab9); }
+    if (o.tool === 'äxte') {   // one axe per hand; the left one hangs in its own group, upright like the right one
+      const links = new G.Group(), w = cut === 'Kleid' || cut === 'Robe' ? 0.26 : cut === 'Fellweste' ? 0.3 : 0.18; links.position.y = -0.2; links.rotation.z = w; arms[0].add(links);
+      for (const [par, y] of [[R, -0.2], [links, 0]]) { M(new G.BoxGeometry(0.022, 0.022, 0.3), 0x8a6240, 0, y, 0.1, par); M(new G.BoxGeometry(0.014, 0.11, 0.055), 0xc3c8d0, 0, y + 0.035, 0.215, par); M(new G.BoxGeometry(0.008, 0.135, 0.02), 0xe8ecf1, 0, y + 0.035, 0.25, par); M(new G.BoxGeometry(0.03, 0.035, 0.04), 0x5b6470, 0, y, 0.215, par); }
+    }
     if (o.tool === 'beutel') { hand(new G.SphereGeometry(0.05, 8, 6), 0x8a5f1a, 0, -0.24, 0.05).scale.set(1, 1.1, 0.9); }
   }
 
@@ -426,6 +430,6 @@ export function buildFigure(THREE, o) {
   } else if (cut === 'Kleid' || cut === 'Robe') arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.26; });
 
   grp.traverse(m => { if (m.isMesh) m.castShadow = !(m.material && m.material.transparent); });
-  grp.userData = { ausruestung, arms, legs, voll: [schild.length > 0, requisiten.length > 0], dispose() { grp.traverse(m => { if (m.isMesh) { m.geometry && m.geometry.dispose(); [].concat(m.material).forEach(x => x && x.dispose && x.dispose()); } }); } };
+  grp.userData = { ausruestung, arms, legs, voll: [schild.length > 0 || ausruestung === 'äxte', requisiten.length > 0], dispose() { grp.traverse(m => { if (m.isMesh) { m.geometry && m.geometry.dispose(); [].concat(m.material).forEach(x => x && x.dispose && x.dispose()); } }); } };
   return grp;
 }

@@ -48,11 +48,23 @@
   {
     "datei": "tag23-krater.mjs",
     "ab": 23,
-    "film": "Tubetal Tag 23 (0c73knXf-XE): Krater mit Wasser, LIVE-72"
+    "film": "Tubetal Tag 23 (0c73knXf-XE): Krater mit Wasser, LIVE-72",
+    "aus": true
   },
   {
     "datei": "tag23-nasa-bau.mjs",
     "ab": 23,
-    "film": "Tubetal Tag 23 (0c73knXf-XE): Bauplatz der NASA, LIVE-73"
+    "film": "Tubetal Tag 23 (0c73knXf-XE): Bauplatz der NASA, LIVE-73",
+    "aus": true
+  },
+  {
+    "datei": "tag24-nasa.mjs",
+    "ab": 24,
+    "film": "Tubetal Tag 24 (2s1o0qZEWkY): NASA im See, LIVE-86"
+  },
+  {
+    "datei": "tag24-schwimmbad.mjs",
+    "ab": 24,
+    "film": "Tubetal Tag 24 (2s1o0qZEWkY): Schwimmbad im Krater, LIVE-87"
   }
 ]

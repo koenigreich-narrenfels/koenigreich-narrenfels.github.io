@@ -22,16 +22,16 @@ export const HUETE = { tubetal: ['ohne', 'Kappe', 'Zylinder', 'Bauhelm', 'Strohh
 export const FELDER = [['geschl', () => ['männlich', 'weiblich']], ['haut', () => HAUT], ['augen', () => AUGEN], ['augfarbe', () => AUGF], ['brauen', () => BRAUEN], ['nase', () => NASEN], ['mund', () => MUENDER], ['merkmal', () => MERKMALE], ['brille', i => BRILLEN[i]], ['stil', () => STILE], ['haar', () => HAAR], ['bart', () => BAERTE],
   ['schnitt', i => SCHNITTE[i]], ['kleid', () => KLEID], ['muster', () => MUSTER], ['zweit', () => KLEID], ['hose', () => EIGEN], ['schuhe', () => EIGEN], ['extra', i => EXTRAS[i]], ['hut', i => HUETE[i]], ['hutfarbe', () => EIGEN]];
 const wort = x => Array.isArray(x) ? x[0] : x, BUCHST = { tubetal: 'T', instad: 'I', tokmond: 'M' };
-export const lookCode = o => 'NF-' + BUCHST[o.stadt] + FELDER.map(([k, l]) => Math.max(0, l(o.stadt).findIndex(x => wort(x) === o[k])).toString(36).toUpperCase()).join('') + (o.fell ? 1 : 0);
+export const lookCode = o => 'NF-' + BUCHST[o.stadt] + FELDER.map(([k, l]) => Math.max(0, l(o.stadt).findIndex(x => wort(x) === o[k])).toString(36).toUpperCase()).join('') + (o.fell ? 1 : 0) + (o.waffe ? '+AXT' : '');   // +AXT = two axes, set by hand in wunsch-looks.json, not in the designer
 export function lookLesen(t) {   // null when the text holds no valid code
-  const m = String(t).toUpperCase().match(new RegExp(`NF-([TIM])([0-9A-Z]{${FELDER.length}})([01])(?![0-9A-Z])`)); if (!m) return null;
-  const stadt = Object.keys(BUCHST).find(i => BUCHST[i] === m[1]), o = { stadt, fell: stadt === 'instad' && m[3] === '1' };
+  const m = String(t).toUpperCase().match(new RegExp(`NF-([TIM])([0-9A-Z]{${FELDER.length}})([01])(?![0-9A-Z])([+]AXT)?`)); if (!m) return null;
+  const stadt = Object.keys(BUCHST).find(i => BUCHST[i] === m[1]), o = { stadt, fell: stadt === 'instad' && m[3] === '1', ...(m[4] && { waffe: 'äxte' }) };
   for (const [n, [k, l]] of FELDER.entries()) { const x = l(stadt)[parseInt(m[2][n], 36)]; if (x === undefined) return null; o[k] = wort(x); }
   if (o.geschl === 'weiblich') o.bart = 'kein'; return o;
 }
 // The newest valid code of a comment for one town, in its normal form; null = none. Broken codes and codes of another town are skipped.
 export function codeAus(text, stadt) {
-  const alle = (String(text).match(/NF-[0-9A-Z]+/gi) || []).map(lookLesen).filter(o => o?.stadt === stadt);
+  const alle = (String(text).match(/NF-[0-9A-Z]+(?:[+]AXT)?/gi) || []).map(lookLesen).filter(o => o?.stadt === stadt);
   return alle.length ? lookCode(alle.at(-1)) : null;
 }
 const TOOLS = [['hammer', /schmied|schlosser|zimmer|bau|schreiner|tischler|mechanik|handwerk|säge|holz|monteur|techniker|ingenieur|hausmeister|werk/], ['löffel', /koch|bäcker|metzger|brau|wirt|küche|konditor|döner|verkäufer|kellner|met/], ['schwert', /krieger|kommandant|wache|berserker|ritter|soldat|polizei|admiral|jäger|wikinger|kapitän|pirat|sprengmeister/],
@@ -40,4 +40,4 @@ export const toolFor = b => { const t = norm(b); for (const [k, re] of TOOLS) if
 const hex = s => parseInt(String(s).slice(1), 16);
 export const farbe = (l, n) => { const c = l.find(x => x[0] === n)?.[1]; return c ? hex(c) : undefined; };
 export function figurOpt(o) { return { stadt: o.stadt, gender: o.geschl, skin: farbe(HAUT, o.haut), hairStyle: o.stil, hairColor: farbe(HAAR, o.haar), beard: o.bart, eyes: o.augen, eyeColor: farbe(AUGF, o.augfarbe), brows: o.brauen, nose: o.nase, mouth: o.mund, mark: o.merkmal, glasses: o.brille,
-  cut: o.schnitt, shirt: farbe(KLEID, o.kleid), pattern: o.muster, shirt2: farbe(KLEID, o.zweit), trousers: farbe(EIGEN, o.hose), shoes: farbe(EIGEN, o.schuhe), extra: o.extra, headgear: o.hut, hatColor: farbe(EIGEN, o.hutfarbe), cloak: o.fell, job: String(o.beruf || '').trim(), tool: toolFor(o.beruf) }; }
+  cut: o.schnitt, shirt: farbe(KLEID, o.kleid), pattern: o.muster, shirt2: farbe(KLEID, o.zweit), trousers: farbe(EIGEN, o.hose), shoes: farbe(EIGEN, o.schuhe), extra: o.extra, headgear: o.hut, hatColor: farbe(EIGEN, o.hutfarbe), cloak: o.fell, job: String(o.beruf || '').trim(), tool: o.waffe || toolFor(o.beruf) }; }

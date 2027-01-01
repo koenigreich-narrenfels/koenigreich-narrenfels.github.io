@@ -433,11 +433,14 @@ const aspect = innerWidth / innerHeight, view = 30;
 const camera = CINE ? new THREE.PerspectiveCamera(34, aspect, 0.1, 900) : new THREE.OrthographicCamera(-view * aspect, view * aspect, view, -view, 0.1, 600);
 camera.position.set(N / 2 + 70, 70, N / 2 + 70);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// phones and tablets: touch screen or small screen (films always render at full quality), same as Instad
+const MOBILE = !FILM && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 820);
+// MSAA only helps without post-processing: the composer draws into non-multisampled targets, so it would cost for nothing
+const renderer = new THREE.WebGLRenderer({ antialias: !!FILM || new URLSearchParams(location.search).has('nofx'), powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // 3x phone screens cost 2.25x the pixels of 2x for no visible gain
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.25 : 2));   // phone screens are 2.6-3x: 1.25 costs 61 % fewer pixels than 2 for a barely visible softness
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;   // soft, warm look
 document.body.appendChild(renderer.domElement);
 
@@ -555,8 +558,10 @@ if (TAG1) {   // Tag-1 film: a phone screen barely shows soft shadows or fine AO
   ao.updateGtaoMaterial({ samples: 8 }); ao.blendIntensity = 0.6;
 }
 
+if (MOBILE) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 1; ao.enabled = false; }   // phones: AO is the most expensive pass, small screens barely show it
+
 // Auto quality: if frames stay slow (weak GPU, many houses), first drop the AO pass, then render at 1x with a smaller shadow map.
-let qLevel = 0, qSum = 0, qN = 0, qLast = 0;
+let qLevel = MOBILE ? 1 : 0, qSum = 0, qN = 0, qLast = 0;
 function autoQuality(t) {
   const now = performance.now(), ms = now - qLast; qLast = now;
   if (FILM || t < 7 || document.hidden || ms > 250) return;   // intro, hidden tabs and hiccups say nothing about the GPU

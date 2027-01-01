@@ -1419,7 +1419,7 @@ function dressFor(p, beruf, resident) {
   const axeR = () => { M(new G.BoxGeometry(0.02, 0.02, 0.22), 0x8a6240, 0, -0.2, 0.08, R); M(new G.BoxGeometry(0.012, 0.07, 0.06), 0xb8bcc4, 0, -0.17, 0.18, R); };
   const spearR = () => { M(new G.CylinderGeometry(0.01, 0.01, 0.7, 5), 0x8a6240, 0, -0.05, 0.03, R); M(new G.ConeGeometry(0.022, 0.08, 4), 0xc0c4c8, 0, 0.34, 0.03, R); };
   const cloak = c => M(new G.BoxGeometry(0.27, 0.3, 0.025), c, 0, 0.27, -0.13);
-  const hood = c => { bald(); M(new G.ConeGeometry(0.15, 0.24, 10), c, 0, 0.66, -0.01); M(new G.CylinderGeometry(0.15, 0.17, 0.06, 10), c, 0, 0.44, 0); };
+  const hood = c => { bald(); M(new G.SphereGeometry(0.168, 16, 10, Math.PI / 2 + 0.8, Math.PI * 2 - 1.6, 0, Math.PI * 0.75), c, 0, 0.55, -0.012); M(new G.ConeGeometry(0.152, 0.24, 14), c, 0, 0.745, -0.02).rotation.x = -0.12; M(new G.CylinderGeometry(0.15, 0.17, 0.06, 10), c, 0, 0.44, 0); };
   const staff = (top) => { M(new G.CylinderGeometry(0.012, 0.014, 0.6, 5), 0x6b4a2f, 0, -0.03, 0.05, R); if (top) top(); };
   const horn = () => { const h = M(new G.ConeGeometry(0.03, 0.14, 8), 0xf2ead8, 0, -0.2, 0.08, R); h.rotation.x = -1.2; };
   const rules = [
@@ -1682,12 +1682,25 @@ function buildAnonHouse() {
 // A canvas board; the text sits on the +z face (material index 4).
 function signBoard(text, bg, fg, w, h, font = 46, back = false, res = 512) {
   const c = document.createElement('canvas'); c.width = res; c.height = Math.round(res * h / w);
-  const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
-  const b = res / 512; x.strokeStyle = fg; x.lineWidth = 10 * b; x.strokeRect(12 * b, 12 * b, c.width - 24 * b, c.height - 24 * b);
-  font *= b; x.font = `bold ${font}px system-ui`;
-  while (font > 10 && x.measureText(text).width > c.width - 64 * b) { font -= 2; x.font = `bold ${font}px system-ui`; }   // never touch the frame
-  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height / 2 + 2 * b);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const side = smat(new THREE.Color(bg).getHex());
+  const x = c.getContext('2d'), b = res / 512, W = c.width, H = c.height, wood = new THREE.Color(0x4a2f1b).lerp(new THREE.Color(bg), 0.22), ton = f => '#' + wood.clone().multiplyScalar(f).getHexString();
+  // carved Viking board (owner, Notion): oak planks with grain, a woven band as frame, iron nails, cut-in golden letters
+  const rnd = mulberry32([...text].reduce((h, q) => h * 31 + q.codePointAt(0) | 0, 7)), planks = Math.max(2, Math.round(H / (48 * b))), ph = H / planks, rand = Math.min(20 * b, H * 0.16);
+  for (let i = 0; i < planks; i++) {
+    x.fillStyle = ton(0.9 + rnd() * 0.3); x.fillRect(0, i * ph, W, ph);
+    for (let k = 0; k < 7; k++) { const y = (i + rnd()) * ph, d = (rnd() - 0.5) * 8 * b; x.strokeStyle = ton(rnd() < 0.5 ? 0.62 : 1.45); x.globalAlpha = 0.35; x.lineWidth = b; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(W * 0.3, y + d, W * 0.7, y - d, W, y); x.stroke(); }
+    x.globalAlpha = 1; if (i) { x.fillStyle = ton(0.35); x.fillRect(0, i * ph - b, W, 2 * b); }
+  }
+  x.fillStyle = ton(0.5); for (const q of [[0, 0, W, rand], [0, H - rand, W, rand], [0, 0, rand, H], [W - rand, 0, rand, H]]) x.fillRect(...q);
+  const band = (len, at) => { const n = Math.max(2, Math.round(len / (rand * 2.2))); for (const f of [1, -1]) { x.beginPath(); for (let i = 0; i <= n * 8; i++) { const [px, py] = at(len * i / (n * 8), f * Math.sin(i / 8 * Math.PI) * rand * 0.27); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); } };
+  x.strokeStyle = '#b9853c'; x.lineWidth = 2.6 * b;
+  for (const y of [rand / 2, H - rand / 2]) band(W - 2 * rand, (u, v) => [rand + u, y + v]);
+  for (const q of [rand / 2, W - rand / 2]) band(H - 2 * rand, (u, v) => [q + v, rand + u]);
+  for (const nx of [rand / 2, W - rand / 2]) for (const ny of [rand / 2, H - rand / 2]) { x.fillStyle = '#8d939b'; x.beginPath(); x.arc(nx, ny, rand * 0.34, 0, 7); x.fill(); x.fillStyle = '#d5dae0'; x.beginPath(); x.arc(nx - rand * 0.1, ny - rand * 0.1, rand * 0.12, 0, 7); x.fill(); }
+  font *= b; const schrift = () => `bold ${font}px Georgia, 'Noto Serif', serif`; x.font = schrift();
+  while (font > 10 && x.measureText(text).width > W - 2 * rand - 24 * b) { font -= 2; x.font = schrift(); }   // never touch the frame
+  x.textAlign = 'center'; x.textBaseline = 'middle'; const ty = H / 2 + 2 * b;
+  x.fillStyle = '#1c0f07'; x.fillText(text, W / 2 - 2 * b, ty - 2.5 * b); x.fillStyle = '#ffe9b0'; x.fillText(text, W / 2 + b, ty + 1.5 * b); x.fillStyle = '#ffc861'; x.fillText(text, W / 2, ty);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const side = smat(wood.getHex());
   const face = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.35 });
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), [side, side, side, side, face, back ? face : side]);
   m.castShadow = true; return m;
