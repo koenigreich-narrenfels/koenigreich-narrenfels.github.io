@@ -1,8 +1,8 @@
 [
  {
   "beruf": "Bäcker",
-  "gebaeude": "Sternbäckerei",
-  "form": "modul",
+  "gebaeude": "Backstube im Keller",
+  "form": "backstube",
   "datei": "baecker.webp",
   "stil": "baecker",
   "berufe": [
@@ -21,8 +21,8 @@
  },
  {
   "beruf": "Friseur",
-  "gebaeude": "Schwerelos-Cut",
-  "form": "kapsel",
+  "gebaeude": "Frisiersalon für Zottelfell",
+  "form": "mode",
   "datei": "friseur.webp",
   "stil": "friseur",
   "berufe": [
@@ -41,8 +41,8 @@
  },
  {
   "beruf": "Arzt",
-  "gebaeude": "Mondpraxis",
-  "form": "labor",
+  "gebaeude": "Praxis für Untote",
+  "form": "medizin",
   "datei": "arzt.webp",
   "stil": "arzt",
   "berufe": [
@@ -80,8 +80,8 @@
  },
  {
   "beruf": "Pfleger",
-  "gebaeude": "Mond-Lazarett",
-  "form": "habitat",
+  "gebaeude": "Pflegestation Mullbinde",
+  "form": "medizin",
   "datei": "pfleger.webp",
   "stil": "pfleger",
   "berufe": [
@@ -110,8 +110,8 @@
  },
  {
   "beruf": "Cop",
-  "gebaeude": "Mondpolizei",
-  "form": "modul",
+  "gebaeude": "Wachstube Blaulicht",
+  "form": "wache",
   "datei": "cop.webp",
   "stil": "polizist",
   "berufe": [
@@ -135,8 +135,8 @@
  },
  {
   "beruf": "Feuerwehr",
-  "gebaeude": "Raumfeuerwehr",
-  "form": "hangar",
+  "gebaeude": "Feuerwehr im Kamin",
+  "form": "wache",
   "datei": "feuerwehr.webp",
   "stil": "feuerwehr",
   "berufe": [
@@ -155,8 +155,8 @@
  },
  {
   "beruf": "Lehrer",
-  "gebaeude": "Mondschule",
-  "form": "kuppel",
+  "gebaeude": "Klassenzimmer der Kobolde",
+  "form": "schule",
   "datei": "lehrer.webp",
   "stil": "lehrer",
   "berufe": [
@@ -190,8 +190,8 @@
  },
  {
   "beruf": "Erzieher",
-  "gebaeude": "Mond-Kita",
-  "form": "habitat",
+  "gebaeude": "Krabbelkiste für Biester",
+  "form": "schule",
   "datei": "erzieher.webp",
   "stil": "erzieher",
   "berufe": [
@@ -214,8 +214,8 @@
  },
  {
   "beruf": "Koch",
-  "gebaeude": "Sternenküche",
-  "form": "modul",
+  "gebaeude": "Küche zum blubbernden Topf",
+  "form": "kueche",
   "datei": "koch.webp",
   "stil": "koch",
   "berufe": [
@@ -243,8 +243,8 @@
  },
  {
   "beruf": "Kellner",
-  "gebaeude": "Orbit-Bistro",
-  "form": "kapsel",
+  "gebaeude": "Saal der Schwebetabletts",
+  "form": "kueche",
   "datei": "kellner.webp",
   "stil": "kellner",
   "berufe": [
@@ -273,8 +273,8 @@
  },
  {
   "beruf": "Kfz",
-  "gebaeude": "Mond-Werkstatt",
-  "form": "hangar",
+  "gebaeude": "Schrauberhöhle im Keller",
+  "form": "werkstatt",
   "datei": "kfz.webp",
   "stil": "mechaniker",
   "berufe": [
@@ -306,8 +306,8 @@
  },
  {
   "beruf": "Elektriker",
-  "gebaeude": "Strom-Station",
-  "form": "modul",
+  "gebaeude": "Sicherungskasten-Zimmer",
+  "form": "technik",
   "datei": "elektriker.webp",
   "stil": "elektriker",
   "berufe": [
@@ -326,8 +326,8 @@
  },
  {
   "beruf": "Coder",
-  "gebaeude": "Code-Labor",
-  "form": "labor",
+  "gebaeude": "Tipphöhle der Coder",
+  "form": "technik",
   "datei": "coder.webp",
   "stil": "programmierer",
   "berufe": [
@@ -374,8 +374,8 @@
  },
  {
   "beruf": "Youtuber",
-  "gebaeude": "Funkstudio",
-  "form": "funkturm",
+  "gebaeude": "Videostudio Gruselklick",
+  "form": "technik",
   "datei": "youtuber.webp",
   "stil": "youtuber",
   "berufe": [
@@ -401,8 +401,8 @@
  },
  {
   "beruf": "Streamer",
-  "gebaeude": "Stream-Station",
-  "form": "funkturm",
+  "gebaeude": "Livestream-Gruft",
+  "form": "technik",
   "datei": "streamer.webp",
   "stil": "streamer",
   "berufe": [
@@ -419,8 +419,8 @@
  },
  {
   "beruf": "Tiktoker",
-  "gebaeude": "Tiktok-Turm",
-  "form": "funkturm",
+  "gebaeude": "Tanzclip-Turmzimmer",
+  "form": "technik",
   "datei": "tiktoker.webp",
   "stil": "tiktoker",
   "berufe": [
@@ -441,8 +441,8 @@
  },
  {
   "beruf": "Promi",
-  "gebaeude": "Glitzer-Orbit",
-  "form": "modul",
+  "gebaeude": "Suite mit rotem Teppich",
+  "form": "buehne",
   "datei": "promi.webp",
   "stil": "influencer",
   "berufe": [
@@ -471,8 +471,8 @@
  },
  {
   "beruf": "Gamer",
-  "gebaeude": "Mondarena",
-  "form": "kuppel",
+  "gebaeude": "Zockerhöhle",
+  "form": "technik",
   "datei": "gamer.webp",
   "stil": "gamer",
   "berufe": [
@@ -497,8 +497,8 @@
  },
  {
   "beruf": "Esportler",
-  "gebaeude": "E-Sport-Hangar",
-  "form": "hangar",
+  "gebaeude": "Turniersaal der Daddler",
+  "form": "technik",
   "datei": "esportler.webp",
   "stil": "esport",
   "berufe": [
@@ -520,8 +520,8 @@
  },
  {
   "beruf": "Fußballer",
-  "gebaeude": "Mond-Stadion",
-  "form": "kuppel",
+  "gebaeude": "Bolzplatz im Ballsaal",
+  "form": "sport",
   "datei": "fussballer.webp",
   "stil": "fussballer",
   "berufe": [
@@ -573,8 +573,8 @@
  },
  {
   "beruf": "Tänzer",
-  "gebaeude": "Tanz-Orbit",
-  "form": "kuppel",
+  "gebaeude": "Tanzsaal der Wackelknochen",
+  "form": "buehne",
   "datei": "taenzer.webp",
   "stil": "taenzer",
   "berufe": [
@@ -604,8 +604,8 @@
  },
  {
   "beruf": "Sänger",
-  "gebaeude": "Sternenstimme",
-  "form": "modul",
+  "gebaeude": "Heulsaal",
+  "form": "musik",
   "datei": "saenger.webp",
   "stil": "saenger",
   "berufe": [
@@ -626,8 +626,8 @@
  },
  {
   "beruf": "Musiker",
-  "gebaeude": "Mond-Konzert",
-  "form": "kapsel",
+  "gebaeude": "Gruftorchester-Probenraum",
+  "form": "musik",
   "datei": "musiker.webp",
   "stil": "musiker",
   "berufe": [
@@ -668,8 +668,8 @@
  },
  {
   "beruf": "DJ",
-  "gebaeude": "Bassstation",
-  "form": "funkturm",
+  "gebaeude": "Wummerkeller",
+  "form": "musik",
   "datei": "dj.webp",
   "stil": "dj",
   "berufe": [
@@ -691,8 +691,8 @@
  },
  {
   "beruf": "MC",
-  "gebaeude": "Rap-Rakete",
-  "form": "kapsel",
+  "gebaeude": "Reimverlies",
+  "form": "musik",
   "datei": "mc.webp",
   "stil": "rapper",
   "berufe": [
@@ -712,8 +712,8 @@
  },
  {
   "beruf": "Künstler",
-  "gebaeude": "Kunst-Krater",
-  "form": "kuppel",
+  "gebaeude": "Atelier Klecksgespenst",
+  "form": "kunst",
   "datei": "kuenstler.webp",
   "stil": "kuenstler",
   "berufe": [
@@ -761,8 +761,8 @@
  },
  {
   "beruf": "Näher",
-  "gebaeude": "Mond-Mode",
-  "form": "modul",
+  "gebaeude": "Nähstube Spinnfaden",
+  "form": "mode",
   "datei": "naeher.webp",
   "stil": "mode",
   "berufe": [
@@ -790,8 +790,8 @@
  },
  {
   "beruf": "Fotograf",
-  "gebaeude": "Mondblitz-Foto",
-  "form": "kapsel",
+  "gebaeude": "Dunkelkammer",
+  "form": "kunst",
   "datei": "fotograf.webp",
   "stil": "fotograf",
   "berufe": [
@@ -820,8 +820,8 @@
  },
  {
   "beruf": "Model",
-  "gebaeude": "Laufsteg-Mond",
-  "form": "modul",
+  "gebaeude": "Laufsteg im Flur",
+  "form": "mode",
   "datei": "model.webp",
   "stil": "model",
   "berufe": [
@@ -837,8 +837,8 @@
  },
  {
   "beruf": "Maniküre",
-  "gebaeude": "Glitzer-Nägel",
-  "form": "kapsel",
+  "gebaeude": "Krallenstudio",
+  "form": "mode",
   "datei": "manikuere.webp",
   "stil": "nageldesigner",
   "berufe": [
@@ -862,8 +862,8 @@
  },
  {
   "beruf": "Kosmetiker",
-  "gebaeude": "Mond-Kosmetik",
-  "form": "labor",
+  "gebaeude": "Puderzimmer für Blasse",
+  "form": "wellness",
   "datei": "kosmetiker.webp",
   "stil": "kosmetiker",
   "berufe": [
@@ -891,8 +891,8 @@
  },
  {
   "beruf": "Masseur",
-  "gebaeude": "Mond-Wellness",
-  "form": "habitat",
+  "gebaeude": "Knetkammer",
+  "form": "wellness",
   "datei": "masseur.webp",
   "stil": "wellness",
   "berufe": [
@@ -923,8 +923,8 @@
  },
  {
   "beruf": "Tattoist",
-  "gebaeude": "Tinten-Orbit",
-  "form": "kapsel",
+  "gebaeude": "Stechstube Tintenfinger",
+  "form": "kunst",
   "datei": "tattoist.webp",
   "stil": "taetowierer",
   "berufe": [
@@ -945,8 +945,8 @@
  },
  {
   "beruf": "Verkäufer",
-  "gebaeude": "Mond-Markt",
-  "form": "modul",
+  "gebaeude": "Krämerladen Krimskrams",
+  "form": "laden",
   "datei": "verkaeufer.webp",
   "stil": "verkaeufer",
   "berufe": [
@@ -992,8 +992,8 @@
  },
  {
   "beruf": "Chef",
-  "gebaeude": "Mond-Konzern",
-  "form": "modul",
+  "gebaeude": "Chefzimmer mit Knarzsessel",
+  "form": "buero",
   "datei": "chef.webp",
   "stil": "unternehmer",
   "berufe": [
@@ -1033,8 +1033,8 @@
  },
  {
   "beruf": "Kasse",
-  "gebaeude": "Kassen-Kapsel",
-  "form": "kapsel",
+  "gebaeude": "Kassenhäuschen Klingeling",
+  "form": "laden",
   "datei": "kasse.webp",
   "stil": "kassierer",
   "berufe": [
@@ -1058,8 +1058,8 @@
  },
  {
   "beruf": "Lagerist",
-  "gebaeude": "Lager-Hangar",
-  "form": "hangar",
+  "gebaeude": "Rumpelkammer mit System",
+  "form": "laden",
   "datei": "lagerist.webp",
   "stil": "lagerist",
   "berufe": [
@@ -1095,8 +1095,8 @@
  },
  {
   "beruf": "Florist",
-  "gebaeude": "Mond-Blumen",
-  "form": "gewaechshaus",
+  "gebaeude": "Blumenladen Welke Pracht",
+  "form": "garten",
   "datei": "florist.webp",
   "stil": "florist",
   "berufe": [
@@ -1116,8 +1116,8 @@
  },
  {
   "beruf": "Gärtner",
-  "gebaeude": "Krater-Gärtner",
-  "form": "gewaechshaus",
+  "gebaeude": "Wintergarten der Würger",
+  "form": "garten",
   "datei": "gaertner.webp",
   "stil": "gaertner",
   "berufe": [
@@ -1151,8 +1151,8 @@
  },
  {
   "beruf": "Landwirt",
-  "gebaeude": "Mondfarm",
-  "form": "gewaechshaus",
+  "gebaeude": "Stall und Acker am Sumpf",
+  "form": "garten",
   "datei": "landwirt.webp",
   "stil": "landwirt",
   "berufe": [
@@ -1199,8 +1199,8 @@
  },
  {
   "beruf": "Imker",
-  "gebaeude": "Mond-Imkerei",
-  "form": "gewaechshaus",
+  "gebaeude": "Summzimmer",
+  "form": "tier",
   "datei": "imker.webp",
   "stil": "imker",
   "berufe": [
@@ -1218,8 +1218,8 @@
  },
  {
   "beruf": "Fischer",
-  "gebaeude": "Mond-Angler",
-  "form": "kapsel",
+  "gebaeude": "Angelzimmer mit Loch",
+  "form": "tier",
   "datei": "fischer.webp",
   "stil": "angler",
   "berufe": [
@@ -1243,8 +1243,8 @@
  },
  {
   "beruf": "Tierarzt",
-  "gebaeude": "Mond-Tierarzt",
-  "form": "labor",
+  "gebaeude": "Tierpraxis für Bestien",
+  "form": "medizin",
   "datei": "tierarzt.webp",
   "stil": "tierarzt",
   "berufe": [
@@ -1266,8 +1266,8 @@
  },
  {
   "beruf": "Zoowärter",
-  "gebaeude": "Mond-Zoo",
-  "form": "gewaechshaus",
+  "gebaeude": "Streichelzoo der Scheusale",
+  "form": "tier",
   "datei": "zoowaerter.webp",
   "stil": "tierpfleger",
   "berufe": [
@@ -1312,7 +1312,7 @@
  },
  {
   "beruf": "Forscher",
-  "gebaeude": "Mond-Institut",
+  "gebaeude": "Studierstube Aha-Effekt",
   "form": "labor",
   "datei": "forscher.webp",
   "stil": "wissenschaftler",
@@ -1366,8 +1366,8 @@
  },
  {
   "beruf": "PTA",
-  "gebaeude": "Mond-Apotheke",
-  "form": "kapsel",
+  "gebaeude": "Pillenschrank Giftgrün",
+  "form": "medizin",
   "datei": "pta.webp",
   "stil": "apotheker",
   "berufe": [
@@ -1388,8 +1388,8 @@
  },
  {
   "beruf": "Pilot",
-  "gebaeude": "Mond-Airline",
-  "form": "hangar",
+  "gebaeude": "Pilotenzimmer Fledermausflug",
+  "form": "reise",
   "datei": "pilot.webp",
   "stil": "pilot",
   "berufe": [
@@ -1434,8 +1434,8 @@
  },
  {
   "beruf": "Soldat",
-  "gebaeude": "Mond-Garde",
-  "form": "hangar",
+  "gebaeude": "Wachquartier der Garde",
+  "form": "wache",
   "datei": "soldat.webp",
   "stil": "soldat",
   "berufe": [
@@ -1477,8 +1477,8 @@
  },
  {
   "beruf": "Architekt",
-  "gebaeude": "Mond-Entwurf",
-  "form": "kuppel",
+  "gebaeude": "Zeichenzimmer Schiefturm",
+  "form": "bau",
   "datei": "architekt.webp",
   "stil": "architekt",
   "berufe": [
@@ -1520,8 +1520,8 @@
  },
  {
   "beruf": "Bauleiter",
-  "gebaeude": "Mond-Baustelle",
-  "form": "hangar",
+  "gebaeude": "Baubüro Krummer Nagel",
+  "form": "bau",
   "datei": "bauleiter.webp",
   "stil": "bauarbeiter",
   "berufe": [
@@ -1571,8 +1571,8 @@
  },
  {
   "beruf": "Maurer",
-  "gebaeude": "Mond-Mauerei",
-  "form": "modul",
+  "gebaeude": "Maurerkammer Moderkalk",
+  "form": "bau",
   "datei": "maurer.webp",
   "stil": "maurer",
   "berufe": [
@@ -1597,8 +1597,8 @@
  },
  {
   "beruf": "Dachdecker",
-  "gebaeude": "Dach-Orbit",
-  "form": "kapsel",
+  "gebaeude": "Dachkammer mit Loch",
+  "form": "bau",
   "datei": "dachdecker.webp",
   "stil": "dachdecker",
   "berufe": [
@@ -1621,8 +1621,8 @@
  },
  {
   "beruf": "Tischler",
-  "gebaeude": "Tischler-Mond",
-  "form": "hangar",
+  "gebaeude": "Hobelstube Holzwurm",
+  "form": "werkstatt",
   "datei": "tischler.webp",
   "stil": "tischler",
   "berufe": [
@@ -1661,8 +1661,8 @@
  },
  {
   "beruf": "Maler",
-  "gebaeude": "Farbkrater",
-  "form": "kapsel",
+  "gebaeude": "Farbklecks-Werkstatt",
+  "form": "werkstatt",
   "datei": "maler.webp",
   "stil": "maler",
   "berufe": [
@@ -1689,8 +1689,8 @@
  },
  {
   "beruf": "SHK",
-  "gebaeude": "Klempner-Mond",
-  "form": "hangar",
+  "gebaeude": "Rohrbruch-Zentrale",
+  "form": "werkstatt",
   "datei": "shk.webp",
   "stil": "klempner",
   "berufe": [
@@ -1723,8 +1723,8 @@
  },
  {
   "beruf": "Schmied",
-  "gebaeude": "Mond-Schmiede",
-  "form": "hangar",
+  "gebaeude": "Schmiede im Heizungskeller",
+  "form": "werkstatt",
   "datei": "schmied.webp",
   "stil": "schmied",
   "berufe": [
@@ -1769,8 +1769,8 @@
  },
  {
   "beruf": "Anwalt",
-  "gebaeude": "Mond-Kanzlei",
-  "form": "kuppel",
+  "gebaeude": "Kanzlei Kleingedrucktes",
+  "form": "buero",
   "datei": "anwalt.webp",
   "stil": "anwalt",
   "berufe": [
@@ -1798,8 +1798,8 @@
  },
  {
   "beruf": "Richter",
-  "gebaeude": "Mondgericht",
-  "form": "kuppel",
+  "gebaeude": "Gerichtssaal Hammerschlag",
+  "form": "buero",
   "datei": "richter.webp",
   "stil": "richter",
   "berufe": [
@@ -1831,8 +1831,8 @@
  },
  {
   "beruf": "Journalist",
-  "gebaeude": "Mond-Presse",
-  "form": "funkturm",
+  "gebaeude": "Redaktion Flurfunk",
+  "form": "buero",
   "datei": "journalist.webp",
   "stil": "journalist",
   "berufe": [
@@ -1877,8 +1877,8 @@
  },
  {
   "beruf": "Autor",
-  "gebaeude": "Mond-Bücher",
-  "form": "kapsel",
+  "gebaeude": "Schreibstube Tintenfass",
+  "form": "buero",
   "datei": "autor.webp",
   "stil": "autor",
   "berufe": [
@@ -1938,8 +1938,8 @@
  },
  {
   "beruf": "Filmstar",
-  "gebaeude": "Mond-Theater",
-  "form": "kuppel",
+  "gebaeude": "Kinosaal für Diven",
+  "form": "buehne",
   "datei": "filmstar.webp",
   "stil": "schauspieler",
   "berufe": [
@@ -1987,8 +1987,8 @@
  },
  {
   "beruf": "Pyro",
-  "gebaeude": "Sternschnuppen",
-  "form": "kapsel",
+  "gebaeude": "Knallfrosch-Labor",
+  "form": "labor",
   "datei": "pyro.webp",
   "stil": "pyro",
   "berufe": [
@@ -2013,8 +2013,8 @@
  },
  {
   "beruf": "Imbiss",
-  "gebaeude": "Mond-Döner",
-  "form": "kapsel",
+  "gebaeude": "Dönerbude in der Lobby",
+  "form": "kueche",
   "datei": "imbiss.webp",
   "stil": "imbiss",
   "berufe": [
@@ -2063,8 +2063,8 @@
  },
  {
   "beruf": "DHL",
-  "gebaeude": "Mond-Post",
-  "form": "modul",
+  "gebaeude": "Poststelle Päckchenspuk",
+  "form": "reise",
   "datei": "dhl.webp",
   "stil": "post",
   "berufe": [
@@ -2096,8 +2096,8 @@
  },
  {
   "beruf": "Kurier",
-  "gebaeude": "Lieferdrohne",
-  "form": "kapsel",
+  "gebaeude": "Lieferluke für Eilpakete",
+  "form": "reise",
   "datei": "kurier.webp",
   "stil": "lieferdienst",
   "berufe": [
@@ -2129,8 +2129,8 @@
  },
  {
   "beruf": "Taxi",
-  "gebaeude": "Mond-Taxi",
-  "form": "kapsel",
+  "gebaeude": "Taxistand am Seiteneingang",
+  "form": "reise",
   "datei": "taxi.webp",
   "stil": "taxi",
   "berufe": [
@@ -2162,8 +2162,8 @@
  },
  {
   "beruf": "Barista",
-  "gebaeude": "Kosmo-Kaffee",
-  "form": "kapsel",
+  "gebaeude": "Café Wachgerüttelt",
+  "form": "kueche",
   "datei": "barista.webp",
   "stil": "barista",
   "berufe": [
@@ -2191,8 +2191,8 @@
  },
  {
   "beruf": "Metzger",
-  "gebaeude": "Mond-Metzger",
-  "form": "modul",
+  "gebaeude": "Wurstkammer",
+  "form": "kueche",
   "datei": "metzger.webp",
   "stil": "metzger",
   "berufe": [
@@ -2216,8 +2216,8 @@
  },
  {
   "beruf": "Kapitän",
-  "gebaeude": "Mond-Bus",
-  "form": "hangar",
+  "gebaeude": "Kapitänskajüte",
+  "form": "reise",
   "datei": "kapitaen.webp",
   "stil": "busfahrer",
   "berufe": [
@@ -2271,8 +2271,8 @@
  },
  {
   "beruf": "Lkw",
-  "gebaeude": "Mond-Trucker",
-  "form": "hangar",
+  "gebaeude": "Brummi-Schlafkabine",
+  "form": "reise",
   "datei": "lkw.webp",
   "stil": "lkw",
   "berufe": [
@@ -2315,8 +2315,8 @@
  },
  {
   "beruf": "Müllmann",
-  "gebaeude": "Müllschlucker",
-  "form": "hangar",
+  "gebaeude": "Müllschlucker-Zimmer",
+  "form": "putzen",
   "datei": "muellmann.webp",
   "stil": "muell",
   "berufe": [
@@ -2351,8 +2351,8 @@
  },
  {
   "beruf": "Banker",
-  "gebaeude": "Mond-Bank",
-  "form": "modul",
+  "gebaeude": "Tresorraum Klimpergeld",
+  "form": "buero",
   "datei": "banker.webp",
   "stil": "bank",
   "berufe": [
@@ -2419,8 +2419,8 @@
  },
  {
   "beruf": "HR",
-  "gebaeude": "Mond-Büro",
-  "form": "modul",
+  "gebaeude": "Personalbüro für Monster",
+  "form": "buero",
   "datei": "hr.webp",
   "stil": "buero",
   "berufe": [
@@ -2483,8 +2483,8 @@
  },
  {
   "beruf": "Autohaus",
-  "gebaeude": "Rover-Händler",
-  "form": "modul",
+  "gebaeude": "Rostkarren-Autosalon",
+  "form": "laden",
   "datei": "autohaus.webp",
   "stil": "autohaendler",
   "berufe": [
@@ -2515,8 +2515,8 @@
  },
  {
   "beruf": "Biker",
-  "gebaeude": "Rover-Rennen",
-  "form": "kuppel",
+  "gebaeude": "Helmgarage der Biker",
+  "form": "reise",
   "datei": "biker.webp",
   "stil": "rennfahrer",
   "berufe": [
@@ -2553,8 +2553,8 @@
  },
  {
   "beruf": "PCBauer",
-  "gebaeude": "PC-Schmiede",
-  "form": "labor",
+  "gebaeude": "Lötstube der PC-Bastler",
+  "form": "technik",
   "datei": "pcbauer.webp",
   "stil": "pcbauer",
   "berufe": [
@@ -2605,8 +2605,8 @@
  },
  {
   "beruf": "Detektiv",
-  "gebaeude": "Mond-Detektei",
-  "form": "kapsel",
+  "gebaeude": "Detektei Kalte Spur",
+  "form": "buero",
   "datei": "detektiv.webp",
   "stil": "detektiv",
   "berufe": [
@@ -2656,8 +2656,8 @@
  },
  {
   "beruf": "Wächter",
-  "gebaeude": "Mond-Wache",
-  "form": "hangar",
+  "gebaeude": "Nachtwächter-Loge",
+  "form": "wache",
   "datei": "waechter.webp",
   "stil": "security",
   "berufe": [
@@ -2704,8 +2704,8 @@
  },
  {
   "beruf": "Magier",
-  "gebaeude": "Sternzauberei",
-  "form": "kuppel",
+  "gebaeude": "Zauberzimmer Hokuspokus",
+  "form": "magie",
   "datei": "magier.webp",
   "stil": "zauberer",
   "berufe": [
@@ -2750,8 +2750,8 @@
  },
  {
   "beruf": "Clown",
-  "gebaeude": "Mond-Zirkus",
-  "form": "kapsel",
+  "gebaeude": "Manege im Speisesaal",
+  "form": "buehne",
   "datei": "clown.webp",
   "stil": "clown",
   "berufe": [
@@ -2805,8 +2805,8 @@
  },
  {
   "beruf": "Schwimmer",
-  "gebaeude": "Mond-Bad",
-  "form": "kuppel",
+  "gebaeude": "Badezimmer mit Tiefgang",
+  "form": "sport",
   "datei": "schwimmer.webp",
   "stil": "bademeister",
   "berufe": [
@@ -2849,8 +2849,8 @@
  },
  {
   "beruf": "Schüler",
-  "gebaeude": "Mond-Klasse",
-  "form": "modul",
+  "gebaeude": "Nachsitz-Stube",
+  "form": "schule",
   "datei": "schueler.webp",
   "stil": "schueler",
   "berufe": [
@@ -2893,8 +2893,8 @@
  },
  {
   "beruf": "Azubi",
-  "gebaeude": "Azubi-Kapsel",
-  "form": "kapsel",
+  "gebaeude": "Lehrlingskammer",
+  "form": "schule",
   "datei": "azubi.webp",
   "stil": "azubi",
   "berufe": [
@@ -2930,8 +2930,8 @@
  },
  {
   "beruf": "Uni",
-  "gebaeude": "Mond-Uni",
-  "form": "habitat",
+  "gebaeude": "Hörsaal im Dachgebälk",
+  "form": "schule",
   "datei": "uni.webp",
   "stil": "student",
   "berufe": [
@@ -2974,8 +2974,8 @@
  },
  {
   "beruf": "Senior",
-  "gebaeude": "Ruhe-Krater",
-  "form": "habitat",
+  "gebaeude": "Ohrensessel-Salon",
+  "form": "wellness",
   "datei": "senior.webp",
   "stil": "rentner",
   "berufe": [
@@ -3018,8 +3018,8 @@
  },
  {
   "beruf": "Gammler",
-  "gebaeude": "Chill-Kapsel",
-  "form": "kapsel",
+  "gebaeude": "Faulenzerhöhle",
+  "form": "wellness",
   "datei": "gammler.webp",
   "stil": "arbeitslos",
   "berufe": [
@@ -3068,8 +3068,8 @@
  },
  {
   "beruf": "Mutter",
-  "gebaeude": "Mond-Familie",
-  "form": "habitat",
+  "gebaeude": "Familiennest mit Gitterbett",
+  "form": "wellness",
   "datei": "mutter.webp",
   "stil": "mama",
   "berufe": [
@@ -3105,8 +3105,8 @@
  },
  {
   "beruf": "König",
-  "gebaeude": "Mond-Königshof",
-  "form": "kuppel",
+  "gebaeude": "Thronzimmer Wackelkrone",
+  "form": "buehne",
   "datei": "koenig.webp",
   "stil": "koenig",
   "berufe": [
@@ -3151,8 +3151,8 @@
  },
  {
   "beruf": "Politiker",
-  "gebaeude": "Mond-Rathaus",
-  "form": "kuppel",
+  "gebaeude": "Redepult im Rauchsalon",
+  "form": "buero",
   "datei": "politiker.webp",
   "stil": "politiker",
   "berufe": [
@@ -3217,8 +3217,8 @@
  },
  {
   "beruf": "Pfarrer",
-  "gebaeude": "Mond-Kapelle",
-  "form": "kuppel",
+  "gebaeude": "Hauskapelle Glockenschlag",
+  "form": "magie",
   "datei": "pfarrer.webp",
   "stil": "priester",
   "berufe": [
@@ -3264,8 +3264,8 @@
  },
  {
   "beruf": "Berater",
-  "gebaeude": "Seelen-Station",
-  "form": "habitat",
+  "gebaeude": "Beratungszimmer für Seelen",
+  "form": "buero",
   "datei": "berater.webp",
   "stil": "psychologe",
   "berufe": [
@@ -3332,8 +3332,8 @@
  },
  {
   "beruf": "Putzfrau",
-  "gebaeude": "Mond-Putz",
-  "form": "kapsel",
+  "gebaeude": "Wischmopp-Kammer",
+  "form": "putzen",
   "datei": "putzfrau.webp",
   "stil": "putzkraft",
   "berufe": [
@@ -3380,8 +3380,8 @@
  },
  {
   "beruf": "Hotelier",
-  "gebaeude": "Mond-Hotel",
-  "form": "habitat",
+  "gebaeude": "Gästezimmer für Gastwirte",
+  "form": "buero",
   "datei": "hotelier.webp",
   "stil": "hotel",
   "berufe": [
@@ -3433,8 +3433,8 @@
  },
  {
   "beruf": "Boxer",
-  "gebaeude": "Mond-Boxring",
-  "form": "hangar",
+  "gebaeude": "Boxring im Wäschekeller",
+  "form": "sport",
   "datei": "boxer.webp",
   "stil": "boxer",
   "berufe": [
@@ -3480,8 +3480,8 @@
  },
  {
   "beruf": "Athlet",
-  "gebaeude": "Mond-Fitness",
-  "form": "hangar",
+  "gebaeude": "Muckibude der Ungeheuer",
+  "form": "sport",
   "datei": "athlet.webp",
   "stil": "fitness",
   "berufe": [
@@ -3567,8 +3567,8 @@
  },
  {
   "beruf": "Brauer",
-  "gebaeude": "Mond-Brauerei",
-  "form": "modul",
+  "gebaeude": "Braukeller Schaumschlag",
+  "form": "kueche",
   "datei": "brauer.webp",
   "stil": "brauer",
   "berufe": [
@@ -3612,8 +3612,8 @@
  },
  {
   "beruf": "Juwelier",
-  "gebaeude": "Mond-Juwelier",
-  "form": "modul",
+  "gebaeude": "Schatulle der Klunker",
+  "form": "laden",
   "datei": "juwelier.webp",
   "stil": "juwelier",
   "berufe": [
@@ -3655,8 +3655,8 @@
  },
  {
   "beruf": "Tourist",
-  "gebaeude": "Mond-Reisebüro",
-  "form": "kuppel",
+  "gebaeude": "Reisebüro Kofferfraß",
+  "form": "reise",
   "datei": "tourist.webp",
   "stil": "tourist",
   "berufe": [
@@ -3696,8 +3696,8 @@
  },
  {
   "beruf": "Astronaut",
-  "gebaeude": "Mond-Astronaut",
-  "form": "kuppel",
+  "gebaeude": "Raumanzug-Garderobe",
+  "form": "reise",
   "datei": "astronaut.webp",
   "stil": "astronaut",
   "berufe": [
@@ -3733,8 +3733,8 @@
  },
  {
   "beruf": "Raketenbauer",
-  "gebaeude": "Raketenwerft",
-  "form": "hangar",
+  "gebaeude": "Raketenschuppen im Hinterhof",
+  "form": "werkstatt",
   "datei": "raketenbauer.webp",
   "stil": "raketentechniker",
   "berufe": [
@@ -3771,8 +3771,8 @@
  },
  {
   "beruf": "Astronom",
-  "gebaeude": "Sternwarte",
-  "form": "funkturm",
+  "gebaeude": "Fernrohr-Balkon",
+  "form": "labor",
   "datei": "astronom.webp",
   "stil": "astronom",
   "berufe": [
@@ -3813,7 +3813,7 @@
  },
  {
   "beruf": "Ufologe",
-  "gebaeude": "Alien-Institut",
+  "gebaeude": "Institut für Himmelsgäste",
   "form": "labor",
   "datei": "ufologe.webp",
   "stil": "alienforscher",
@@ -3862,8 +3862,8 @@
  },
  {
   "beruf": "Ufojäger",
-  "gebaeude": "Ufo-Jäger",
-  "form": "habitat",
+  "gebaeude": "Ufo-Fangzimmer",
+  "form": "labor",
   "datei": "ufojaeger.webp",
   "stil": "ufojaeger",
   "berufe": [
@@ -3902,8 +3902,8 @@
  },
  {
   "beruf": "Mondbäcker",
-  "gebaeude": "Mondbäckerei",
-  "form": "modul",
+  "gebaeude": "Nachtbackstube Vollkorn",
+  "form": "backstube",
   "datei": "mondbaecker.webp",
   "stil": "mondbaecker",
   "berufe": [
@@ -3945,7 +3945,7 @@
  },
  {
   "beruf": "Geologe",
-  "gebaeude": "Kraterforscher",
+  "gebaeude": "Steinsammler-Kabinett",
   "form": "labor",
   "datei": "geologe.webp",
   "stil": "kraterforscher",
@@ -3990,8 +3990,8 @@
  },
  {
   "beruf": "Raumkoch",
-  "gebaeude": "Weltraumküche",
-  "form": "modul",
+  "gebaeude": "Schwebesuppen-Küche",
+  "form": "kueche",
   "datei": "raumkoch.webp",
   "stil": "weltraumkoch",
   "berufe": [
@@ -4030,8 +4030,8 @@
  },
  {
   "beruf": "Kartograf",
-  "gebaeude": "Sternkarten",
-  "form": "kuppel",
+  "gebaeude": "Kartenzimmer Verlaufen",
+  "form": "buero",
   "datei": "kartograf.webp",
   "stil": "sternenkartograf",
   "berufe": [
@@ -4078,8 +4078,8 @@
  },
  {
   "beruf": "Robotiker",
-  "gebaeude": "Roboter-Labor",
-  "form": "labor",
+  "gebaeude": "Bastelgruft der Blechkumpel",
+  "form": "technik",
   "datei": "robotiker.webp",
   "stil": "robotiker",
   "berufe": [
@@ -4128,8 +4128,8 @@
  },
  {
   "beruf": "Funker",
-  "gebaeude": "Satellitenwart",
-  "form": "funkturm",
+  "gebaeude": "Funkbude Rauschen",
+  "form": "technik",
   "datei": "funker.webp",
   "stil": "satellitentechniker",
   "berufe": [
@@ -4182,8 +4182,8 @@
  },
  {
   "beruf": "Raumpilot",
-  "gebaeude": "Mond-Raumhafen",
-  "form": "hangar",
+  "gebaeude": "Startrampe am Dachfenster",
+  "form": "reise",
   "datei": "raumpilot.webp",
   "stil": "raumpilot",
   "berufe": [
@@ -4238,8 +4238,8 @@
  },
  {
   "beruf": "Bergmann",
-  "gebaeude": "Mondmine",
-  "form": "hangar",
+  "gebaeude": "Stollen unterm Keller",
+  "form": "bau",
   "datei": "bergmann.webp",
   "stil": "mondbergmann",
   "berufe": [
@@ -4289,8 +4289,8 @@
  },
  {
   "beruf": "Schatzsucher",
-  "gebaeude": "Kristallhöhle",
-  "form": "kapsel",
+  "gebaeude": "Schatzkammer Glitzerfund",
+  "form": "bau",
   "datei": "schatzsucher.webp",
   "stil": "kristallsucher",
   "berufe": [
@@ -4345,8 +4345,8 @@
  },
  {
   "beruf": "Luftwart",
-  "gebaeude": "O2-Tankstelle",
-  "form": "kapsel",
+  "gebaeude": "Blubberluft-Tankraum",
+  "form": "technik",
   "datei": "luftwart.webp",
   "stil": "sauerstoffwart",
   "berufe": [
@@ -4393,8 +4393,8 @@
  },
  {
   "beruf": "Scotty",
-  "gebaeude": "Raumwerkstatt",
-  "form": "hangar",
+  "gebaeude": "Tüftlerbude Läuft schon",
+  "form": "werkstatt",
   "datei": "scotty.webp",
   "stil": "raumschiffmechaniker",
   "berufe": [
@@ -4445,8 +4445,8 @@
  },
  {
   "beruf": "Zeitreiser",
-  "gebaeude": "Zeitmaschine",
-  "form": "kuppel",
+  "gebaeude": "Zimmer von gestern Morgen",
+  "form": "labor",
   "datei": "zeitreiser.webp",
   "stil": "zeitreisender",
   "berufe": [
@@ -4502,8 +4502,8 @@
  },
  {
   "beruf": "Schwebelehrer",
-  "gebaeude": "Null-G-Trainer",
-  "form": "habitat",
+  "gebaeude": "Schwebeturnhalle",
+  "form": "sport",
   "datei": "schwebelehrer.webp",
   "stil": "schwerelostrainer",
   "berufe": [
@@ -4549,8 +4549,8 @@
  },
  {
   "beruf": "Mondgärtner",
-  "gebaeude": "Mondgarten",
-  "form": "gewaechshaus",
+  "gebaeude": "Beet der leuchtenden Pilze",
+  "form": "garten",
   "datei": "mondgaertner.webp",
   "stil": "mondgaertner",
   "berufe": [
@@ -4605,8 +4605,8 @@
  },
  {
   "beruf": "Kometenjäger",
-  "gebaeude": "Kometenfang",
-  "form": "kapsel",
+  "gebaeude": "Netzkammer für Brocken",
+  "form": "werkstatt",
   "datei": "kometenjaeger.webp",
   "stil": "kometenjaeger",
   "berufe": [
@@ -4655,8 +4655,8 @@
  },
  {
   "beruf": "Entdecker",
-  "gebaeude": "Mond-Pionier",
-  "form": "habitat",
+  "gebaeude": "Expeditionszimmer Matschspur",
+  "form": "reise",
   "datei": "entdecker.webp",
   "stil": "planetenforscher",
   "berufe": [
@@ -4718,8 +4718,8 @@
  },
  {
   "beruf": "Roverfahrer",
-  "gebaeude": "Rover-Garage",
-  "form": "hangar",
+  "gebaeude": "Boxenstopp für Buckelkarren",
+  "form": "reise",
   "datei": "roverfahrer.webp",
   "stil": "roverfahrer",
   "berufe": [
@@ -4769,8 +4769,8 @@
  },
  {
   "beruf": "Habitatbauer",
-  "gebaeude": "Kuppelbau-Team",
-  "form": "kuppel",
+  "gebaeude": "Kuppelbauer-Bude",
+  "form": "bau",
   "datei": "habitatbauer.webp",
   "stil": "mondarchitekt",
   "berufe": [
@@ -4825,8 +4825,8 @@
  },
  {
   "beruf": "Solarmonteur",
-  "gebaeude": "Solar-Station",
-  "form": "hangar",
+  "gebaeude": "Sonnensammler auf dem Dach",
+  "form": "technik",
   "datei": "solarmonteur.webp",
   "stil": "solartechniker",
   "berufe": [
@@ -4886,8 +4886,8 @@
  },
  {
   "beruf": "Sternenhändler",
-  "gebaeude": "Galaxie-Handel",
-  "form": "modul",
+  "gebaeude": "Tauschbude Klimperkram",
+  "form": "laden",
   "datei": "sternenhaendler.webp",
   "stil": "weltraumhaendler",
   "berufe": [
@@ -4946,8 +4946,8 @@
  },
  {
   "beruf": "Pirat",
-  "gebaeude": "Piratennest",
-  "form": "hangar",
+  "gebaeude": "Piratenkoje mit Planke",
+  "form": "reise",
   "datei": "pirat.webp",
   "stil": "pirat",
   "berufe": [
@@ -5020,8 +5020,8 @@
  },
  {
   "beruf": "Stationschef",
-  "gebaeude": "Mond-Zentrale",
-  "form": "funkturm",
+  "gebaeude": "Hausmeisterei der Chefetage",
+  "form": "buero",
   "datei": "stationschef.webp",
   "stil": "stationsleiter",
   "berufe": [
@@ -5081,8 +5081,8 @@
  },
  {
   "beruf": "Alien",
-  "gebaeude": "Alien-Heim",
-  "form": "habitat",
+  "gebaeude": "Gästezimmer Außerirdisch",
+  "form": "technik",
   "datei": "alien.webp",
   "stil": "alien",
   "berufe": [
@@ -5149,8 +5149,8 @@
  },
  {
   "beruf": "Pinguin",
-  "gebaeude": "Mond-Iglu",
-  "form": "kuppel",
+  "gebaeude": "Eiskammer mit Watschelweg",
+  "form": "eis",
   "datei": "pinguin.webp",
   "stil": "pinguin",
   "berufe": [

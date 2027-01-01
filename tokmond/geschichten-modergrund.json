@@ -1,0 +1,391 @@
+{
+ "version": 1,
+ "beruf": [
+  {
+   "muster": "bäcker|bäckerin|konditor|konditorin|baecker|backstube",
+   "geschichten": [
+    "{n} backt Brötchen fürs Frühstück. Page Zottel testet alle und findet, dass noch eines fehlt. Nämlich das nächste.",
+    "{n} stellt eine Torte in den Lift. Robo Bolzen kennt nur zwei Stockwerke, also fährt die Torte bis zum Abend hin und her.",
+    "Der Teig von {n} ist über Nacht aus Zimmer und Flur gequollen. Direktor Moder sagt: „Das gehört dazu.“",
+    "{n} backt einen Kuchen mit Sumpfbeeren. Der Kuchen blubbert, wenn man ihn lobt.",
+    "Der höfliche Gast aus Nummer 13 bestellt bei {n} ein einziges Croissant und gibt zehn Groschen Trinkgeld."
+   ]
+  },
+  {
+   "muster": "koch|köchin|koechin|küchenchef|chefkoch|kochen|metzger|metzgerin",
+   "geschichten": [
+    "{n} kocht Suppe für alle Gäste. Die Suppe rührt sich inzwischen selbst um und will Salz.",
+    "{n} serviert Spiegeleier zum Frühstück. Eines schaut zurück und wünscht höflich guten Morgen.",
+    "Beim Kochen von {n} fällt der Kochlöffel in den Sumpf. Der Sumpf rülpst und gibt nur den Stiel zurück.",
+    "Page Zottel trägt die Pfannen von {n} in die Küche. Zwei kommen an.",
+    "{n} brät Würstchen im Speisesaal. Gundula schwebt mitten durch den Rauch und riecht jetzt drei Tage lang nach Grill."
+   ]
+  },
+  {
+   "muster": "friseur|friseurin|frisör|frisörin|barbier|haarstylist|haarstylistin|coiffeur",
+   "geschichten": [
+    "{n} schneidet Page Zottel die Haare. Nach zwei Stunden taucht darunter eine zweite Mütze auf.",
+    "{n} will Direktor Moder den Schnurrbart stutzen. Der Schnurrbart läuft davon und versteckt sich im Lift.",
+    "{n} föhnt Gundula. Das Gespenst weht durch drei Wände und landet im Frühstücksraum.",
+    "Ein Monster aus dem zweiten Stock hat sieben Köpfe. {n} bietet Mengenrabatt an und braucht eine längere Mittagspause.",
+    "{n} legt Zottel eine Dauerwelle. Zottel passt danach nur noch quer durch die Tür."
+   ]
+  },
+  {
+   "muster": "arzt|ärztin|aerztin|pfleger|pflegerin|krankenschwester|krankenpfleger|sanitäter|sanitäterin|doktor|doktorin|chirurg|chirurgin|apotheker|apothekerin",
+   "geschichten": [
+    "{n} misst bei Gundula den Puls. Nach einer Stunde steht fest: Da ist keiner. Gundula ist sehr erleichtert.",
+    "{n} verbindet Page Zottel den Bauch. Darin klappert noch der Koffer vom Dienstag.",
+    "Ein Mumiengast will neue Verbände. {n} wickelt so gründlich, dass am Ende auch der Nachttisch eingepackt ist.",
+    "{n} verschreibt dem Sumpf Hustensaft. Seitdem blubbert der Sumpf nur noch nachmittags.",
+    "Direktor Moder hat Sternenfieber, weil ihm viereinhalb Sterne fehlen. {n} verordnet kalte Umschläge."
+   ]
+  },
+  {
+   "muster": "polizist|polizistin|polizei|kommissar|kommissarin|sheriff|streife|ordnungshüter|ordnungshüterin|detektiv|detektivin",
+   "geschichten": [
+    "{n} sucht den Dieb der Frühstückswurst. Die Spur aus lila Haaren ist leider sehr lang.",
+    "{n} verhört Robo Bolzen. Das Protokoll ist elf Seiten lang, und auf jeder steht BIEP.",
+    "{n} sperrt den Flur ab, weil ein Teppich wandert. Der Teppich nimmt den Umweg über die Treppe.",
+    "Im Keller fehlt ein Schlüssel. {n} findet stattdessen dreißig, und keiner passt zu irgendwas.",
+    "{n} stellt dem Wesen aus Zimmer 13 ein Knöllchen aus. Das Tentakel bedankt sich und rahmt es ein."
+   ]
+  },
+  {
+   "muster": "feuerwehr|feuerwehrmann|feuerwehrfrau|feuerwehrleute|löscher|brandmeister|brandmeisterin",
+   "geschichten": [
+    "{n} übt Feueralarm. Alle Gäste rennen nach draußen, nur Direktor Moder rennt nach drinnen und putzt sein halbes Stern-Schild.",
+    "{n} löscht eine Kerze mit dem großen Schlauch. Jetzt hat Zimmer 7 einen eigenen Teich.",
+    "Ein Drache niest im Speisesaal. {n} rettet den Toast, allerdings viel zu spät.",
+    "{n} legt den Schlauch durch den Lift. Robo Bolzen fährt los, und das Wasser kommt im Dachboden an.",
+    "Gundula meldet Rauch. {n} stürmt herbei und findet nur Zottel beim Würstchengrillen."
+   ]
+  },
+  {
+   "muster": "lehrer|lehrerin|erzieher|erzieherin|pädagoge|pädagogin|kindergärtner|kindergärtnerin|dozent|dozentin|professor|professorin|schulleiter",
+   "geschichten": [
+    "{n} gibt den Monstern Unterricht im Anklopfen. Die Tür vom Zimmer 4 hat das nicht überlebt.",
+    "{n} fragt in der Flurschule, wer die Hausaufgaben hat. Page Zottel rülpst etwas Kariertes.",
+    "{n} erklärt Gundula die Regeln. Gundula geht währenddessen zweimal durch die Tafel.",
+    "Die Klasse von {n} lernt bis zwei zählen. Robo Bolzen ist Klassenbester.",
+    "{n} lässt alle „Ich esse keine Koffer“ schreiben. Page Zottel isst danach das Heft."
+   ]
+  },
+  {
+   "muster": "mechaniker|mechanikerin|elektriker|elektrikerin|techniker|technikerin|schlosser|schlosserin|handwerker|handwerkerin|installateur|installateurin|klempner|klempnerin|tischler|tischlerin",
+   "geschichten": [
+    "{n} repariert den Lift. Jetzt kennt der Lift drei Stockwerke, und Robo Bolzen braucht eine Pause.",
+    "{n} wechselt eine Glühbirne im Flur. Dafür geht jetzt beim Klospülen das Licht an.",
+    "{n} ölt die quietschende Tür von Zimmer 9. Die Tür ist beleidigt und quietscht ab jetzt mit dem Mund.",
+    "Beim Schrauben fällt {n} die letzte Schraube in den Sumpf. Der Sumpf schickt einen Gummistiefel zurück.",
+    "{n} tauscht das Schloss aus. Gundula probiert den neuen Schlüssel und geht dann doch durch die Wand."
+   ]
+  },
+  {
+   "muster": "programmierer|programmiererin|informatiker|informatikerin|entwickler|entwicklerin|coder|hacker|hackerin|it-spezialist|admin|softwareentwickler|softwareentwicklerin",
+   "geschichten": [
+    "{n} baut eine App für Zimmerschlüssel. Die App öffnet zuverlässig den Kühlschrank.",
+    "{n} programmiert Robo Bolzen ein neues Wort ein. Es heißt BIEP.",
+    "{n} sucht den Fehler im Buchungssystem. Gundula ist darin achthundertmal als Frühstück eingetragen.",
+    "Der Computer von {n} stürzt ab. Direktor Moder sagt: „Das gehört dazu.“ und stellt eine Vase darauf.",
+    "{n} richtet WLAN ein. Es reicht genau bis zum Sumpf, die Frösche freuen sich sehr."
+   ]
+  },
+  {
+   "muster": "youtuber|youtuberin|streamer|streamerin|tiktoker|tiktokerin|influencer|influencerin|content creator|creator|vlogger|vloggerin|blogger|bloggerin",
+   "geschichten": [
+    "{n} filmt eine Zimmertour. Beim Bett winkt ein Tentakel und fragt höflich nach dem Link.",
+    "{n} will ein Video mit Gundula drehen. Auf der Aufnahme ist nur ein sehr freundliches Bettlaken zu sehen.",
+    "{n} streamt live vom Frühstück. Nach fünf Minuten hat Page Zottel die Kamera im Mund.",
+    "{n} bittet um fünf Sterne für das Hotel. Direktor Moder weint vor Glück in die Marmelade.",
+    "{n} tanzt für ein Video vor dem Lift. Die Lifttür geht auf, Robo Bolzen macht BIEP und alle klicken auf Herz."
+   ]
+  },
+  {
+   "muster": "gamer|gamerin|zocker|zockerin|e-sportler|e-sportlerin|esportler|esportlerin|progamer|spieler|spielerin|gaming",
+   "geschichten": [
+    "{n} spielt nachts im Zimmer und ruft „Nur noch eine Runde!“. Nebenan macht ein Skelett seit drei Runden Strichlisten.",
+    "{n} steckt die Konsole ein. Im ganzen Hotel geht das Licht aus, nur Gundula leuchtet.",
+    "Ein Tentakel aus Zimmer 13 fordert {n} zum Rennspiel heraus. Mit acht Saugnäpfen ist das unfair, aber sehr höflich.",
+    "{n} sucht den Controller. Page Zottel piept verdächtig aus dem Bauch.",
+    "{n} erreicht das letzte Level genau beim Frühstücksgong. Das Rührei muss warten."
+   ]
+  },
+  {
+   "muster": "fußballer|fußballerin|fussballer|fussballerin|sportler|sportlerin|trainer|trainerin|athlet|athletin|läufer|läuferin|turner|turnerin|schwimmer|schwimmerin|boxer|boxerin|basketballer|basketballerin",
+   "geschichten": [
+    "{n} schießt den Ball durch den Flur. Direktor Moders Mütze erzielt mit ihm ein schönes Tor.",
+    "{n} joggt um den Sumpf. Ein Frosch überholt, ohne zu schwitzen.",
+    "{n} trainiert mit Page Zottel. Zottel hebt Koffer, {n} hebt die Krümel auf.",
+    "{n} nimmt die Treppe, weil der Lift nur zwei Stockwerke kennt. Im Dachboden gibt es dafür eine Urkunde.",
+    "{n} macht Liegestütze vor Zimmer 13. Ein Tentakel zählt mit und schummelt freundlich nach oben."
+   ]
+  },
+  {
+   "muster": "musiker|musikerin|sänger|sängerin|saenger|dj|rapper|rapperin|gitarrist|gitarristin|pianist|pianistin|schlagzeuger|schlagzeugerin|komponist|komponistin|band",
+   "geschichten": [
+    "{n} übt Tuba im Zimmer. Der Sumpf hält es für einen Verwandten und antwortet die halbe Nacht.",
+    "{n} spielt Klavier in der Halle. Der Deckel klappt zu, weil das Klavier auch mal Pause will.",
+    "Gundula singt mit {n} im Duett. Die Fenster im Erdgeschoss bitten um Gnade.",
+    "{n} legt beim Frühstück Musik auf. Die Mumie tanzt sich aus dem Verband.",
+    "{n} sucht die Trommelstöcke. Page Zottel benutzt gerade zwei sehr ähnliche Zahnstocher."
+   ]
+  },
+  {
+   "muster": "tänzer|tänzerin|taenzer|tänzerin|balletttänzer|balletttänzerin|choreograf|choreografin|ballerina",
+   "geschichten": [
+    "{n} übt Drehungen auf dem Flurteppich. Der Teppich dreht mit und fährt bis zur Rezeption.",
+    "{n} tanzt Walzer mit Gundula und greift die ganze Zeit ins Leere. Die Jury findet das sehr modern.",
+    "{n} gibt Tanzstunden für Monster. Wer vier Füße hat, darf doppelt stolpern.",
+    "Beim Stepptanz von {n} klopft Zimmer 13 mit. Besser im Takt als alle anderen.",
+    "{n} wagt einen Sprung und landet im Koffer. Page Zottel trägt das Gepäck sofort nach oben."
+   ]
+  },
+  {
+   "muster": "künstler|künstlerin|kuenstler|maler|malerin|fotograf|fotografin|bildhauer|bildhauerin|zeichner|zeichnerin|designer|designerin|grafiker|grafikerin|illustrator|illustratorin",
+   "geschichten": [
+    "{n} malt Direktor Moder in Öl. Moder will fünf Sterne im Hintergrund, {n} malt einen halben und einen Fleck.",
+    "{n} fotografiert Gundula mit Blitz. Auf dem Foto ist eine sehr schöne Tapete.",
+    "{n} formt eine Statue aus Sumpfschlamm. Die Statue steht auf und geht frühstücken.",
+    "{n} hängt ein Bild im Flur auf. Die Augen darin folgen jedem und fragen nach dem Weg.",
+    "{n} stellt die Farben aufs Fensterbrett. Page Zottel hält Grün für Spinat und lobt die Küche."
+   ]
+  },
+  {
+   "muster": "nageldesign|nageldesigner|nageldesignerin|nagelstudio|kosmetiker|kosmetikerin|tätowierer|tätowiererin|tattoo|tattoowierer|tattookünstler|tattookünstlerin|stylist|stylistin|visagist|visagistin|maniküre",
+   "geschichten": [
+    "{n} lackiert einem Monster die Krallen. Nach vierzig Krallen ist Feierabend, und ein Fuß fehlt noch.",
+    "{n} macht Gundula eine Maniküre. Die Nägel glänzen, nur die Finger sind kaum zu sehen.",
+    "{n} tätowiert der Mumie einen Anker auf den Verband. Beim nächsten Wäschetag ist der Anker in der Trommel.",
+    "Aus Zimmer 13 streckt sich {n} ein Tentakel entgegen. Gewünscht ist Glitzer, dreimal pro Saugnapf.",
+    "{n} mischt eine Gurkenmaske an. Page Zottel löffelt die Schüssel leer und fragt nach Brot."
+   ]
+  },
+  {
+   "muster": "verkäufer|verkäuferin|kassierer|kassiererin|händler|händlerin|haendler|marktfrau|marktstand|kaufmann|kauffrau|ladenbesitzer|ladenbesitzerin",
+   "geschichten": [
+    "{n} eröffnet einen Kiosk in der Halle. Bestseller sind Ohrenstöpsel gegen den Sumpf.",
+    "{n} verkauft Regenschirme im Flur. Das läuft gut, seit die Badewanne von Zimmer 5 überläuft.",
+    "Page Zottel will bei {n} mit einem halben Koffer bezahlen. Die andere Hälfte gibt es erst morgen.",
+    "{n} zählt die Kasse nach. Zwischen den Münzen sitzt eine Kröte und will Wechselgeld.",
+    "{n} bietet Direktor Moder Sterne aus Pappe an. Moder kauft alle und versteckt die Rechnung."
+   ]
+  },
+  {
+   "muster": "gärtner|gärtnerin|gaertner|florist|floristin|landwirt|landwirtin|bauer|bäuerin|bauerin|winzer|winzerin|imker|imkerin",
+   "geschichten": [
+    "{n} pflanzt Blumen vor dem Eingang. Eine beißt nach dem Briefträger, aber nur zum Spaß.",
+    "{n} mäht den Hotelrasen. Der Rasen kichert, weil es so kitzelt.",
+    "{n} erntet Kürbisse am Sumpfrand. Der größte bekommt ein eigenes Zimmer.",
+    "{n} gießt die Topfpflanze an der Rezeption. Gundula sagt, dass die Pflanze ein schlafender Gast ist.",
+    "{n} gräbt ein Beet um und findet zwölf Zimmerschlüssel. Direktor Moder nennt das die Ernte."
+   ]
+  },
+  {
+   "muster": "tierarzt|tierärztin|tierpfleger|tierpflegerin|tierarzthelfer|tierarzthelferin|zoowärter|zoowärterin|tierschützer|tierschützerin|hundetrainer|hundetrainerin|reiter|reiterin",
+   "geschichten": [
+    "{n} untersucht eine Fledermaus mit Schnupfen. Diagnose: zu lange im Durchzug gehangen.",
+    "{n} zieht Page Zottel einen Koffergriff aus dem Zahn. Der Patient fragt, ob der Rest noch gut ist.",
+    "{n} gibt den Sumpffröschen Halsbonbons. Seitdem quaken alle eine Oktave tiefer.",
+    "{n} wiegt das Wesen aus Zimmer 13. Das Tentakel allein sprengt die Waage und entschuldigt sich.",
+    "Eine Spinne mit acht Gipsbeinen wartet vor dem Zimmer von {n}. Die Sprechstunde wird lang."
+   ]
+  },
+  {
+   "muster": "pilot|pilotin|flugkapitän|flugkapitänin|kapitän|kapitänin|fahrer|fahrerin|busfahrer|busfahrerin|lokführer|lokführerin|kutscher|kutscherin",
+   "geschichten": [
+    "{n} fährt den Hotelbus durch den Sumpf. Die Fahrt endet als Bootsfahrt, ohne Aufpreis.",
+    "{n} parkt vor dem Eingang ein. Beim dritten Versuch gehört die Laterne zum Auto.",
+    "{n} will mit dem Lift ganz nach oben fliegen. Robo Bolzen zeigt zwei Finger und macht BIEP.",
+    "{n} holt neue Gäste ab. Gundula steigt ein und fällt beim Anfahren durch den Rücksitz.",
+    "{n} steuert ein Ruderboot zum Frühstück. Unter dem Boot fragt eine höfliche Stimme nach der Uhrzeit."
+   ]
+  },
+  {
+   "muster": "soldat|soldatin|gardist|gardistin|offizier|offizierin|kadett|kadettin|marine|militär|general|generalin|feldwebel|rekrut|rekrutin",
+   "geschichten": [
+    "{n} bewacht die Tür von Zimmer 13. Von innen kommt ein Tee mit Keks, damit der Dienst nicht so lang wird.",
+    "{n} lässt das Personal antreten. Gundula steht stramm, sinkt aber langsam durch den Boden.",
+    "Bolzen zeigt {n} den Startknopf im Aufzug. Der Aufzug fährt in den zweiten Stock und lässt sich feiern.",
+    "{n} marschiert durch den Flur. Alle Ritterrüstungen marschieren mit und finden nicht mehr zurück.",
+    "{n} sichert das Frühstücksbuffet gegen Page Zottel. Der Einsatz scheitert nach vier Sekunden."
+   ]
+  },
+  {
+   "muster": "bauarbeiter|bauarbeiterin|maurer|maurerin|architekt|architektin|dachdecker|dachdeckerin|baumeister|baumeisterin|zimmermann|zimmerfrau|bauleiter|bauleiterin|straßenbauer|straßenbauerin",
+   "geschichten": [
+    "{n} mauert eine neue Wand. Gundula testet sie sofort und gibt null Punkte fürs Bremsen.",
+    "{n} zeichnet einen Plan für den Westflügel. Page Zottel hält den Plan für eine Pfannkuchenkarte.",
+    "{n} deckt das Dach. Zottel reicht aus der Dachluke Ziegel an. Jeder dritte hat eine Bissstelle.",
+    "{n} hämmert im Flur. Aus Zimmer 13 kommt ein Zettel: „Etwas weiter links, bitte.“",
+    "{n} misst das Hotel aus. Morgens ist es drei Zentimeter breiter, der Sumpf schweigt dazu."
+   ]
+  },
+  {
+   "muster": "anwalt|anwältin|rechtsanwalt|rechtsanwältin|richter|richterin|jurist|juristin|notar|notarin|staatsanwalt|staatsanwältin|justiz",
+   "geschichten": [
+    "{n} prüft, wer beim geschluckten Koffer haftet. Page Zottel bietet an, ihn zurückzuhusten.",
+    "{n} vertritt Gundula vor Gericht. Vorwurf: Betreten von Wänden ohne anzuklopfen.",
+    "{n} liest die Hausordnung und findet Seite 2 nicht. Direktor Moder sagt, Seite 2 sei im Sumpf.",
+    "{n} fordert für Tubetal eine Zahlungsfrist wegen der 450 Taler. Das Hotel gewährt eine Tasse Bedenkzeit.",
+    "{n} setzt einen Mietvertrag für Zimmer 13 auf. Unterschrieben wird mit Saugnapf."
+   ]
+  },
+  {
+   "muster": "journalist|journalistin|autor|autorin|schriftsteller|schriftstellerin|reporter|reporterin|redakteur|redakteurin|dichter|dichterin|lektor|lektorin",
+   "geschichten": [
+    "{n} schreibt einen Bericht über das Frühstück. Die Schlagzeile lautet: Ei entkommen, Toast schweigt.",
+    "{n} interviewt Robo Bolzen. Die Antwort füllt eine ganze Titelseite mit BIEP.",
+    "{n} schreibt einen Roman im Zimmer. Der Geist unter dem Bett will unbedingt eine größere Rolle.",
+    "{n} fragt Direktor Moder nach den Sternen. Moder versteckt sich hinter einer Topfpflanze.",
+    "{n} legt ein Notizbuch an die Rezeption. Am Morgen hat jemand alle Fehler rot angestrichen. Gundula pfeift."
+   ]
+  },
+  {
+   "muster": "schüler|schülerin|schueler|student|studentin|azubi|auszubildende|auszubildender|praktikant|praktikantin|abiturient|abiturientin|lehrling",
+   "geschichten": [
+    "{n} macht Hausaufgaben im Speisesaal. Ein Tentakel hilft bei Mathe und rechnet immer mit acht.",
+    "{n} verschläft und rennt im Schlafanzug zum Frühstück. Die Monster halten das für die neue Uniform.",
+    "{n} sagt, der Page habe das Heft gefressen. Zum ersten Mal in der Geschichte stimmt das.",
+    "{n} lernt für die Prüfung im Lift. Nach sechzig Fahrten sitzen zwei Stockwerke perfekt.",
+    "{n} macht ein Praktikum bei Page Zottel. Erste Lektion: Koffer tragen, nicht kauen."
+   ]
+  },
+  {
+   "muster": "astronaut|astronautin|raumfahrer|raumfahrerin|kosmonaut|kosmonautin|weltraumreisender|weltraumreisende|raumschiffkapitän",
+   "geschichten": [
+    "{n} kommt im Raumanzug zum Frühstück. Das Müsli passt nicht durchs Visier.",
+    "{n} zeigt aus dem Fenster auf den Mond und winkt. Dort hängt das Schild „Wegen Renovierung geschlossen“.",
+    "{n} klebt Leuchtsterne an die Zimmerdecke. Direktor Moder will sie sofort als Hotelsterne zählen.",
+    "{n} putzt den Helm am Empfang. Drinnen ist niemand. {n} klopft trotzdem vorher an.",
+    "{n} setzt den Helm auf. Robo Bolzen hält das für Familie und macht dreimal BIEP."
+   ]
+  },
+  {
+   "muster": "astronom|astronomin|sternenkundler|sternenkundlerin|astrophysiker|astrophysikerin|sterngucker|sterngucker|himmelsforscher|himmelsforscherin|kosmologe|kosmologin",
+   "geschichten": [
+    "{n} stellt ein Fernrohr ins Zimmer. Darin ist ein riesiges Auge, und es grüßt aus Zimmer 13.",
+    "{n} will Sterne zählen. Direktor Moder besteht darauf, mit dem halben Hotelstern anzufangen.",
+    "{n} wartet auf den Abendstern. Weil im Hotel immer Abend ist, wartet auch der Stern.",
+    "{n} erklärt Page Zottel die Planeten mit Knödeln. Nach Saturn fehlt das ganze Sonnensystem.",
+    "{n} richtet die Linse auf den Sumpf. Ein Frosch zieht schnell den Vorhang zu."
+   ]
+  },
+  {
+   "muster": "raketentechniker|raketentechnikerin|raketenbauer|raketenbauerin|raumfahrtingenieur|raumfahrtingenieurin|ingenieur|ingenieurin|raketenwissenschaftler|raketenwissenschaftlerin|triebwerkstechniker",
+   "geschichten": [
+    "{n} baut eine Rakete aus dem Ofenrohr. Sie fliegt bis zur Speisekammer und riecht jetzt nach Käse.",
+    "{n} zündet einen Testantrieb im Flur. Gundula landet im Zimmer darüber und bedankt sich für die Fahrt.",
+    "Bolzen will, dass {n} dem Aufzug Triebwerke anbaut. Der Direktor will lieber Sterne.",
+    "{n} legt den Bauplan auf den Tisch. Page Zottel isst die Düse, also bleibt die Rakete am Boden.",
+    "{n} schraubt einen Antrieb an den Lift. Neu sind nur die Beulen, es bleibt bei zwei Stockwerken."
+   ]
+  },
+  {
+   "muster": "robotiker|robotikerin|roboterbauer|roboterbauerin|robotiktechniker|mechatroniker|mechatronikerin|kybernetiker|automatiker|automatikerin|androidenbauer",
+   "geschichten": [
+    "{n} wartet Robo Bolzen. Beim Öffnen der Klappe liegt darin ein Pausenbrot und ein BIEP auf Vorrat.",
+    "{n} baut einen Putzroboter. Er putzt Gundula weg und muss sich entschuldigen.",
+    "{n} ölt Bolzens Helm. Der Liftjunge dreht sich vor Freude, bis die Tür klemmt.",
+    "{n} baut einen Kofferroboter. Page Zottel hält ihn für Konkurrenz und für knusprig.",
+    "{n} bringt dem neuen Roboter Treppensteigen bei. Der Roboter wählt lieber den Lift und wartet seitdem."
+   ]
+  },
+  {
+   "muster": "alienforscher|alienforscherin|ufo-jäger|ufo-jägerin|ufojäger|ufojägerin|ufologe|ufologin|exobiologe|exobiologin|außerirdischenforscher|alienjäger|alienjägerin",
+   "geschichten": [
+    "{n} sucht Außerirdische im Keller und findet eine Socke mit drei Zehen. Das Beweisstück wird gewaschen.",
+    "{n} fragt das Wesen aus Zimmer 13, woher es kommt. Die Antwort ist sehr höflich und völlig unverständlich.",
+    "{n} stellt eine Antenne aufs Dach. Empfangen wird nur Tubetal, und da schimpft gerade Kotzbrocken.",
+    "{n} hält Page Zottel für ein Alien. Zottel nickt ehrlich und isst das Messgerät.",
+    "{n} fotografiert eine fliegende Untertasse. Es ist eine echte Untertasse, Gundula hat sie losgelassen."
+   ]
+  }
+ ],
+ "allgemein": [
+  "{n} fragt an der Rezeption nach dem Schlüssel. Gundula gibt ihn aus, und er fällt ausnahmsweise nicht durch die Hand.",
+  "{n} drückt im Lift auf Stockwerk drei. Robo Bolzen schaut lange und macht dann BIEP.",
+  "{n} stellt die Schuhe vor die Tür. Am Morgen sind sie geputzt, und in einem schläft ein Frosch.",
+  "{n} öffnet den Kleiderschrank. Darin steht ein Monster und sagt: „Besetzt.“",
+  "{n} bestellt ein Ei zum Frühstück. Das Ei bestellt gleichzeitig einen Toast.",
+  "Page Zottel trägt den Koffer von {n} nach oben. Zum größten Teil.",
+  "{n} legt sich ins Hotelbett. Das Bett gähnt zuerst.",
+  "{n} zieht die Vorhänge auf. Draußen ist Abend, wie immer, und der Sumpf winkt.",
+  "{n} sucht Zimmer 14 und steht vor Zimmer 13. Von drinnen kommt sehr höflich: „Eins weiter, bitte.“",
+  "{n} lässt beim Frühstück die Marmelade fallen. Direktor Moder sagt: „Das gehört dazu.“",
+  "{n} klingelt am Empfang. Die Klingel klingelt zurück.",
+  "{n} tritt auf die knarrende Stufe. Die Stufe sagt „Aua“ und will eine Entschuldigung.",
+  "{n} sucht die Dusche und findet einen Wasserspeier, der nur auf Anfrage spuckt.",
+  "Das Handtuch von {n} ist davongekrochen. Es wurde zuletzt Richtung Keller gesehen.",
+  "{n} wünscht Gundula gute Nacht. Gundula wünscht es durch drei Wände zurück.",
+  "{n} nimmt eine Abkürzung durch den Sumpf. Die Abkürzung dauert zwei Stunden und kostet einen Schuh.",
+  "{n} stellt den Wecker. Der Wecker möchte lieber ausschlafen.",
+  "{n} hängt das Schild „Bitte nicht stören“ raus. Page Zottel hält es für einen Keks.",
+  "{n} schaut in den Spiegel. Das Spiegelbild putzt noch Zähne und bittet um eine Minute.",
+  "{n} bekommt Post an die Rezeption. Gundula hält den Brief fest, der Brief fällt trotzdem nach unten.",
+  "{n} fegt mit Zottel den Flur. Zottel haart dabei schneller, als {n} fegen kann.",
+  "{n} findet in der Nachttischschublade ein Auge. Es gehört Zimmer 13 und wurde höflich vermisst.",
+  "{n} lobt den Kaffee. Page Zottel gesteht ehrlich, dass es Sumpfwasser mit Löffel ist.",
+  "{n} sucht das Klo und landet in der Besenkammer. Die Besen sind empört.",
+  "{n} will ein Fenster öffnen. Das Fenster öffnet sich nur, wenn man bitte sagt.",
+  "{n} verläuft sich im Flur und kommt zweimal am selben Ritter vorbei. Beim dritten Mal zeigt der Ritter den Weg.",
+  "{n} rutscht auf dem frisch gewischten Boden bis zur Rezeption. Neuer Hausrekord.",
+  "{n} sitzt beim Frühstück neben der Mumie. Beim Aufstehen ist der Stuhl mit eingewickelt.",
+  "{n} gibt Page Zottel ein Trinkgeld. Das Trinkgeld ist sofort verschluckt.",
+  "{n} hört nachts ein Kratzen. Es ist Direktor Moder, der einen zweiten Stern an die Tür ritzt.",
+  "{n} bittet um ein zweites Kissen. Geliefert wird ein sehr weiches, sehr kleines Monster.",
+  "{n} macht das Licht aus. Das Licht macht es wieder an und will noch lesen.",
+  "{n} testet die Treppe rückwärts. Die Treppe findet das albern und wird zur Rutsche.",
+  "{n} wartet auf den Lift. Nach einer Weile kommt nur Robo Bolzen, ohne Lift.",
+  "{n} gießt sich Saft ein. Das Glas rückt im letzten Moment zur Seite.",
+  "{n} sucht den zweiten Socken. Page Zottel hat Schluckauf und spuckt einen fremden aus.",
+  "{n} liest am Kamin. Der Kamin liest mit und bittet, langsamer umzublättern.",
+  "{n} füllt den Meldezettel aus. Bei „Anzahl Köpfe“ wird lange nachgezählt.",
+  "{n} stößt sich am Kronleuchter. Der Kronleuchter entschuldigt sich klirrend.",
+  "{n} möchte das Zimmer lüften und hat danach elf Fledermäuse zu Besuch.",
+  "{n} bekommt beim Abendessen die Nudeln, die noch wackeln. Die Küche nennt das frisch.",
+  "{n} lädt das Wesen aus Zimmer 13 zum Tee ein. Es kommt nur ein Tentakel, bringt aber Kekse mit.",
+  "{n} nimmt ein Bad. Aus dem Abfluss fragt jemand nach der Seife.",
+  "{n} hilft Gundula beim Suchen der Brille. Die Brille liegt unter Gundula, mitten im Sessel.",
+  "{n} trifft den Hotelinspektor der KVüA im Flur. Der Inspektor notiert: Teppich zu neugierig.",
+  "{n} stolpert über einen Koffer. Der Koffer war Page Zottels Pausenbrot.",
+  "{n} dreht den Schlüssel dreimal im Schloss. Die Tür kichert und bleibt trotzdem zu.",
+  "{n} beschwert sich über das harte Brötchen. Direktor Moder stellt es als Türstopper ein.",
+  "{n} hängt die Jacke an einen Haken. Der Haken war eine Nase.",
+  "{n} winkt aus dem Fenster. Aus dem Sumpf winkt eine Hand mit sechs Fingern zurück.",
+  "{n} sucht Ruhe auf dem Dachboden. Dort übt Gundula gerade, nicht durch den Boden zu fallen.",
+  "{n} schickt eine Ansichtskarte aus dem Hotel. Der Briefkasten kaut erst und schluckt dann.",
+  "{n} setzt sich in den großen Sessel. Der Sessel war ein schlafender Gast und grummelt „Fünf Minuten“.",
+  "{n} probiert die Hotelpantoffeln an. Die Pantoffeln laufen allein zum Buffet, mit {n} obendrauf.",
+  "{n} fragt, wann Check-out ist. Alle schauen auf Gundula, und Gundula schaut auf die Uhr, die fehlt.",
+  "{n} pfeift im Treppenhaus. Irgendwo pfeift jemand die zweite Stimme.",
+  "{n} verschüttet Kakao auf den Teppich. Der Teppich bedankt sich und will Sahne.",
+  "{n} deckt sich zu und zieht die Decke hoch. Von unten zieht jemand höflich zurück.",
+  "{n} trägt zum Abendessen Socken mit Loch. Bei den Monstern gilt das als schick.",
+  "{n} fährt mit Robo Bolzen Lift. Das Gespräch ist kurz: BIEP.",
+  "{n} stellt eine Vase gerade. Sofort wird das ganze Hotel schief.",
+  "{n} angelt am Sumpfsteg und zieht einen Hausschlüssel aus Tubetal heraus. Dort klingelt seitdem jemand.",
+  "{n} klatscht nach dem Frühstück für die Küche. Die Küche ist so gerührt, dass der Herd weint.",
+  "{n} sucht den Ausgang und findet das Buffet. Das geht auch.",
+  "{n} niest an der Rezeption. Gundula wird bis in den Speisesaal gepustet.",
+  "{n} packt den Koffer aus. Ganz unten sitzt Page Zottel und sagt, es sei nur eine Kontrolle gewesen.",
+  "{n} bekommt ein Betthupferl aufs Kissen. Das Betthupferl hüpft.",
+  "{n} zeichnet ein Sternchen ins Gästebuch. Direktor Moder rahmt die Seite ein.",
+  "{n} geht nachts in die Küche und trifft das halbe Hotel. Alle haben nur kurz Wasser geholt.",
+  "{n} sagt der Wand Guten Tag. Die Wand war Gundula.",
+  "{n} fragt nach Zimmerservice. Es erscheinen Page Zottel, ein Tablett und keine Suppe.",
+  "{n} schüttelt die Bettdecke aus. Eine kleine Spinne beschwert sich über das Erdbeben.",
+  "{n} legt den Schlüssel unter die Fußmatte. Die Fußmatte behält ihn.",
+  "{n} sucht am Himmel das Wurmloch. Es ist zu. Der Mond zuckt mit den Schultern.",
+  "{n} findet in der Rakete einen Brief aus Instad. Er riecht nach Fisch.",
+  "{n} wirft dem Arm im Sumpf einen Ball zu. Zurück kommen zwei Bälle und eine Rechnung.",
+  "{n} probiert den Helm am Empfang an. Gundula trägt ihn sofort wieder ins Fundbuch ein.",
+  "{n} sagt dem Vulkan Rülps guten Morgen. Rülps antwortet, und der Hut ist weg.",
+  "{n} grillt Marshmallows am Vulkan. Rülps rülpst, und alle sind auf einmal fertig.",
+  "{n} stellt sich im Pilzwald bei Regen unter. Der Pilz fragt nach der Miete.",
+  "{n} sucht im Pilzwald einen kleinen Pilz fürs Abendessen. Der kleinste passt nicht durch die Küchentür.",
+  "{n} füttert das Wesen im Blubbersumpf, obwohl das Schild es verbietet. Das Schild schmeckt ihm am besten.",
+  "{n} verliert am Steg einen Schuh. Zwei Augen schauen aus dem Wasser und wollen auch den anderen.",
+  "{n} verliert im Blubbersumpf einen Fußball an einen grünen Arm. Der Arm hat sechs Finger und gibt nichts zurück."
+ ]
+}

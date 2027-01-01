@@ -20,8 +20,8 @@
     --gem1: #f26b5e; --gem2: #c4302b; --gem3: #8f1d1a; --gem-ink: #fff; }
   body[data-stadt="instad"] { --acc: #8a3ab9; --acc-l: #d9a6ff; --acc-d: #6a2a94; --hi: #cfd8e0; --hi-d: #45566a; --d1: #15110e; --d2: #36444f; --h1: #eef2f5; --h2: #d3dce3; --ink: #1c2530; --soft: #53606d; --paper: #eef2f5;
     --gem1: #b27be0; --gem2: #8a3ab9; --gem3: #5a2480; --gem-ink: #fff; }
-  body[data-stadt="tokmond"] { --acc: #0f8f94; --acc-l: #5fdde2; --acc-d: #0b6e72; --hi: #8fe9ee; --hi-d: #0b6e72; --d1: #060a20; --d2: #1c2556; --h1: #e6e8f0; --h2: #c6cad9; --ink: #141936; --soft: #4a5070; --paper: #e6e8f0;
-    --gem1: #5fdde2; --gem2: #0f8f94; --gem3: #0a5f63; --gem-ink: #04222a; }
+  body[data-stadt="tokmond"] { --acc: #6b3fb0; --acc-l: #c79bff; --acc-d: #4d2a86; --hi: #ffc861; --hi-d: #7a4b00; --d1: #1a0d30; --d2: #3d2170; --h1: #f0e8f4; --h2: #d9cbe4; --ink: #2a1838; --soft: #5d4a70; --paper: #f0e8f4;
+    --gem1: #ffe0a0; --gem2: #ffc861; --gem3: #c9973a; --gem-ink: #2a1838; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--d1); color: var(--paper); font: 16px/1.6 var(--sans); }
@@ -131,7 +131,7 @@
   .btn.dreid .wuerfel svg polygon { fill: #5a3a00; }
   .btn.kn-tubetal { background: #e02b2b; color: #fff; border: 2px solid #ff7a7a; }
   .btn.kn-instad { background: linear-gradient(135deg, #8a3ab9, #d62976 60%, #fa7e1e); color: #fff; border: 2px solid #f0a8ff; }
-  .btn.kn-tokmond { background: linear-gradient(135deg, #0a0a0a, #0f8f94); color: #fff; border: 2px solid #5fdde2; }
+  .btn.kn-tokmond { background: linear-gradient(135deg, #1a0d30, #6b3fb0); color: #fff; border: 2px solid #ffc861; }
   @media (max-width: 560px) { .heroknoepfe { flex-direction: column; width: 100%; max-width: 360px; } .heroknoepfe .btn { width: 100%; } }
   .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
@@ -274,7 +274,7 @@
   .rund img, .rund svg { width: 100%; height: 100%; object-fit: cover; display: block; }
   .rund img { transform: scale(.9); transform-origin: 50% 70%; }
   .rund.gross { width: 68px; height: 68px; border-width: 3px; } .rund.gross img { transform: none; }
-  .rund.tubetal { background: #cfe6c4; } .rund.instad { background: #c9d6df; } .rund.tokmond { background: #1d2340; }
+  .rund.tubetal { background: #cfe6c4; } .rund.instad { background: #c9d6df; } .rund.tokmond { background: #43298a; }
   .meld { text-align: center; margin: 12px 0 0; opacity: .9; }
   .cta { text-align: center; } .cta p { max-width: 520px; margin: 8px auto 16px; }
   .nachbarn { display: grid; gap: 14px; } @media (min-width: 640px) { .nachbarn { grid-template-columns: 1fr 1fr; } }
@@ -370,10 +370,10 @@
   :root { --ease-out: cubic-bezier(.23,1,.32,1); --rund: 16px; --rund-btn: 12px; }
   body[data-stadt="tubetal"], .welt-tubetal { --kante: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'128'%20height%3D'32'%20viewBox%3D'0%200%20128%2032'%3E%3Cpath%20d%3D'M0%2032V24L34%203%2046%2010.500V4H54V15.500L68%2024%2098%207%20128%2024V32Z'%2F%3E%3C%2Fsvg%3E"); --rund: 5px; --rund-btn: 6px; --balken: #5a3522; --dach: #b23a2c; }
   body[data-stadt="instad"], .welt-instad { --kante: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'100'%20height%3D'32'%20viewBox%3D'0%200%20100%2032'%3E%3Cpath%20d%3D'M0%2032V11L9.500%201%2019%2011V32ZM20%2032V15L29.500%205%2039%2015V32ZM40%2032V10L49.500%200%2059%2010V32ZM60%2032V16L69.500%206%2079%2016V32ZM80%2032V12L89.500%202%2099%2012V32ZM0%2032V26H100V32Z'%2F%3E%3C%2Fsvg%3E"); --rund: 3px; --rund-btn: 3px; --balken: #6b4a2f; --dach: #4a3220; }
-  body[data-stadt="tokmond"], .welt-tokmond { --kante: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'520'%20height%3D'32'%20viewBox%3D'0%200%20520%2032'%3E%3Cpath%20d%3D'M0%2032V24H70C74%2024%2074%2019%2080%2019H150C156%2019%20156%2024%20160%2024H250A32%2022%200%200%201%20314%2024H352A18%2012%200%200%201%20388%2024H430C433%2024%20433%2021%20438%2021H476C481%2021%20481%2024%20484%2024H520V32Z'%2F%3E%3C%2Fsvg%3E"); --rund: 26px; --rund-btn: 999px; --balken: #5fdde2; --dach: #c6cad9; }
+  body[data-stadt="tokmond"], .welt-tokmond { --kante: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'520'%20height%3D'32'%20viewBox%3D'0%200%20520%2032'%3E%3Cpath%20d%3D'M0%2032V24H70C74%2024%2074%2019%2080%2019H150C156%2019%20156%2024%20160%2024H250A32%2022%200%200%201%20314%2024H352A18%2012%200%200%201%20388%2024H430C433%2024%20433%2021%20438%2021H476C481%2021%20481%2024%20484%2024H520V32Z'%2F%3E%3C%2Fsvg%3E"); --rund: 26px; --rund-btn: 999px; --balken: #ffc861; --dach: #d9cbe4; }
   .welt-tubetal { --hi: #8f2a1f; --acc: #b23a2c; --acc-d: #8f2a1f; --ink: #33201a; --grund: #f4ead3; --text: #33201a; --leise: #6a4c3c; }
   .welt-instad { --hi: #e8b765; --acc: #8a3ab9; --acc-d: #6a2a94; --ink: #f1e7d6; --grund: #2b1d13; --text: #f1e7d6; --leise: #cdb89a; }
-  .welt-tokmond { --hi: #8fe9ee; --acc: #0f8f94; --acc-d: #0b6e72; --ink: #e9ecfa; --grund: #0a0f2c; --text: #e9ecfa; --leise: #aab3d9; }
+  .welt-tokmond { --hi: #ffc861; --acc: #6b3fb0; --acc-d: #4d2a86; --ink: #f6ecff; --grund: #1f1038; --text: #f6ecff; --leise: #cdb8e6; }
 
   main > .sec.welt, body[data-stadt]:not([data-stadt=""]) main > .sec { clip-path: none; margin-top: 0; padding: 72px 0 84px; }
   body[data-stadt]:not([data-stadt=""]) main > .sec.stadthero { padding: 0; }
@@ -381,14 +381,13 @@
   body[data-stadt]:not([data-stadt=""]) main > .stadthero .berge { display: none; }
   body[data-stadt]:not([data-stadt=""]) main > .stadthero .wrap { padding-bottom: 72px; }
 
-  /* Tubetal: plastered walls, dark timber, red roofs. Instad: tarred planks and iron. Tokmond: night sky over moon dust. */
+  /* Tubetal: plastered walls, dark timber, red roofs. Instad: tarred planks and iron. Hotel Modergrund: violet night, old wallpaper, lamp light. */
   .welt-tubetal, body[data-stadt="tubetal"] .sec.hell { background: linear-gradient(var(--dach) 0 6px, var(--balken) 6px 14px, transparent 14px), repeating-linear-gradient(90deg, transparent 0 232px, rgba(90,53,34,.13) 232px 240px), #f4ead3; }
   body[data-stadt="tubetal"] .sec.dunkel:not(.stadthero) { --rand: #2a7044; background: linear-gradient(#2a7044, #1f5a36 40%, #174729); }
   .welt-instad, body[data-stadt="instad"] .sec.dunkel:not(.stadthero) { background: linear-gradient(var(--dach), transparent 90px), repeating-linear-gradient(90deg, rgba(0,0,0,.42) 0 2px, rgba(255,226,180,.035) 2px 4px, transparent 4px 62px, rgba(0,0,0,.34) 62px 64px, rgba(255,226,180,.03) 64px 118px), #2b1d13; }
   body[data-stadt="instad"] .sec.hell { --rand: #6b4a2f; background: linear-gradient(#6b4a2f 0 8px, transparent 8px), repeating-linear-gradient(90deg, transparent 0 94px, rgba(80,54,32,.14) 94px 96px), #e9dfcd; }
-  .welt-tokmond, body[data-stadt="tokmond"] .sec.dunkel:not(.stadthero) { --rand: #0a0f2c;
-    background: radial-gradient(1.5px 1.5px at 40px 60px, #fff, transparent), radial-gradient(1px 1px at 160px 150px, #cfe9ff, transparent), radial-gradient(1.5px 1.5px at 260px 40px, #8fe9ee, transparent), radial-gradient(1px 1px at 310px 210px, #fff, transparent), radial-gradient(1px 1px at 90px 250px, #fff, transparent), #0a0f2c; background-size: 360px 290px, 360px 290px, 360px 290px, 360px 290px, 360px 290px, auto; }
-  body[data-stadt="tokmond"] .sec.hell { --rand: #d9dcea; background: radial-gradient(60px 22px at 14% 22%, rgba(80,88,128,.16), transparent 72%), radial-gradient(110px 34px at 82% 64%, rgba(80,88,128,.14), transparent 72%), radial-gradient(44px 16px at 46% 88%, rgba(80,88,128,.14), transparent 72%), #d9dcea; }
+  .welt-tokmond, body[data-stadt="tokmond"] .sec.dunkel:not(.stadthero) { --rand: #1f1038; background: radial-gradient(900px 420px at 82% 0%, rgba(255,200,97,.16), transparent 70%), repeating-linear-gradient(90deg, rgba(199,155,255,.05) 0 26px, transparent 26px 52px), linear-gradient(#1f1038, #3a2068); }
+  body[data-stadt="tokmond"] .sec.hell { --rand: #ece1f2; background: repeating-linear-gradient(90deg, rgba(107,63,176,.05) 0 26px, transparent 26px 52px), #ece1f2; }
   .welt { color: var(--text); }
 
   body[data-stadt]:not([data-stadt=""]) .titel::after { width: 128px; height: 32px; margin-top: 6px; clip-path: none; background: var(--acc); -webkit-mask: var(--kante) 50% 0 repeat-x; mask: var(--kante) 50% 0 repeat-x; }
@@ -396,10 +395,10 @@
   body[data-stadt]:not([data-stadt=""]) .btn, .welt .btn { border-radius: var(--rund-btn); }
   body[data-stadt="tubetal"] :is(.karte, .tafel, .video) { border: 3px solid var(--balken); background: #fffaf0; }
   body[data-stadt="instad"] :is(.karte, .tafel, .video) { border: 2px solid #6b4a2f; background: #f6efe2; box-shadow: 0 10px 22px -12px rgba(0,0,0,.6), inset 0 0 0 4px #f6efe2, inset 0 0 0 5px rgba(107,74,47,.45); }
-  body[data-stadt="tokmond"] :is(.karte, .tafel, .video) { border: 1.5px solid rgba(15,143,148,.55); }
+  body[data-stadt="tokmond"] :is(.karte, .tafel, .video) { border: 1.5px solid rgba(107,63,176,.5); }
   body[data-stadt="tubetal"] .dunkel .karte.k { background: rgba(255,250,240,.1); border-color: rgba(244,234,211,.45); }
   body[data-stadt="instad"] .dunkel .karte.k { background: rgba(0,0,0,.28); border-color: #8a6440; box-shadow: none; }
-  body[data-stadt="tokmond"] .dunkel .karte.k { background: rgba(143,233,238,.07); }
+  body[data-stadt="tokmond"] .dunkel .karte.k { background: rgba(199,155,255,.09); }
 
   /* number signs on the town page: house front, shield, capsule */
   body[data-stadt]:not([data-stadt=""]) .zahl { background: linear-gradient(var(--gem2), var(--gem3)); }
@@ -411,7 +410,7 @@
   .welt-raster { display: grid; gap: 28px; align-items: center; }
   .welt-text { min-width: 0; }
   .welt h2 { font-size: clamp(44px, 11vw, 80px); font-weight: 800; letter-spacing: -.02em; line-height: 1; }
-  .welt-tokmond h2 { font-family: var(--sans); font-weight: 300; letter-spacing: .02em; }
+  .welt-tokmond h2 { letter-spacing: .01em; }
   .welt-instad h2 { text-transform: uppercase; font-size: clamp(42px, 10vw, 72px); letter-spacing: .02em; }
   .welt-wo { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 700; color: var(--leise); }
   .welt-wo svg { color: var(--hi); }
@@ -428,7 +427,7 @@
   .welt-tubetal .wahl .opt { border-color: rgba(51,32,26,.16); } .welt:not(.welt-tubetal) .wahl .opt { border-color: rgba(255,255,255,.18); }
   .welt-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
   .welt .btn { background: var(--acc); color: #fff; box-shadow: none; }
-  .welt-instad .btn { background: var(--hi); color: #2b1d13; } .welt-tokmond .btn { background: var(--hi); color: #0a0f2c; }
+  .welt-instad .btn { background: var(--hi); color: #2b1d13; } .welt-tokmond .btn { background: var(--hi); color: #2a1838; }
   .welt .btn.zweit { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px currentColor; }
   .welt-video { display: inline-flex; align-items: flex-start; gap: 10px; margin-top: 14px; padding: 8px 0; min-height: 44px; text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .welt-video svg { margin-top: 4px; color: var(--hi); }
@@ -437,7 +436,7 @@
   .welt-bild img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; }
   .welt-tubetal .welt-bild { border: 10px solid var(--balken); border-radius: 4px; outline: 2px solid rgba(90,53,34,.35); outline-offset: 5px; }
   .welt-instad .welt-bild { border: 12px solid #5a3d26; border-radius: 2px; box-shadow: inset 0 0 0 2px #1c120b, 0 0 0 2px #1c120b, 0 22px 34px -16px #000; }
-  .welt-tokmond .welt-bild { border: 3px solid #8fe9ee; border-radius: 50% 50% 22px 22px / 62% 62% 22px 22px; box-shadow: 0 24px 50px -20px rgba(95,221,226,.4); }
+  .welt-tokmond .welt-bild { border: 4px solid #c9973a; border-radius: 120px 120px 14px 14px / 80px 80px 14px 14px; box-shadow: 0 24px 50px -20px rgba(255,200,97,.45); }
   @media (min-width: 900px) {
     main > .sec.welt { padding: 104px 0 118px; }
     .welt-raster { grid-template-columns: 1.15fr 1fr; gap: 56px; }
@@ -499,7 +498,7 @@
   .welt-tubetal .laden { top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(0deg, #8f2a1f 0 16px, #7a2219 16px 19px), #8f2a1f; border: 6px solid #6e1e16; }
   .welt-tubetal .laden.l { left: 0; transform-origin: 0 50%; transform: perspective(900px) rotateY(-102deg); } .welt-tubetal .laden.r { right: 0; transform-origin: 100% 50%; transform: perspective(900px) rotateY(102deg); }
   .welt-instad .laden { inset: 0 0 -2px; background: repeating-linear-gradient(90deg, #4d3420 0 46px, #2a1b10 46px 49px); transform: translateY(-101%); } .welt-instad .laden.r { display: none; }
-  .welt-tokmond .laden { left: 0; right: 0; height: 50.5%; background: linear-gradient(#cfd4e8, #9aa3c4); } .welt-tokmond .laden.l { top: 0; border-bottom: 4px solid #e87325; transform: translateY(-101%); } .welt-tokmond .laden.r { bottom: 0; border-top: 4px solid #e87325; transform: translateY(101%); }
+  .welt-tokmond .laden { top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(90deg, #8e1f2a 0 14px, #b3262a 14px 28px); } .welt-tokmond .laden.l { left: 0; transform: translateX(-101%); } .welt-tokmond .laden.r { right: 0; transform: translateX(101%); }
   .wartet .laden.l, .wartet .laden.r { transform: none; }
 
   /* Tubetal: chimney smoke above the roofs, clouds, a bird */
@@ -520,7 +519,8 @@
   @keyframes segeln { from { transform: translateX(-160px); } to { transform: translateX(calc(100vw + 60px)); } }
   @keyframes schaukeln { from { transform: rotate(-3deg); } to { transform: translateY(-4px) rotate(3deg); } }
 
-  /* Tokmond: stars twinkle, shooting stars, a rocket and one lost football */
+  [hidden] { display: none !important; }
+  /* Hotel Modergrund: stars twinkle, shooting stars, the landed rocket and one lost football */
   .stern { position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; border-radius: 50%; background: #dff6ff; animation: funkeln var(--d) ease-in-out var(--v) infinite alternate; }
   @keyframes funkeln { from { opacity: .15; transform: scale(.6); } to { opacity: 1; transform: scale(1.25); } }
   .schnuppe { position: absolute; left: var(--x); top: var(--y); width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #dff6ff); opacity: 0; animation: schnuppe 9s ease-in var(--v) infinite; }
@@ -587,7 +587,7 @@
   .insel .land { display: block; transition: transform .25s cubic-bezier(.23,1,.32,1); } .insel .land img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .insel.tubetal { left: 25%; top: 69%; width: 43%; } .insel.instad { left: 75%; top: 69%; width: 43%; } .insel.tokmond { left: 50%; top: 25%; width: 26%; }
   .insel.tubetal .land, .insel.instad .land { aspect-ratio: 16/10; -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
-  .insel.tokmond .land { aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 40px 6px rgba(214,222,255,.45); }
+  .insel.tokmond .land { aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 40px 6px rgba(199,155,255,.45); }
   .ortstafel { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); display: grid; background: #fffaf0; color: #2e1420; border: 3px solid #b8892c; border-radius: 10px; padding: 5px 14px; white-space: nowrap; line-height: 1.2; text-align: center; } .ortstafel b { font: 800 19px var(--serif); } .ortstafel small { font-size: 13px; }
   @media (hover: hover) { .insel:hover .land { transform: scale(1.04); } } .insel:active .land { transform: scale(.98); }
   @media (max-width: 640px) { .wk-buehne.welt-an { aspect-ratio: 3/4; } .insel.tokmond { top: 20%; width: 46%; } .insel.tubetal { left: 34%; top: 54%; width: 72%; } .insel.instad { left: 64%; top: 82%; width: 72%; } .wk-buehne.welt-an > svg { display: none; } }
@@ -695,7 +695,10 @@
 <footer id="fuss"></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
 <script type="module">
+  import { EROEFFNUNG } from './modergrund/eroeffnung.mjs';
+  import { monsterLesen, monsterVon } from './modergrund/monster-code.mjs';
   import { HAUT, HAAR, KLEID, EIGEN, AUGF, AUGEN, BRAUEN, NASEN, MUENDER, MERKMALE, BRILLEN, STILE, BAERTE, SCHNITTE, MUSTER, EXTRAS, HUETE, FELDER, lookCode, lookLesen, toolFor, farbe, figurOpt } from './koenigreich-bilder/figur/look.mjs';   // lists, look code and decoder, shared with the towns
   // Videos: the daily runs append new entries here (newest first). stadt = tubetal | instad | tokmond, datum = ISO day of publication.
   const VIDEOS = [
@@ -766,16 +769,18 @@
     {"stadt":"instad","tag":1,"datum":"2026-12-10","titel":"21 Follower, 21 Langhäuser","url":"https://www.instagram.com/p/DgxpO2WNHye/"},
   ];
   const T = {
-    tubetal: { name: 'Tubetal', plattform: 'YouTube', glyph: 'g-yt', wahrzeichen: 'Rathaus', steht: true, waehrung: 'Taler', chef: 'Bürgermeister Kotzbrocken', bau: 'Handwerker Manni', follow: 'Abonniere den Kanal', farbe: '#c4302b',
+    tubetal: { name: 'Tubetal', im: 'in Tubetal', nach: 'nach Tubetal', aus: 'aus Tubetal', leute: 'Einwohner', plattform: 'YouTube', glyph: 'g-yt', wahrzeichen: 'Rathaus', steht: true, waehrung: 'Taler', chef: 'Bürgermeister Kotzbrocken', bau: 'Handwerker Manni', follow: 'Abonniere den Kanal', farbe: '#c4302b',
       kanal: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ', alle: 'https://www.youtube.com/channel/UCDkIKsREE9da7EOHBFoH0YQ/shorts', bild: 'koenigreich-bilder/tubetal.jpg',
       alt: 'Tubetal von oben: ein Städtchen mit Marktplatz, Feuerwehr, Feldern und vielen kleinen Häusern', text: 'Fachwerk, Marktplatz und Bürgermeister Kotzbrocken, der mehr will, als die Kasse hergibt. Handwerker Manni muss es bauen.', kanalText: 'Zum YouTube-Kanal' },
-    instad: { name: 'Instad', plattform: 'Instagram', glyph: 'g-ig', wahrzeichen: 'Methalle', waehrung: 'Silberlinge', chef: 'Jarl Brüllbart', bau: 'Knecht Olaf', follow: 'Folge dem Profil', farbe: '#8a3ab9',
+    instad: { name: 'Instad', im: 'in Instad', nach: 'nach Instad', aus: 'aus Instad', leute: 'Einwohner', plattform: 'Instagram', glyph: 'g-ig', wahrzeichen: 'Methalle', waehrung: 'Silberlinge', chef: 'Jarl Brüllbart', bau: 'Knecht Olaf', follow: 'Folge dem Profil', farbe: '#8a3ab9',
       kanal: 'https://www.instagram.com/koenigreich_narrenfels_instad/', alle: 'https://www.instagram.com/koenigreich_narrenfels_instad/reels/', bild: 'koenigreich-bilder/instad.jpg',
       alt: 'Instad von oben: Wikingerdorf mit Langhäusern, Lagerfeuer und Tannenwald', text: 'Das Wikingerdorf hinter der Palisade. Jarl Brüllbart brüllt, Knecht Olaf badet es aus.', kanalText: 'Zum Instagram-Profil' },
-    tokmond: { name: 'Tokmond', plattform: 'TikTok', glyph: 'g-tt', wahrzeichen: 'Mondrathaus', waehrung: 'Sternis', chef: 'Kommandant Kometzki', bau: 'Robo Bolzen', follow: 'Folge dem Kanal', farbe: '#0f8f94',
+    tokmond: { name: 'Hotel Modergrund', schild: 'Modergrund', im: 'im Hotel Modergrund', ins: 'Ins Hotel', stolz: 'das Hotel Modergrund', zumZiel: 'bis zum großen Ballsaal', rolle: 'Hoteldirektor, lächelt zu viel', baurolle: 'Page, richtet dein Zimmer ein', nach: 'ins Hotel Modergrund', aus: 'aus dem Hotel Modergrund', leute: 'Gäste', plattform: 'TikTok', glyph: 'g-tt', wahrzeichen: 'Großer Ballsaal', waehrung: 'Groschen', chef: 'Direktor Moder', bau: 'Page Zottel', follow: 'Folge dem Kanal', farbe: '#6b3fb0',
       kanal: 'https://www.tiktok.com/@tokmond_narrenfels', alle: 'https://www.tiktok.com/@tokmond_narrenfels', bild: 'koenigreich-bilder/tokmond.jpg',
-      alt: 'Tokmond von oben: Mondstadt mit Glaskuppeln, Funkturm und einer Rakete', text: 'Die Mondstadt unter Glaskuppeln. Kommandant Kometzki und Robo Bolzen streiten um den Helm.', kanalText: 'Zum TikTok-Kanal' },
+      alt: 'Das Hotel Modergrund bei Nacht: ein schiefes Grandhotel mit leuchtenden Fenstern, in jedem wohnt ein Monster', text: 'Eine Rakete, ein Wurmloch, und dahinter liegt Narrenfels noch einmal, nur voller Monster. Das erste Haus ist ein schiefes Grandhotel. Die Leute aus Tokmond wohnen jetzt auch hier.', kanalText: 'Zum TikTok-Kanal' },
   };
+  // Days before the opening belong to the moon town Tokmond; films and diary days from then keep its name.
+  const mond = (id, datum) => id === 'tokmond' && datum < EROEFFNUNG, nameAm = (id, datum) => mond(id, datum) ? 'Tokmond' : T[id].name;
   const IDS = Object.keys(T), ROUTES = ['start', ...IDS, 'chronik', 'tagebuch', 'regeln', 'bewohner', 'datenschutz', 'nachrichten', 'geschichte', 'zeitreise', 'erfolge', 'buerger'];
   const ZIEL = 10000, LAUNE_MAX = 100, KASSENWART = 'goth_hunter_hb';   // Kassenwart/Wikinger Nr. 1 of Instad: instad.html
   const BILD = 'koenigreich-bilder/';
@@ -817,7 +822,7 @@
   const alias = id => new Map((data[id]?.s.alias || []).map(([n, a]) => [String(n).toLowerCase(), a]));
   const zeige = (id, name) => alias(id).get(String(name).toLowerCase()) || name;
   const laune100 = x => Math.round((Number(x.glueck) || 0) / (x.skala === 100 ? 1 : 100));   // 0..100 since 2026-12-21, before 0..10000 without `skala`
-  const launeStufe = g => g / LAUNE_MAX < .33 ? ['Stinksauer', 'Der Stadtchef tobt. Neue Einzüge und fleißige Arbeiter helfen.'] : g / LAUNE_MAX < .66 ? ['Mittelprächtig', 'Es geht so. Noch ein paar Einzüge, dann wird er friedlich.'] : ['Bestens gelaunt', 'Der Stadtchef ist zufrieden. So darf es bleiben.'];
+  const launeStufe = g => g / LAUNE_MAX < .33 ? ['Stinksauer', 'Der Chef tobt. Neue Einzüge und fleißige Arbeiter helfen.'] : g / LAUNE_MAX < .66 ? ['Mittelprächtig', 'Es geht so. Noch ein paar Einzüge, dann wird er friedlich.'] : ['Bestens gelaunt', 'Der Chef ist zufrieden. So darf es bleiben.'];
 
   /* ---------- low-poly helpers ---------- */
   const mix = (hex, t) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const m = t < 0 ? 0 : 255, a = Math.abs(t);
@@ -836,7 +841,7 @@
     reich: { d: ['rgba(233,196,106,.035)', 'rgba(0,0,0,.100)', 'rgba(255,255,255,.020)', 'rgba(120,30,60,.200)'], h: ['rgba(138,95,26,.035)', 'rgba(255,255,255,.200)', 'rgba(91,42,134,.025)', 'rgba(217,169,63,.060)'], meta: '#3b0c18' },
     tubetal: { d: ['rgba(60,160,90,.110)', 'rgba(0,0,0,.110)', 'rgba(70,140,200,.090)', 'rgba(255,255,255,.020)'], h: ['rgba(110,170,70,.070)', 'rgba(255,255,255,.225)', 'rgba(70,140,200,.060)', 'rgba(196,48,43,.035)'], meta: '#0e2c19' },
     instad: { d: ['rgba(120,150,175,.100)', 'rgba(0,0,0,.140)', 'rgba(90,60,40,.150)', 'rgba(255,255,255,.030)'], h: ['rgba(110,130,150,.070)', 'rgba(255,255,255,.275)', 'rgba(138,58,185,.030)', 'rgba(90,60,40,.035)'], meta: '#15110e' },
-    tokmond: { d: ['rgba(15,143,148,.080)', 'rgba(0,0,0,.150)', 'rgba(110,100,220,.080)', 'rgba(255,255,255,.020)'], h: ['rgba(120,125,150,.080)', 'rgba(255,255,255,.225)', 'rgba(15,143,148,.040)', 'rgba(60,60,90,.035)'], meta: '#060a20', stars: true, craters: true },
+    tokmond: { d: ['rgba(199,155,255,.070)', 'rgba(0,0,0,.160)', 'rgba(255,200,97,.040)', 'rgba(255,255,255,.020)'], h: ['rgba(107,63,176,.060)', 'rgba(255,255,255,.225)', 'rgba(255,200,97,.060)', 'rgba(60,30,90,.035)'], meta: '#1a0d30', stars: true },
   };
   const meshCache = {};
   function setzeTheme(id) {
@@ -895,7 +900,7 @@
     k.append(h('p', 'klein', !e ? 'Offen bis zum nächsten Video.' : e > Date.now() ? 'Endet am ' + new Date(e).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }) + ' Uhr.' : 'Die Frist ist um. Das Ergebnis kommt mit dem nächsten Update.'));
     return k;
   }
-  const videoKarte = v => h('a', 'video ' + v.stadt, [h('small', null, [glyph(T[v.stadt].glyph), `${T[v.stadt].name} · Tag ${v.tag}${v.datum ? ' · ' + dDE(v.datum) : ''}`]), v.titel], { href: v.url, rel: 'noopener' });
+  const videoKarte = v => h('a', 'video ' + v.stadt, [h('small', null, [glyph(T[v.stadt].glyph), `${nameAm(v.stadt, v.datum)} · Tag ${v.tag}${v.datum ? ' · ' + dDE(v.datum) : ''}`]), v.titel], { href: v.url, rel: 'noopener' });
   const videosNeu = () => VIDEOS.slice().sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
   const alleLinks = () => h('div', 'alle-links', IDS.map(i => h('a', null, [glyph(T[i].glyph), 'Alle Videos: ' + T[i].name], { href: T[i].alle, rel: 'noopener' })));
   async function teilen() {
@@ -908,9 +913,9 @@
   const WAPPEN_ZONEN = [
     ['tubetal', '176,322 418,250 418,432 380,470 372,540 222,628 180,596', 300, 340, 'Zu Tubetal'],
     ['instad', '446,252 690,322 688,566 636,608 492,546 482,470 446,440', 580, 340, 'Zu Instad'],
-    ['tokmond', '232,630 376,546 488,548 634,626 606,702 520,762 350,762 262,692', 432, 680, 'Zu Tokmond'],
+    ['tokmond', '232,630 376,546 488,548 634,626 606,702 520,762 350,762 262,692', 432, 680, 'Zum Hotel Modergrund'],
     ['tubetal', '160,700 190,690 240,684 300,694 318,760 312,880 322,980 300,1022 190,1022 160,980 154,860 168,770', 235, 650, 'Zu Tubetal (Bürgermeister Kotzbrocken)'],
-    ['tokmond', '358,740 400,700 460,700 510,740 514,860 500,1030 372,1030 354,860', 432, 690, 'Zu Tokmond (Kommandant Kometzki)'],
+    ['tokmond', '358,740 400,700 460,700 510,740 514,860 500,1030 372,1030 354,860', 432, 690, 'Zum Hotel Modergrund (Direktor Moder)'],
     ['instad', '520,800 556,716 560,684 690,684 700,716 724,800 718,980 700,1022 560,1022 520,980', 620, 650, 'Zu Instad (Jarl Brüllbart)'],
   ];
   const SCHILD_ORT = { tubetal: [300, 352], instad: [566, 352], tokmond: [432, 604] };   // centre of the always visible sign in each shield field
@@ -928,12 +933,12 @@
     v.muted = v.loop = v.playsInline = true; v.setAttribute('playsinline', ''); v.addEventListener('playing', () => requestAnimationFrame(mal), { once: true }); v.src = BILD + 'wappen-slapstick.mp4'; v.play().catch(() => {});   // no autoplay (battery saver): the still picture stays
   }
   function wappenKarte() {
-    const schild = id => { const [x, y] = SCHILD_ORT[id]; return `<g class="ortsschild" transform="translate(${x} ${y})"><g><rect x="-126" y="-38" width="252" height="76" rx="38"/><text x="-20" y="14" text-anchor="middle">${T[id].name}</text><path d="m92-15 15 15-15 15"/></g></g>`; };
+    const schild = id => { const [x, y] = SCHILD_ORT[id]; return `<g class="ortsschild" transform="translate(${x} ${y})"><g><rect x="-126" y="-38" width="252" height="76" rx="38"/><text x="-20" y="14" text-anchor="middle"${T[id].schild ? ' textLength="166" lengthAdjust="spacingAndGlyphs"' : ''}>${T[id].schild || T[id].name}</text><path d="m92-15 15 15-15 15"/></g></g>`; };
     const w = h('div', 'wappenkarte');
     const chip = (id, x, y) => `<g class="wchip" transform="translate(${x - 170} ${y - 28})"><rect width="340" height="56" rx="28"/><use href="#${T[id].glyph}" x="16" y="10" width="36" height="36"/><text x="62" y="38">${T[id].name} · ${T[id].plattform}</text></g>`;
-    w.innerHTML = `<img src="koenigreich-bilder/wappen-basis.webp" alt="Wappen des Königreichs Narrenfels: ein goldener Schild mit Tubetal oben links, Instad oben rechts und Tokmond unten, darunter Bürgermeister Kotzbrocken, Kommandant Kometzki und Jarl Brüllbart" width="864" height="1152" fetchpriority="high">`
+    w.innerHTML = `<img src="koenigreich-bilder/wappen-basis.webp" alt="Wappen des Königreichs Narrenfels: ein goldener Schild mit Tubetal oben links, Instad oben rechts und der Monsterwelt Modergrund unten, darunter Bürgermeister Kotzbrocken, Direktor Moder und Jarl Brüllbart" width="864" height="1152" fetchpriority="high">`
       + `<img class="wfiguren" src="koenigreich-bilder/wappen-figuren.webp" alt="" width="800" height="440"><img class="wband" src="koenigreich-bilder/wappen-band.webp" alt="" width="440" height="107"><svg viewBox="0 0 864 1152" role="group" aria-label="Städte im Wappen">` + WAPPEN_ZONEN.map(([id, pts, cx, cy, label], i) => `<a href="#${id}" aria-label="${label}"${i < 3 ? ` class="feld" style="--i:${i}"` : ''}><polygon class="zone" points="${pts}"/>${i < 3 ? schild(id) : chip(id, cx, cy)}</a>`).join('') + '</svg>';
-    if (!reduce) wappenFilm(w);
+    if (!reduce) /* wappenFilm(w): the film still shows the moon commander; switch it on again once it exists with Direktor Moder */
     return h('div', 'wappen-hero', [w, h('p', 'wappenhinweis', 'Tipp auf eine Stadt, um sie zu besuchen.')]);
   }
 
@@ -971,12 +976,12 @@
   function weltBand(id) {
     const S = T[id], d = data[id], hid = 'welt-' + id, neu = videosNeu().find(x => x.stadt === id);
     
-    const werte = [['Einwohner', d && fmt(d.ew)], [S.waehrung + ' in der Kasse', d && fmt(d.kasse)], ['Laune', d && launeStufe(d.glueck)[0]]];
+    const werte = [[S.leute, d && fmt(d.ew)], [S.waehrung + ' in der Kasse', d && fmt(d.kasse)], ['Laune', d && launeStufe(d.glueck)[0]]];
     return h('section', 'sec welt welt-' + id, [szene(id), h('div', 'wrap welt-raster', [
       h('div', 'welt-rahmen', [h('a', 'welt-bild', [h('span', 'laden l'), h('span', 'laden r'), h('img', null, null, { src: S.bild, alt: S.alt, width: 1200, height: 800, loading: 'lazy', decoding: 'async' })], { href: '#' + id, 'aria-label': S.name + ' ansehen' }), h('img', 'chef', null, { src: BILD + 'laeufer/' + id + '/_chef0.webp', alt: '', width: 320, height: 400, loading: 'lazy', decoding: 'async' })]),
       h('div', 'welt-text', [h('h2', null, S.name, { id: hid }), h('p', 'welt-wo', [glyph(S.glyph), 'Die Stadt auf ' + S.plattform]), h('p', 'welt-satz', S.text),
         h('dl', 'welt-werte', werte.map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w || '—')]))),
-        h('div', 'welt-knoepfe', [h('a', 'btn', [glyph(S.glyph), 'In ' + S.name + ' einziehen'], { href: S.kanal, rel: 'noopener' }), h('a', 'btn zweit', 'Stadt ansehen', { href: '#' + id })]),
+        h('div', 'welt-knoepfe', [h('a', 'btn', [glyph(S.glyph), S.nach[0].toUpperCase() + S.nach.slice(1) + ' einziehen'], { href: S.kanal, rel: 'noopener' }), h('a', 'btn zweit', 'Stadt ansehen', { href: '#' + id })]),
         neu ? h('a', 'welt-video', [glyph(S.glyph), h('span', null, [h('small', null, 'Neuestes Video, ' + dDE(neu.datum)), neu.titel])], { href: neu.url, rel: 'noopener' }) : null])])], { 'aria-labelledby': hid });
   }
   function startSeite() {
@@ -984,13 +989,13 @@
     const hero = h('section', 'sec dunkel hero', null, { 'aria-labelledby': 'h-start' });
     hero.append(kante(), h('div', 'scherbe s2', null, { 'aria-hidden': 'true' }), h('div', 'wrap', h('div', 'hero-raster', [topStapel(), wappenKarte(), h('div', null, [
       h('h1', null, 'Jeder Follower zieht ein.', { id: 'h-start' }),
-      h('p', 'pitch', 'Narrenfels hat drei Städte, eine pro Plattform. Du bekommst ein Haus mit deinem Namen. Dein Kommentar bestimmt deinen Beruf.'),
+      h('p', 'pitch', 'Narrenfels hat zwei Städte und eine Monsterwelt, jede auf einer eigenen Plattform. Du bekommst ein Haus oder ein Zimmer mit deinem Namen. Dein Kommentar bestimmt deinen Beruf.'),
       h('div', 'kanaele', IDS.map(i => h('a', 'kanal ' + ({ tubetal: 'yt', instad: 'ig', tokmond: 'tt' })[i], [glyph(T[i].glyph), T[i].name + ' auf ' + T[i].plattform], { href: T[i].kanal, rel: 'noopener' }))),
       h('button', 'hero-teilen', 'Königreich teilen', { type: 'button', id: 'teilen' })])])), einzugsZug());
     v.append(hero, hausSuche(), wahlSektion(), kartenBand() || '', einzugsAnzeige(), weltkarte(), ...IDS.map(weltBand), projekte(), vorherNachher());
 
     v.append(sektion('hell', 'So spielst du mit', 'Vom Follower zum Bürger mit Beruf, in drei Schritten.', [h('ol', 'quest', [
-      h('li', null, [h('b', null, 'Folgen'), 'Folge einer der drei Städte. Du bekommst ein Haus mit deinem Namen.']),
+      h('li', null, [h('b', null, 'Folgen'), 'Folge einer der Städte oder dem Hotel. Du bekommst ein Haus oder ein Zimmer mit deinem Namen.']),
       h('li', null, [h('b', null, 'Kommentieren'), 'Schreib deine Idee oder deinen Wunschberuf unter das neueste Video.']),
       h('li', null, [h('b', null, 'Gewinnen'), 'Gewinnt dein Vorschlag, wird er gebaut. Dein Beruf bekommt dein Namensschild.'])]),
       h('div', 'kanaele', [h('a', 'btn', 'Finde deinen Bewohner', { href: '#bewohner' }), h('a', 'btn zweit', 'Alle Regeln', { href: '#regeln' })])]));
@@ -1043,24 +1048,14 @@
       ['Handel & Markt', /handel|markt|stand\b|gewürz|tuch|pelz|bernstein|salz|hausierer|kontor|zoll|händler|kaufmann|botenturm|bote/],
       ['Handwerk', /gerber|weber|töpfer|färber|schneider|spinn|schnitz|korb|seifen|glashütte|bogenbauer|pfeilmacher|sattler|schlosser|steinmetz|erzgrube|schleifer|böttcher|wagner|dachdecker|schmiede|zimmer|schreib|bäckerei|mauer|werk/],
     ], form: { langhaus: 'Handwerk', rundhaus: 'Handwerk', grubenhaus: 'Handwerk', halle: 'Sondergebäude', turm: 'Krieg & Wache', stabkirche: 'Glaube & Heilkunst', bootsschuppen: 'Seefahrt & Fischerei', marktstand: 'Handel & Markt', krieger: 'Krieg & Wache', boot: 'Seefahrt & Fischerei', brau: 'Essen & Met', kommandant: 'Krieg & Wache', sonder: 'Sondergebäude' } },
-    tokmond: { regeln: [
-      ['Freizeit & Kultur', /boxring|fitness|zirkus|detektei|wellness/],
-      ['Forschung & Labore', /zeitmaschine|kristall|komet|astronaut/],
-      ['Handel & Gastro', /brauerei|juwelier|bank|metzger|händler|büro|reisebüro|bücher/],
-      ['Technik & Werkstatt', /taxi|mond-bus|airline/],
-      ['Forschung & Labore', /labor|institut|forsch|uni\b|sternwarte|satellit|alien|ufo|roboter|code|kita|schule|praxis|lazarett|apotheke|tierarzt|kosmetik|seelen|psych/],
-      ['Technik & Werkstatt', /strom|werkstatt|schmiede|baustelle|klempner|tischler|mauer|hangar|trucker|bus\b|airline|garde|raumfeuerwehr|polizei|energie|pc-|e-sport|lager|post|konzern|rover|funk|presse|zentrale|stream|station/],
-      ['Handel & Gastro', /bäcker|küche|bistro|markt|kapsel|kassen|mode|laufsteg|hotel|bar\b|café|shop|laden|handel|orbit-|farm|blumen|gärtner|garten|imkerei|zoo|angler|nägel|foto|kosmetik|tinten|farbkrater|glitzer/],
-      ['Freizeit & Kultur', /konzert|rap|arena|stadion|tanz|kunst|theater|bad\b|wellness|trainer|null-g|sternzauber|entwurf|kanzlei|gericht|stimme|musik|cut|rennen/],
-      ['Wohnen & Kuppeln', /habitat|familie|heim|ruhe|pionier|wohn/],
-    ], form: { modul: 'Technik & Werkstatt', kapsel: 'Handel & Gastro', labor: 'Forschung & Labore', habitat: 'Wohnen & Kuppeln', hangar: 'Technik & Werkstatt', kuppel: 'Freizeit & Kultur', funkturm: 'Technik & Werkstatt', gewaechshaus: 'Handel & Gastro' } },
+    tokmond: { regeln: [], form: {}, zuerst: { backstube: 'Küche & Bar', kueche: 'Küche & Bar', eis: 'Küche & Bar', mode: 'Läden & Salons', laden: 'Läden & Salons', medizin: 'Gesundheit & Wellness', wellness: 'Gesundheit & Wellness', werkstatt: 'Technik & Werkstatt', technik: 'Technik & Werkstatt', bau: 'Technik & Werkstatt', buehne: 'Bühne, Musik & Kunst', musik: 'Bühne, Musik & Kunst', kunst: 'Bühne, Musik & Kunst', sport: 'Sport', buero: 'Büros & Schule', schule: 'Büros & Schule', labor: 'Labor & Magie', magie: 'Labor & Magie', garten: 'Garten & Tiere', tier: 'Garten & Tiere', reise: 'Reise & Wache', wache: 'Reise & Wache', putzen: 'Hausdienst' } },
   };
   const gruppeFuer = (id, x) => { const G = GRUPPEN[id]; if (!G) return 'Sonstiges'; const t = norm([x.gebaeude, x.beruf].join(' ')); if (G.zuerst && G.zuerst[norm(x.form)]) return G.zuerst[norm(x.form)];
     for (const [n, re] of G.regeln) if (re.test(t)) return n; return G.form[norm(x.form)] || 'Sonstiges'; };
 
   function wahrzeichenSektion(id) {
     const S = T[id], d = data[id], list = (WZ[id] && WZ[id].length) ? WZ[id] : [{ name: S.wahrzeichen, datei: null, text: S.steht || d && d.kasse >= ZIEL ? `Das ${S.wahrzeichen} steht bereits.` : `Das ${S.wahrzeichen} wird gebaut, sobald die Kasse ${fmt(ZIEL)} ${S.waehrung} erreicht.` }];
-    return sektion('dunkel', 'Wahrzeichen', `Die Bauwerke, auf die ${S.name} stolz ist.`, h('div', 'wz' + (list.length === 1 ? ' eins' : ''), list.map(w => h('article', 'wzk', [bildMit(w.datei ? `${BILD}wahrzeichen/${id}/${w.datei}` : null, id, w.name), h('div', 'in', [h('h3', null, w.name), h('p', null, w.text || '')])]))), 'Inventar');
+    return sektion('dunkel', 'Wahrzeichen', `Die Bauwerke, auf die ${S.stolz || S.name} stolz ist.`, h('div', 'wz' + (list.length === 1 ? ' eins' : ''), list.map(w => h('article', 'wzk', [bildMit(w.datei ? `${BILD}wahrzeichen/${id}/${w.datei}` : null, id, w.name), h('div', 'in', [h('h3', null, w.name), h('p', null, w.text || '')])]))), 'Inventar');
   }
   function gebaeudeSektion(id) {
     const cnt = jobCounts(id);
@@ -1113,22 +1108,22 @@
     const bg = h('img', null, null, { src: `${BILD}hintergrund/${id}.webp`, alt: '', fetchpriority: 'high' }); bg.onerror = () => { bg.onerror = null; bg.src = S.bild; };
     hero.append(bg, h('div', 'scherbe s1', null, { 'aria-hidden': 'true' }), h('div', 'scherbe s2', null, { 'aria-hidden': 'true' }), h('div', 'scherbe s3', null, { 'aria-hidden': 'true' }),
       h('div', 'wrap', [h('div', 'wimpel', [glyph(S.glyph), S.plattform]), h('h1', null, S.name), h('p', null, S.text), d ? h('span', 'rang-label', `Rang ${rg} von 3`) : null,
-        h('div', 'k4', [['Einwohner', d && fmt(d.ew)], [S.waehrung, d && fmt(d.kasse)], ['Laune', d && fmt(d.glueck)], ['Tag', d && (d.tag ?? '—')]].map(([l, x]) => h('div', 'zahl', [h('b', null, x ?? '—'), h('span', null, l)]))),
-        h('div', 'kanaele heroknoepfe', [h('a', 'btn gross dreid', [würfel(), 'Zur 3D-Stadt'], { href: id + '/' }), h('a', 'btn gross kn-' + id, [glyph(S.glyph), S.kanalText], { href: S.kanal, rel: 'noopener' })])]));
+        h('div', 'k4', [[S.leute, d && fmt(d.ew)], [S.waehrung, d && fmt(d.kasse)], ['Laune', d && fmt(d.glueck)], ['Tag', d && (d.tag ?? '—')]].map(([l, x]) => h('div', 'zahl', [h('b', null, x ?? '—'), h('span', null, l)]))),
+        h('div', 'kanaele heroknoepfe', [h('a', 'btn gross dreid', [würfel(), S.ins || 'Zur 3D-Stadt'], { href: id + '/' }), h('a', 'btn gross kn-' + id, [glyph(S.glyph), S.kanalText], { href: S.kanal, rel: 'noopener' })])]));
     hero.append(szene(id)); v.append(hero);
     if (!d) { v.append(sektion('hell', S.name, null, h('p', 'meld', 'Die Zahlen dieser Stadt sind gerade nicht erreichbar. Versuch es später noch einmal.'))); return v; }
     const s = d.s;
 
     const [lw, lt] = launeStufe(d.glueck), prozK = S.steht ? 100 : Math.min(100, d.kasse / ZIEL * 100);
-    const zustand = h('div', 'karte', [h('h3', null, 'Zustand der Stadt'),
+    const zustand = h('div', 'karte', [h('h3', null, S.ins ? 'Zustand des Hotels' : 'Zustand der Stadt'),
       h('div', 'zeile', [h('b', null, 'Laune von ' + S.chef), h('span', null, `${fmt(d.glueck)} / ${fmt(LAUNE_MAX)}`)]), meter(Math.min(100, d.glueck / LAUNE_MAX * 100), 'laune', 'Laune'), h('p', 'klein', lw + '. ' + lt),
       h('div', 'zeile', [h('b', null, 'Kasse'), h('span', null, `${fmt(d.kasse)} ${S.waehrung}`)], { style: 'margin-top:12px' }), meter(prozK, '', 'Weg zum Wahrzeichen'),
-      h('p', 'klein', S.steht || d.kasse >= ZIEL ? `Ziel erreicht: Das ${S.wahrzeichen} steht.` : `Noch ${fmt(ZIEL - d.kasse)} ${S.waehrung} bis zum ${S.wahrzeichen}.`)]);
-    const rollen = [[S.chef, 'Stadtchef, regiert mit Launen', S.chef], [S.bau, 'Baumeister, baut deine Gebäude', S.bau]];
+      h('p', 'klein', S.steht || d.kasse >= ZIEL ? `Ziel erreicht: ${S.wahrzeichen} steht.` : `Noch ${fmt(ZIEL - d.kasse)} ${S.waehrung} ${S.zumZiel || 'bis zum ' + S.wahrzeichen}.`)]);
+    const rollen = [[S.chef, S.rolle || 'Stadtchef, regiert mit Launen', S.chef], [S.bau, S.baurolle || 'Baumeister, baut deine Gebäude', S.bau]];
     if (id === 'instad') { const n = (s.names || []).find(x => String(x).toLowerCase() === KASSENWART); if (n) rollen.push([zeige(id, n), 'Kassenwart und Wikinger Nr. 1 mit goldener Halle', KASSENWART]); }
     const anf = h('div', 'karte', [h('h3', null, 'Anführer'), h('ul', 'anfuehrer', rollen.map(([n, r, hd]) => h('li', null, [portraitA(id, hd), h('div', null, [h('b', null, n), h('span', 'r', r)])])))]);
     v.append(sektion('hell', 'Zustand & Anführer', null, h('div', 'zwei', [zustand, anf]), S.name));
-    v.append(sektion('dunkel', 'Ihr entscheidet!', 'Die laufende Abstimmung in ' + S.name + '.', abstimmungFenster(id), 'Abstimmung'));
+    v.append(sektion('dunkel', 'Ihr entscheidet!', 'Die laufende Abstimmung ' + S.im + '.', abstimmungFenster(id), 'Abstimmung'));
     v.append(wahrzeichenSektion(id));
 
     const prot = (s.protokoll || []).filter(p => p.datum).slice().sort((a, b) => a.datum.localeCompare(b.datum));
@@ -1141,7 +1136,7 @@
       const { p, datum } = pts[i];
       [...chart.children].forEach((b, n) => b.setAttribute('aria-pressed', n === i ? 'true' : 'false'));
       info.replaceChildren(); add(info, [h('h4', null, datum ? 'Am ' + dDE(datum) : 'Heute'),
-        h('dl', null, [['Einwohner', fmt(pts[i].ew)], [S.waehrung, p.kasse != null ? fmt(p.kasse) : '—'], ['Laune', p.glueck != null ? fmt(p.heute ? p.glueck : laune100(p)) : '—'], ['Tag', p.tag ?? '—']].map(([k, x]) => h('div', null, [h('dt', null, k), h('dd', null, x)]))),
+        h('dl', null, [[S.leute, fmt(pts[i].ew)], [S.waehrung, p.kasse != null ? fmt(p.kasse) : '—'], ['Laune', p.glueck != null ? fmt(p.heute ? p.glueck : laune100(p)) : '—'], ['Tag', p.tag ?? '—']].map(([k, x]) => h('div', null, [h('dt', null, k), h('dd', null, x)]))),
         p.heute ? h('p', 'klein', 'Das ist der aktuelle Stand.') : [
           h('h4', null, `Eingezogen (${(p.eingezogen || []).length})`), li((p.eingezogen || []).slice(0, 12), n => h('li', null, zeige(id, n))), (p.eingezogen || []).length > 12 ? h('p', 'klein', `und ${(p.eingezogen).length - 12} weitere`) : null,
           (p.ausgezogen || []).length ? [h('h4', null, `Ausgezogen (${p.ausgezogen.length})`), li(p.ausgezogen.slice(0, 12), n => h('li', null, zeige(id, n)))] : null,
@@ -1168,14 +1163,76 @@
     q.addEventListener('input', () => { limit = 30; draw(); }); mehr.addEventListener('click', () => { limit += 40; draw(); }); draw();
     v.append(sektion('dunkel', 'Bürgerverzeichnis', 'Alle Einwohner, die zuletzt eingezogenen zuerst.', h('div', 'tafel', [h('label', 'l', 'Bewohner suchen', { for: q.id }), q, meld, ul, h('p', null, mehr, { style: 'text-align:center' })]), 'Einwohner'));
 
-    v.append(sektion('hell', 'Werde Bürger', null, h('div', 'cta', [h('p', null, `${S.follow} und schreib deinen Wunschberuf in die Kommentare. Dann ziehst du in ${S.name} ein.`), h('a', 'btn acc', [glyph(S.glyph), `${S.kanalText} öffnen`], { href: S.kanal, rel: 'noopener' }), h('p', 'klein', 'Wer erst kurz vor dem Update folgt, erscheint beim nächsten Update.')]), 'Mitmachen'));
-    v.append(sektion('dunkel', 'Nachbarstädte', null, h('div', 'nachbarn', IDS.filter(i => i !== id).map(i => h('a', 'karte k ' + i, [h('div', 'tag', [glyph(T[i].glyph), T[i].plattform]), h('h3', null, T[i].name), h('p', null, data[i] ? `${fmt(data[i].ew)} Einwohner · ${fmt(data[i].kasse)} ${T[i].waehrung} · Laune ${fmt(data[i].glueck)}` : '—')], { href: '#' + i }))), 'Umgebung'));
-    v.append(sektion('hell', 'Videos aus ' + S.name, null, [h('div', 'videos ' + id, videosNeu().filter(x => x.stadt === id).map(videoKarte)), alleLinks()], 'Videos'));
+    v.append(sektion('hell', 'Werde Bürger', null, h('div', 'cta', [h('p', null, `${S.follow} und schreib deinen Wunschberuf in die Kommentare. Dann ziehst du ${S.im === 'im Hotel Modergrund' ? S.nach : S.im} ein.`), h('a', 'btn acc', [glyph(S.glyph), `${S.kanalText} öffnen`], { href: S.kanal, rel: 'noopener' }), h('p', 'klein', 'Wer erst kurz vor dem Update folgt, erscheint beim nächsten Update.')]), 'Mitmachen'));
+    v.append(sektion('dunkel', 'Nachbarstädte', null, h('div', 'nachbarn', IDS.filter(i => i !== id).map(i => h('a', 'karte k ' + i, [h('div', 'tag', [glyph(T[i].glyph), T[i].plattform]), h('h3', null, T[i].name), h('p', null, data[i] ? `${fmt(data[i].ew)} ${T[i].leute} · ${fmt(data[i].kasse)} ${T[i].waehrung} · Laune ${fmt(data[i].glueck)}` : '—')], { href: '#' + i }))), 'Umgebung'));
+    v.append(sektion('hell', 'Videos ' + S.aus, null, [h('div', 'videos ' + id, videosNeu().filter(x => x.stadt === id).map(videoKarte)), alleLinks()], 'Videos'));
     return v;
   }
 
   /* ---------- chronik ---------- */
   /* ---------- diary: the towns' own story generators (copied from live/site/<stadt>/index.html, seeded by the date; instad and tokmond load <stadt>/geschichten-<stadt>.json like the towns do) ---------- */
+  // Diary generator of the moon town; the hotel uses it with its own phrases (w).
+  function mondTagebuch(w = {}) {
+let STORIES = [
+    [/landwirt|^bauer|bäuerin|farmer/i, ['{n} hätte mit dem Traktor fast das Feld abgefackelt. Die Kartoffeln sind jetzt vorgegart.', '{n} hat eine Kuh gefunden, die nicht im Register steht. Die Stadtverwaltung prüft noch.', '{n} hat beim Pflügen einen alten Gartenzwerg ausgegraben. Er wird jetzt verehrt.']],
+    [/e-?sport|gamer|streamer|youtuber|zocker/i, ['Durch {n} wäre fast das Stromnetz zusammengebrochen. Drei Monitore, zwei PCs, eine Mikrowelle.', '{n} hat die ganze Nacht durchgezockt. Die Nachbarn kennen jetzt jedes Siegesgebrüll.', '{n} wollte live streamen, aber das WLAN der Stadt läuft über eine Brieftaube.']],
+    [/bäcker|konditor/i, ['{n} hat einen Kuchen gebacken, der so groß ist, dass er eine eigene Hausnummer braucht.', 'Bei {n} roch es heute so gut, dass sich vor der Tür ein Stau gebildet hat.']],
+    [/feuerwehr/i, ['{n} ist dreimal ausgerückt. Zweimal Grill, einmal Kerze auf dem Geburtstagskuchen.', '{n} hat eine Katze vom Baum gerettet. Die Katze wollte da eigentlich bleiben.']],
+    [/polizei|polizist/i, ['{n} hat heute einen Strafzettel verteilt. An sich selbst. Falsch geparkt.', '{n} hat den Gartenzwerg-Diebstahl aufgeklärt. Täter: der Wind.']],
+    [/arzt|ärztin|pflege|kranken/i, ['{n} hat heute zwölf Schnupfen geheilt und einen eingebildeten Kranken entlarvt.', '{n} verschreibt der ganzen Stadt mehr Gemüse. Die Stimmung sinkt leicht.']],
+    [/lehrer|lehrerin|erzieher/i, ['{n} hat einen Test angekündigt. Die halbe Stadt ist plötzlich krank.', '{n} hat der Stadt das Einmaleins beigebracht. Die Stadtkasse stimmt jetzt fast.']],
+    [/koch|köchin|gastro/i, ['{n} hat ein neues Gericht erfunden. Niemand weiß, was drin ist. Alle wollen Nachschlag.']],
+    [/soldat|wache|ritter/i, ['{n} hat die Stadtmauer bewacht. Es kam niemand. Sehr erfolgreicher Tag.']],
+    [/nagel|friseur|kosmetik/i, ['{n} hatte heute so viele Termine, dass die Warteschlange bis zum Marktplatz ging.']],
+    [/schmied/i, ['{n} hat so laut gehämmert, dass im Nachbardorf die Hühner keine Eier mehr legen.', '{n} hat ein Schwert geschmiedet, das so schwer ist, dass es keiner hochheben kann.']],
+    [/krieger|kommandant|wikinger/i, ['{n} hat den ganzen Tag trainiert und dabei aus Versehen einen Zaun besiegt.', '{n} wollte auf Raubzug gehen, ist aber im Nebel dreimal ums eigene Haus gelaufen.']],
+    [/schäfer|hirte/i, ['{n} hat alle Schafe gezählt und ist dabei eingeschlafen. Ein Schaf fehlt seitdem.']],
+    [/brauer|met/i, ['{n} hat ein neues Fass Met angestochen. Das halbe Dorf ist heute Nachmittag sehr gut gelaunt.']],
+    [/boot|schiff/i, ['{n} hat ein Boot gebaut. Es schwimmt. Meistens.']],
+    [/holzfäller/i, ['{n} hat so viele Bäume gefällt, dass der Wald eine Beschwerde eingereicht hat.']],
+    [/schamane|seher/i, ['{n} hat das Wetter vorhergesagt. Es kam genau das Gegenteil.']],
+    [/tischler|schreiner|handwerk|baumeister/i, ['{n} hat einen Stuhl gebaut, der so bequem ist, dass seitdem keiner mehr aufsteht.']],
+    [/tänzer|tanz|pole/i, ['{n} hat so lange an der Stange getanzt, dass dem Bürgermeister vom Zuschauen schwindelig wurde.', '{n} hat der ganzen Straße einen neuen Tanz beigebracht. Der Bürgermeister nennt es „Ruhestörung mit Choreografie“.']],
+    [/sanitäter|rettung/i, ['{n} ist mit Blaulicht zum Marktplatz gerast. Notfall: Der Bürgermeister hatte Schluckauf.', '{n} hat heute ein aufgeschürftes Knie verarztet und dafür einen Lolli bekommen.']],
+    [/anwalt|anwältin|richter/i, ['{n} hat Einspruch gegen das Wetter eingelegt. Das Verfahren läuft.', '{n} hat den Streit um den letzten Parkplatz geschlichtet. Beide haben verloren.']],
+    [/jäger|förster/i, ['{n} war auf der Pirsch und hat ein Reh gesehen. Das Reh hat {n} auch gesehen. Unentschieden.']],
+    [/zeichner|maler|künstler/i, ['{n} hat den Bürgermeister gemalt. Das Bild lächelt mehr als das Original.', '{n} hat ein Bild vom Marktplatz gezeichnet. Die Tauben wollen Geld für die Rechte.']],
+    [/fitness|trainer|sport/i, ['{n} hat die ganze Stadt zum Frühsport geholt. Erschienen: {n}.', '{n} hat heute so viele Liegestütze gemacht, dass der Boden nachgeben wollte.']],
+    [/reiter|pferd/i, ['{n} ist mit dem Pferd über den Gartenzaun gesprungen. Der Nachbar hat Haltungsnoten verteilt: 9,5.']],
+  ];
+  // Procedural stories: who + what + where + what came of it, so there are thousands of combinations
+  const P_TAT = w.TAT ?? ['hat einen Mondkuchen gebacken', 'hat Mondstaub gefegt', 'hat ein Lied über die Erde geschrieben', 'hat die Kuppel geputzt', 'hat einen Staubmann gebaut', 'hat einen Raumspaziergang geübt', 'hat ein Vogelhaus für Satelliten gebaut', 'hat Weltraum-Flöte gespielt', 'hat einen Meteoriten adoptiert', 'hat eine Sternkarte gezeichnet', 'hat Seifenblasen in Schwerelosigkeit gemacht', 'hat eine Mondkartoffel gezüchtet'];
+  const P_ORT = w.ORT ?? ['auf dem Marktplatz', 'mitten auf der Kreuzung', 'in der eigenen Kuppel', 'auf dem Kuppeldach', 'am Funkmast', 'vor Kometzkis Kuppel', 'in der Pappnasen-Gasse', 'im Krater der Narrenkanone', 'neben der Rakete', 'im Gewächshaus'];
+  const P_FOLGE = w.FOLGE ?? ['Kommandant Kometzki hat sofort eine Gebühr in Sternis erhoben.', 'Seitdem landen jeden Tag Touristen-Satelliten.', 'Robo Bolzen will jetzt dasselbe, nur größer. BIEP.', 'Die Erde hat zugeschaut. Glaubt man.', 'Es gab kurz Applaus, dann einen Meteoritenschauer.', 'Die Nachbarn haben eine Unterschriftenliste gestartet. Dafür.', 'Kometzki nennt es „Weltraumkunst“ und schaut weg.', 'Niemand weiß warum, aber alle machen jetzt mit.'];
+  const P_ZWEI = w.ZWEI ?? ['{n} und {m} haben sich um den letzten Landeplatz gestritten. Gewonnen hat ein Rover.', '{n} hat {m} zum Essen eingeladen. Es gab Astronautennahrung. Aus der Tube.', '{n} und {m} haben ein Wettrennen um den Funkmast gemacht. Kometzki hat es verboten. Nachträglich.', '{n} hat {m} einen Witz erzählt. {m} lacht immer noch, ganz ohne Luft.', '{n} und {m} haben zusammen eine Band gegründet. Im Vakuum hört sie zum Glück keiner.'];
+  // Tokmond: 30 job sets + 60 general moon stories (geschichten-tokmond.json) replace the inline set once loaded
+  
+  let GENERIC = ['{n} hat beim Rasenmähen einen verlorenen Schlüssel gefunden. Er passt zu nichts in der Stadt.', '{n} hat heute alle Nachbarn gegrüßt. Zweimal. Zur Sicherheit.', '{n} hat ein Picknick gemacht und die Enten haben alles gegessen.', 'Bei {n} lief so laut Musik, dass die ganze Straße mitgetanzt hat.', '{n} hat versucht, einen Drachen steigen zu lassen. Jetzt hängt er auf dem höchsten Dach der Stadt.'];
+  const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  function stories(st, datum, k) {
+    const alias = new Map(st?.alias ?? []), nm = n => alias.get(n) ?? n, job = new Map((st?.jobs ?? []).map(j => [j[0], j[1]]));
+    const ppl = (st?.names ?? []).filter(n => !/^anonym/i.test(n)); if (!ppl.length) return [];
+    let h = seedOf(datum); const rnd = () => (h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296;
+    const out = [], used = new Set();
+    const fit = ppl.filter(n => STORIES.some(([re]) => re.test(job.get(n) ?? '')));
+    for (let i = 0; i < k * 4 && out.length < k; i++) {
+      const pool = fit.length && rnd() < 0.75 ? fit : ppl, n = pool[Math.floor(rnd() * pool.length)]; if (used.has(n)) continue; used.add(n);   // mostly people whose job has its own stories
+      const pick = a => a[Math.floor(rnd() * a.length)], r = rnd();
+      const set = STORIES.find(([re]) => re.test(job.get(n) ?? ''))?.[1];
+      let tpl;
+      if (set && r < 0.5) tpl = pick(set);
+      else if (r < 0.65) tpl = pick(GENERIC);
+      else if (r < 0.8 && ppl.length > 1) { const m = pick(ppl.filter(x => x !== n)); tpl = pick(P_ZWEI).replaceAll('{m}', nm(m)); }
+      else tpl = `{n} ${pick(P_TAT)}, und zwar ${pick(P_ORT)}. ${pick(P_FOLGE)}`;
+      if (used.has(tpl)) continue; used.add(tpl);   // no story twice a day
+      out.push(tpl.replaceAll('{n}', nm(n)));
+    }
+    return out;
+  }
+  
+    const setJson = g => { if (!g?.beruf) return; STORIES = g.beruf.map(b => [new RegExp(b.muster, 'i'), b.geschichten]); GENERIC = g.allgemein ?? GENERIC; };
+    return { stories, setJson };
+  }
   const DIARY = {
     tubetal: (() => {
 const STORIES = [
@@ -1282,77 +1339,22 @@ let STORIES = [
     const mehr = z => { GENERIC = [...GENERIC, ...z]; };
     return { stories, setJson, mehr };
     })(),
-    tokmond: (() => {
-let STORIES = [
-    [/landwirt|^bauer|bäuerin|farmer/i, ['{n} hätte mit dem Traktor fast das Feld abgefackelt. Die Kartoffeln sind jetzt vorgegart.', '{n} hat eine Kuh gefunden, die nicht im Register steht. Die Stadtverwaltung prüft noch.', '{n} hat beim Pflügen einen alten Gartenzwerg ausgegraben. Er wird jetzt verehrt.']],
-    [/e-?sport|gamer|streamer|youtuber|zocker/i, ['Durch {n} wäre fast das Stromnetz zusammengebrochen. Drei Monitore, zwei PCs, eine Mikrowelle.', '{n} hat die ganze Nacht durchgezockt. Die Nachbarn kennen jetzt jedes Siegesgebrüll.', '{n} wollte live streamen, aber das WLAN der Stadt läuft über eine Brieftaube.']],
-    [/bäcker|konditor/i, ['{n} hat einen Kuchen gebacken, der so groß ist, dass er eine eigene Hausnummer braucht.', 'Bei {n} roch es heute so gut, dass sich vor der Tür ein Stau gebildet hat.']],
-    [/feuerwehr/i, ['{n} ist dreimal ausgerückt. Zweimal Grill, einmal Kerze auf dem Geburtstagskuchen.', '{n} hat eine Katze vom Baum gerettet. Die Katze wollte da eigentlich bleiben.']],
-    [/polizei|polizist/i, ['{n} hat heute einen Strafzettel verteilt. An sich selbst. Falsch geparkt.', '{n} hat den Gartenzwerg-Diebstahl aufgeklärt. Täter: der Wind.']],
-    [/arzt|ärztin|pflege|kranken/i, ['{n} hat heute zwölf Schnupfen geheilt und einen eingebildeten Kranken entlarvt.', '{n} verschreibt der ganzen Stadt mehr Gemüse. Die Stimmung sinkt leicht.']],
-    [/lehrer|lehrerin|erzieher/i, ['{n} hat einen Test angekündigt. Die halbe Stadt ist plötzlich krank.', '{n} hat der Stadt das Einmaleins beigebracht. Die Stadtkasse stimmt jetzt fast.']],
-    [/koch|köchin|gastro/i, ['{n} hat ein neues Gericht erfunden. Niemand weiß, was drin ist. Alle wollen Nachschlag.']],
-    [/soldat|wache|ritter/i, ['{n} hat die Stadtmauer bewacht. Es kam niemand. Sehr erfolgreicher Tag.']],
-    [/nagel|friseur|kosmetik/i, ['{n} hatte heute so viele Termine, dass die Warteschlange bis zum Marktplatz ging.']],
-    [/schmied/i, ['{n} hat so laut gehämmert, dass im Nachbardorf die Hühner keine Eier mehr legen.', '{n} hat ein Schwert geschmiedet, das so schwer ist, dass es keiner hochheben kann.']],
-    [/krieger|kommandant|wikinger/i, ['{n} hat den ganzen Tag trainiert und dabei aus Versehen einen Zaun besiegt.', '{n} wollte auf Raubzug gehen, ist aber im Nebel dreimal ums eigene Haus gelaufen.']],
-    [/schäfer|hirte/i, ['{n} hat alle Schafe gezählt und ist dabei eingeschlafen. Ein Schaf fehlt seitdem.']],
-    [/brauer|met/i, ['{n} hat ein neues Fass Met angestochen. Das halbe Dorf ist heute Nachmittag sehr gut gelaunt.']],
-    [/boot|schiff/i, ['{n} hat ein Boot gebaut. Es schwimmt. Meistens.']],
-    [/holzfäller/i, ['{n} hat so viele Bäume gefällt, dass der Wald eine Beschwerde eingereicht hat.']],
-    [/schamane|seher/i, ['{n} hat das Wetter vorhergesagt. Es kam genau das Gegenteil.']],
-    [/tischler|schreiner|handwerk|baumeister/i, ['{n} hat einen Stuhl gebaut, der so bequem ist, dass seitdem keiner mehr aufsteht.']],
-    [/tänzer|tanz|pole/i, ['{n} hat so lange an der Stange getanzt, dass dem Bürgermeister vom Zuschauen schwindelig wurde.', '{n} hat der ganzen Straße einen neuen Tanz beigebracht. Der Bürgermeister nennt es „Ruhestörung mit Choreografie“.']],
-    [/sanitäter|rettung/i, ['{n} ist mit Blaulicht zum Marktplatz gerast. Notfall: Der Bürgermeister hatte Schluckauf.', '{n} hat heute ein aufgeschürftes Knie verarztet und dafür einen Lolli bekommen.']],
-    [/anwalt|anwältin|richter/i, ['{n} hat Einspruch gegen das Wetter eingelegt. Das Verfahren läuft.', '{n} hat den Streit um den letzten Parkplatz geschlichtet. Beide haben verloren.']],
-    [/jäger|förster/i, ['{n} war auf der Pirsch und hat ein Reh gesehen. Das Reh hat {n} auch gesehen. Unentschieden.']],
-    [/zeichner|maler|künstler/i, ['{n} hat den Bürgermeister gemalt. Das Bild lächelt mehr als das Original.', '{n} hat ein Bild vom Marktplatz gezeichnet. Die Tauben wollen Geld für die Rechte.']],
-    [/fitness|trainer|sport/i, ['{n} hat die ganze Stadt zum Frühsport geholt. Erschienen: {n}.', '{n} hat heute so viele Liegestütze gemacht, dass der Boden nachgeben wollte.']],
-    [/reiter|pferd/i, ['{n} ist mit dem Pferd über den Gartenzaun gesprungen. Der Nachbar hat Haltungsnoten verteilt: 9,5.']],
-  ];
-  // Procedural stories: who + what + where + what came of it, so there are thousands of combinations
-  const P_TAT = ['hat einen Mondkuchen gebacken', 'hat Mondstaub gefegt', 'hat ein Lied über die Erde geschrieben', 'hat die Kuppel geputzt', 'hat einen Staubmann gebaut', 'hat einen Raumspaziergang geübt', 'hat ein Vogelhaus für Satelliten gebaut', 'hat Weltraum-Flöte gespielt', 'hat einen Meteoriten adoptiert', 'hat eine Sternkarte gezeichnet', 'hat Seifenblasen in Schwerelosigkeit gemacht', 'hat eine Mondkartoffel gezüchtet'];
-  const P_ORT = ['auf dem Marktplatz', 'mitten auf der Kreuzung', 'in der eigenen Kuppel', 'auf dem Kuppeldach', 'am Funkmast', 'vor Kometzkis Kuppel', 'in der Pappnasen-Gasse', 'im Krater der Narrenkanone', 'neben der Rakete', 'im Gewächshaus'];
-  const P_FOLGE = ['Kommandant Kometzki hat sofort eine Gebühr in Sternis erhoben.', 'Seitdem landen jeden Tag Touristen-Satelliten.', 'Robo Bolzen will jetzt dasselbe, nur größer. BIEP.', 'Die Erde hat zugeschaut. Glaubt man.', 'Es gab kurz Applaus, dann einen Meteoritenschauer.', 'Die Nachbarn haben eine Unterschriftenliste gestartet. Dafür.', 'Kometzki nennt es „Weltraumkunst“ und schaut weg.', 'Niemand weiß warum, aber alle machen jetzt mit.'];
-  const P_ZWEI = ['{n} und {m} haben sich um den letzten Landeplatz gestritten. Gewonnen hat ein Rover.', '{n} hat {m} zum Essen eingeladen. Es gab Astronautennahrung. Aus der Tube.', '{n} und {m} haben ein Wettrennen um den Funkmast gemacht. Kometzki hat es verboten. Nachträglich.', '{n} hat {m} einen Witz erzählt. {m} lacht immer noch, ganz ohne Luft.', '{n} und {m} haben zusammen eine Band gegründet. Im Vakuum hört sie zum Glück keiner.'];
-  // Tokmond: 30 job sets + 60 general moon stories (geschichten-tokmond.json) replace the inline set once loaded
-  
-  let GENERIC = ['{n} hat beim Rasenmähen einen verlorenen Schlüssel gefunden. Er passt zu nichts in der Stadt.', '{n} hat heute alle Nachbarn gegrüßt. Zweimal. Zur Sicherheit.', '{n} hat ein Picknick gemacht und die Enten haben alles gegessen.', 'Bei {n} lief so laut Musik, dass die ganze Straße mitgetanzt hat.', '{n} hat versucht, einen Drachen steigen zu lassen. Jetzt hängt er auf dem höchsten Dach der Stadt.'];
-  const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
-  function stories(st, datum, k) {
-    const alias = new Map(st?.alias ?? []), nm = n => alias.get(n) ?? n, job = new Map((st?.jobs ?? []).map(j => [j[0], j[1]]));
-    const ppl = (st?.names ?? []).filter(n => !/^anonym/i.test(n)); if (!ppl.length) return [];
-    let h = seedOf(datum); const rnd = () => (h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296;
-    const out = [], used = new Set();
-    const fit = ppl.filter(n => STORIES.some(([re]) => re.test(job.get(n) ?? '')));
-    for (let i = 0; i < k * 4 && out.length < k; i++) {
-      const pool = fit.length && rnd() < 0.75 ? fit : ppl, n = pool[Math.floor(rnd() * pool.length)]; if (used.has(n)) continue; used.add(n);   // mostly people whose job has its own stories
-      const pick = a => a[Math.floor(rnd() * a.length)], r = rnd();
-      const set = STORIES.find(([re]) => re.test(job.get(n) ?? ''))?.[1];
-      let tpl;
-      if (set && r < 0.5) tpl = pick(set);
-      else if (r < 0.65) tpl = pick(GENERIC);
-      else if (r < 0.8 && ppl.length > 1) { const m = pick(ppl.filter(x => x !== n)); tpl = pick(P_ZWEI).replaceAll('{m}', nm(m)); }
-      else tpl = `{n} ${pick(P_TAT)}, und zwar ${pick(P_ORT)}. ${pick(P_FOLGE)}`;
-      if (used.has(tpl)) continue; used.add(tpl);   // no story twice a day
-      out.push(tpl.replaceAll('{n}', nm(n)));
-    }
-    return out;
-  }
-  
-    const setJson = g => { if (!g?.beruf) return; STORIES = g.beruf.map(b => [new RegExp(b.muster, 'i'), b.geschichten]); GENERIC = g.allgemein ?? GENERIC; };
-    return { stories, setJson };
-    })(),
-  };
+    mond: mondTagebuch(),
+    tokmond: mondTagebuch({   // the hotel: same generator, own phrases; geschichten-modergrund.json brings the job stories
+      TAT: ['hat im Ballsaal Schlittschuh laufen geübt, ohne Eis', 'hat die Kronleuchter geputzt', 'hat einen Koffer adoptiert', 'hat Socken im Kamin gekocht', 'hat den Aufzug zum Lachen gebracht', 'hat ein Kissenfort gebaut', 'hat mit der Tapete geredet', 'hat drei Spinnweben gestrickt', 'hat eine Gutenachtgeschichte für das Ding aus Zimmer 13 gelesen', 'hat den Hotelgong repariert'],
+      ORT: ['am Empfang', 'mitten im Ballsaal', 'im Aufzug zwischen zwei Stockwerken', 'auf dem Dachboden zwischen den Koffern', 'im Sumpf neben der Rakete', 'vor Zimmer 13', 'auf der großen Treppe', 'im Kofferraum, also dem Raum mit den Koffern', 'im Garten zwischen den Kürbissen', 'auf dem Steg im Blubbersumpf', 'am Fuß vom Vulkan Rülps', 'mitten im Pilzwald', 'vor dem leeren Helm am Empfang'],
+      FOLGE: ['Direktor Moder hat sofort eine Gebühr in Groschen erhoben.', 'Gundula hat es ins Gästebuch geschrieben, mit drei Ausrufezeichen.', 'Zottel musste danach fegen.', 'Bolzen will jetzt dasselbe, nur mit Aufzug. BIEP.', 'Zottel hat geklatscht und dabei einen Koffer fallen lassen.', 'Aus Zimmer 13 kam Applaus.', 'Direktor Moder nennt es „gehobene Unterhaltung“ und schaut weg.', 'Niemand weiß warum, aber jetzt machen alle mit.'],
+      ZWEI: ['{n} und {m} haben sich um den letzten Platz im Aufzug gestritten. Gewonnen hat ein Koffer.', '{n} hat {m} zum Essen eingeladen. Die Suppe hat zurückgegrüßt.', '{n} und {m} sind um die Wette durch den Flur gerannt. Direktor Moder hat es verboten. Nachträglich.', '{n} hat {m} einen Witz erzählt. {m} lacht immer noch, und die Wand auch.', '{n} und {m} haben eine Band gegründet. Zimmer 13 klopft den Takt.'] }),
+};
 
-  const LEADER_WORTE = { tubetal: [['Kotzbrocken', 'chef'], ['Manni', 'bau']], instad: [['Brüllbart', 'chef'], ['Olaf', 'bau']], tokmond: [['Kometzki', 'chef'], ['Bolzen', 'bau']] };
+  const LEADER_WORTE = { tubetal: [['Kotzbrocken', 'chef'], ['Manni', 'bau']], instad: [['Brüllbart', 'chef'], ['Olaf', 'bau']], tokmond: [['Moder', 'chef'], ['Zottel', 'bau']] };
   const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function tagebuchEintraege() {
     const out = [];
     for (const id of IDS) { const d = data[id]; if (!d) continue; const st = d.s;
       const leute = [...(st.names || []).map(n => [String(n), n]), ...(st.alias || []).map(([n, a]) => [String(a), n])].filter(([t]) => t.length >= 4).sort((a, b) => b[0].length - a[0].length);
       (st.protokoll || []).filter(p => p.datum).sort((a, b) => b.datum.localeCompare(a.datum)).forEach((p, i) => {
-        let liste = []; try { liste = DIARY[id].stories(st, p.datum, i ? 2 : 3); } catch (e) { liste = []; }
+        let liste = []; try { liste = (mond(id, p.datum) ? DIARY.mond : DIARY[id]).stories(st, p.datum, i ? 2 : 3); } catch (e) { liste = []; }
         liste.forEach((text, k) => {
           const hit = leute.find(([t]) => new RegExp('(^|[^\\p{L}\\p{N}_])' + esc(t) + '($|[^\\p{L}\\p{N}_])', 'u').test(text));
           const ld = (LEADER_WORTE[id] || []).find(([w]) => text.includes(w));
@@ -1363,7 +1365,7 @@ let STORIES = [
     return out.sort((a, b) => b.datum.localeCompare(a.datum) || IDS.indexOf(a.id) - IDS.indexOf(b.id) || a.k - b.k);
   }
   function tagebuchKarte(e) {
-    const S = T[e.id], titel = e.anzeige || e.leader || `Aus ${S.name}`;
+    const S = T[e.id], titel = e.anzeige || e.leader || S.aus[0].toUpperCase() + S.aus.slice(1);
     const beruf = e.handle ? (data[e.id]?.s.jobs || []).find(([n]) => String(n).toLowerCase() === String(e.handle).toLowerCase())?.[1] : null;
     const bild = e.handle ? portrait(e.id, e.handle) : e.leader ? portraitA(e.id, e.leader) : h('span', 'rund ' + e.id, glyph(S.glyph), { style: 'display:grid;place-items:center;color:var(--c)' });
     return h('article', 'tbk ' + e.id, [h('div', 'tbk-kopf', [h('span', 'tbk-datum', `${dDE(e.datum)}${e.tag != null ? ' · Tag ' + e.tag : ''}`), h('span', 'tbk-stadt', [glyph(S.glyph), S.name])]),
@@ -1398,7 +1400,7 @@ let STORIES = [
       ul.replaceChildren(...(f.length ? f.map(({ id, p }) => { const S = T[id], vid = VIDEOS.filter(x => x.stadt === id && x.datum === p.datum);
         const nm = a => a.slice(0, 15).map(n => zeige(id, n)).join(', ') + (a.length > 15 ? ` und ${a.length - 15} weitere` : '');
         const ew = Number.isFinite(p.einwohner) ? p.einwohner + (p.anonym || 0) : null;
-        return h('li', 'eintrag ' + id, [h('h3', null, `${dDE(p.datum)} · ${S.name}${p.tag != null ? ' · Tag ' + p.tag : ''}`),
+        return h('li', 'eintrag ' + id, [h('h3', null, `${dDE(p.datum)} · ${nameAm(id, p.datum)}${p.tag != null ? ' · Tag ' + p.tag : ''}`),
           h('div', 'zahlen', [ew != null ? h('span', null, ['Einwohner ', h('b', null, fmt(ew))]) : null, p.kasse != null ? h('span', null, [S.waehrung + ' ', h('b', null, fmt(p.kasse))]) : null, p.glueck != null ? h('span', null, ['Laune ', h('b', null, fmt(laune100(p)))]) : null]),
           (p.eingezogen || []).length ? h('p', null, [h('strong', null, `Eingezogen (${p.eingezogen.length}): `), nm(p.eingezogen)]) : null,
           (p.ausgezogen || []).length ? h('p', null, [h('strong', null, `Ausgezogen (${p.ausgezogen.length}): `), nm(p.ausgezogen)]) : null,
@@ -1418,10 +1420,10 @@ let STORIES = [
     const R = (n, t, k) => h('article', 'karte regel', [h('h3', null, [h('span', 'nr', n), t]), k]);
     return sektion('hell', 'So wächst das Königreich', 'Alle Regeln auf einen Blick, in einfachen Worten.', h('div', 'regeln', [
       R(1, 'Folgen = dein Haus', [h('p', null, 'Wer einer Stadt folgt, wird Einwohner und bekommt ein Haus mit Namensschild.'), h('p', null, 'Wer nur privat folgt, den kann die Stadt nicht lesen. Dann wohnst du ohne Namensschild in der Stadt und taucht in der Liste nur als Zahl auf.')]),
-      R(2, 'Kommentar = dein Beruf', [h('p', null, 'Schreib deinen Traumjob in die Kommentare. Dann baut dir der Baumeister das passende Gebäude, und du arbeitest dort.'), h('p', null, 'Baumeister sind Handwerker Manni in Tubetal, Knecht Olaf in Instad und Robo Bolzen in Tokmond.')]),
+      R(2, 'Kommentar = dein Beruf', [h('p', null, 'Schreib deinen Traumjob in die Kommentare. Dann baut dir der Baumeister das passende Gebäude, und du arbeitest dort. Im Hotel wird dein Zimmer passend eingerichtet.'), h('p', null, 'Baumeister sind Handwerker Manni in Tubetal, Knecht Olaf in Instad und Page Zottel im Hotel Modergrund.')]),
       R(3, 'Die Laune des Stadtchefs', [h('p', null, 'Die Laune liegt zwischen 0 und 100.'), h('ul', null, [h('li', null, 'Jeder Einzug: +1,5'), h('li', null, 'Jeder Auszug: −3'), h('li', null, 'Ein Tag ohne Einzug: −2,5'), h('li', null, 'Ein Tag mit Einzug: +0,2 für jeden Arbeiter'), h('li', null, 'Hat die Stadt Einwohner, aber niemand arbeitet: zusätzlich −1,5')]), h('p', null, 'Darum hilft es, wenn du einen Beruf wählst.')]),
-      R(4, 'Likes, Follows und Kommentare füllen die Kasse', [h('p', null, 'Ein neuer Follower bringt der Stadt 100 Münzen, ein Kommentar 20 und ein Like 10. Steuern gibt es keine.'), h('p', null, 'Die Münzen heißen Taler (Tubetal), Silberlinge (Instad) und Sternis (Tokmond).')]),
-      R(5, 'Bei 10.000 wächst ein Wahrzeichen', [h('p', null, 'Erreicht die Kasse 10.000 Münzen, baut die Stadt ihr Wahrzeichen: das Rathaus in Tubetal, die Methalle in Instad, das Mondrathaus in Tokmond.'), h('p', null, 'Das Geld wird dabei nicht ausgegeben. Die Kasse bleibt voll.')]),
+      R(4, 'Likes, Follows und Kommentare füllen die Kasse', [h('p', null, 'Ein neuer Follower bringt der Stadt 100 Münzen, ein Kommentar 20 und ein Like 10. Steuern gibt es keine.'), h('p', null, 'Die Münzen heißen Taler (Tubetal), Silberlinge (Instad) und Groschen (Hotel Modergrund). Die Sternis aus Tokmond wurden eins zu eins umgetauscht.')]),
+      R(5, 'Bei 10.000 wächst ein Wahrzeichen', [h('p', null, 'Erreicht die Kasse 10.000 Münzen, baut die Stadt ihr Wahrzeichen: das Rathaus in Tubetal, die Methalle in Instad, der große Ballsaal im Hotel Modergrund.'), h('p', null, 'Das Geld wird dabei nicht ausgegeben. Die Kasse bleibt voll.')]),
       R(6, 'Du entscheidest mit', [h('p', null, 'Jedes Video nennt die Wörter, zwischen denen du wählst. Schreib deins in die Kommentare oder like einen Kommentar, der es nennt. Die meisten Likes entscheiden.')]),
       R(7, 'Auszug', [h('p', null, 'Nur wer wirklich entfolgt, zieht aus. Sein Haus wird dann frei und steht zur Miete bereit. Mitbewohner bleiben einfach wohnen.')]),
       R(8, 'Neu und noch nicht im Video?', [h('p', null, 'Die Videos werden vorher gedreht. Dein Haus steht trotzdem schon. Neue Einwohner und Kommentare erscheinen beim nächsten Update der Stadt.')]),
@@ -1430,7 +1432,7 @@ let STORIES = [
 
   /* ---------- low-poly character designer ---------- */
   const NAMEN = { zopf: 'Zwei Zöpfe', irokese: 'Irokese', stachel: 'Stachelfrisur', längs: 'Längsstreifen', streifen: 'Querstreifen', zunge: 'Zunge raus', narrenkaro: 'Halb und halb', grimmig: 'Grimmig' };
-  const BG = { tubetal: ['#bfe3a0', '#6fae5a'], instad: ['#c9d6df', '#7d93a6'], tokmond: ['#2b2a63', '#7a6aa8'] };
+  const BG = { tubetal: ['#bfe3a0', '#6fae5a'], instad: ['#c9d6df', '#7d93a6'], tokmond: ['#3b2173', '#a468c0'] };
   // ---- live 3D preview: the towns' own resident figure (koenigreich-bilder/figur/figur.mjs), three.js loaded lazily when #bewohner opens ----
   const THREE_URLS = ['./tubetal/vendor/three/build/three.module.js', './vendor/three/build/three.module.js'];   // live site (Tubetal's local copy), or the dev root
   let figurLib = null;
@@ -1438,8 +1440,20 @@ let STORIES = [
     if (!THREE) throw new Error('three.js nicht ladbar'); const m = await import('./koenigreich-bilder/figur/figur.mjs'); return { THREE, buildFigure: m.buildFigure }; })();
   // Head picture of a resident with a wished look (state.looks), the same figure as in the town; one picture per look, null = not possible.
   const lookBilder = new Map(), lookOf = (id, handle) => (data[id]?.s?.looks || []).find(([n]) => String(n).toLowerCase() === String(handle).toLowerCase())?.[1];
-  let lookReihe = Promise.resolve();
+  let lookReihe = Promise.resolve(), monsterBuehne = null;
+  // Head picture of a guest: everybody looks the same here as in the hotel window (own code, or the monster that belongs to the name).
+  function monsterBild(handle) {
+    const code = lookOf('tokmond', handle), key = 'monster ' + String(handle).toLowerCase() + ' ' + (code || ''); if (!code && PIDX.tokmond?.get(String(handle).toLowerCase())) return null;   // a finished picture exists
+    if (!lookBilder.has(key)) lookBilder.set(key, lookReihe = lookReihe.then(async () => {
+      const [T3, { baueMonster, belebe }] = await Promise.all([import('three'), import('./modergrund/monster.mjs')]);
+      if (!monsterBuehne) { const r = new T3.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), sc = new T3.Scene(), l = new T3.DirectionalLight('#fff0d8', 2.9); r.setSize(190, 190, false); r.toneMapping = T3.ACESFilmicToneMapping; r.setClearColor('#43298a', 1); l.position.set(-3, 5, 6); sc.add(l, new T3.HemisphereLight('#efe4ff', '#7a5f70', 1.9)); monsterBuehne = { r, sc, cam: new T3.PerspectiveCamera(24, 1, .05, 60) }; }
+      const { r, sc, cam } = monsterBuehne, m = baueMonster(monsterVon(String(handle), code)), hoch = m.userData.hoehe; belebe(m, 1.2, { winkt: false }); m.rotation.y = .25; sc.add(m);
+      try { cam.position.set(0, hoch * .62, hoch * 2.9 + 1); cam.lookAt(0, hoch * .52, 0); r.render(sc, cam); return r.domElement.toDataURL('image/webp', .9); } finally { sc.remove(m); m.traverse(x => x.geometry?.dispose()); }
+    }).catch(e => { console.warn('Monster nicht darstellbar', e); return null; }));
+    return lookBilder.get(key);
+  }
   function lookBild(id, handle) {
+    if (id === 'tokmond') return monsterBild(handle);
     const o = lookLesen(lookOf(id, handle)); if (!o) return null;
     o.beruf = (data[id].s.jobs || []).find(([n]) => String(n).toLowerCase() === String(handle).toLowerCase())?.[1] || ''; const key = JSON.stringify(o);
     if (!lookBilder.has(key)) lookBilder.set(key, lookReihe = lookReihe.then(async () => {   // one after the other: phones allow only few WebGL contexts
@@ -1503,7 +1517,7 @@ let STORIES = [
       if (!hits.length) { info.textContent = 'Niemanden gefunden. Folgst du schon? Dann dauert es bis zum nächsten Update.'; return; }
       info.textContent = hits.length > 20 ? `${hits.length} Treffer, die ersten 20 siehst du hier.` : `${hits.length} Treffer.`;
       ul.append(...hits.slice(0, 20).map(e => h('li', e.id, h('a', 'treffer', [portrait(e.id, e.n), h('span', 'nm', e.an), h('span', 'bf', e.j || 'noch ohne Beruf'), h('span', 'mt', [platTag(e.id), ` · ${T[e.id].name}${e.seit ? ' · eingezogen seit ' + dDE(e.seit) : ''}`])], { href: buergerLink(e) })))); });
-    v.append(sektion('hell', 'Finde deinen Bewohner', 'Wir suchen in allen drei Städten.', h('div', null, [h('label', 'l', 'Name oder Spitzname', { for: 'q' }), q, info, ul], { style: 'max-width:660px;margin:0 auto' }), 'Suche'));
+    v.append(sektion('hell', 'Finde deinen Bewohner', 'Wir suchen in beiden Städten und im Hotel.', h('div', null, [h('label', 'l', 'Name oder Spitzname', { for: 'q' }), q, info, ul], { style: 'max-width:660px;margin:0 auto' }), 'Suche'));
 
     // designer
     const o = { stadt: 'tubetal', geschl: 'männlich', haut: 'mittel', augen: 'rund', augfarbe: 'dunkel', brauen: 'normal', nase: 'normal', mund: 'lächelnd', merkmal: 'ohne', brille: 'ohne', stil: 'kurz', haar: 'braun', bart: 'kein', schnitt: 'Hemd', kleid: 'blau', muster: 'einfarbig', zweit: 'weiß', hose: 'wie üblich', schuhe: 'wie üblich', extra: 'ohne', hut: 'ohne', hutfarbe: 'wie üblich', fell: false, beruf: '' }; let schritt = ich ? 1 : 0; if (ich) Object.assign(o, lookVon(ich)); o.schnitt = SCHNITTE[o.stadt][0]; if (ich?.look) Object.assign(o, lookLesen(ich.look));
@@ -1511,7 +1525,7 @@ let STORIES = [
     const beruf = h('input', 'suchfeld', null, { id: 'beruf', type: 'text', maxlength: 40, placeholder: 'z. B. Bäcker, Pilotin, Schmied', autocomplete: 'off' });
     const out = h('textarea', 'ausgabe', null, { id: 'ausgabe', readonly: true, 'aria-label': 'Dein fertiger Kommentar' }), kop = h('button', 'btn', 'Kommentar kopieren', { type: 'button' }), zk = h('a', 'btn acc', null, { rel: 'noopener' });
     const codeFeld = h('input', 'suchfeld', null, { id: 'lookcode', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'NF-…', 'aria-describedby': 'codeinfo' }), codeInfo = h('p', 'klein', 'Er steht in deinem Kommentar. Füge ihn ein, dann machst du mit deiner Figur weiter.', { id: 'codeinfo', role: 'status' });
-    codeFeld.addEventListener('input', () => { const l = lookLesen(codeFeld.value); if (l) { Object.assign(o, l); codeFeld.value = ''; build(); toast('Look geladen.'); } else codeInfo.textContent = codeFeld.value.trim() ? 'Dieser Code ist noch nicht vollständig oder nicht gültig.' : 'Er steht in deinem Kommentar. Füge ihn ein, dann machst du mit deiner Figur weiter.'; });
+    codeFeld.addEventListener('input', () => { const l = lookLesen(codeFeld.value); if (!l && monsterLesen(codeFeld.value)) { o.stadt = 'tokmond'; const c = codeFeld.value; codeFeld.value = ''; zeigMonster(c); toast('Monster geladen.'); return; } if (l) { Object.assign(o, l); codeFeld.value = ''; build(); toast('Look geladen.'); } else codeInfo.textContent = codeFeld.value.trim() ? 'Dieser Code ist noch nicht vollständig oder nicht gültig.' : 'Er steht in deinem Kommentar. Füge ihn ein, dann machst du mit deiner Figur weiter.'; });
     const vorschlag = h('div', 'vorschlag'), gebBox = h('div', 'vorschau-geb'), panel = h('div'), stepNav = h('ol', 'schritte'); beruf.value = o.beruf;
     const berufe = () => { const g = GEB[o.stadt]; if (g && g.length) return [...new Set(g.flatMap(namenVon))].sort((a, b) => a.localeCompare(b, 'de'));
       const j = [...new Set((data[o.stadt]?.s.jobs || []).map(x => String(x[1]).trim()))]; return j.length ? j.sort((a, b) => a.localeCompare(b, 'de')) : ['Bäcker', 'Schmied', 'Koch', 'Pilot', 'Arzt']; };
@@ -1521,19 +1535,29 @@ let STORIES = [
         box.append(inp, h('label', null, [sw ? h('i', null, null, { style: '--sw:' + sw }) : null, grp === 'stadt' ? [glyph(T[val].glyph), T[val].name] : NAMEN[val] || val.charAt(0).toUpperCase() + val.slice(1)], { for: id })); }
       fs.append(box); return fs; };
     const panels = [
-      () => [radio('stadt', 'Stadt', IDS, 'stadt', () => { o.hut = o.stadt === 'tokmond' ? 'Raumhelm' : 'ohne'; if (o.stadt !== 'instad') o.fell = false;
+      () => [radio('stadt', 'Stadt', IDS, 'stadt', () => { o.hut = 'ohne'; if (o.stadt !== 'instad') o.fell = false;
           if (!SCHNITTE[o.stadt].includes(o.schnitt)) o.schnitt = SCHNITTE[o.stadt][0]; if (!EXTRAS[o.stadt].includes(o.extra)) o.extra = 'ohne'; if (!BRILLEN[o.stadt].includes(o.brille)) o.brille = 'ohne'; build(); }),
         h('label', 'l', 'Du hast schon einen Look-Code?', { for: 'lookcode' }), codeFeld, codeInfo],
       () => [radio('geschl', 'Körperbau', ['männlich', 'weiblich'], 'geschl', () => { if (o.geschl === 'weiblich') { o.bart = 'kein'; if (o.stil === 'kurz') o.stil = 'lang'; if (o.schnitt === SCHNITTE[o.stadt][0] && o.stadt === 'tubetal') o.schnitt = 'Kleid'; } else { if (o.stil === 'lang') o.stil = 'kurz'; if (o.schnitt === 'Kleid') o.schnitt = SCHNITTE[o.stadt][0]; } build(); }), radio('haut', 'Hautton', HAUT, 'haut'),
         radio('augen', 'Augen', AUGEN, 'augen'), radio('augfarbe', 'Augenfarbe', AUGF, 'augfarbe'), radio('brauen', 'Augenbrauen', BRAUEN, 'brauen'), radio('nase', 'Nase', NASEN, 'nase'), radio('mund', 'Mund', MUENDER, 'mund'), radio('merkmal', 'Besonderheit', MERKMALE, 'merkmal'), radio('brille', o.stadt === 'instad' ? 'Augenklappe' : 'Brille', BRILLEN[o.stadt], 'brille')],
       () => [radio('stil', 'Frisur', STILE, 'stil'), radio('haar', 'Haarfarbe', HAAR, 'haar'), o.geschl === 'männlich' ? radio('bart', 'Bart', BAERTE, 'bart') : null],
-      () => [radio('hut', o.stadt === 'tokmond' ? 'Helm & Hut' : o.stadt === 'instad' ? 'Helm & Mütze' : 'Hut & Helm', HUETE[o.stadt], 'hut'), radio('hutfarbe', 'Farbe von Hut oder Helm', EIGEN, 'hutfarbe')],
+      () => [radio('hut', o.stadt === 'instad' ? 'Helm & Mütze' : 'Hut & Helm', HUETE[o.stadt], 'hut'), radio('hutfarbe', 'Farbe von Hut oder Helm', EIGEN, 'hutfarbe')],
       () => [radio('schnitt', 'Kleidungsstück', SCHNITTE[o.stadt], 'schnitt'), radio('kleid', 'Farbe', KLEID, 'kleid'), radio('muster', 'Muster', MUSTER, 'muster'), radio('extra', 'Zubehör', EXTRAS[o.stadt], 'extra'), radio('zweit', 'Zweite Farbe (Muster, Jacke, Weste, Zubehör)', KLEID, 'zweit'), radio('hose', 'Hose', EIGEN, 'hose'), radio('schuhe', 'Schuhe', EIGEN, 'schuhe'),
         o.stadt === 'instad' ? h('fieldset', null, [h('legend', null, 'Umhang'), (() => { const box = h('div', 'opts'), c = h('input', null, null, { type: 'checkbox', id: 'o-fell' }); c.checked = o.fell; c.addEventListener('change', () => { o.fell = c.checked; update(); }); box.append(c, h('label', null, 'Fellumhang', { for: 'o-fell' })); return box; })()]) : null],
       () => [h('label', 'l', 'Wunschberuf', { for: 'beruf' }), beruf, vorschlag, gebBox, h('label', 'l', 'Dein Kommentar', { for: 'ausgabe', style: 'margin-top:14px' }), out, h('div', 'aktionen', [kop, zk]),
         h('p', 'hinweis', 'Dein Wunschberuf zählt: Er entscheidet, welches Gebäude gebaut wird. Dein ganzes Aussehen steckt im Look-Code NF-…. Willst du nur dein Aussehen ändern, lass den Beruf leer: Dann reicht der Code allein. Du brauchst dafür kein Konto und gibst nichts außer deinem Kommentar ab.')]];
     const namen = ['Stadt', 'Gesicht', 'Haare', 'Hut', 'Kleidung', 'Beruf'].map((n, i) => `${i + 1} ${n}`);
+    const mensch = h('div', 'designer'), monster = h('div', null, null, { hidden: true }), stadtWahl = h('div', null, null, { hidden: true });
+    // The hotel has monsters instead of people: own designer, loaded when somebody picks the hotel.
+    async function zeigMonster(start) {
+      const an = o.stadt === 'tokmond'; mensch.hidden = an; monster.hidden = stadtWahl.hidden = !an; if (!an) { monster.replaceChildren(); return; }
+      stadtWahl.replaceChildren(radio('stadt', 'Stadt', IDS, 'stadt', () => { schritt = 0; build(); })); monster.replaceChildren(h('p', 'klein', 'Der Monster-Baukasten wird geladen …'));
+      try { const { baukasten } = await import('./modergrund/baukasten.mjs'); if (o.stadt !== 'tokmond') return; baukasten(monster, { berufe: (GEB.tokmond || []).map(x => x.beruf), kanal: T.tokmond.kanal, start }); }
+      catch (e) { console.warn('Baukasten', e); monster.replaceChildren(h('p', null, 'Der Baukasten lässt sich auf diesem Gerät nicht öffnen. Schreib einfach deinen Wunschberuf unter das neueste Video, dann bekommst du ein Überraschungsmonster.')); }
+    }
     function build() {
+      if ((o.stadt === 'tokmond') === monster.hidden) zeigMonster(ich?.id === 'tokmond' ? lookOf('tokmond', ich.n) : undefined);
+      if (o.stadt === 'tokmond') return;
       stepNav.replaceChildren(...namen.map((n, i) => { const b = h('button', null, n, { type: 'button' }); if (i === schritt) b.setAttribute('aria-current', 'step'); b.addEventListener('click', () => { schritt = i; build(); }); return h('li', null, b); }));
       panel.replaceChildren(); add(panel, panels[schritt]());
       const nav = h('div', 'aktionen'); if (schritt > 0) { const b = h('button', 'btn zweit', 'Zurück', { type: 'button' }); b.addEventListener('click', () => { schritt--; build(); }); nav.append(b); }
@@ -1558,7 +1582,7 @@ let STORIES = [
     zufall.addEventListener('click', () => { const r = a => a[Math.floor(Math.random() * a.length)], pk = a => Array.isArray(a[0]) ? r(a)[0] : r(a);
       for (const [k, l] of FELDER) o[k] = pk(l(o.stadt)); const w = o.geschl === 'weiblich', selten = (k, v, p) => { if (Math.random() < p) o[k] = v; };
       if (w) o.bart = 'kein'; if (w) o.stil = r(STILE.filter(x => !['halbglatze', 'glatze', 'irokese'].includes(x))); else if (['Kleid'].includes(o.schnitt)) o.schnitt = SCHNITTE[o.stadt][0];
-      selten('merkmal', 'ohne', .5); selten('brille', 'ohne', .5); selten('muster', 'einfarbig', .4); selten('extra', 'ohne', .4); selten('hut', o.stadt === 'tokmond' ? 'Raumhelm' : 'ohne', .3); selten('hutfarbe', 'wie üblich', .6); selten('augfarbe', 'dunkel', .3);
+      selten('merkmal', 'ohne', .5); selten('brille', 'ohne', .5); selten('muster', 'einfarbig', .4); selten('extra', 'ohne', .4); selten('hut', 'ohne', .3); selten('hutfarbe', 'wie üblich', .6); selten('augfarbe', 'dunkel', .3);
       o.fell = o.stadt === 'instad' && Math.random() > .7; build(); });
     drehen.addEventListener('click', () => ansicht.drehen());
     kop.addEventListener('click', async () => { if (await kopieren(out.value)) toast('Kommentar kopiert. Jetzt unter das neueste Video setzen.'); else { out.select(); toast('Markiert. Bitte mit Strg+C kopieren.'); } });
@@ -1566,8 +1590,8 @@ let STORIES = [
       const c = document.createElement('canvas'); c.width = 600; c.height = 840; const x = c.getContext('2d'); x.fillStyle = '#f6ecd6'; x.fillRect(0, 0, 600, 840); x.drawImage(src, 0, 0, 600, 720);
       x.fillStyle = '#3b0c18'; x.textAlign = 'center'; x.font = 'bold 30px Georgia, serif'; x.fillText(o.beruf.trim() ? 'Ich will ' + o.beruf.trim() + ' werden!' : 'Mein Bewohner', 300, 768, 560); x.font = '19px system-ui, sans-serif'; x.fillText('Königreich Narrenfels · ' + T[o.stadt].name, 300, 806);
       c.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'mein-bewohner-' + o.stadt + '.png'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Bild gespeichert.'); }, 'image/png'); });
-    const links = h('div', 'figurkarte tafel', [fig, figInfo, h('div', 'aktionen', [drehen, zufall, speichern], { style: 'justify-content:center' })]);
-    v.append(sektion('dunkel', 'Gestalte deinen Bewohner', 'Bau dir eine Figur und nimm den fertigen Kommentar mit.', [ich ? h('div', 'designer-von', [portrait(ich.id, ich.n), h('p', null, [h('b', null, ich.an), ich.j ? `, ${ich.j} in ${T[ich.id].name}. Ändere, was dir nicht gefällt, und schreib den Kommentar unter das neueste Video.` : ` wohnt in ${T[ich.id].name} und hat noch keinen Beruf. Such dir einen aus und schreib den Kommentar unter das neueste Video.`])]) : null, h('div', 'tafel', h('div', 'designer', [links, h('div', null, [stepNav, panel])]))], 'Designer')); if (ich) v.prepend(v.lastChild);
+    const links = h('div', 'figurkarte tafel', [fig, figInfo, h('div', 'aktionen', [drehen, zufall, speichern], { style: 'justify-content:center' })]); mensch.append(links, h('div', null, [stepNav, panel]));
+    v.append(sektion('dunkel', 'Gestalte deinen Bewohner', 'Bau dir eine Figur und nimm den fertigen Kommentar mit.', [ich ? h('div', 'designer-von', [portrait(ich.id, ich.n), h('p', null, [h('b', null, ich.an), ich.j ? `, ${ich.j} ${T[ich.id].im}. Ändere, was dir nicht gefällt, und schreib den Kommentar unter das neueste Video.` : ` wohnt ${T[ich.id].im} und hat noch keinen Beruf. Such dir einen aus und schreib den Kommentar unter das neueste Video.`])]) : null, h('div', 'tafel', [stadtWahl, mensch, monster])], 'Designer')); if (ich) v.prepend(v.lastChild);
     build();
     return v;
   }
@@ -1593,7 +1617,7 @@ let STORIES = [
     tubetal: { offen: [{ name: 'Schloss für real_redfox', preis: 10000, text: 'Ein Zuschauerwunsch. Gebaut wird erst, wenn genug Leute dafür stimmen.' }],
       fertig: [['Fünf Villen', '2026-12-30'], ['Bahnhof', '2026-12-29'], ['Wetterstation', '2026-12-28'], ['Rakete', '2026-12-26', 'rakete'], ['Weihnachtsmarkt', '2026-12-23', 'weihnachtsmarkt'], ['Rathaus', null, 'rathaus']] },
     instad: { offen: [], fertig: [['Werft in Northumbria', '2026-12-23'], ['Mine', '2026-12-14', 'mine'], ['Methalle', null, 'methalle']] },
-    tokmond: { offen: [{ name: 'Mondrathaus', preis: 10000, datei: 'mondrathaus', text: 'Das Wahrzeichen von Tokmond. Es wird gebaut, sobald die Kasse voll ist.' }], fertig: [['Mond-Stadion', '2026-12-17', 'stadion']] } };
+    tokmond: { offen: [{ name: 'Großer Ballsaal', preis: 10000, datei: 'ballsaal', text: 'Das Wahrzeichen des Hotels. Er wird fertig, sobald 10.000 Groschen in der Kasse liegen.' }], fertig: [['Haupthaus', EROEFFNUNG, 'haupthaus'], ['Mond-Stadion in Tokmond', '2026-12-17', 'stadion']] } };
   const ZIELE = [10, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000], PRAEMIE = [100, 200, 500, 1000, 2000, 5000, 10000];
 
   function stadtTabs(aktiv, wahl, alle) {
@@ -1658,7 +1682,7 @@ let STORIES = [
     const buehne = h('div', 'wk-buehne'), hinweis = h('p', 'wk-hinweis', 'Tipp auf eine Stadt, dann siehst du jedes Haus.');
     const welt = () => { buehne.className = 'wk-buehne welt-an'; hinweis.textContent = 'Tipp auf eine Stadt, dann siehst du jedes Haus.';
       const wege = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); wege.setAttribute('viewBox', '0 0 100 62'); wege.setAttribute('preserveAspectRatio', 'none'); wege.setAttribute('aria-hidden', 'true'); wege.innerHTML = '<path d="M27 47 Q50 60 73 47"/><path d="M27 40 Q30 18 50 17"/><path d="M73 40 Q70 18 50 17"/>';
-      buehne.replaceChildren(h('i', 'sterne', null, { 'aria-hidden': 'true' }), wege, ...IDS.map(id => { const b = h('button', 'insel ' + id, [h('span', 'land', h('img', null, null, { src: luftbild(id, LUFT[id].at(-1)), alt: '', width: 1600, height: 900, decoding: 'async' })), h('span', 'ortstafel', [h('b', null, T[id].name), h('small', null, data[id] ? fmt(data[id].ew) + ' Einwohner' : 'gerade nicht erreichbar')])], { type: 'button', 'aria-label': `Karte von ${T[id].name} öffnen` }); b.addEventListener('click', () => stadt(id)); return b; })); };
+      buehne.replaceChildren(h('i', 'sterne', null, { 'aria-hidden': 'true' }), wege, ...IDS.map(id => { const b = h('button', 'insel ' + id, [h('span', 'land', h('img', null, null, { src: luftbild(id, LUFT[id].at(-1)), alt: '', width: 1600, height: 900, decoding: 'async' })), h('span', 'ortstafel', [h('b', null, T[id].name), h('small', null, data[id] ? fmt(data[id].ew) + ' ' + T[id].leute : 'gerade nicht erreichbar')])], { type: 'button', 'aria-label': `Karte von ${T[id].name} öffnen` }); b.addEventListener('click', () => stadt(id)); return b; })); };
     const stadt = id => { buehne.className = 'wk-buehne'; hinweis.textContent = 'Tipp auf ein Haus, dann siehst du, wer dort wohnt.'; const zurueck = h('button', 'btn zweit', 'Zur Weltkarte', { type: 'button' }); zurueck.addEventListener('click', () => { welt(); buehne.querySelector('.insel.' + id).focus(); });
       buehne.replaceChildren(h('div', 'wk-kopf', [zurueck, h('h3', null, T[id].name), h('a', 'btn acc', 'In 3D ansehen', { href: id + '/' })]), stadtKarte(id)); zurueck.focus({ preventScroll: true }); };
     welt(); return sektion('dunkel weltkarte', 'Die Weltkarte', null, [hinweis, buehne]);
@@ -1699,7 +1723,7 @@ let STORIES = [
     const karte = (name, wert, ziel, einheit, text, datei) => { const pr = Math.min(100, wert / ziel * 100); return h('article', 'projekt ' + id, [datei ? h('img', null, null, { src: `${BILD}wahrzeichen/${id}/${datei}.webp`, alt: '', loading: 'lazy', width: 1200, height: 900 }) : null, h('div', null, [h('p', 'tag', [glyph(S.glyph), S.name]), h('h3', null, name), meter(pr, '', `${name}: ${Math.floor(pr)} Prozent`), h('p', 'pwert', [h('b', null, Math.floor(pr) + ' %'), ` ${fmt(wert)} von ${fmt(ziel)} ${einheit}`]), h('p', 'klein', text)])]); };
     for (const p of P.offen) karten.push(karte(p.name, Math.min(d.kasse, p.preis), p.preis, S.waehrung, p.text, p.datei));
     const z = PRAEMIE.find(x => x > d.ew); if (z) karten.push(karte(`${fmt(z)} Einwohner`, d.ew, z, 'Einwohnern', `Ist das Ziel erreicht, bekommt die Stadt 10.000 ${S.waehrung}.`));
-    const ges = Object.keys(POS[id] || {}).length, bel = Math.min(ges, belegt(id)); if (ges) karten.push(karte('Bauland', bel, ges, 'Grundstücken belegt', bel >= ges ? 'Alles voll. Als Nächstes kauft die Stadt neues Land.' : `Noch ${fmt(ges - bel)} Grundstücke frei. Ist alles voll, kauft die Stadt neues Land.`));
+    const ges = Object.keys(POS[id] || {}).length, bel = Math.min(ges, belegt(id)); if (ges && id !== 'tokmond') karten.push(karte('Bauland', bel, ges, 'Grundstücken belegt', bel >= ges ? 'Alles voll. Als Nächstes kauft die Stadt neues Land.' : `Noch ${fmt(ges - bel)} Grundstücke frei. Ist alles voll, kauft die Stadt neues Land.`));
     return karten;
   }
   function projekte(id) {
@@ -1746,7 +1770,7 @@ let STORIES = [
 
   // ---- 34: titles, ranks and citizen cards (owner, 2026-12-30): everybody has a card, more titles = higher rank ----
   // [name, titles needed, ground light, ground dark, accent, text]
-  const KOMM = {}, RAENGE = [['Standard', 0, '#5b4a3c', '#2e241c', '#d3c2a6', '#f6ecd6'], ['Gewöhnlich', 2, '#59636d', '#2b3036', '#d5dce3', '#f4f6f8'], ['Ungewöhnlich', 4, '#2a6e3e', '#10331d', '#8fe0a2', '#f1fbf2'], ['Selten', 7, '#2460ad', '#0c2347', '#8cc4ff', '#eff6ff'], ['Episch', 10, '#7333b3', '#2a0d4a', '#d9a6ff', '#f8efff'], ['Legendär', 13, '#96590a', '#4a2503', '#ffd76a', '#fff6dd'], ['Mythisch', 16, '#a81c4a', '#2a0620', '#ffb3e0', '#ffffff']];
+  const KOMM = {}, RANG_ALT = {}, RAENGE = [['Standard', 0, '#5b4a3c', '#2e241c', '#d3c2a6', '#f6ecd6'], ['Gewöhnlich', 8, '#59636d', '#2b3036', '#d5dce3', '#f4f6f8'], ['Ungewöhnlich', 16, '#2a6e3e', '#10331d', '#8fe0a2', '#f1fbf2'], ['Selten', 26, '#2460ad', '#0c2347', '#8cc4ff', '#eff6ff'], ['Episch', 38, '#7333b3', '#2a0d4a', '#d9a6ff', '#f8efff'], ['Legendär', 52, '#96590a', '#4a2503', '#ffd76a', '#fff6dd'], ['Mythisch', 70, '#a81c4a', '#2a0620', '#ffb3e0', '#ffffff']];
   // Everything the titles need, counted once per town and update.
   function stadtWerte(id) {
     const s = data[id].s; if (s._werte) return s._werte;
@@ -1810,8 +1834,19 @@ let STORIES = [
       ['Großes Grundstück', 'Wohnt auf mehr als einem Bauplatz', e => W(e).hof.has(e.k)],
       ['Im Herzen der Stadt', 'Gehört zu den zehn Bewohnern, die der Stadtmitte am nächsten wohnen', e => W(e).mitte.has(e.k)]]]];
   const EHREN = EHREN_GRUPPEN.flatMap(g => g[1]), genannt = e => (KAPITEL[e.id] || []).filter(k => k.text.toLowerCase().split(/[^\p{L}\p{N}_.-]+/u).some(w => w.replace(/[.-]+$/, '') === e.k.replace(/[.-]+$/, '')));
-  const ehrenVon = e => e._ehren ||= EHREN.filter(([, , f]) => f(e)), rangNr = n => RAENGE.findLastIndex(r => n >= r[1]), rangVon = e => rangNr(ehrenVon(e).length);
-  const titelZahl = n => n === 1 ? '1 Titel' : `${n} Titel`, nachRang = (a, b) => ehrenVon(b).length - ehrenVon(a).length || (a.seit || '9').localeCompare(b.seit || '9') || a.nr - b.nr;
+  const ehrenVon = e => e._ehren ||= EHREN.filter(([, , f]) => f(e)), rangNr = n => RAENGE.findLastIndex(r => n >= r[1]);
+  // Rank points (owner, 2027-01-01): 35 for the comment titles, 65 for the others (25 of them fill it). Ranks of that day stay (raenge-start.json).
+  // Every 14 days without a comment cost one rank, the next comment brings it back.
+  const RANG_START = '2027-01-01', RANG_TAGE = 14, KOMM_TITEL = EHREN_GRUPPEN.find(g => g[0] === 'Kommentare')[1];
+  const punkteVon = e => { const k = ehrenVon(e).filter(x => KOMM_TITEL.includes(x)).length; return Math.round(k / KOMM_TITEL.length * 35 + Math.min(1, (ehrenVon(e).length - k) / 25) * 65); };
+  const letzterTag = id => data[id].s._letzter ??= Object.values(data[id].s.fleiss || {}).map(f => f[2] || '').sort().at(-1) || RANG_START,   // counted up to the newest comment that was read, so a late reading costs nobody a rank
+    stillSeit = e => Math.max(0, Math.round((Date.parse(letzterTag(e.id)) - Date.parse([RANG_START, e.seit, fleiss(e)[2]].filter(Boolean).sort().at(-1))) / 864e5)), rangVoll = e => Math.max(rangNr(punkteVon(e)), RANG_ALT[e.id]?.[e.k] ?? 0), rangVon = e => Math.max(0, rangVoll(e) - Math.floor(stillSeit(e) / RANG_TAGE));
+  const punktZahl = n => n === 1 ? '1 Punkt' : `${n} Punkte`;
+  function rangText(e) {
+    const r = rangVon(e), p = punkteVon(e), n = RAENGE[r + 1], weg = rangVoll(e) - r;
+    return [weg ? `Seit ${stillSeit(e)} Tagen kein Kommentar. Schreib einen, dann bist du wieder ${RAENGE[rangVoll(e)][0]}.` : n ? `Noch ${punktZahl(n[1] - p)} bis ${n[0]}.` : 'Höchster Rang erreicht.', !weg && r ? ` Nach ${RANG_TAGE} Tagen ohne Kommentar verlierst du einen Rang.` : ''].join('');
+  }
+  const titelZahl = n => n === 1 ? '1 Titel' : `${n} Titel`, nachRang = (a, b) => rangVon(b) - rangVon(a) || punkteVon(b) - punkteVon(a) || ehrenVon(b).length - ehrenVon(a).length || (a.seit || '9').localeCompare(b.seit || '9') || a.nr - b.nr;
   const orden = ([name, text]) => h('li', null, [h('i', 'orden', null, { 'aria-hidden': 'true' }), h('b', null, name), h('span', null, text)]);
   const rangFarben = r => `--r1:${RAENGE[r][2]};--r2:${RAENGE[r][3]};--ra:${RAENGE[r][4]};--rt:${RAENGE[r][5]}`;
   // Small card. The picture shows the own house on the aerial view.
@@ -1854,7 +1889,7 @@ let STORIES = [
   function erfolgeSeite() {
     const v = document.createDocumentFragment(), alle = alleBuerger();
     v.append(sektion('dunkel karten-sektion', 'Die Karten der Bewohner', 'Jeder Bewohner hat eine. Tipp auf eine Karte, dann siehst du alle Titel.', kartenListe()));
-    v.append(sektion('hell', 'Die Ränge', 'Jeder fängt mit Standard an. Jeder Titel bringt dich weiter, auch jeder für deine Kommentare unter den Videos.', h('ol', 'raenge', RAENGE.map((r, i) => h('li', `r${i}`, [h('b', null, r[0]), h('span', null, r[1] ? `ab ${r[1]} Titeln` : 'zum Start')], { style: rangFarben(i) })))));
+    v.append(sektion('hell', 'Die Ränge', 'Jeder fängt mit Standard an. Jeder Titel bringt Punkte, am meisten die für deine Kommentare unter den Videos. Nach 14 Tagen ohne Kommentar verlierst du einen Rang, mit dem nächsten Kommentar hast du ihn wieder. Wer am 1. Januar 2027 schon einen Rang hatte, behält ihn.', h('ol', 'raenge', RAENGE.map((r, i) => h('li', `r${i}`, [h('b', null, r[0]), h('span', null, r[1] ? `ab ${r[1]} Punkten` : 'zum Start')], { style: rangFarben(i) })))));
     v.append(sektion('dunkel', `${EHREN.length} Titel zum Sammeln`, 'Du bekommst sie von allein, sobald du die Bedingung erfüllst.', EHREN_GRUPPEN.map(([gruppe, l]) => h('div', 'ehren-gruppe', [h('h3', 'gruppe', gruppe), h('div', 'ehren', l.map(f => { const hat = alle.filter(e => ehrenVon(e).includes(f)).sort((a, b) => (a.seit || '9').localeCompare(b.seit || '9'));
       return h('article', null, [h('i', 'orden', null, { 'aria-hidden': 'true' }), h('div', null, [h('h4', null, f[0]), h('p', null, f[1] + '.'), hat.length ? h('p', 'halter', hat.slice(0, 5).flatMap((e, i) => [i ? ', ' : '', h('a', null, e.an, { href: buergerLink(e) })]).concat(hat.length > 5 ? ` und ${fmt(hat.length - 5)} weitere` : '')) : h('p', 'halter', 'Noch niemand. Das könntest du sein.')])]); }))]))));
     v.append(sektion('hell', 'Erfolge der Städte', null, h('div', 'staedte', IDS.filter(i => data[i]).map(id => { const d = data[id], pr = (d.s.protokoll || []).filter(p => Number.isFinite(p.einwohner)).slice().sort((a, b) => a.datum.localeCompare(b.datum)), naechst = ZIELE.find(z => z > d.ew);
@@ -1873,7 +1908,7 @@ let STORIES = [
     const v = x.createLinearGradient(0, 380, 0, 652); v.addColorStop(0, F[0] + '00'); v.addColorStop(1, F[0]); x.fillStyle = v; x.fillRect(0, 380, W, 272);
     x.save(); x.beginPath(); x.arc(W / 2, 590, 190, 0, 7); x.fillStyle = F[3]; x.fill(); x.clip(); if (kopf) x.drawImage(kopf, W / 2 - 190, 400, 380, 380); x.restore(); x.beginPath(); x.arc(W / 2, 590, 190, 0, 7); x.lineWidth = 12; x.strokeStyle = F[2]; x.stroke();
     x.textAlign = 'center'; const passt = (t, y, gr, art, farbe) => { x.fillStyle = farbe; do { x.font = `${art} ${gr}px "Palatino Linotype", Palatino, Georgia, serif`; gr -= 3; } while (x.measureText(t).width > W - 120 && gr > 24); x.fillText(t, W / 2, y); };
-    passt(e.an, 880, 92, 'bold', F[3]); passt(e.j || 'Noch ohne Beruf', 950, 50, 'normal', F[2]); passt(`Bürger Nr. ${e.nr} in ${T[e.id].name}${e.seit ? ', seit ' + dDE(e.seit) : ''}`, 1018, 38, 'normal', F[3]);
+    passt(e.an, 880, 92, 'bold', F[3]); passt(e.j || 'Noch ohne Beruf', 950, 50, 'normal', F[2]); passt(`Bürger Nr. ${e.nr} ${T[e.id].im}${e.seit ? ', seit ' + dDE(e.seit) : ''}`, 1018, 38, 'normal', F[3]);
     const t = ehrenVon(e).map(a => a[0]), zeile = xs => xs.join('  ·  '); if (t.length) passt(zeile(t.slice(0, 3)), 1080, 38, 'bold', F[2]); if (t.length > 3) passt(zeile(t.slice(3, 6)) + (t.length > 6 ? `  +${t.length - 6}` : ''), 1130, 38, 'bold', F[2]);
     // rank: ribbon, frame, sparks
     x.font = 'bold 46px "Palatino Linotype", Palatino, Georgia, serif'; const rb = x.measureText(RAENGE[r][0]).width + 90; x.beginPath(); x.roundRect((W - rb) / 2, 52, rb, 78, 39); x.fillStyle = F[1]; x.fill(); x.lineWidth = 4; x.strokeStyle = F[2]; x.stroke(); x.fillStyle = F[2]; x.fillText(RAENGE[r][0], W / 2, 106);
@@ -1887,8 +1922,8 @@ let STORIES = [
     const karte = stadtKarte(e.id), nachbarn = buergerListe(e.id).filter(x => x !== e && x.haus != null && x.haus === e.haus), knopf = h('button', 'btn acc', 'Bürgerkarte teilen', { type: 'button' }), sichern = h('button', 'btn zweit', 'Als Bild speichern', { type: 'button' }), hat = ehrenVon(e), r = rangVon(e), naechst = RAENGE[r + 1], fehlt = EHREN.filter(x => !hat.includes(x)), vorschau = h('div', `bk-bild r${r}`, null, { role: 'img', 'aria-label': `Bürgerkarte von ${e.an}, Rang ${RAENGE[r][0]}`, style: rangFarben(r) });
     let fertig; const bild = () => fertig ||= buergerBild(e), datei = async () => { const c = await bild(), b = await new Promise(r => c.toBlob(r, 'image/png')); return new File([b], `buergerkarte-${e.k.replace(/[^a-z0-9_-]+/g, '-')}.png`, { type: 'image/png' }); };
     const speichere = async () => { const f = await datei(), a = h('a', null, null, { href: URL.createObjectURL(f), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Bürgerkarte gespeichert.'); };
-    knopf.addEventListener('click', async () => { const f = await datei(), d = { files: [f], title: 'Meine Bürgerkarte', text: `${e.an} wohnt in ${T[e.id].name}. Hol dir dein Haus: ${location.origin}${location.pathname}` }; if (navigator.canShare?.(d)) { try { await navigator.share(d); } catch (err) { if (err.name !== 'AbortError') speichere(); } } else speichere(); }); sichern.addEventListener('click', speichere);
-    v.append(sektion('dunkel buerger-kopf', e.an, `${e.j || 'Noch ohne Beruf'} in ${T[e.id].name}`, [h('div', 'buerger', [vorschau, h('div', null, [h('dl', 'welt-werte', [['Bürger', 'Nr. ' + e.nr], ['Eingezogen', e.seit ? dDE(e.seit) : 'unbekannt'], ['Kommentare', fmt(fleiss(e)[0])], ['Im Haus mit', nachbarn.length ? nachbarn.map(x => x.an).join(', ') : 'niemandem']].map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w)]))), h('div', 'rang-stand', [h('p', null, [h('b', null, RAENGE[r][0]), `, ${titelZahl(hat.length)}`]), naechst ? meter((hat.length - RAENGE[r][1]) / (naechst[1] - RAENGE[r][1]) * 100, '', `Weg zum Rang ${naechst[0]}`) : null, h('p', 'klein', naechst ? `Noch ${titelZahl(naechst[1] - hat.length)} bis ${naechst[0]}.` : 'Höchster Rang erreicht.')], { style: rangFarben(r) }), h('ul', 'orden-liste', hat.map(orden)), h('details', 'offen-titel', [h('summary', null, `${titelZahl(fehlt.length)} noch offen`), h('ul', 'orden-liste', fehlt.map(orden))]), h('div', 'welt-knoepfe', [knopf, sichern, h('a', 'btn zweit', e.j || e.look ? 'Aussehen ändern' : 'Beruf wünschen', { href: tab('bewohner', e.id, e.n) })])])])]));
+    knopf.addEventListener('click', async () => { const f = await datei(), d = { files: [f], title: 'Meine Bürgerkarte', text: `${e.an} wohnt ${T[e.id].im}. Hol dir dein Haus: ${location.origin}${location.pathname}` }; if (navigator.canShare?.(d)) { try { await navigator.share(d); } catch (err) { if (err.name !== 'AbortError') speichere(); } } else speichere(); }); sichern.addEventListener('click', speichere);
+    v.append(sektion('dunkel buerger-kopf', e.an, `${e.j || 'Noch ohne Beruf'} ${T[e.id].im}`, [h('div', 'buerger', [vorschau, h('div', null, [h('dl', 'welt-werte', [['Bürger', 'Nr. ' + e.nr], ['Eingezogen', e.seit ? dDE(e.seit) : 'unbekannt'], ['Kommentare', fmt(fleiss(e)[0])], ['Im Haus mit', nachbarn.length ? nachbarn.map(x => x.an).join(', ') : 'niemandem']].map(([k, w]) => h('div', null, [h('dt', null, k), h('dd', null, w)]))), h('div', 'rang-stand', [h('p', null, [h('b', null, RAENGE[r][0]), `, ${punktZahl(punkteVon(e))}, ${titelZahl(hat.length)}`]), naechst ? meter(Math.max(0, Math.min(1, (punkteVon(e) - RAENGE[r][1]) / (naechst[1] - RAENGE[r][1]))) * 100, '', `Weg zum Rang ${naechst[0]}`) : null, h('p', 'klein', rangText(e))], { style: rangFarben(r) }), h('ul', 'orden-liste', hat.map(orden)), h('details', 'offen-titel', [h('summary', null, `${titelZahl(fehlt.length)} noch offen`), h('ul', 'orden-liste', fehlt.map(orden))]), h('div', 'welt-knoepfe', [knopf, sichern, h('a', 'btn zweit', e.j || e.look ? 'Aussehen ändern' : 'Beruf wünschen', { href: tab('bewohner', e.id, e.n) })])])])]));
     v.append(sektion('hell', 'Hier steht das Haus', null, [karte, h('div', 'kanaele', h('a', 'btn acc', 'In 3D ansehen', { href: e.id + '/' }))])); const film = genannt(e);
     if (film.length) v.append(sektion('dunkel', 'Auftritte in den Videos', null, h('div', 'videos drei', film.slice(-6).reverse().map(k => { const w = VIDEOS.find(y => y.stadt === e.id && y.datum === k.datum); return w ? videoKarte(w) : h('a', 'video ' + e.id, [h('small', null, dDE(k.datum)), k.name], { href: tab('zeitreise', e.id, k.datum) }); }))));
     requestAnimationFrame(() => karte.zeige(e.n).then(da => { if (!da) karte.querySelector('.zettel').textContent = 'Das Haus wird mit dem nächsten Update eingezeichnet.'; return bild(); }).then(c => vorschau.replaceChildren(c))); return v;
@@ -1904,11 +1939,11 @@ let STORIES = [
   function nachrichtenListe() {
     const l = []; for (const id of IDS) { const s = data[id]?.s; if (!s) continue; const S = T[id], pr = (s.protokoll || []).filter(p => p.datum).slice().sort((a, b) => a.datum.localeCompare(b.datum)); let max = 0;
       for (const p of pr) { const ein = p.eingezogen || [], be = p.berufe || [], ew = Number.isFinite(p.einwohner) ? p.einwohner + (p.anonym || 0) : null, nm = ein.slice(0, 4).map(n => zeige(id, n)).join(', ');
-        if (ein.length) l.push({ id, art: 'Einzüge', datum: p.datum, r: 2, titel: ein.length === 1 ? `${nm} zieht nach ${S.name}` : `${ein.length} neue Bewohner in ${S.name}`, text: ein.length === 1 ? null : nm + (ein.length > 4 ? ` und ${ein.length - 4} weitere` : ''), href: tab('zeitreise', id, p.datum) });
-        if (be.length) l.push({ id, art: 'Berufe', datum: p.datum, r: 1, titel: be.length === 1 ? `${zeige(id, be[0][0])} arbeitet jetzt als ${be[0][1]}` : `${be.length} neue Berufe in ${S.name}`, text: be.length === 1 ? null : be.slice(0, 4).map(([n, j]) => `${zeige(id, n)}: ${j}`).join(', ') + (be.length > 4 ? ` und ${be.length - 4} weitere` : ''), href: tab('zeitreise', id, p.datum) });
+        if (ein.length) l.push({ id, art: 'Einzüge', datum: p.datum, r: 2, titel: ein.length === 1 ? `${nm} zieht ${mond(id, p.datum) ? 'nach Tokmond' : S.nach}` : `${ein.length} neue Bewohner ${mond(id, p.datum) ? 'in Tokmond' : S.im}`, text: ein.length === 1 ? null : nm + (ein.length > 4 ? ` und ${ein.length - 4} weitere` : ''), href: tab('zeitreise', id, p.datum) });
+        if (be.length) l.push({ id, art: 'Berufe', datum: p.datum, r: 1, titel: be.length === 1 ? `${zeige(id, be[0][0])} arbeitet jetzt als ${be[0][1]}` : `${be.length} neue Berufe ${mond(id, p.datum) ? 'in Tokmond' : S.im}`, text: be.length === 1 ? null : be.slice(0, 4).map(([n, j]) => `${zeige(id, n)}: ${j}`).join(', ') + (be.length > 4 ? ` und ${be.length - 4} weitere` : ''), href: tab('zeitreise', id, p.datum) });
         if (ew != null) { const z = ZIELE.filter(q => q <= ew && q > max).pop(); if (z && max) l.push({ id, art: 'Meilensteine', datum: p.datum, r: 4, titel: `${S.name} hat ${fmt(z)} Einwohner`, href: '#erfolge' }); max = Math.max(max, ew); } }
       for (const c of s.abstimmung?.chronik || []) if (c.ende) l.push({ id, art: 'Abstimmungen', datum: new Date(c.ende).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), r: 3, titel: 'Ausgezählt: ' + c.title, text: c.ergebnis || c.text, href: '#' + id });
-      for (const [name, tag] of PROJEKTE[id].fertig) if (tag) l.push({ id, art: 'Bauten', datum: tag, r: 4, titel: `Neu in ${S.name}: ${name}`, href: '#' + id }); }
+      for (const [name, tag] of PROJEKTE[id].fertig) if (tag) l.push({ id, art: 'Bauten', datum: tag, r: 4, titel: `Neu ${mond(id, tag) ? 'in Tokmond' : S.im}: ${name}`, href: '#' + id }); }
     for (const v of VIDEOS) if (v.datum) l.push({ id: v.stadt, art: 'Videos', datum: v.datum, r: 5, titel: v.titel, href: v.url });
     return l.sort((a, b) => b.datum.localeCompare(a.datum) || b.r - a.r);
   }
@@ -1947,8 +1982,8 @@ let STORIES = [
   }
   burger.addEventListener('click', () => { const o = nav.classList.toggle('offen'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Menü schließen' : 'Menü öffnen'); });
   addEventListener('hashchange', render);
-  Promise.all([...IDS.map(laden), ...IDS.map(ladenBilder), ...['instad', 'tokmond'].map(async i => { const g = await getJson(`${i}/geschichten-${i}.json`); if (g) DIARY[i].setJson(g); }),
-    getJson(BILD + 'geschichte.json').then(g => Object.assign(KAPITEL, g || {})), getJson(BILD + 'kommentare.json').then(g => Object.assign(KOMM, g || {})), ...IDS.map(async i => { POS[i] = await getJson(`${BILD}zeit/${i}/plaetze.json`); })])
+  Promise.all([...IDS.map(laden), ...IDS.map(ladenBilder), ...[['instad', 'instad/geschichten-instad.json'], ['mond', 'tokmond/geschichten-tokmond.json'], ['tokmond', 'tokmond/geschichten-modergrund.json']].map(async ([i, f]) => { const g = await getJson(f); if (g) DIARY[i].setJson(g); }),
+    getJson(BILD + 'geschichte.json').then(g => Object.assign(KAPITEL, g || {})), getJson(BILD + 'kommentare.json').then(g => Object.assign(KOMM, g || {})), getJson(BILD + 'raenge-start.json').then(g => Object.assign(RANG_ALT, g || {})), ...IDS.map(async i => { POS[i] = await getJson(`${BILD}zeit/${i}/plaetze.json`); })])
     // the extra diary entries come from each town's own folder, so this page always matches the published town
     .then(() => Promise.all(['tubetal', 'instad'].map(i => import(`./${i}/lowpoly/texte-${i}.mjs`).then(m => DIARY[i].mehr(m.TAGEBUCH)).catch(() => {}))))
     .then(render);
