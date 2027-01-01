@@ -1,6 +1,7 @@
 // Inside the hotel: one room per guest (furniture follows the job), the reception, room 13.
-//   const z = baueZimmer(guest); const l = baueEmpfang({ figur: buildFigure, companion }); const d = baueDreizehn();
+//   const z = baueZimmer(guest); const l = baueEmpfang({ companion }); const d = baueDreizehn();
 // each returns { gruppe, takt(t), blick: { pos, ziel } }
+import { baueDirektorSzene } from './slapstick.mjs';
 import * as THREE from 'three';
 import { baueMonster, belebe } from './monster.mjs';
 import { monsterVon, STANDARD } from './monster-code.mjs';
@@ -55,9 +56,6 @@ export const RAUMARTEN = Object.keys(EINR);
 
 function lichter(g, { warm = 30, x = 0, hoch = 3.1 } = {}) { g.add(new THREE.HemisphereLight('#fff0dc', '#7a5868', 1.5)); const s = new THREE.DirectionalLight('#ffe9cc', 2.3); s.position.set(-3.5, 6.5, 7); s.castShadow = true; s.shadow.mapSize.setScalar(2048); Object.assign(s.shadow.camera, { left: -7, right: 7, top: 6, bottom: -4, far: 24 }); s.shadow.bias = -.0005; s.shadow.normalBias = .02; const p = new THREE.PointLight('#ffb764', warm, 9, 1.8); p.position.set(x, hoch, .2); g.add(s, p); }
 
-// Direktor Moder, drawn with the towns' own figure (koenigreich-bilder/figur/figur.mjs)
-export const direktor = figur => figur(THREE, { stadt: 'tubetal', gender: 'männlich', skin: 0xf0c6a0, hairStyle: 'seitenscheitel', hairColor: 0x3f2616, beard: 'Zwirbelbart', eyes: 'groß', brows: 'erstaunt', nose: 'groß', mouth: 'staunend', cut: 'Jacke', shirt: 0xe0aa35, pattern: 'einfarbig', shirt2: 0xb3262a, extra: 'Fliege', trousers: 0x242026, shoes: 0x1c1622, job: '', tool: 'keins' });
-
 export function baueZimmer(gast, { handy = false, leer = false } = {}) {   // leer: the room alone, for the pictures of the start page
   const g = new THREE.Group(), d = bau(), l = bau(), f = WAND[gast.platz % 6], b = 6.4, h = 3.5, t = 4.6; huelle(d, l, b, h, t, f);
   const moebel = bau(), ml = bau(); ml(box(.001, .001, .001), '#fff'); (EINR[gast.art] ?? EINR.schlafen)(moebel, ml); for (const [q, m] of [[moebel, matt], [ml, hell]]) { const n = netz(q.fertig(), m); n.position.set(1.95, 0, -1.55); g.add(n); }
@@ -69,7 +67,7 @@ export function baueZimmer(gast, { handy = false, leer = false } = {}) {   // le
   return { gruppe: g, monster: m, takt(t2, tanz = 0) { belebe(m, t2, { seed: gast.platz, tanz }); m.rotation.y = Math.sin(t2 * .5) * .28; }, blick: { pos: V(0, 2, 8.9), ziel: V(0, 1.42, -.3) } };
 }
 
-export function baueEmpfang({ figur, companion, handy = false, gaeste = 0 } = {}) {
+export function baueEmpfang({ companion, handy = false, gaeste = 0 } = {}) {
   const g = new THREE.Group(), d = bau(), l = bau(), b = 10.5, h = 4.4, t = 6; huelle(d, l, b, h, t, ['#2f8a72', '#37977e'], { fenster: false });
   d(box(5, 1.15, .9), HD, -.6, .58, -.9)(box(5.3, .12, 1.15), H, -.6, 1.2, -.9); for (let i = 0; i < 5; i++) d(box(.82, .75, .05), H, -2.6 + i, .6, -.43)(box(.6, .53, .06), '#8f5b38', -2.6 + i, .6, -.42)(kug(.05, 8), G, -2.6 + i, .6, -.37); d(kug(.15, 20), G, .9, 1.28, -.7, 0, 0, 0, V(1, .75, 1))(zyl(.19, .19, .04, 20), HD, .9, 1.27, -.7)(kug(.03, 8), G, .9, 1.42, -.7)(box(.75, .07, .5), '#fbf3e0', -1.5, 1.3, -.75, .1, .12)(box(.02, .08, .5), '#c0262c', -1.5, 1.31, -.75, .1, .12);
   d(box(3.1, 1.7, .2), H, -.6, 2.65, -t / 2 + .15)(box(3.3, .14, .3), HD, -.6, 3.53, -t / 2 + .18); for (let i = 0; i < 18; i++) { const x = -1.85 + (i % 6) * .5, y = 2.1 + Math.floor(i / 6) * .53; d(box(.43, .45, .05), '#2b1a18', x, y, -t / 2 + .26); if (i !== 12) d(ring(.065, .018), G, x, y + .08, -t / 2 + .31)(box(.03, .2, .03), G, x, y - .07, -t / 2 + .31)(box(.08, .03, .03), G, x + .03, y - .15, -t / 2 + .31); }
@@ -83,11 +81,10 @@ export function baueEmpfang({ figur, companion, handy = false, gaeste = 0 } = {}
   for (const x of [-2.55, 1.35]) { d(zyl(.05, .05, .3, 8), G, x, 2.6, -t / 2 + .25); l(kug(.14, 14), '#ffe08a', x, 2.85, -t / 2 + .32); g.add(glimmer(V(x, 2.85, -t / 2 + .5), '#ffb84a', 1.9, .5)); } g.add(netz(d.fertig()), netz(l.fertig(), hell));
   const s13 = tafel('13', { b: .42, h: .36 }); s13.position.set(3.45, 2.95, -t / 2 + .25); g.add(s13); const tf = tafel(`Gäste im Haus: ${gaeste}`, { b: 2.5, h: .42 }); tf.position.set(-.6, 3.88, -t / 2 + .25); g.add(tf);
   const zo = baueMonster(ZOTTEL, { fein: !handy }), gu = baueMonster(GUNDULA, { fein: !handy }); zo.position.set(2.65, .04, .75); zo.rotation.y = -.25; gu.position.set(-2.1, .04, .9); gu.rotation.y = .3; g.add(zo, gu);
-  let chef = null, robo = null;
-  if (figur) { chef = direktor(figur); chef.scale.setScalar(2.35); chef.position.set(-.5, .25, -1.75); g.add(chef); }
+  const chef = baueDirektorSzene(); g.add(chef.gruppe); let robo = null;
   if (companion) { robo = companion(THREE, 'bolzen'); const k = new THREE.Box3().setFromObject(robo.root), q = 1.5 / (k.max.y - k.min.y); robo.root.scale.multiplyScalar(q); robo.root.position.set(-3.75, .05, 1.5); robo.root.rotation.y = .35; g.add(robo.root); }
   lichter(g, { warm: 42, hoch: 3.6 });
-  return { gruppe: g, chef, takt(t2) { belebe(zo, t2, { seed: 2 }); belebe(gu, t2, { seed: 5 }); gu.position.x = -2.1 + Math.sin(t2 * .4) * .25; if (chef) { chef.rotation.y = Math.sin(t2 * .8) * .25; chef.position.y = .25 + Math.abs(Math.sin(t2 * 3)) * .03; const a = chef.userData.arms; if (a?.[0]?.rotation) a.forEach((x, i) => { x.rotation.z = (i ? 1 : -1) * (.9 + Math.sin(t2 * 6 + i) * .25) * Math.max(0, Math.sin(t2 * .7)); }); } if (robo) robo.root.rotation.y = .25 + Math.sin(t2 * .5) * .15; }, blick: { pos: V(.1, 2.5, 10.6), ziel: V(0, 1.75, -1) } };
+  return { gruppe: g, chef, takt(t2) { belebe(zo, t2, { seed: 2 }); belebe(gu, t2, { seed: 5 }); gu.position.x = -2.1 + Math.sin(t2 * .4) * .25; chef.takt(t2); if (robo) robo.root.rotation.y = .25 + Math.sin(t2 * .5) * .15; }, blick: { pos: V(.1, 2.5, 10.6), ziel: V(0, 1.75, -1) } };
 }
 
 export function baueDreizehn() {

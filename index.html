@@ -938,7 +938,7 @@
     const chip = (id, x, y) => `<g class="wchip" transform="translate(${x - 170} ${y - 28})"><rect width="340" height="56" rx="28"/><use href="#${T[id].glyph}" x="16" y="10" width="36" height="36"/><text x="62" y="38">${T[id].name} · ${T[id].plattform}</text></g>`;
     w.innerHTML = `<img src="koenigreich-bilder/wappen-basis.webp" alt="Wappen des Königreichs Narrenfels: ein goldener Schild mit Tubetal oben links, Instad oben rechts und der Monsterwelt Modergrund unten, darunter Bürgermeister Kotzbrocken, Direktor Moder und Jarl Brüllbart" width="864" height="1152" fetchpriority="high">`
       + `<img class="wfiguren" src="koenigreich-bilder/wappen-figuren.webp" alt="" width="800" height="440"><img class="wband" src="koenigreich-bilder/wappen-band.webp" alt="" width="440" height="107"><svg viewBox="0 0 864 1152" role="group" aria-label="Städte im Wappen">` + WAPPEN_ZONEN.map(([id, pts, cx, cy, label], i) => `<a href="#${id}" aria-label="${label}"${i < 3 ? ` class="feld" style="--i:${i}"` : ''}><polygon class="zone" points="${pts}"/>${i < 3 ? schild(id) : chip(id, cx, cy)}</a>`).join('') + '</svg>';
-    if (!reduce) /* wappenFilm(w): the film still shows the moon commander; switch it on again once it exists with Direktor Moder */
+    if (!reduce) wappenFilm(w);
     return h('div', 'wappen-hero', [w, h('p', 'wappenhinweis', 'Tipp auf eine Stadt, um sie zu besuchen.')]);
   }
 

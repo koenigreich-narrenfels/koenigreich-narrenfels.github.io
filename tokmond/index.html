@@ -26,10 +26,22 @@ dialog{border:2px solid var(--rand);border-radius:16px;background:var(--p);color
 #raum{left:50%;top:14px;transform:translateX(-50%);padding:8px 10px;display:flex;gap:10px;align-items:center;max-width:94vw}#raum strong{overflow-wrap:anywhere}
 #laden{position:fixed;inset:0;display:grid;place-items:center;background:#2a1560;color:#ffe7a8;font:800 1.5rem Georgia,serif;z-index:9;text-align:center;padding:20px}
 [hidden]{display:none!important}body.nur .k:not(#raum),body.innen .k:not(#raum){display:none}
-@media(max-width:900px){#blicke{bottom:auto;top:auto;left:8px;right:8px;transform:none;bottom:66px;overflow:auto;justify-content:flex-start}#kopf{left:8px;right:8px;top:8px;width:auto;padding:8px 10px}#kopf h1{font-size:1.15rem}#kopf .u{margin:0 0 6px;font-size:.84rem}#werte{margin-bottom:6px}#kopf .stadt{display:none}#raum{left:8px;right:8px;transform:none;justify-content:space-between}body.innen #rechts{display:none}#liste,#volk{left:8px;right:8px;width:auto;top:auto;bottom:124px;max-height:46vh;height:46vh}#liste:not(.auf),#volk:not(.auf){display:none}#rechts{left:8px;right:8px;bottom:8px}#rechts .b{flex:1;padding:7px 4px;font-size:.9rem}}
-@media(min-width:901px){.nurHandy{display:none!important}}
-@media(min-width:901px) and (max-width:1500px){body:not(.innen):not(.nur) #rechts,#liste{bottom:106px}#volk{max-height:calc(100vh - 190px)}}
-@media(max-width:900px){#karte dl{grid-template-columns:auto 1fr;gap:2px 10px;font-size:.88rem}#karte dd{overflow-wrap:normal;hyphens:none}}
+/* phones, upright: every view in two rows, all buttons 44 px. Lying phones (max-height 500px): panels at the edges, the middle stays free */
+@media(max-width:900px),(max-height:500px){.b{min-height:44px}.lang,#kopf .stadt{display:none}
+#kopf{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));width:auto;padding:6px 8px}#kopf h1{font-size:1.1rem;display:inline}#kopf .u{display:inline;margin:0 0 0 6px;font-size:.78rem}#werte{margin:4px 0 6px;gap:4px}#werte div{padding:2px}#werte dt{font-size:.68rem;line-height:1.2}#werte dd{font-size:.92rem;line-height:1.25}
+#blicke{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:5px;transform:none;left:8px;right:8px;bottom:calc(58px + env(safe-area-inset-bottom))}#blicke .b{padding:0 1px;font-size:clamp(.7rem,3.1vw,.8rem);min-width:0;white-space:nowrap}#blicke .b[aria-current=true]{background:var(--l);color:#fff}
+#rechts{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}#rechts .b{flex:1;padding:4px;font-size:.88rem;white-space:nowrap}body.innen #rechts{display:none}
+#liste,#volk{left:8px;right:8px;width:auto;top:auto;bottom:calc(170px + env(safe-area-inset-bottom));height:44vh;max-height:44vh}#liste:not(.auf),#volk:not(.auf){display:none}#liste input{min-height:44px;font-size:16px}
+#raum{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));transform:none;justify-content:space-between;padding:6px 8px}#raum strong{flex:1;font-size:.95rem;line-height:1.2}
+#karte{margin:auto auto calc(8px + env(safe-area-inset-bottom));padding:12px 14px}#karte dl{grid-template-columns:auto 1fr;gap:2px 10px;font-size:.88rem}#karte dd{overflow-wrap:normal;hyphens:none}}
+@media(max-height:500px){#kopf{right:auto;width:232px}#kopf .u{display:block;margin:0}#kopf .z .b{padding:4px 6px;font-size:.84rem}
+#blicke{grid-template-columns:repeat(9,1fr);bottom:calc(8px + env(safe-area-inset-bottom));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
+#rechts{left:auto;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));bottom:auto;display:grid;grid-template-columns:1fr;width:104px}
+#liste,#volk{left:calc(248px + env(safe-area-inset-left));right:calc(120px + env(safe-area-inset-right));top:8px;bottom:calc(72px + env(safe-area-inset-bottom));height:auto;max-height:none}
+#karte{margin:auto calc(8px + env(safe-area-inset-right)) auto auto;width:min(330px,46vw);max-height:94vh}}
+@media(min-width:901px) and (min-height:501px){.nurHandy{display:none!important}}
+@media(min-width:901px) and (max-width:1500px) and (min-height:501px){body:not(.innen):not(.nur) #rechts,#liste{bottom:106px}#volk{max-height:calc(100vh - 190px)}}
+#wisch{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);color:#ffe7a8;font-weight:700;text-align:center;z-index:3;pointer-events:none;white-space:nowrap}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
 </head>
@@ -37,7 +49,7 @@ dialog{border:2px solid var(--rand);border-radius:16px;background:var(--p);color
 <canvas id="welt" aria-label="Modergrund in 3D: Hotel, Blubbersumpf, Vulkan Rülps, Pilzwald. Die Gästeliste zeigt dieselben Gäste als Text."></canvas>
 <div id="laden" role="status">Das Hotel wird aufgeschlossen …</div>
 <header class="k" id="kopf">
-  <h1>Hotel Modergrund</h1><p class="u"><span id="tag"></span> · Königreich Narrenfels</p>
+  <h1>Hotel Modergrund</h1><p class="u"><span id="tag"></span><span class="lang"> · Königreich Narrenfels</span></p>
   <dl id="werte"></dl>
   <div class="z"><button class="b h" id="bauen" type="button">Bau dein Monster</button><a class="b" id="folgen" target="_blank" rel="noopener" href="https://www.tiktok.com/@tokmond_narrenfels">Folgen</a></div>
   <nav class="z stadt" aria-label="Andere Orte im Königreich" style="margin-top:6px"><a class="b" href="../tubetal/">Tubetal</a><a class="b" href="../instad/">Instad</a><a class="b" href="../">Königreich</a></nav>
@@ -46,7 +58,8 @@ dialog{border:2px solid var(--rand);border-radius:16px;background:var(--p);color
 <section class="k" id="volk" aria-label="Neues aus dem Hotel"><div role="tablist"><button role="tab" data-t="v" type="button">Abstimmung</button><button role="tab" data-t="k" type="button">Kommentare</button><button role="tab" data-t="t" type="button">Tagebuch</button></div><div id="inhalt" role="tabpanel" tabindex="0"></div></section>
 <nav class="k" id="blicke" aria-label="Ansichten"><button class="b" data-b="welt" type="button">Welt</button><button class="b" data-b="haus" type="button">Hotel</button><button class="b" data-b="empfang" type="button">Empfang</button><button class="b" data-b="garten" type="button">Garten</button><button class="b" data-b="ballsaal" type="button">Ballsaal</button><button class="b" data-b="sumpf" type="button">Sumpf</button><button class="b" data-b="vulkan" type="button">Vulkan</button><button class="b" data-b="pilzwald" type="button">Pilzwald</button><button class="b" data-b="dreizehn" type="button">Zimmer 13</button></nav>
 <div id="rechts"><button class="b nurHandy" id="aufListe" type="button" aria-expanded="false">Gäste</button><button class="b nurHandy" id="aufVolk" type="button" aria-expanded="false">Neues</button><button class="b" id="ton" type="button" aria-pressed="false">Musik an</button><button class="b" id="nur" type="button" aria-pressed="false">Nur Hotel</button></div>
-<div class="k" id="raum" hidden><strong id="raumName"></strong><button class="b" id="tanz" type="button">Tanzen!</button><button class="b h" id="raus" type="button">Zurück nach draußen</button></div>
+<div class="k" id="raum" hidden><strong id="raumName"></strong><button class="b" id="tanz" type="button">Tanzen!</button><button class="b h" id="raus" type="button">Zurück<span class="lang"> nach draußen</span></button></div>
+<div id="wisch" hidden>Wisch, um dich umzusehen</div>
 <dialog id="karte" aria-labelledby="kn"><button class="b zu" type="button" data-zu>Schließen</button><h2 id="kn"></h2><dl class="d" id="kd"></dl><div class="z"><button class="b h" id="besuch" type="button">Zimmer besuchen</button></div></dialog>
 <dialog id="bau" aria-labelledby="bt"><button class="b zu" type="button" data-zu>Schließen</button><h2 id="bt">Bau dein Monster</h2><p>Wähl dir dein Monster aus. Danach kopierst du den fertigen Kommentar und schreibst ihn unter das neueste Video. Dann zieht genau dieses Monster ein.</p><div id="kasten"></div></dialog>
 <dialog id="hallo" aria-labelledby="ht"><h2 id="ht">Willkommen im Hotel Modergrund</h2><p id="htext"></p><p>Tipp auf ein Fenster, dann siehst du, wer dort wohnt. Ziehen dreht die Ansicht.</p><div class="z"><button class="b h" type="button" data-zu>Einchecken</button><button class="b" type="button" id="halloBau">Gleich ein Monster bauen</button></div></dialog>
@@ -58,7 +71,7 @@ import { baueZimmer, baueEmpfang, baueDreizehn } from './modergrund/zimmer.mjs';
 import { gaesteAus, probeStand, stufe, naechsteStufe } from './modergrund/gaeste.mjs';
 import { EROEFFNUNG } from './modergrund/eroeffnung.mjs';
 
-const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), handy = innerWidth < 901, ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), handy = innerWidth < 901 || innerHeight < 501, hoch = () => innerHeight > innerWidth, ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (t, x, ...k) => { const e = document.createElement(t); if (x != null) e.textContent = x; e.append(...k); return e; };   // comments are public text: textContent only, never markup
 const zahl = n => Number(n || 0).toLocaleString('de-DE'), datum = d => new Date(d + 'T12:00:00Z').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 const heute = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), tagNr = d => Math.max(1, Math.round((Date.parse(d) - Date.parse(EROEFFNUNG)) / 864e5) + 1);
@@ -71,30 +84,37 @@ const kam = new THREE.PerspectiveCamera(38, 1, .1, 900), st = new OrbitControls(
 const V = (x, y, z) => new THREE.Vector3(x, y, z); let flug = null, sprung = null;
 const weite = f => { kam.fov = f; kam.updateProjectionMatrix(); };
 function fliege(pos, ziel, sofort, fov = 38) { if (sofort || ruhig) { kam.position.copy(pos); st.target.copy(ziel); weite(fov); flug = null; } else flug = { a: kam.position.clone(), b: pos, c: st.target.clone(), d: ziel, e: kam.fov, f: fov, t: 0 }; }
+let ansicht = 'haus';
 function blick(n, sofort) {
-  const w = welt.weit - 62, h = welt.hoch, m = handy ? 1.75 : 1, quer = welt.haeuser > 1 ? (welt.breite / 2 + 3) / (.344 * innerWidth / innerHeight * (handy ? .95 : .5)) : 0, weg = Math.max((27 + h * .8) * m, (h / 2 + 5) * 3.4 * m, quer), seite = handy || welt.haeuser < 2 ? 0 : -weg * .06;   // seite: room for the guest book on the left
-  const B = { haus: [V(seite + (handy ? 1 : 3.5), Math.min(h * .62 + 1, 30), weg), V(seite, h * .5 + (handy ? 2.8 : 1.4), 0)], garten: [V(-1, 5.5, 24 * (handy ? 1.3 : 1)), V(0, 1.2, 9)], ballsaal: [V(-9.5, 5.2, 21), V(-15, 2.4, 9.5)], rakete: [V(7, 5, 23 + (handy ? 16 : 9)), V(12.8, 3.4, 12.2)],
+  ansicht = n; const handy = hoch(); for (const b of $('blicke').children) b.setAttribute('aria-current', b.dataset.b === n);
+  const w = welt.weit - 62, h = welt.hoch, liegend = innerHeight < 501, m = handy ? 1.75 : 1, quer = welt.haeuser > 1 ? (welt.breite / 2 + 3) / (.344 * innerWidth / innerHeight * (handy ? .95 : .5)) : 0, weg = Math.max((27 + h * .8) * m, (h / 2 + 5) * 3.4 * m, quer), seite = handy || liegend || welt.haeuser < 2 ? 0 : -weg * .06;   // seite: room for the guest book on the left
+  const B = { haus: [V(seite + (handy ? 1 : 3.5), Math.min(h * .62 + 1, 30), weg), V(seite, h * .5 + (handy ? 2.8 : 1.4), 0)], garten: [V(-1, 5.5, 24 * (handy ? 1.3 : 1)), V(0, 1.2, 9)], ballsaal: handy ? [V(-6, 7, 31), V(-14.6, 2.6, 9.5)] : [V(-9.5, 5.2, 21), V(-15, 2.4, 9.5)], rakete: [V(7, 5, 23 + (handy ? 16 : 9)), V(12.8, 3.4, 12.2)],
     welt: handy ? [V(5, 50 + w * .25, 138 + w * .5), V(0, 13 + w * .24, 10), 64] : [V(-5, 38 + w * .25, 98 + w * .5), V(-8, 11 + w * .22, 18), 56], sumpf: handy ? [V(33, 4.6, 51), V(27, 5.2, 28), 52] : [V(37, 4.4, 47), V(27.5, 4, 27)], vulkan: handy ? [V(7, 7, 47), V(-29, 8, 31)] : [V(-4, 5.5, 46), V(-29, 7.5, 31.5)], pilzwald: handy ? [V(4, 2.6, 80), V(-9, 5.5, 52)] : [V(4, 2.6, 76), V(-9, 5, 50)] }[n]; if (B) fliege(B[0], B[1], sofort, B[2]);
 }
-function masse() { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); } addEventListener('resize', masse); masse();
+function masse() { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); } let warHoch = hoch(); addEventListener('resize', () => { masse(); if (handy && warHoch !== hoch()) { warHoch = hoch(); if (welt && !innen && !$('karte').open) blick(ansicht, true); } }); masse();
 function baue() { szene = new THREE.Scene(); welt = baueWelt(szene, gaeste, { kasse: stand.kasse, handy }); licht(szene, r, { handy, weit: welt.weit }); st.maxDistance = welt.weit * 2.2 + 20; }
-function rein(z, name, mitTanz) { innen = { z, s: new THREE.Scene(), k: new THREE.PerspectiveCamera(30, 1, .1, 60) }; innen.s.background = new THREE.Color('#241338'); innen.s.add(z.gruppe); $('raum').hidden = false; $('raumName').textContent = name; $('tanz').hidden = !mitTanz; tanz = 0; document.body.classList.add('innen'); $('raus').focus(); }
-function raus() { if (!innen) return; innen.z.gruppe.traverse(x => x.geometry?.dispose()); innen = null; $('raum').hidden = true; document.body.classList.remove('innen'); }
+function rein(z, name, mitTanz) { innen = { z, s: new THREE.Scene(), k: new THREE.PerspectiveCamera(30, 1, .1, 60) }; innen.s.background = new THREE.Color('#241338'); innen.s.add(z.gruppe); $('raum').hidden = false; $('raumName').textContent = name; $('tanz').hidden = !mitTanz; tanz = 0; document.body.classList.add('innen'); $('raus').focus({ focusVisible: false });
+  z.gruppe.updateMatrixWorld(true); const k = new THREE.Box3().setFromObject(z.gruppe); innen.breit = Math.min(k.max.x, -k.min.x); schau = 0; gewischt = false; }
+let schau = 0, gewischt = false;   // rooms are wider than an upright phone: swipe to look around, until then the view sways by itself
+function raus() { if (!innen) return; innen.z.gruppe.traverse(x => x.geometry?.dispose()); innen = null; $('raum').hidden = $('wisch').hidden = true; document.body.classList.remove('innen'); }
 $('raus').onclick = raus; $('tanz').onclick = () => { tanz = performance.now() + 6000; };
 async function ort(n) {
   if (n === 'dreizehn') return rein(baueDreizehn(), 'Zimmer 13 · hier wohnt angeblich niemand');
-  if (n === 'lobby' || n === 'empfang' || n === 'zottel') { const [f, c] = await Promise.all([import('./koenigreich-bilder/figur/figur.mjs'), import('./lowpoly/crew.mjs')]).catch(() => []); return rein(baueEmpfang({ figur: f?.buildFigure, companion: c?.companion, handy, gaeste: gaeste.length }), 'Empfang'); }
+  if (n === 'lobby' || n === 'empfang' || n === 'zottel') { const c = await import('./lowpoly/crew.mjs').catch(() => null); return rein(baueEmpfang({ companion: c?.companion, handy, gaeste: gaeste.length }), 'Empfang'); }
   if (['aufzug', 'flur', 'speisesaal'].includes(n)) { const [k, c] = await Promise.all([import('./modergrund/kulissen.mjs'), n === 'aufzug' ? import('./lowpoly/crew.mjs').catch(() => null) : null]); return rein({ aufzug: k.baueAufzug, flur: k.baueFlur, speisesaal: k.baueSpeisesaal }[n]({ gaeste, companion: c?.companion, handy }), { aufzug: 'Aufzug', flur: 'Flur mit Zimmer 13', speisesaal: 'Speisesaal und Küche' }[n]); }
   blick(n === 'mond' ? 'haus' : n);
 }
 for (const b of $('blicke').children) b.onclick = () => ort(b.dataset.b);
-{ const strahl = new THREE.Raycaster(), p = new THREE.Vector2(); let x0 = 0, y0 = 0; const c = r.domElement;
-  c.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; flug = null; });
+{ const strahl = new THREE.Raycaster(), p = new THREE.Vector2(); let x0 = 0, y0 = 0, wx = 0; const c = r.domElement;
+  c.addEventListener('pointerdown', e => { x0 = wx = e.clientX; y0 = e.clientY; flug = null; });
+  c.addEventListener('pointermove', e => { if (!innen || !(e.buttons & 1) || innen.rest < .3) return; gewischt = true; schau -= (e.clientX - wx) / innerWidth * 4; wx = e.clientX; });
   c.addEventListener('pointerup', e => { if (innen || Math.hypot(e.clientX - x0, e.clientY - y0) > 7) return; p.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); strahl.setFromCamera(p, kam); const t = welt.treffer(strahl); if (t?.gast) karte(t.gast); else if (t?.ort && t.ort !== 'frei') ort(t.ort); }); }
 const uhr = new THREE.Clock(); let zeit = 0;
 function lauf() {
   const dt = Math.min(.05, uhr.getDelta()); zeit += ruhig ? 0 : dt;
-  if (innen) { const k = innen.k, a = innerWidth / innerHeight, b = innen.z.blick; k.aspect = a; k.fov = a < 1.3 ? Math.min(62, 2 * Math.atan(Math.tan(.2618) * 1.3 / a * .72) * 57.3) : 30; k.updateProjectionMatrix(); k.position.copy(b.pos); k.lookAt(b.ziel); innen.z.takt(zeit, performance.now() < tanz ? 1 : 0); r.render(innen.s, k); }
+  if (innen) { const k = innen.k, a = innerWidth / innerHeight, b = innen.z.blick; k.aspect = a; k.fov = a < 1.3 ? Math.min(44, 2 * Math.atan(Math.tan(.2618) * 1.3 / a * .72) * 57.3) : 30; k.updateProjectionMatrix();
+    const rest = Math.max(0, innen.breit - b.pos.distanceTo(b.ziel) * Math.tan(k.fov / 114.6) * a); schau = gewischt ? Math.max(-rest, Math.min(rest, schau)) : ruhig ? 0 : Math.sin(zeit * .35) * rest * .4; $('wisch').hidden = gewischt || rest < .3; innen.rest = rest;
+    k.position.copy(b.pos); k.position.x += schau * .8; k.lookAt(b.ziel.x + schau, b.ziel.y, b.ziel.z); innen.z.takt(zeit, performance.now() < tanz ? 1 : 0); r.render(innen.s, k); }
   else if (welt) { if (flug) { flug.t = Math.min(1, flug.t + dt / 1.3); const e = flug.t * flug.t * (3 - 2 * flug.t); kam.position.lerpVectors(flug.a, flug.b, e); st.target.lerpVectors(flug.c, flug.d, e); weite(flug.e + (flug.f - flug.e) * e); if (flug.t === 1) flug = null; } st.update(); if (kam.position.y < .7) kam.position.y = .7; welt.takt(zeit, kam, ruhig ? 0 : dt); r.render(szene, kam); }
   requestAnimationFrame(lauf);
 }
@@ -103,7 +123,7 @@ function lauf() {
 function karte(g) {
   offen = g; $('kn').textContent = g.zeig; const d = $('kd'); d.replaceChildren(); const z = (a, b) => b && d.append(el('dt', a), el('dd', b));
   z('Zimmer', `${g.nr}`); z('Beruf', g.beruf ?? 'noch keiner'); z('Raum', g.raum); if (g.zeig !== g.name) z('Konto', g.name); z('Im Königreich seit', g.seit && datum(g.seit)); const f = stand.fleiss?.[g.name]; z('Kommentare', f && zahl(f[0])); z('Monster', g.code ? 'selbst gebaut' : 'vom Hotel ausgesucht');
-  const p = welt.zeige(g.platz), n = V(0, 0, 1).transformDirection(zimmerMatrix(g.platz)); fliege(p.clone().addScaledVector(n, handy ? 9 : 7.5).add(V(0, handy ? -.2 : -.5, 0)), p.clone().add(V(0, handy ? -1.35 : -1.3, 0))); /* aim below the window: the card covers the lower half */ if (!$('karte').open) $('karte').showModal();
+  const p = welt.zeige(g.platz), n = V(0, 0, 1).transformDirection(zimmerMatrix(g.platz)); const neben = innerHeight < 501 ? V(0, 1, 0).cross(n).multiplyScalar(2) : V(0, 0, 0), tief = innerHeight < 501 ? 0 : 1; fliege(p.clone().addScaledVector(n, handy ? 9 : 7.5).add(V(0, handy ? -.2 : -.5, 0)).add(neben), p.clone().add(V(0, (handy ? -1.35 : -1.3) * tief, 0)).add(neben)); /* aim below the window: the card covers the lower half */ if (!$('karte').open) $('karte').showModal();
 }
 $('karte').addEventListener('close', () => welt.zeige(null)); $('besuch').onclick = () => { $('karte').close(); rein(baueZimmer(offen, { handy }), `Zimmer ${offen.nr} · ${offen.zeig} · ${offen.raum}`, true); };
 for (const b of document.querySelectorAll('[data-zu]')) b.onclick = () => b.closest('dialog').close();
@@ -136,12 +156,12 @@ function zeige() {
   $('werte').title = s ? `Ab ${zahl(s[0])} Gästen: ${s[1]}` : ''; $('lt').textContent = `Gästebuch (${zahl(n)})`; $('htext').textContent = `Hinter einem Wurmloch liegt eine ganze Monsterwelt. Ihr erstes Haus ist dieses Hotel mit ${zahl(n)} Gästen. Wer uns auf TikTok folgt, bekommt ein Zimmer und ein Monster.`; liste(); volk();
 }
 
-// ---- music: a small waltz made in the browser, no recording
-let ton = null; $('ton').onclick = () => {
-  if (ton) { clearInterval(ton.t); ton.c.close(); ton = null; } else { const c = new AudioContext(), aus = c.createGain(); aus.gain.value = .16; aus.connect(c.destination); const A = [[57, 60, 64], [52, 56, 59], [53, 57, 60], [52, 56, 62]], M = [69, 72, 71, 69, 68, 64, 65, 69, 72, 71, 68, 64]; let i = 0, naechst = c.currentTime + .1;
-    const note = (m, t, l, art, laut) => { const o = c.createOscillator(), g = c.createGain(); o.type = art; o.frequency.value = 440 * 2 ** ((m - 69) / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(g).connect(aus); o.start(t); o.stop(t + l + .05); };
-    ton = { c, t: setInterval(() => { while (naechst < c.currentTime + .6) { const a = A[Math.floor(i / 6) % 4], s = i % 3; if (!s) note(a[0] - 24, naechst, .5, 'triangle', .9); else for (const x of a) note(x, naechst, .2, 'triangle', .22); if (i % 2 === 0 || i % 12 === 9) note(M[(i >> 1) % 12] + (i % 48 > 24 ? 12 : 0), naechst, .7, 'sine', .5); naechst += .36; i++; } }, 200) }; }
-  $('ton').setAttribute('aria-pressed', !!ton); $('ton').textContent = ton ? 'Musik aus' : 'Musik an'; };
+// ---- music: the songs of the films (friendly-welcome and monster-party from Tag 17, track2 from the older ones)
+const LIEDER = ['friendly-welcome', 'track2', 'monster-party'].map(n => `sfx/musik-tokmond/${n}.mp3`), musik = new Audio(); let lied = 0, musikAn = false; musik.volume = .3; musik.preload = 'none';
+const spiele = async () => { try { await musik.play(); } catch { if (musik.paused) musikAn = false; } tonKnopf(); }, tonKnopf = () => { $('ton').setAttribute('aria-pressed', musikAn); $('ton').textContent = musikAn ? 'Musik aus' : 'Musik an'; };
+musik.onended = () => { lied = (lied + 1) % LIEDER.length; musik.src = LIEDER[lied]; if (musikAn) spiele(); };
+$('ton').onclick = () => { musikAn = !musikAn; if (!musik.src) musik.src = LIEDER[lied]; if (musikAn) spiele(); else { musik.pause(); tonKnopf(); } };
+document.addEventListener('visibilitychange', () => { if (musikAn) document.hidden ? musik.pause() : spiele(); });
 
 // ---- start
 const lade = async () => q.has('probe') ? probeStand(+q.get('probe') || 18) : await hole('state.json?t=' + Date.now(), null) ?? probeStand(0);
