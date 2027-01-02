@@ -877,7 +877,7 @@ for (let x = SOCKEL.x0; x < SOCKEL.x1; x++) for (let z = SOCKEL.z0; z < SOCKEL.z
 scene.add(sockel().group);
 // Town blocks (stadtbau/tubetal.json): permanent changes from posted films, the same modules in film and live page; a broken one is skipped
 let BAUSTEINE = [];
-import('./stadtbau/laden.mjs').then(m => m.laden('tubetal', { THREE, scene, plots, makeArch, FILM, LIVE, nameLabel, glow, get mayor() { return mayor; }, get manni() { return manni; }, namen: () => stadt.citizens.map(c => c.name) }, { tag: FILM ? +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') || 0 : null }))
+import('./stadtbau/laden.mjs').then(m => m.laden('tubetal', { THREE, scene, plots, makeArch, FILM, LIVE, nameLabel, glow, get mayor() { return mayor; }, get manni() { return manni; }, namen: () => stadt.citizens.map(c => c.name), haus: n => houseObj(n) }, { tag: FILM ? +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') || 0 : null }))
   .then(l => { BAUSTEINE = l; }, e => console.warn('stadtbau: loader missing', e?.message));
 if (!FILM) scene.add(rakete());   // LIVE-28 (Tag 18): the rocket on the pedestal, fuse unlit; old film recordings keep the empty top
 if (!FILM) tippListe({ THREE, renderer, camera, scene, ziele: () => [scene.getObjectByName('rakete'), scene.children.find(o => o.name === 'sockel')].filter(Boolean),   // LIVE-32: tap the rocket or its pedestal
@@ -3510,6 +3510,8 @@ if (saved) {
   if (ECHT && NEULAND && !stadt.bauten.includes('neuland')) { stadt.kasse -= 10000; stadt.bauten = [...stadt.bauten, 'neuland']; }
   // LIVE-40, LIVE-41 (Tag 20): weather station 3,000 + second land 10,000 Taler, booked once like the rocket
   if (ECHT && NEULAND2 && !stadt.bauten.includes('neuland2')) { stadt.kasse -= 13000; stadt.bauten = [...stadt.bauten, 'wetterstation', 'neuland2']; }
+  // LIVE-112 (Tag 25): the secret lab under the chicken shop, 1,000 Taler, booked once like the rocket
+  if (ECHT && !stadt.bauten.includes('labor')) { stadt.kasse -= 1000; stadt.bauten = [...stadt.bauten, 'labor']; }
 }
 
 // ---- Kotzbrocken's lines, by mood tier ----
