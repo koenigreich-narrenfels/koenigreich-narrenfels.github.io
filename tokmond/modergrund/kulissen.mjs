@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { baueMonster, belebe } from './monster.mjs';
 import { monsterVon } from './monster-code.mjs';
-import { bau, box, zyl, kug, glimmer, tafel, ZOTTEL, GUNDULA } from './hotelwelt.mjs';
+import { bau, box, zyl, kug, glimmer, tafel, ZOTTEL, baueGundula } from './hotelwelt.mjs';
 import { V, matt, hell, netz, kegel, ring, huelle, tisch, regal, dose, lichter, d2, EINR } from './zimmer.mjs';
 
 const G = '#e0aa35', H = '#7a4a2c', HD = '#55301d', CR = '#f2e3bd', ROT = '#b8232a', PI = Math.PI;
@@ -56,7 +56,7 @@ export function baueFlur({ gaeste = [], handy = false } = {}) {
   fertig(g, d, l); schild(g, '13', 0, 3.22, ende + .2, .6, .42); g.add(glimmer(V(-.2, 1.5, ende + .6), '#5aff7a', 3.6, .5)); const gruen = new THREE.PointLight('#5aff7a', 16, 7, 1.8); gruen.position.set(-.3, 1.5, ende + 1.4); g.add(gruen);
   // one tentacle out of the door, with a polite wave
   const arm = [], haut = new THREE.MeshStandardMaterial({ color: '#58c86a', roughness: .3 }); let p = g; for (let i = 0; i < 11; i++) { const q = new THREE.Group(); q.position.set(...(i ? [0, .19, 0] : [-.55, .55, ende + .35])); const k = new THREE.Mesh(new THREE.SphereGeometry(.17 - i * .012, 12, 10), haut); k.scale.y = 1.3; k.castShadow = true; q.add(k); p.add(q); arm.push(q); p = q; }
-  const zo = monster(g, ZOTTEL, .95, .05, 1.6, .2, handy), gu = monster(g, GUNDULA, -1.55, .05, -.8, .5, handy);
+  const zo = monster(g, ZOTTEL, .95, .05, 1.6, .2, handy), gu = baueGundula({ fein: !handy }); gu.position.set(-1.55, .05, -.8); gu.rotation.y = .5; g.add(gu);
   lichter(g, { warm: 30, hoch: 3.1 }); for (const z of [5, -4]) { const q = new THREE.PointLight('#ffb764', 22, 9, 1.8); q.position.set(0, 3, z); g.add(q); }
   return { gruppe: g, takt(t) { belebe(zo, t, { seed: 2 }); belebe(gu, t, { seed: 5 }); gu.position.x = -1.75 + Math.sin(t * .35) * .75; arm.forEach((q, i) => { q.rotation.z = (i ? -.1 : .2) + Math.sin(t * 2 - i * .5) * .1; q.rotation.x = i ? .05 : .5; }); gruen.intensity = 15 + Math.sin(t * 2.3) * 4; }, blick: { pos: V(.1, 1.95, 10.9), ziel: V(0, 1.6, -2) } };
 }

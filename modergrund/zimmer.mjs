@@ -5,7 +5,7 @@ import { baueDirektorSzene } from './slapstick.mjs';
 import * as THREE from 'three';
 import { baueMonster, belebe } from './monster.mjs';
 import { monsterVon, STANDARD } from './monster-code.mjs';
-import { bau, box, zyl, kug, glimmer, tafel, ZOTTEL, GUNDULA } from './hotelwelt.mjs';
+import { bau, box, zyl, kug, glimmer, tafel, ZOTTEL, baueGundula } from './hotelwelt.mjs';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), G = '#e0aa35', H = '#7a4a2c', HD = '#55301d', CR = '#f2e3bd', PI = Math.PI;
 const matt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }), hell = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -80,7 +80,7 @@ export function baueEmpfang({ companion, handy = false, gaeste = 0 } = {}) {
   d(box(1.9, .04, 6.4), '#b8232a', .2, .02, .9); for (const s of [-1, 1]) d(box(.08, .045, 6.4), G, .2 + s * .84, .025, .9); for (const [x, y, z, c, r] of [[-3.5, .32, .5, '#a3262a', .2], [-3.45, .95, .5, '#2d5da8', -.1], [3.6, .32, .3, '#4f8a3a', -.2]]) d(box(1, .6, .42), c, x, y, z, 0, r)(box(.08, .62, .44), HD, x - .3, y, z, 0, r)(box(.08, .62, .44), HD, x + .3, y, z, 0, r)(box(.3, .09, .09), G, x, y + .35, z, 0, r);
   for (const x of [-2.55, 1.35]) { d(zyl(.05, .05, .3, 8), G, x, 2.6, -t / 2 + .25); l(kug(.14, 14), '#ffe08a', x, 2.85, -t / 2 + .32); g.add(glimmer(V(x, 2.85, -t / 2 + .5), '#ffb84a', 1.9, .5)); } g.add(netz(d.fertig()), netz(l.fertig(), hell));
   const s13 = tafel('13', { b: .42, h: .36 }); s13.position.set(3.45, 2.95, -t / 2 + .25); g.add(s13); const tf = tafel(`Gäste im Haus: ${gaeste}`, { b: 2.5, h: .42 }); tf.position.set(-.6, 3.88, -t / 2 + .25); g.add(tf);
-  const zo = baueMonster(ZOTTEL, { fein: !handy }), gu = baueMonster(GUNDULA, { fein: !handy }); zo.position.set(2.65, .04, .75); zo.rotation.y = -.25; gu.position.set(-2.1, .04, .9); gu.rotation.y = .3; g.add(zo, gu);
+  const zo = baueMonster(ZOTTEL, { fein: !handy }), gu = baueGundula({ fein: !handy }); zo.position.set(2.65, .04, .75); zo.rotation.y = -.25; gu.position.set(-2.1, .04, .9); gu.rotation.y = .3; g.add(zo, gu);
   const chef = baueDirektorSzene(); g.add(chef.gruppe); let robo = null;
   if (companion) { robo = companion(THREE, 'bolzen'); const k = new THREE.Box3().setFromObject(robo.root), q = 1.5 / (k.max.y - k.min.y); robo.root.scale.multiplyScalar(q); robo.root.position.set(-3.75, .05, 1.5); robo.root.rotation.y = .35; g.add(robo.root); }
   lichter(g, { warm: 42, hoch: 3.6 });

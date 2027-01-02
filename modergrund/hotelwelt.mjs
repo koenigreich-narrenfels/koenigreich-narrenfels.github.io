@@ -15,6 +15,21 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => new THRE
 const zufall = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const ZOTTEL = { ...STANDARD, koerper: 'Kugel', haut: 'Zotteln', farbe: 'lila', farbe2: 'rosa', muster: 'einfarbig', augenfarbe: 'blau', mund: 'Vampirzähne', hoerner: 'Stummel', hornfarbe: 'elfenbein', hut: 'Pagenkappe', hutfarbe: 'rot', kleid: 'Fliege', kleidfarbe: 'rot', arme: 'lang' };
 export const GUNDULA = { ...STANDARD, koerper: 'Geist', farbe: 'weiß', farbe2: 'himmelblau', muster: 'einfarbig', augenfarbe: 'schwarz', mund: 'Staunen', extra: 'rote Backen', beine: 'schwebt', groesse: 'mittel' };
+// Gundula's film look (owner 2027-01-02): slim floating ghost lady with lilac hair, bun, bow, lashes, red lips, necklace
+const glatt = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, ...o });
+const kugel = (ziel, mat, x, y, z, a, b = a, c = a) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat); m.position.set(x, y, z); m.scale.set(a, b, c); ziel.add(m); return m; };
+export const baueGundula = ({ fein = false } = {}) => {
+  const m = baueMonster({ ...GUNDULA, statur: 'schmal', farbe2: 'rosa', augenfarbe: 'violett', mund: 'Schnute', kleid: 'Kette', kleidfarbe: 'pink' }, { fein }), q = m.userData.rumpf, ey = m.userData.gesicht, haar = glatt('#b48be8'), rosa = glatt('#e63f97');
+  // lip and lash depth from the body surface, measured before anything is added
+  const vorn = (x, y) => { m.updateMatrixWorld(true); const h = new THREE.Raycaster(V(x, y, 5), V(0, 0, -1)).intersectObject(q, true)[0]; return h ? h.point.z : .4; };
+  kugel(q, glatt('#d3203f', { roughness: .3 }), 0, ey - .165, vorn(0, ey - .165) + .02, .09, .065, .045);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const w = .25 + i * .36, x = s * (.11 + Math.cos(w) * .105), y = ey + .02 + Math.sin(w) * .105, l = new THREE.Mesh(new THREE.ConeGeometry(.011, .085, 6), glatt('#1c1622')); l.position.set(x + s * Math.cos(w) * .035, y + Math.sin(w) * .035, vorn(x, y) + .03); l.rotation.z = Math.atan2(Math.sin(w), s * Math.cos(w)) - Math.PI / 2; q.add(l); }
+  kugel(q, haar, 0, ey + .2, -.09, .36, .33, .33); kugel(q, haar, 0, ey + .6, -.1, .16, .15, .16);
+  for (const s of [-1, 1]) { [[.3, .17, .07, .13], [.345, 0, .02, .125], [.36, -.16, .01, .115], [.37, -.3, .03, .1]].forEach(([x, y, z, r]) => kugel(q, haar, s * x, ey + y, z, r)); kugel(q, haar, s * .13, ey + .27, .16, .17, .09, .11).rotation.z = s * -.45; kugel(q, rosa, s * .1, ey + .44, .05, .1, .07, .05).rotation.z = s * .4; }
+  kugel(q, rosa, 0, ey + .44, .08, .04);
+  m.userData.schweb = .2;   // hovers clearly above the floor, also next to others
+  return m;
+};
 const FASSADE = ['#2f8f7d', '#8050b4', '#d27c3c', '#4a5bb4', '#b8403f', '#5d9440', '#c0588e', '#3c86a8', '#b08a2e', '#6c4a9c'], CREME = '#f2e3bd', HOLZ = '#6b4026';
 
 const farbig = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3), q = C(c); for (let i = 0; i < n; i++) a.set([q.r, q.g, q.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };

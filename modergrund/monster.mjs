@@ -247,7 +247,7 @@ export const MAT = { fell: new THREE.MeshStandardMaterial({ vertexColors: true, 
 export function belebe(m, t, { seed = 0, tanz = 0, winkt } = {}) {
   const u = m.userData, s = t + seed * 7.31, atem = Math.sin(s * 2.1) * .018, hops = Math.abs(Math.sin(s * 5)) * tanz;
   m.scale.set(u.mass * (1 - atem * .6 - hops * .03), u.mass * (1 + atem + hops * .05), u.mass * (1 - atem * .6 - hops * .03));
-  u.huepf = (u.schwebt ? .06 + Math.sin(s * 1.6) * .05 : 0) + hops * .18;
+  u.huepf = (u.schwebt ? .06 + Math.sin(s * 1.6) * .05 : 0) + (u.schweb ?? 0) + hops * .18;
   u.rumpf.position.y = u.L.userData.y = u.huepf; u.zu.position.y = u.huepf;
   for (const [a, q] of [[u.L, -1], [u.R, 1]]) { a.userData.y0 ??= a.position.y; a.position.y = a.userData.y0 + u.huepf; }
   const gruss = winkt ?? ((s % 9) < 2.2), w = gruss ? 1 : 0; u.w = (u.w ?? 0) + (w - (u.w ?? 0)) * .12;
