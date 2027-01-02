@@ -401,7 +401,10 @@ const LAND = { x0: 12, x1: 43, z1: N + 9 };   // Neues Land south of the island:
 // Land 2 (Tag 20): another 9 rows south of land 1, same block grid, 36 more plots. Old film recordings (before Tag 20) keep the town without it.
 const LAND2 = { z0: LAND.z1, z1: LAND.z1 + 9 };
 const NEULAND2 = !FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 20;
-const ZEND = NEULAND2 ? LAND2.z1 : LAND.z1;   // south end of the walkable map
+// Land 3 (Tag 25, owner 02.01.2027: 217 subscribers, the town was full): one more block row south of land 2, 30 plots (the Bahnhof keeps its spot).
+const LAND3 = { z0: LAND2.z1, z1: LAND2.z1 + 7 };
+const NEULAND3 = !FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 25;
+const ZEND = NEULAND3 ? LAND3.z1 : NEULAND2 ? LAND2.z1 : LAND.z1;   // south end of the walkable map
 const C = {
   grass: [0x9fd16b, 0x96cb62, 0xa8d775], hill: [0x84bd5c, 0x7bb556], road: 0xa79d90, plot: 0xbfe07c, plaza: 0xe6dac2,
   water: 0x67c6ea, deep: 0x4fa9dc, sand: 0xf3e3b3, trunk: 0x8a5a36, leaf: [0x4f9e4c, 0x5fb256, 0x438c45, 0x78c25a],
@@ -704,7 +707,8 @@ const inNeu = (x, z) => x >= T0 && x <= TR && z >= T0 && z <= TR && !inTown(x, z
 const NEULAND = !FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') >= 19;
 const landRoad = (x, z) => NEULAND && x >= T0 && x <= TR && z > TR && z < LAND.z1 - 1 && (z < N ? x === T0 : (x - T0) % 7 === 0 || (z - T0) % 7 === 0);
 const landRoad2 = (x, z) => NEULAND2 && x >= T0 && x <= TR && z >= LAND.z1 - 1 && z <= LAND2.z1 - 4 && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);   // land 2: z 56..62
-const isRoad = (x, z) => (inTown(x, z) || inNeu(x, z)) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0) || landRoad(x, z) || landRoad2(x, z);
+const landRoad3 = (x, z) => NEULAND3 && x >= T0 && x <= TR && z >= LAND2.z1 - 3 && z <= LAND3.z1 - 4 && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0);   // land 3: z 63..69
+const isRoad = (x, z) => (inTown(x, z) || inNeu(x, z)) && ((x - T0) % 7 === 0 || (z - T0) % 7 === 0) || landRoad(x, z) || landRoad2(x, z) || landRoad3(x, z);
 const mid = T0 + 7;           // center block = plaza (town hall once the treasury reaches RATHAUS_ZIEL)
 const isPlaza = (x, z) => x > mid && x < mid + 7 && z > mid && z < mid + 7;
 
@@ -811,14 +815,14 @@ const PLOTS_LAND1 = plots.length;
 const neuland2 = window.neuland2 = (wiese = 1, plaetze = 1, haeuser = Infinity) => {
   if (!NEULAND2) return;
   const c01 = k => Math.min(1, Math.max(0, k)), pop = k => { k = c01(k); return k && Math.max(0.001, 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2); };
-  const { grund, wege, slabs } = neuland2, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_LAND1 && p.villa == null);
+  const { grund, wege, slabs } = neuland2, da = wiese >= 1 ? c01(plaetze) : 0, neu = plots.filter(p => p.id > PLOTS_LAND1 && p.id <= PLOTS_LAND2 && p.villa == null);
   LANDK[1] = Math.min(1, Math.max(0, wiese)); welt?.land(...LANDK);   // the mist gives the new land free
   grund.visible = wiese > 0; grund.rotation.x = (1 - pop(wiese)) * Math.PI / 2;
   wege.visible = da > 0; wege.position.y = -0.1 * (1 - c01(da * 4));
   neu.forEach((p, i) => { const k = pop(da * (neu.length + 6) / 6 - i / 6), m = slabs.get(p.id); m.visible = k > 0; m.scale.set(1.84 * k, 0.1, 1.84 * k); });
   neuland2.haeuser().forEach((p, i) => { const k = da >= 1 ? pop(haeuser - i) : 0; p.house.visible = k > 0; p.house.scale.setScalar(k || 0.001); });
 };
-neuland2.haeuser = () => plots.filter(p => p.id > PLOTS_LAND1 && p.villa == null && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
+neuland2.haeuser = () => plots.filter(p => p.id > PLOTS_LAND1 && p.id <= PLOTS_LAND2 && p.villa == null && p.house && p.owner).sort((a, b) => (a.owner === '#anon') - (b.owner === '#anon'));
 if (NEULAND2) {
   const r = mulberry32(20), grund = neuland2.grund = new THREE.Group(), wege = neuland2.wege = new THREE.Group(); neuland2.slabs = new Map();
   const W = LAND.x1 - LAND.x0, D = LAND2.z1 - LAND2.z0;
@@ -835,9 +839,32 @@ if (NEULAND2) {
   }
   scene.add(grund, wege);
 }
+const PLOTS_LAND2 = plots.length;
 
 // The villa street (Tag 22): plots like all others, only the house on them is a villa. Film recordings up to Tag 22 bring their own.
 if (!FILM || +(new URLSearchParams(location.search).get('studio') ?? FILM).replace(/\D/g, '') > 22) for (let i = 0; i < VILLEN.n; i++) { const x = VILLEN.x - 1, z = VILLEN.z0 + i * VILLEN.schritt - 1; plots.push({ id: plots.length + 1, x, z, r: VILLEN.r, ur: { x, z, r: VILLEN.r }, owner: null, villa: i }); }
+
+// Land 3 (Tag 25): 30 plots appended after the villas (ids 1..212 stay as they are). Same block grid as land 2; grass only, no purchase booked.
+// Plots that would cover the Bahnhof (tag21-bahnhof.mjs, x 22.3..26.8 z 63.0..65.9) are left out, it never moves.
+const neuland3 = {};
+if (NEULAND3) {
+  const r = mulberry32(25), grund = neuland3.grund = new THREE.Group(), wege = neuland3.wege = new THREE.Group();
+  const W = LAND.x1 - LAND.x0, D = LAND3.z1 - LAND3.z0, bahnhof = (x, z) => x < 26.8 && x + 2 > 22.3 && z < 65.9 && z + 2 > 63;
+  const add = (g, x, y, z, w, h, d, m) => { const o = new THREE.Mesh(box, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
+  grund.position.z = LAND3.z0;
+  for (const [h, y, c] of [[1.6, -1.3, C.soil], [1.4, -2.8, C.soilDark]]) add(grund, LAND.x0 + W / 2, y, D / 2, W, h, D, mat(c));
+  for (let x = LAND.x0; x < LAND.x1; x++) for (let z = 0; z < D; z++) add(grund, x + 0.5, -0.25, z + 0.5, 1, 0.5, 1, mat(pick(r, C.grass)));
+  for (let x = T0; x <= TR; x++) for (let z = LAND2.z1 - 3; z <= LAND3.z1 - 4; z++) {
+    if (landRoad3(x, z)) add(wege, x + 0.5, -0.19, z + 0.5, 1, 0.42, 1, roadMat);
+    else if ((x - T0) % 7 % 2 === 1 && (z - T0) % 7 % 2 === 1 && z < LAND3.z1 - 5 && !bahnhof(x, z)) {
+      const m = add(scene, x + 1, 0.0, z + 1, 1.84, 0.1, 1.84, mat(C.plot)); m.userData.neuland = true;
+      plots.push({ id: plots.length + 1, x, z, owner: null });
+    }
+  }
+  scene.add(grund, wege);
+  // the owner's street plan ends at z 62: land 3's streets join it at the crossings of that road
+  if (WELT && Array.isArray(WELTDOK.strassen)) WELTDOK.strassen.push(...ausKacheln((x, z) => landRoad3(x, z) || z === LAND2.z1 - 4 && x >= T0 && x <= TR && (x - T0) % 7 === 0, T0, LAND2.z1 - 4, TR, LAND3.z1));
+}
 
 // Lot of the Große Schule (stadt.bauten 'grosse-schule'): open land south of the Neubaugebiet's ring road (z 41), out of the camera's way
 // (the default view looks from +x/+z, the school stands in front of nothing but the ring road). Flat grass always, whether built or not.
@@ -3334,7 +3361,7 @@ if (WELT) {
   const weg = new Set([...TILES, ...water, gasseTint].filter(Boolean)), slabM = mat(C.plot), blob = new Set([blobGeo, trunkGeo, leafGeo]), klein = new Set([rockGeo, bushGeo, flowerGeo]), kronen = new Set(anim.sway.map(s => s.o));
   const nadeln = [...kronen].filter(k => k.children[0]?.geometry === leafGeo); for (const k of nadeln) weg.add(k);
   for (const m of scene.children) if (m.isInstancedMesh ? blob.has(m.geometry) || m.material === mat(0xb9afa0) : m.isMesh && (m.geometry === trunkGeo || m.geometry === box && (m.material === slabM || m.scale.x === N))) weg.add(m);
-  for (const g of [neuland.grund, neuland.wege, neuland2.grund, neuland2.wege, ...country]) if (g) weg.add(g);
+  for (const g of [neuland.grund, neuland.wege, neuland2.grund, neuland2.wege, neuland3.grund, neuland3.wege, ...country]) if (g) weg.add(g);
   scene.remove(...weg); anim.sway = anim.sway.filter(s => !weg.has(s.o)); anim.foliage = () => {}; water.length = 0;
   const handy = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
   welt = window.__welt = bauWelt({ THREE, mergeGeometries, scene, renderer, sun, N, ZE: ZEND, plots, dok: WELTDOK, bauen: baukasten({ BERUFE, SHOPS, workKind, buildWorkplace, buildHouse, neu: NEUE_HAEUSER, kit: () => kit({ THREE, mergeGeometries, gluehen: glow }) }), stufe: new URLSearchParams(location.search).get('stufe') ?? (FILM ? 'film' : handy ? 'leicht' : 'hoch'),
@@ -3346,7 +3373,7 @@ if (WELT) {
       { p: [[T0 + 0.5, 27.5], [10.5, 28.2], [8.6, 31], [9.4, 35], [11.2, 38.5], [T0 + 0.5, 41.5]], b: 0.7, art: 'weg' }, { p: [[27.5, T0 + 0.5], [27.9, 10.9], [31, 9.9], [36, 10.8], [40, 9.8], [45, 11.5]], b: 0.7, art: 'weg' },
       { p: [[T0 + 0.5, 20.5], [9.5, 19.6], [8.2, 15], [9.8, 11.4], [13.2, 11.2]], b: 0.7, art: 'weg' }, { p: [[41.5, 55.5], [44.2, 56.8], [46.4, 60.5], [50, 62], [56, 61]], b: 0.7, art: 'weg' }, { p: [[T0 + 0.5, 55.5], [9.8, 56.6], [6, 54.5], [0, 56], [-8, 54]], b: 0.7, art: 'weg' }],
     bauland: [[T0 - 0.5, T0 - 0.5, TR + 1.5, TR + 1.5], ...(NEULAND ? [[LAND.x0 + 0.5, TR, LAND.x1 - 0.5, ZEND]] : []), [SCHULE.x0, SCHULE.z0, SCHULE.x1, SCHULE.z1]],
-    klar: [{ box: [T0 - 1.5, T0 - 1.5, TR + 1.5, TR + 1.5] }, { kreis: [9, 24, 3] }, { kreis: [8, 38, 5] }, { kreis: [41, 9, 3] }, { kreis: [46, 34, 3] }, { box: [FIELD.x0, FIELD.z0, FIELD.x1 + 1, FIELD.z1 + 1], saum: 10 }, { box: [LAND.x0, TR, LAND.x1, N], saum: 14 }, { box: [LAND.x0, N, LAND.x1, LAND.z1], k: 1 }, ...(NEULAND2 ? [{ box: [LAND.x0, LAND2.z0, LAND.x1, LAND2.z1], k: 2 }] : [])],
+    klar: [{ box: [T0 - 1.5, T0 - 1.5, TR + 1.5, TR + 1.5] }, { kreis: [9, 24, 3] }, { kreis: [8, 38, 5] }, { kreis: [41, 9, 3] }, { kreis: [46, 34, 3] }, { box: [FIELD.x0, FIELD.z0, FIELD.x1 + 1, FIELD.z1 + 1], saum: 10 }, { box: [LAND.x0, TR, LAND.x1, N], saum: 14 }, { box: [LAND.x0, N, LAND.x1, LAND.z1], k: 1 }, ...(NEULAND2 ? [{ box: [LAND.x0, LAND2.z0, LAND.x1, LAND2.z1], k: 2 }] : []), ...(NEULAND3 ? [{ box: [LAND.x0, LAND3.z0, LAND.x1, LAND3.z1] }] : [])],
     fluss: (x, z) => x > 6 && Math.abs(z - riverA(x)) < 1.8 ? [1, (riverA(x + 0.5) - riverA(x - 0.5))] : z > 9 && z < LAKE.z - 3 && Math.abs(x - riverB(z)) < 1.6 ? [riverB(z + 0.5) - riverB(z - 0.5), 1] : null,
     strassenArt: 'pflaster', lampen: true, baeume: [...puffs, ...nadeln.map(k => ({ x: k.position.x, z: k.position.z, s: k.scale.x, nadel: true }))],
     flaechen: [{ x0: mid + 1, z0: mid + 1, x1: mid + 7, z1: mid + 7 }] });
@@ -3357,7 +3384,8 @@ if (WELT) {
 }
 { const keep = new Set([...water, ...anim.spray, anim.pool, ...(TAG1 ? country : [])]); mergeStatic(scene, o => !o.isMesh || keep.has(o) || o.userData.neuland);
   if (NEULAND) { mergeStatic(neuland.grund); mergeStatic(neuland.wege); }
-  if (NEULAND2) { mergeStatic(neuland2.grund); mergeStatic(neuland2.wege); } }
+  if (NEULAND2) { mergeStatic(neuland2.grund); mergeStatic(neuland2.wege); }
+  if (NEULAND3) { mergeStatic(neuland3.grund); mergeStatic(neuland3.wege); } }
 // Karlito's tractor (green, red rims, after the reference in Desktop/Tubetal/Tubetal/Gebäude stile/Trecker.webp):
 // ploughs the field lane by lane. Its place is a pure function of time, so live view and films agree.
 // Shown while a resident works as a farmer; the label carries that resident's name.
